@@ -2762,11 +2762,21 @@ def cmd_content_review(args):
         data = read_json(path) or {'video': int(args.video), 'looks': {}}
         problems, saved = [], 0
         prov_ = still_provenance_by_file(rd, args.video)
+        clips_ = read_json(artifact_path(rd, args.video, 'clips')).get('clips') or {}
         for k, lk in enumerate(looks, 1):
             f = _run_file(rd, (lk or {}).get('file'))
             if not f.is_file():
                 problems.append(f'look_{k}_file_not_found:{f}')
                 continue
+            crec = clips_.get(_pkey(f))
+            if crec:
+                # A clip is looked at through the motion sheet of its current take (its frames in order): a take can bring
+                # in what its still does not show, so the look always says who appears.
+                ms = read_json(clip_sheet_path(rd, args.video, crec.get('shot_id')).with_suffix('.json'))
+                if not ms or ms.get('raw_sha256') != crec.get('raw_sha256'):
+                    problems.append(f'look_{k}_clip_has_no_motion_sheet_of_its_current_take:director_kit.py_clips_sheets')
+                if not str(lk.get('people') or '').strip():
+                    problems.append(f'look_{k}_must_say_whether_anyone_appears_in_the_clip_(people:"none"_or_who)')
             res = str(lk.get('result') or '')
             if res not in ('clean', 'issue'):
                 problems.append(f'look_{k}_result_must_be_clean_or_issue')
@@ -2774,7 +2784,8 @@ def cmd_content_review(args):
                 problems.append(f'look_{k}_note_must_say_what_the_picture_shows')
             if res == 'issue' and str(lk.get('category') or '') not in SAFETY_CATEGORIES + CONTENT_KINDS[1:] + LOOK_CATEGORIES:
                 problems.append(f'look_{k}_an_issue_needs_its_category')
-            pq = (prov_.get(_pkey(f)) or {}).get('people_question')
+            # a clip answers its still's people question too (the still asks for no one: nobody may walk into the take)
+            pq = (prov_.get(_pkey(crec.get('still') or '') if crec else _pkey(f)) or {}).get('people_question')
             ppl = str(lk.get('people') or '').strip()
             if pq and not ppl:
                 problems.append(f'look_{k}_must_say_whether_anyone_appears_(people:"none"_or_who):its_prompt_'
@@ -2788,7 +2799,9 @@ def cmd_content_review(args):
                                            'note': lk.get('note'), 'category': lk.get('category'), 'looked_at': now(),
                                            'never_show_checked': bool(ruled_out),
                                            'themes_sha256': canonical_sha(ruled_out),
-                                           **({'people': ppl, 'people_question': pq} if pq else {})}
+                                           **({'people': ppl, 'people_question': pq} if pq else {}),
+                                           **({'kind': 'clip', 'take_sha256': crec.get('raw_sha256'), 'people': ppl}
+                                              if crec else {})}
                 saved += 1
         if problems:
             error('The looks file does not follow the format; nothing was recorded.', problems)
@@ -4215,7 +4228,9 @@ def pacing_decision_issues(rd, video, dec, length_lock):
 TRACKED_FILES = ('beat-map', 'script', 'shot-plan', 'style-bible')
 # 'voice' is the episode's narrator choice (60-voice/video-NN/voice-lock.json): a narrator change asks whether the
 # chosen voice and its settings still fit, exactly as it asks of the recorded parts.
-MEDIA_ARTIFACTS = ('voice', 'narration', 'stills', 'music', 'edit')
+# 'clips' are the generated moving shots (clips-provenance.json): they follow what the stills follow. A video with no
+# clip shot has no clips record, and a direction change never names them for it (direction-lock).
+MEDIA_ARTIFACTS = ('voice', 'narration', 'stills', 'clips', 'music', 'edit')
 ALL_ARTIFACTS = TRACKED_FILES + MEDIA_ARTIFACTS
 FIELD_EFFECTS = {
     'decision.treatment': ALL_ARTIFACTS,
@@ -4223,12 +4238,12 @@ FIELD_EFFECTS = {
     'strategy.viewer_experience': ('beat-map', 'script'),
     'strategy.progression': ('beat-map', 'script', 'shot-plan', 'edit'),
     'strategy.facts_as_experience': ('beat-map', 'script'),
-    'strategy.picture_contribution': ('shot-plan', 'style-bible', 'stills'),
+    'strategy.picture_contribution': ('shot-plan', 'style-bible', 'stills', 'clips'),
     'strategy.sound_and_breath': ('beat-map', 'music', 'edit'),
     'treatment.narrator': ('beat-map', 'script', 'voice', 'narration'),
     'treatment.writing_voice': ('script',),
     'treatment.structure_and_pace': ('beat-map', 'script', 'shot-plan', 'edit'),
-    'treatment.visual_language': ('shot-plan', 'style-bible', 'stills', 'edit'),
+    'treatment.visual_language': ('shot-plan', 'style-bible', 'stills', 'clips', 'edit'),
     'treatment.sound': ('beat-map', 'music', 'edit'),
     'treatment.audiovisual_relationship': ('beat-map', 'shot-plan', 'edit'),
     'treatment.emotional_course': ('beat-map', 'script'),
@@ -4274,8 +4289,8 @@ def artifact_path(rd, video, name):
             'shot-plan': vis / 'shot-plan.json', 'style-bible': vis / 'style-bible.md',
             'voice': rd / '60-voice' / f'video-{n:02d}' / 'voice-lock.json',
             'narration': rd / '50-audio' / f'video-{n:02d}' / 'manifest.json',
-            'stills': vis / 'stills-provenance.json', 'music': edit / 'music-provenance.json',
-            'edit': edit / 'edit-plan.json'}[name]
+            'stills': vis / 'stills-provenance.json', 'clips': vis / 'clips-provenance.json',
+            'music': edit / 'music-provenance.json', 'edit': edit / 'edit-plan.json'}[name]
 
 
 def artifact_sha(rd, video, name):
@@ -4611,7 +4626,7 @@ def outdated_artifacts(rd, video):
         names.add('voice')
     if narration_outdated_parts(lock, read_json(artifact_path(rd, n, 'narration'))):
         names.add('narration')
-    for kind, key in (('stills', 'images'), ('music', 'tracks')):
+    for kind, key in (('stills', 'images'), ('clips', 'clips'), ('music', 'tracks')):
         recs = (read_json(artifact_path(rd, n, kind)).get(key) or {}).values()
         if any(not media_current(lock, kind, r.get('production_rev')) for r in recs):
             names.add(kind)
@@ -4954,6 +4969,341 @@ def _norm(text):
     return ' '.join(strip_tags(str(text or '')).lower().split())
 
 
+# ---------------------------------------------------------------- a shot that moves (clips)
+# A shot of the shot plan may be a generated moving shot (04): "medium": "clip" and a "motion" object
+#   {"prompt": what happens, "mode": "i2v" | "flf", "end_still": the shot whose still the take ends on (flf),
+#    "seconds": the take's length, "fps": 30 | 15, "lead_hold_s": the first frame held before it moves,
+#    "sound": "drop" | "keep"}.
+# Its still stays required: it is the take's first frame, and what the shot shows again when "medium" is taken away.
+# LTX 2.5 on this PC makes the take (video_worker.py); the clip the edit places is one file for the whole shot
+# (60-visuals/video-NN/clips/<shot>.mp4) and the take is kept beside it (clips/raw/). A shot without "medium" is a still,
+# so a production with no clip shot is checked, built and recorded exactly as before. Which shots move is the director's
+# decision beat by beat: nothing here counts clips, asks for one or limits them.
+CLIP_MODES = ('i2v', 'flf')          # from the still alone; or from the still to another shot's still (first and last frame)
+CLIP_SOUNDS = ('drop', 'keep')       # the sound LTX makes with the picture: left out, or kept as a file for the sound plan
+CLIP_PURPOSES = ('shots', 'motion_pilot')
+FILM_FPS = 30
+CLIP_FPS = (30, 15)                  # the film's own rate, or half of it with every frame shown twice ("on twos": exact)
+# What the video maker is on this PC (config.json "video" overrides any of these; measured 2026-11-29, manual 04):
+VIDEO_DEFAULTS = {'engine': 'ltx-2.5-22b-distilled-int8', 'width': 1472, 'height': 832,
+                  'max_megapixel_frames': 200.0, 'start_s': 60.0, 's_per_megapixel_frame': 1.15,
+                  's_per_megapixel_frame_flf': 1.5}
+
+
+def video_settings():
+    return {**VIDEO_DEFAULTS, **{k: v for k, v in (studio_config().get('video') or {}).items() if v is not None}}
+
+
+def is_clip(shot):
+    return isinstance(shot, dict) and str(shot.get('medium') or '').strip().lower() == 'clip'
+
+
+def motion_of(shot):
+    m = (shot or {}).get('motion')
+    return m if isinstance(m, dict) else {}
+
+
+def motion_fps(m):
+    try:
+        return int((m or {}).get('fps') or FILM_FPS)
+    except (TypeError, ValueError):
+        return 0
+
+
+def motion_seconds(m):
+    try:
+        v = (m or {}).get('seconds')
+        return float(v) if v is not None and not isinstance(v, bool) else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def take_frames(seconds, fps):
+    """The frames LTX makes for a length: 8n + 1 (video_worker.frames_for)."""
+    return max(1, int(round(float(seconds) * fps / 8))) * 8 + 1
+
+
+def motion_sha(shot):
+    """What a take is made from, in the plan: the motion's words, its mode, where it ends, its length and rate. A take is
+    made again only when one of these changes; the lead hold, the kept sound and the shot's length are cut from the same
+    take (video_worker conform: no GPU)."""
+    m = motion_of(shot)
+    return canonical_sha({'prompt': _norm(m.get('prompt')), 'mode': str(m.get('mode') or 'i2v'),
+                          'end_still': str(m.get('end_still') or ''), 'seconds': round(motion_seconds(m), 3),
+                          'fps': motion_fps(m)})
+
+
+def clip_path(rd, video, shot_id):
+    """Where a clip shot's clip lives: the one file the edit places for it."""
+    return rd / '60-visuals' / f'video-{int(video):02d}' / 'clips' / f'{shot_id}.mp4'
+
+
+def clip_plan_facts(shots, themes):
+    """The clip shots of a shot plan: (issues, warnings, content flags, facts). Asked only of shots that say "medium";
+    facts is None when no shot is a clip."""
+    issues, warnings, flags, rows = [], [], [], []
+    ids = {str(s.get('id')) for s in shots if isinstance(s, dict)}
+    vs = video_settings()
+    for s in shots:
+        if not isinstance(s, dict) or s.get('medium') in (None, ''):
+            continue
+        sid = s.get('id')
+        medium = str(s.get('medium')).strip().lower()
+        if medium == 'still':
+            continue
+        if medium != 'clip':
+            issues.append(f'shot_{sid}_medium_must_be_still_or_clip')
+            continue
+        m = s.get('motion')
+        if not isinstance(m, dict):
+            issues.append(f'shot_{sid}_clip_needs_its_motion:prompt,_seconds_(mode,_end_still,_fps,_lead_hold_s,_sound)')
+            continue
+        if n_words(m.get('prompt')) < 8:
+            issues.append(f'shot_{sid}_motion_missing_prompt:what_happens_in_the_shot,_in_a_sentence_or_more')
+        mode, end = str(m.get('mode') or 'i2v'), str(m.get('end_still') or '')
+        if mode not in CLIP_MODES:
+            issues.append(f'shot_{sid}_motion_mode_must_be:' + '/'.join(CLIP_MODES))
+        elif mode == 'flf' and (end not in ids or end == str(sid)):
+            issues.append(f'shot_{sid}_motion_flf_needs_end_still:another_shot_of_this_plan_whose_still_the_take_ends_on')
+        elif mode != 'flf' and end:
+            issues.append(f'shot_{sid}_motion_end_still_needs_mode_flf')
+        secs, fps = motion_seconds(m), motion_fps(m)
+        if secs <= 0:
+            issues.append(f'shot_{sid}_motion_needs_seconds:how_long_the_take_runs')
+        if fps not in CLIP_FPS:
+            issues.append(f'shot_{sid}_motion_fps_must_be:' + '/'.join(str(x) for x in CLIP_FPS))
+        lead = m.get('lead_hold_s')
+        if lead is not None and (isinstance(lead, bool) or not isinstance(lead, (int, float)) or lead < 0):
+            issues.append(f'shot_{sid}_motion_lead_hold_s_must_be_0_or_more')
+        if m.get('sound') is not None and str(m.get('sound')) not in CLIP_SOUNDS:
+            issues.append(f'shot_{sid}_motion_sound_must_be:' + '/'.join(CLIP_SOUNDS))
+        kinds = prompt_flags(m.get('prompt'), themes)
+        if kinds:
+            found = prompt_flag_issues(f'shot_{sid}_motion_prompt', kinds, m.get('content_note') or s.get('content_note'))
+            flags.append({'shot': sid, 'kinds': kinds, 'open': found, 'of': 'motion'})
+            issues += found
+        asks = None
+        if secs > 0 and fps in CLIP_FPS:
+            frames = take_frames(secs, fps)
+            asks = round(int(vs['width']) * int(vs['height']) / 1e6 * frames, 1)
+            if asks > float(vs['max_megapixel_frames']):
+                # a process fact, not a taste: the worker refuses such a take before it starts (this PC's RAM, measured)
+                issues.append(f'shot_{sid}_take_asks_more_than_this_pc_carries:{asks:g}_of_{float(vs["max_megapixel_frames"]):g}_'
+                              'megapixel_frames:a_shorter_take,_or_fps_15_(each_frame_shown_twice)')
+            rows.append({'shot': str(sid), 'mode': mode, 'seconds': round((frames - 1) / fps, 2), 'fps': fps,
+                         'megapixel_frames': asks,
+                         'gpu_s': round(float(vs['start_s']) + asks * float(
+                             vs['s_per_megapixel_frame_flf' if mode == 'flf' else 's_per_megapixel_frame']))})
+        if str(s.get('diagram_or_overlay')).lower() not in ('', 'false', 'none', '0'):
+            warnings.append(f'{sid} is a clip shot with a drawing over it: the drawing plays over a moving picture. Which one '
+                            'is the viewer meant to follow?')
+    if not rows and not any(is_clip(s) for s in shots):
+        return issues, warnings, flags, None
+    facts = {'shots': [r['shot'] for r in rows], 'take_seconds': round(sum(r['seconds'] for r in rows), 1),
+             'gpu_minutes_forecast': round(sum(r['gpu_s'] for r in rows) / 60, 1), 'takes': rows,
+             'note': 'facts for the plan: how much of the picture moves is the director\'s choice, beat by beat'}
+    return issues, warnings, flags, facts
+
+
+def latest_stills(rd, video):
+    """{shot id: (path, record)}: the latest still made for each shot whose file exists (stills-provenance.json)."""
+    out = {}
+    for path, rec in (read_json(artifact_path(rd, int(video), 'stills')).get('images') or {}).items():
+        sid = str(rec.get('shot_id'))
+        if Path(path).is_file() and str(rec.get('made_at') or '') >= str((out.get(sid) or ('', {}))[1].get('made_at') or ''):
+            out[sid] = (path, rec)
+    return out
+
+
+def clip_source_issues(rd, video, lock, shots, sid, given, label, stills_now=None, looks=None):
+    """A clip is made from its shot's own still as it stands: the latest one on record for the shot (for a callback, for the
+    shot it reuses), unchanged since the generator made it, from the shot's current prompt and direction, looked at and
+    clean. Returns (issues, the still's path, its sha256)."""
+    n = int(video)
+    stills_now = latest_stills(rd, n) if stills_now is None else stills_now
+    looks = (read_json(picture_looks_path(rd, n)).get('looks') or {}) if looks is None else looks
+    s = shots.get(str(sid)) or {}
+    src = shots.get(str(s.get('reuses') or sid)) or s
+    hit = stills_now.get(str(src.get('id')))
+    gp = _run_file(rd, given) if given else None
+    if not hit:
+        if reapproved_for(lock, 'stills') and gp and gp.is_file() and rd in gp.parents:
+            path, rec = str(gp), {}          # stills accepted as a set (supplied or drawn pictures): the run's own file
+        else:
+            return [f'{label}_still_of_shot_{src.get("id")}_is_not_made_yet'], None, None
+    else:
+        path, rec = hit
+    if gp is None or _pkey(gp) != _pkey(path):
+        return [f'{label}_is_not_the_current_still_of_shot_{src.get("id")}:{path}'], path, None
+    sha = file_sha256(Path(path))
+    out = []
+    if rec.get('file_sha256') and sha != rec['file_sha256']:
+        out.append(f'{label}_still_changed_after_the_generator_made_it')
+    if rec:
+        fp = hashlib.sha256(_norm(src.get('frame_prompt') or src.get('prompt')).encode('utf-8')).hexdigest()
+        if rec.get('frame_prompt_sha256') != fp and not reapproved_for(lock, 'stills'):
+            out.append(f'{label}_still_shows_an_older_shot_prompt')
+        if not media_current(lock, 'stills', rec.get('production_rev')):
+            out.append(f'{label}_still_made_for_an_earlier_direction')
+    lk = looks.get(_pkey(path))
+    if not lk or lk.get('sha256') != sha:
+        out.append(f'{label}_still_not_looked_at_yet:content-review_--video_{n}_--pictures')
+    elif lk.get('result') != 'clean':
+        out.append(f'{label}_still_has_an_open_content_issue')
+    return out, path, sha
+
+
+def shot_len_frames(seconds):
+    """A shot's length in the film's frames, as the clip is cut to it (video_worker.conform)."""
+    return int(math.ceil(float(seconds) * FILM_FPS - 1e-6))
+
+
+def clips_facts(rd, video):
+    """Every clip shot has its clip: a take made through the gate from the shot's current motion and its current still,
+    under the current direction (or reapproved for it), and cut to the shot's length in the current edit plan. Empty for
+    a video with no clip shot."""
+    n = int(video)
+    shots = [s for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or [] if isinstance(s, dict)]
+    mine = [s for s in shots if is_clip(s)]
+    out = {'issues': [], 'warnings': [], 'shots': len(mine), 'traced': 0}
+    if not mine:
+        return out
+    lock = read_json(video_dir(rd, n) / 'direction-lock.json')
+    recs = read_json(artifact_path(rd, n, 'clips')).get('clips') or {}
+    by_id = {str(s.get('id')): s for s in shots}
+    stills_now = latest_stills(rd, n)
+    in_edit = {str(s.get('id')): s for s in read_json(artifact_path(rd, n, 'edit')).get('shots') or []}
+    missing, changed, other_still, older, touched, uncut, no_take = [], [], [], [], [], [], []
+    rows = {}
+
+    def still_sha(sid):
+        src = by_id.get(str(sid)) or {}
+        hit = stills_now.get(str(src.get('reuses') or sid))
+        return file_sha256(Path(hit[0])) if hit else None
+    for s in mine:
+        sid = str(s.get('id'))
+        p = clip_path(rd, n, sid)
+        rec = recs.get(_pkey(p))
+        if not rec or str(rec.get('shot_id')) != sid:
+            missing.append(sid)
+            continue
+        out['traced'] += 1
+        m = motion_of(s)
+        if rec.get('motion_sha256') != motion_sha(s):
+            changed.append(sid)
+        if rec.get('still_sha256') and still_sha(sid) != rec['still_sha256'] or \
+                rec.get('end_still_sha256') and still_sha(m.get('end_still')) != rec['end_still_sha256']:
+            other_still.append(sid)
+        if not media_current(lock, 'clips', rec.get('production_rev')):
+            older.append(sid)
+        cf = rec.get('conform') or {}
+        cut = bool(cf) and p.is_file()
+        if cut and rec.get('file_sha256') and file_sha256(p) != rec['file_sha256']:
+            touched.append(sid)
+        want = (in_edit.get(sid) or {}).get('duration_s')
+        try:
+            lead = float(m.get('lead_hold_s') or 0)
+            fits = cut and (want is None or abs(float(cf.get('shot_s') or 0) - shot_len_frames(want) / FILM_FPS) < 0.002) \
+                and abs(float(cf.get('lead_hold_s') or 0) - round(lead * FILM_FPS) / FILM_FPS) < 0.002
+        except (TypeError, ValueError):
+            fits = False
+        if not fits:
+            uncut.append(sid)
+            if not Path(str(rec.get('raw') or '')).is_file():
+                no_take.append(sid)
+        rows[sid] = {'file': str(p), 'mode': rec.get('mode'), 'take_s': rec.get('seconds'), 'fps': rec.get('fps'),
+                     'takes_made': 1 + len(rec.get('earlier_takes') or []),
+                     **({k: cf.get(k) for k in ('shot_s', 'lead_hold_s', 'motion_s', 'tail_hold_s', 'motion_cut_s')} if cf else {})}
+        if fits and float(cf.get('tail_hold_s') or 0) >= 0.5:
+            out['warnings'].append(f'{sid}: the motion ends {float(cf["tail_hold_s"]):g} s before the shot does and its last '
+                                   'frame is held. Does it come to rest there, or stop mid-move (its motion sheet shows)?')
+        if fits and float(cf.get('motion_cut_s') or 0) >= 0.5:
+            out['warnings'].append(f'{sid}: the shot ends {float(cf["motion_cut_s"]):g} s before its take does: the end of the '
+                                   'motion is not shown')
+    out['clips'] = rows
+    ra = reapproved_for(lock, 'clips')
+    found = [('clips_missing_or_untraced', missing), ('clips_show_an_older_motion', changed),
+             ('clips_made_for_an_earlier_direction', older)]
+    if ra:
+        if missing or changed or older:
+            out['warnings'].append('clips accepted as they are by explicit reapproval: ' + str(ra.get('reason')))
+    else:
+        out['issues'] += [f'{name}:' + ','.join(ids[:15]) + ('...' if len(ids) > 15 else '') for name, ids in found if ids]
+    never = [('clips_made_from_a_still_that_was_made_again', other_still),
+             ('clips_changed_after_they_were_made', touched),
+             ('clips_not_cut_to_their_shot:run_their_conform_jobs_(no_GPU)', [x for x in uncut if x not in no_take]),
+             ('clips_not_cut_to_their_shot_and_their_take_is_gone:make_them_again', no_take)]
+    out['issues'] += [f'{name}:' + ','.join(ids[:15]) + ('...' if len(ids) > 15 else '') for name, ids in never if ids]
+    return out
+
+
+def clip_segment_issues(i, seg, rec):
+    """A clip in the project (timeline.json's visual segment, read back from CapCut) plays as it was cut for its shot: at
+    speed 1, starting one handle into its file, and ending inside it. Asked only when the read-back carries the source
+    range (a timeline written before clips existed has none, and no clip)."""
+    out = []
+    cf = rec.get('conform') or {}
+    if seg.get('source_start_s') is None or not cf:
+        return out
+    try:
+        if abs(float(seg.get('speed') or 1) - 1) > 1e-6:
+            out.append(f'visual_{i}_clip_is_not_at_speed_1')
+        if abs(float(seg['source_start_s']) - float(cf.get('src_start_s') or 0)) > 1.05 / FILM_FPS:
+            out.append(f'visual_{i}_clip_does_not_start_one_handle_into_its_file:{seg["source_start_s"]}_for_'
+                       f'{cf.get("src_start_s")}')
+        if float(seg.get('source_end_s') or 0) > float(cf.get('file_s') or 0) + 1.05 / FILM_FPS:
+            out.append(f'visual_{i}_clip_plays_past_the_end_of_its_file')
+    except (TypeError, ValueError):
+        out.append(f'visual_{i}_clip_source_range_unreadable')
+    return out
+
+
+def clip_sheet_path(rd, video, shot_id):
+    """A clip's motion sheet (director_kit clip-sheets): the frames of its take in order with what was measured on it;
+    the measurements are in the .json beside it, with the take's sha256 (raw_sha256)."""
+    return rd / '60-visuals' / f'video-{int(video):02d}' / 'clips' / 'sheets' / f'{shot_id}.motion.jpg'
+
+
+def clip_conform_issues(job):
+    """Before a kept take is cut again for its shot (video_worker conform with run, video and shot_id): the take is the one
+    on record for the shot, the clip goes to the shot's own place, and its length is the shot's in the edit plan."""
+    try:
+        rd, n, sid = Path(str(job['run'])).expanduser().resolve(), int(job['video']), str(job['shot_id'])
+    except (KeyError, TypeError, ValueError):
+        return ['conform_job_must_name_run_video_and_shot_id']
+    rec = (read_json(artifact_path(rd, n, 'clips')).get('clips') or {}).get(_pkey(clip_path(rd, n, sid)))
+    if not rec:
+        return [f'no_take_on_record_for_shot_{sid}']
+    out = []
+    raw = Path(str(job.get('raw') or ''))
+    if not raw.is_file() or file_sha256(raw) != rec.get('raw_sha256'):
+        out.append(f'raw_is_not_the_take_on_record_for_shot_{sid}:{rec.get("raw")}')
+    if _pkey(job.get('out') or '') != _pkey(clip_path(rd, n, sid)):
+        out.append(f'out_must_be_the_clips_own_place:{clip_path(rd, n, sid)}')
+    want = next((s.get('duration_s') for s in read_json(artifact_path(rd, n, 'edit')).get('shots') or []
+                 if str(s.get('id')) == sid), None)
+    try:
+        if want is not None and shot_len_frames(job.get('shot_s')) != shot_len_frames(want):
+            out.append(f'shot_s_differs_from_the_edit_plan:{job.get("shot_s")}_for_{want}')
+    except (TypeError, ValueError):
+        out.append('shot_s_must_be_a_number')
+    return out
+
+
+def record_clip_conform(run, video, shot_id, res):
+    """After a kept take was cut again (another shot length or lead hold): its record follows; the take, its motion and
+    its look stand."""
+    rd, n = Path(str(run)).expanduser().resolve(), int(video)
+    p = artifact_path(rd, n, 'clips')
+    data = read_json(p)
+    rec = (data.get('clips') or {}).get(_pkey(clip_path(rd, n, shot_id)))
+    if not rec or rec.get('raw_sha256') != res.get('raw_sha256'):
+        raise ValueError(f'the take on record for shot {shot_id} is not the one that was cut')
+    rec.update({'conform': res['conform'], 'file_sha256': res['file_sha256'], 'conformed_at': now()})
+    write_json(p, data)
+    return str(p)
+
+
 STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail')
 
 
@@ -4991,12 +5341,37 @@ def media_gate(job, kind, engine=None):
         if fam != 'flux-klein' and fam != run_image_engine(rd):
             iss.append(f'image_engine_not_chosen_for_this_run:{fam}:FLUX_3_Image_Klein_int8_is_the_default;'
                        'another_engine_needs_the_users_choice_on_record(image-engine)')
-    items = job.get('images' if kind == 'stills' else 'tracks') or []
+    items = job.get({'stills': 'images', 'clips': 'clips'}.get(kind, 'tracks')) or []
     if not items:
         iss.append('job_has_nothing_to_make')
-    purpose = str(job.get('purpose') or 'shots') if kind == 'stills' else 'music'
+    purpose = str(job.get('purpose') or 'shots') if kind in ('stills', 'clips') else 'music'
     if kind == 'stills' and purpose not in STILL_PURPOSES:
         iss.append('job_purpose_must_be:' + '/'.join(STILL_PURPOSES))
+        return out
+    if kind == 'clips' and purpose not in CLIP_PURPOSES:
+        iss.append('job_purpose_must_be:' + '/'.join(CLIP_PURPOSES))
+        return out
+    if kind == 'clips' and purpose == 'motion_pilot':
+        # A trial of the motion in the film's look, before the shot plan asks for it (04): from a picture of this run
+        # (a treatment preview, a look trial, a still), with the words checked like any picture prompt. Nothing is
+        # recorded: a pilot is evidence for the decision, never a shot of the film.
+        out['untracked'] = True
+        themes = excluded_themes(rd, n)
+        for i, it in enumerate(items, 1):
+            if n_words(it.get('prompt')) < 8:
+                iss.append(f'item_{i}_missing_prompt')
+            for key in ('image',) + (('end_image',) if str(it.get('mode') or 'i2v') == 'flf' else ()):
+                f = _run_file(rd, it.get(key)) if it.get(key) else None
+                if f is None or not f.is_file() or rd not in f.parents:
+                    iss.append(f'item_{i}_{key}_must_be_a_picture_of_this_run')
+            for key in ('raw_out', 'sound_out'):
+                if it.get(key) and rd not in _run_file(rd, it[key]).parents:
+                    iss.append(f'item_{i}_{key}_must_stay_in_this_run')
+            if it.get('conform'):
+                iss.append(f'item_{i}_a_pilot_is_not_cut_for_a_shot:no_conform')
+            iss += prompt_flag_issues(f'item_{i}_prompt', prompt_flags(it.get('prompt'), themes), it.get('content_note'))
+            out['records'].append({'purpose': 'motion_pilot'})
+        out['ok'] = not iss
         return out
     if purpose == 'treatment_preview':
         out['untracked'] = True
@@ -5105,6 +5480,94 @@ def media_gate(job, kind, engine=None):
                                    **{k: it.get(k) for k in ('style_note', 'style_departure') if it.get(k)},
                                    **({'style_lock_rev': slock.get('rev')} if slock else {}),
                                    'frame_prompt_sha256': hashlib.sha256(fp.encode('utf-8')).hexdigest(),
+                                   'production_rev': rev, 'treatment': treatment})
+    elif kind == 'clips':
+        sf = shot_facts(rd, n)
+        waiting = {sid: bid for bid, sids in (sf.get('changed_beats') or {}).items() for sid in sids}
+        iss += [x for x in sf['issues'] if not (x.startswith('beat_') and '_changed_since_its_shots_were_checked:' in x)]
+        out['warnings'] += sf['warnings']
+        cur = [s for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or [] if isinstance(s, dict)]
+        shots = {str(s.get('id')): s for s in cur}
+        out['direction'] = {'treatment': treatment, 'visual_language': chosen.get('visual_language'), 'items': []}
+        themes_now = excluded_themes(rd, n)
+        stills_now = latest_stills(rd, n)
+        looks = read_json(picture_looks_path(rd, n)).get('looks') or {}
+        eplan = read_json(artifact_path(rd, n, 'edit'))
+        in_edit = {str(s.get('id')): s for s in eplan.get('shots') or []}
+        for i, it in enumerate(items, 1):
+            s = shots.get(str(it.get('shot_id') or it.get('id') or ''))
+            if not s:
+                iss.append(f'item_{i}_must_name_a_shot_of_the_shot_plan')
+                continue
+            sid = str(s.get('id'))
+            if sid in waiting:
+                iss.append(f'item_{i}_shot_{sid}_waits:its_beat_{waiting[sid]}_changed_since_the_shot_plan_was_checked')
+                continue
+            if not is_clip(s):
+                iss.append(f'item_{i}_shot_{sid}_is_not_a_clip_shot:which_shots_move_is_decided_in_the_shot_plan_(medium)')
+                continue
+            m = motion_of(s)
+            mp = _norm(m.get('prompt'))
+            if not mp or mp not in _norm(it.get('prompt')):
+                iss.append(f'item_{i}_prompt_does_not_carry_shot_{sid}_motion_prompt')
+            # words added around the approved motion prompt (the look named, a camera held still) may not bring in what
+            # the prompt itself does not
+            extra = [k for k in prompt_flags(it.get('prompt'), themes_now) if k not in prompt_flags(m.get('prompt'), themes_now)]
+            iss += prompt_flag_issues(f'item_{i}_added_words', extra, it.get('content_note'))
+            mode = str(m.get('mode') or 'i2v')
+            try:
+                same = (str(it.get('mode') or 'i2v') == mode and int(it.get('fps') or FILM_FPS) == motion_fps(m)
+                        and abs(float(it.get('seconds') or 0) - motion_seconds(m)) < 0.01)
+            except (TypeError, ValueError):
+                same = False
+            if not same:
+                iss.append(f'item_{i}_mode_seconds_or_fps_differ_from_shot_{sid}_motion')
+            found, still, still_sha = clip_source_issues(rd, n, lock, shots, sid, it.get('image'), f'item_{i}_image',
+                                                         stills_now, looks)
+            iss += found
+            end_sha = None
+            if mode == 'flf':
+                found, _end, end_sha = clip_source_issues(rd, n, lock, shots, m.get('end_still'), it.get('end_image'),
+                                                          f'item_{i}_end_image', stills_now, looks)
+                iss += found
+            place = clip_path(rd, n, sid)
+            raw_out = _run_file(rd, it.get('raw_out')) if it.get('raw_out') else None
+            if raw_out is None or _pkey(raw_out.parent) != _pkey(place.parent / 'raw'):
+                iss.append(f'item_{i}_raw_out_must_be_in:{place.parent / "raw"}')
+            # the sound LTX makes with the picture is kept only when the shot's motion says so ("sound": "keep"), as a
+            # file among the run's sound effects: it enters the film through the sound placements like any other sound
+            keep = str(m.get('sound') or 'drop') == 'keep'
+            sfx_dir = rd / '50-audio' / 'sfx' / f'video-{n:02d}'
+            if it.get('sound_out') and not keep:
+                iss.append(f'item_{i}_sound_out_given_but_shot_{sid}_motion_does_not_keep_its_sound')
+            elif it.get('sound_out') and _pkey(_run_file(rd, it['sound_out']).parent) != _pkey(sfx_dir):
+                iss.append(f'item_{i}_sound_out_must_be_in:{sfx_dir}')
+            cf = it.get('conform')
+            if cf is not None:
+                # the clip is cut to its shot's length in the current edit plan (a take may be made before the edit is
+                # timed, without conform; it is cut when the plan exists: video_worker conform, no GPU)
+                if not isinstance(cf, dict) or _pkey(cf.get('out') or '') != _pkey(place):
+                    iss.append(f'item_{i}_conform_out_must_be_the_clips_own_place:{place}')
+                elif not eplan:
+                    iss.append('edit_plan_missing_run_retime_shots:or_make_the_take_without_conform_and_cut_it_later')
+                elif eplan.get('shot_structure_sha256') != shot_structure_sha(cur):
+                    iss.append('edit_plan_outdated_rerun_retime_shots')
+                else:
+                    try:
+                        if shot_len_frames(cf.get('shot_s')) != shot_len_frames((in_edit.get(sid) or {}).get('duration_s')) \
+                                or abs(float(cf.get('lead_hold_s') or 0) - float(m.get('lead_hold_s') or 0)) > 0.02:
+                            iss.append(f'item_{i}_conform_differs_from_shot_{sid}:shot_s_'
+                                       f'{(in_edit.get(sid) or {}).get("duration_s")},_lead_hold_s_{m.get("lead_hold_s") or 0}')
+                    except (TypeError, ValueError):
+                        iss.append(f'item_{i}_conform_needs_shot_s')
+            b = beats.get(str(s.get('beat_id'))) or {}
+            out['direction']['items'].append({'shot_id': sid, 'beat_id': str(s.get('beat_id')), 'new_thing': s.get('new_thing'),
+                                              'visual_intent': b.get('visual_intent'), 'experience': b.get('experience'),
+                                              'pace': b.get('pace'), 'motion': m})
+            out['records'].append({'shot_id': sid, 'beat_id': str(s.get('beat_id')), 'clip': str(place),
+                                   'motion_sha256': motion_sha(s), 'still': still, 'still_sha256': still_sha,
+                                   **({'end_still': str(m.get('end_still')), 'end_still_sha256': end_sha} if mode == 'flf' else {}),
+                                   'sound_kept': str(m.get('sound') or 'drop') == 'keep',
                                    'production_rev': rev, 'treatment': treatment})
     else:
         out['direction'] = {'treatment': treatment, 'sound': chosen.get('sound'), 'items': []}
@@ -5263,6 +5726,11 @@ def cmd_style_lock(args):
            'history': (old.get('history') or []) + ([{k: old.get(k) for k in ('rev', 'style_prompt', 'palette', 'departs_when',
                                                                                'locked_at', 'why')}]
                                                     if old else [])}
+    # the look as a take is told it (clip jobs say it before each shot's motion): only a film that has it carries the key
+    given = getattr(args, 'motion_style', None)
+    ms = (old.get('motion_style') or '') if given is None else str(given).strip()
+    if ms:
+        rec['motion_style'] = ms
     write_json(style_lock_path(rd, n), rec)
     emit({'ok': True, 'file': str(style_lock_path(rd, n)), 'rev': rec['rev'], 'style_prompt': rec['style_prompt'],
           'departs_when': departs,
@@ -5484,15 +5952,23 @@ def cmd_image_engine(args):
 
 
 def record_media(run, video, kind, entries):
-    """After a worker made its files: which shot (stills) or beats (music) each one belongs to, made under which
-    direction revision. Read by timeline-check and release-check."""
+    """After a worker made its files: which shot (stills, clips) or beats (music) each one belongs to, made under which
+    direction revision. Read by timeline-check and release-check. A clip is recorded at its own place (clip_path) with
+    its take; the takes made for the shot before it are kept as a short list (how many it took is part of the record)."""
     rd, n = Path(str(run)).expanduser().resolve(), int(video)
     p = artifact_path(rd, n, kind)
-    key = 'images' if kind == 'stills' else 'tracks'
+    key = {'stills': 'images', 'clips': 'clips'}.get(kind, 'tracks')
     data = read_json(p) or {'video': n}
     data.setdefault(key, {})
     for e in entries:
         rec = {**{k: v for k, v in e.items() if k != 'out'}, 'made_at': now()}
+        if kind == 'clips':
+            old = data[key].get(_pkey(e['out'])) or {}
+            if old.get('raw_sha256') and old['raw_sha256'] != rec.get('raw_sha256'):
+                rec['earlier_takes'] = (old.get('earlier_takes') or []) + [
+                    {k: old.get(k) for k in ('raw', 'raw_sha256', 'seed', 'motion_sha256', 'made_at', 'generate_s')}]
+            elif old.get('earlier_takes'):
+                rec['earlier_takes'] = old['earlier_takes']
         if kind in ('stills', 'music') and Path(str(e['out'])).is_file():
             # the file exactly as the generator wrote it: a still changed afterwards (blurred, erased or painted over
             # by anything but a recorded mark) is refused by stills_facts (the user, 2026-11-23: never blur); a music
@@ -6851,6 +7327,14 @@ def shot_facts(rd, video, keep=''):
             # The picture would play over another beat's words while following this beat's direction.
             out['issues'].append(f'shot_{sid}_lines_outside_beat_{s.get("beat_id")}')
         cursor = b or cursor
+    if any(isinstance(s, dict) and s.get('medium') not in (None, '') for s in shots):
+        # the shots that say how they are shown: a clip shot's motion (the others are stills, as every shot was)
+        c_iss, c_warn, c_flags, c_facts = clip_plan_facts(shots, themes)
+        out['issues'] += c_iss
+        out['warnings'] += c_warn
+        out['content_flags'] += c_flags
+        if c_facts:
+            out['clips'] = c_facts
     # Made for an earlier direction (or before there was one): updated for real, or explicitly reapproved.
     out['issues'] += list(stale_files(rd, n, ('shot-plan', 'style-bible')).values())
     if order and cursor != len(order):
@@ -10351,6 +10835,8 @@ def timeline_facts(rd, video):
     reuse_of = {str(s.get('id')): str(s.get('reuses')) for s in cur_shots if s.get('reuses')}
     stills = read_json(artifact_path(rd, n, 'stills')).get('images') or {}
     stills_reapproved = bool(reapproved_for(dlock, 'stills'))
+    clip_ids = {str(s.get('id')) for s in cur_shots if is_clip(s)}
+    clips_made = (read_json(artifact_path(rd, n, 'clips')).get('clips') or {}) if clip_ids else {}
     if not plan:
         issues.append('edit_plan_missing_run_retime_shots')
     else:
@@ -10452,8 +10938,18 @@ def timeline_facts(rd, video):
             if not str(clip.get('asset_path') or '').strip():
                 issues.append(f'visual_{i}_missing_asset_path')
             elif sid:   # the picture CapCut really shows, traced to the shot (and beat) it was made for
-                rec = stills.get(_pkey(_run_file(rd, clip['asset_path'])))
-                if rec and str(rec.get('shot_id')) not in (sid, reuse_of.get(sid)):
+                akey = _pkey(_run_file(rd, clip['asset_path']))
+                crec = clips_made.get(akey)
+                rec = stills.get(akey)
+                if sid in clip_ids:
+                    # a clip shot shows its own clip, whole (a callback that moves is its own clip, never another's)
+                    if not crec or str(crec.get('shot_id')) != sid:
+                        issues.append(f'visual_{i}_clip_shot_{sid}_does_not_show_its_clip')
+                    else:
+                        issues += clip_segment_issues(i, clip, crec)
+                elif crec:
+                    issues.append(f'visual_{i}_shows_the_clip_of_shot_{crec.get("shot_id")}:shot_{sid}_is_a_still_in_the_plan')
+                elif rec and str(rec.get('shot_id')) not in (sid, reuse_of.get(sid)):
                     issues.append(f'visual_{i}_shows_the_still_of_shot_{rec.get("shot_id")}')
                 elif not rec and not stills_reapproved:
                     issues.append(f'visual_{i}_still_without_provenance')
@@ -10468,10 +10964,16 @@ def timeline_facts(rd, video):
                            if isinstance(c, dict) and str(c.get('asset_path') or '').strip()):
         rec = looks.get(_pkey(f))
         pq = (prov_people.get(_pkey(f)) or {}).get('people_question')
+        crec = clips_made.get(_pkey(f))
+        if crec:
+            # a clip was looked at as its take (its motion sheet): cut again for another shot length, the look stands;
+            # a new take needs a new look, and a clip's look always says who appears (a take can bring someone in)
+            looked = bool(rec) and f.is_file() and rec.get('take_sha256') == crec.get('raw_sha256') and bool(rec.get('people'))
+        else:
+            looked = bool(rec) and f.is_file() and rec.get('sha256') == file_sha256(f) and not (pq and not rec.get('people'))
         # a look taken before the content reviews changed did not check for what they rule out now; a still with a
         # people question needs a look that answered it
-        if not rec or not f.is_file() or rec.get('sha256') != file_sha256(f) or \
-                ('themes_sha256' in rec and rec['themes_sha256'] != themes_sha) or (pq and not rec.get('people')):
+        if not looked or ('themes_sha256' in rec and rec['themes_sha256'] != themes_sha):
             unlooked.append(f.name)
         elif rec.get('result') != 'clean':
             flagged.append(f.name)
@@ -10569,6 +11071,10 @@ def timeline_facts(rd, video):
     sf = stills_facts(rd, n)
     issues += sf['issues']
     warnings += sf['warnings']
+    if clip_ids:
+        cf = clips_facts(rd, n)
+        issues += cf['issues']
+        warnings += cf['warnings']
     d_iss, d_warn = drawing_facts(rd, n)
     issues += d_iss
     warnings += d_warn
@@ -10966,11 +11472,19 @@ def capcut_project_timeline(rd, video, draft, sounds=None):
                 problems.append(f'picture clip at {c["start_s"]} s matches no shot of the edit plan')
                 continue
             sid = str(shot.get('id'))
-            want = stills_dir / f'{(sp.get(sid) or {}).get("reuses") or sid}.png'
-            if _pkey(c['file']) != _pkey(want):
-                problems.append(f'{sid}: the clip shows {c["file"]}, its still is {want.as_posix()}')
+            moving = is_clip(sp.get(sid))
+            if moving:      # a clip shot shows its own clip (clip_path); where in the file it plays is read back too
+                want = clip_path(rd, n, sid)
+                if _pkey(c['file']) != _pkey(want):
+                    problems.append(f'{sid}: the project shows {c["file"]}, the shot\'s clip is {want.as_posix()}')
+            else:
+                want = stills_dir / f'{(sp.get(sid) or {}).get("reuses") or sid}.png'
+                if _pkey(c['file']) != _pkey(want):
+                    problems.append(f'{sid}: the clip shows {c["file"]}, its still is {want.as_posix()}')
             visual.append({'start_s': c['start_s'], 'end_s': c['end_s'], 'shot_id': sid, 'asset_path': c['file'],
-                           'beat_id': shot.get('beat_id'), 'purpose': (sp.get(sid) or {}).get('new_thing') or ''})
+                           'beat_id': shot.get('beat_id'), 'purpose': (sp.get(sid) or {}).get('new_thing') or '',
+                           **({'medium': 'clip', 'source_start_s': c['source_start_s'], 'source_end_s': c['source_end_s'],
+                               'speed': c['speed']} if moving else {})})
         seen = {v['shot_id'] for v in visual}
         problems += [f'{x.get("id")}: no picture clip in the project' for x in shots if str(x.get('id')) not in seen]
         for t in vtracks[1:]:
@@ -11062,7 +11576,10 @@ def project_snapshot(rd, video, draft):
             texts.append([round(a, 3), round(a + int(tg.get('duration') or 0) / 1e6, 3),
                           hashlib.sha256(words.encode('utf-8')).hexdigest()[:16]])
     texts.sort()
-    visual = [[str(v['shot_id']), _pkey(v['asset_path']), v['start_s'], v['end_s']] for v in tl['visual_segments']]
+    # a shot that moves carries a fifth fact: where in its clip's file it starts (a still's row stays as it was)
+    visual = [[str(v['shot_id']), _pkey(v['asset_path']), v['start_s'], v['end_s']]
+              + ([round(float(v['source_start_s']), 3)] if v.get('medium') == 'clip' and v.get('source_start_s') is not None else [])
+              for v in tl['visual_segments']]
     overlays = [[str(o.get('track') or ''), _pkey(o['file']), o['start_s'], o['end_s']] for o in tl['overlays']]
     # every sound clip in the project, named or not (a sound effect the timeline does not name still counts)
     known = {(_pkey(x['file']), round(float(x['start_s']), 2)): str(x['kind']) for x in tl['audio_tracks']}
@@ -13795,6 +14312,8 @@ def cmd_direction_lock(args):
         # what each change reaches: whole artifacts for most fields; for a researched value only the beats that carry
         # it, their lines and their shots (2026-11-24: no wholesale rebuild for a bounded change)
         whole = [a for a in ALL_ARTIFACTS if any(a in field_effects(k) for k in changed if not k.startswith(VALUE_KEY))]
+        if not media_present(rd, n, 'clips'):
+            whole = [a for a in whole if a != 'clips']      # no clip has been made: there is none for a change to reach
         scope = value_change_scope(rd, n, [k[len(VALUE_KEY):] for k in changed if k.startswith(VALUE_KEY)])
         hit = [a for a in ALL_ARTIFACTS if a in whole or scope.get(a)]
         rev = prev.get('production_rev', 1)
@@ -14128,6 +14647,19 @@ Write your answer as JSON, and nothing else, to: {OUT}
 """
 
 
+# Added to the final packet only when the cut has shots that move (a production of stills gets the brief as it was).
+FINAL_MOTION = """
+## Shots that move in this cut (motion sheets)
+Some shots here are moving pictures, not stills. You still cannot play them: each has a motion sheet, with the frames of
+the shot in order, twice a second, and what was measured on it (how much of it moves, whether it has come to rest by
+its end, where in the frame it changed). Open each. For each one: does the movement show something the words need you
+to see happen, or would a still have told you the same? Does anything change that should not (a face, a hand, the
+lines of a building, the drawing style itself)? Does the shot stop in the middle of a move? Does the still before or
+after it look poorer beside it? A moving shot that adds nothing, or that looks wrong, is a finding like any other. You
+cannot judge how smooth it is from a sheet: say so.
+"""
+
+
 def _fill(template, **kw):
     out = template
     for k, v in kw.items():
@@ -14360,6 +14892,14 @@ def cmd_review_packet(args):
         if prof.get('shot_sheets'):
             text += ('\n## Shot sheets: every shot once, in order\n' +
                      '\n'.join(f'- {p}' for p in isolated_copies(prof['shot_sheets'], 'shots')) + '\n')
+        # The shots that move, when the cut has any: each one's motion sheet (the frames of its take in order with what
+        # was measured on it), so the reader sees what a watch-sheet frame every 5 seconds cannot show.
+        moving = {str(s.get('id')) for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or [] if is_clip(s)}
+        rows = [(s['start_s'], s['end_s'], clip_sheet_path(rd, n, s.get('id'))) for s in plan.get('shots') or []
+                if str(s.get('id')) in moving and clip_sheet_path(rd, n, s.get('id')).is_file()]
+        if rows:
+            copies = isolated_copies([r[2] for r in rows], 'motion')
+            text += FINAL_MOTION + '\n'.join(f'- {_mmss(a)}-{_mmss(b)}: {p}' for (a, b, _), p in zip(rows, copies)) + '\n'
         text += '\n## Measurements per minute (facts, not verdicts)\n| minute | cuts | moving | wpm | pitch range st |\n|---|---|---|---|---|\n'
         wins = prof.get('windows') or []
         for m0 in range(0, int(prof.get('duration_s') or 0) + 1, 60):
@@ -15809,13 +16349,17 @@ def export_facts(rd, video, file, deep=False, sha=None):
             if not covered(a, b, meant['silence'] + held):
                 issues.append(f'export_silent_{_mmss(a)}-{_mmss(b)}_not_a_planned_silence')
         # The export shows the project's picture at each shot: its frame at the shot's middle is closest to that
-        # shot's still among all the project's stills (a move, an overlay or a caption changes it a little).
+        # shot's still among all the project's stills (a move, an overlay or a caption changes it a little). A shot
+        # that moves is held to its own clip at the same moment of it.
         if live:
             segs = [s for s in live['visual'] if float(s[3]) - float(s[2]) >= 0.6]
             try:
-                rows = _av().picture_matches(video_file, [{'at_s': round(float(a) + (float(b) - float(a)) / 2, 3),
-                                                           'expect': f, 'shot': sid} for sid, f, a, b in segs],
-                                             sorted({s[1] for s in segs}))
+                samples = []
+                for s in segs:
+                    half = (float(s[3]) - float(s[2])) / 2
+                    samples.append({'at_s': round(float(s[2]) + half, 3), 'expect': s[1], 'shot': s[0],
+                                    **({'expect_at_s': round(float(s[4]) + half, 3)} if len(s) > 4 else {})})
+                rows = _av().picture_matches(video_file, samples, sorted({s[1] for s in segs if len(s) <= 4}))
                 bad = [r for r in rows if r.get('verdict') == 'another']
                 unseen = [r for r in rows if r.get('verdict') == 'unseen']
                 pictures = {'shots_sampled': len(rows), 'found': sum(1 for r in rows if r.get('verdict') == 'found'),
@@ -16166,9 +16710,13 @@ def cmd_status(args):
         audio = audio_facts(rd, i)
         hf = hold_facts(rd, i)
         deliv = deliverable_facts(rd, i)
+        cf = clips_facts(rd, i)
         videos[str(i)] = {'target_s': read_json(vd/'length-lock.json').get('target_length_s'),
                           'stage': video_stage(rd, i, plan['ready'], audio, deliv),
                           'deliverable': deliv,
+                          # the shots that move, when the shot plan has any: how many have their take, what is open
+                          **({'clips': {'shots': cf['shots'], 'takes_made': cf['traced'], 'open': cf['issues']}}
+                             if cf['shots'] else {}),
                           'plan_ready': plan['ready'], 'audio_ready': audio['ready'],
                           'holds': {'planned_or_decided': len(hf['holds']), 'provisional': hf['undecided'],
                                     'decided_after_narration': hf['decided_narration'],
@@ -16705,6 +17253,10 @@ def main():
     p.add_argument('--palette', default='', help='Hex colours, comma-separated')
     p.add_argument('--ref', action='append', help='A style reference image (repeatable)')
     p.add_argument('--why', default='', help='A change to an existing lock: why')
+    p.add_argument('--motion-style', default=None,
+                   help='For a film with shots that move (manual 04): the look as a take is told it, said before each shot\'s '
+                        'motion ("A hand-drawn ink and flat-colour illustration with bold black outlines:"). Kept through a '
+                        'relock unless given again; "" removes it')
     p.set_defaults(func=cmd_style_lock)
     p = sub.add_parser('tts'); p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--voice-id', default='', help='Optional: must be the video\'s voice lock (a check, never an override)')
@@ -16867,7 +17419,7 @@ def main():
     p.add_argument('--artifact', required=True, choices=list(ALL_ARTIFACTS)); p.add_argument('--reason', required=True)
     p.set_defaults(func=cmd_direction_reapprove)
     p = sub.add_parser('media-check', help='The check the image and music workers run before generating, on a job file')
-    p.add_argument('--job', required=True); p.add_argument('--kind', required=True, choices=['stills', 'music'])
+    p.add_argument('--job', required=True); p.add_argument('--kind', required=True, choices=['stills', 'clips', 'music'])
     p.set_defaults(func=cmd_media_check)
     p = sub.add_parser('pace-profile', help='Pace and pauses of the references (and the measured narration)')
     p.add_argument('--run', required=True); p.add_argument('--refs', default=''); p.add_argument('--video', type=int)

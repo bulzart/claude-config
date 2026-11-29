@@ -11,11 +11,14 @@ Nothing here decides anything creative. It holds no palette, no position, no mot
 its own (a different look, another way of moving, another sound), and a film that needs none of this uses none of it.
 
     import sys; sys.path.insert(0, r"<STUDIO>/scripts")
-    from director_kit import Kit, Overlay, Drawings, Stills, Framing, Sound
+    from director_kit import Kit, Overlay, Drawings, Stills, Clips, Framing, Sound
 
     python director_kit.py word-time --run RUN --video 1 --line L051 --phrase "Lift the pipes" [--shot S036b]
     python director_kit.py still-jobs --run RUN --video 1
     python director_kit.py stills --run RUN --video 1 status | run S001 S004 | run --todo [N]   [--wait-commit-gb 15]
+    python director_kit.py clip-jobs --run RUN --video 1
+    python director_kit.py clips --run RUN --video 1 status | run S012 | run --todo [N] | cut | sheets [--per-s 6]   [--wait-commit-gb 18]
+    python director_kit.py motion-pilot --run RUN --video 1 --name fire --image PIC.png --prompt "..." [--seconds 4]
     python director_kit.py margins --run RUN --video 1
     python director_kit.py frames --run RUN --video 1 --file FILM.mp4 --out PREFIX S001:0.5 @12.3 ...
     python director_kit.py edges --run RUN --video 1 --file FILM.mp4
@@ -38,6 +41,9 @@ STUDIO = SCRIPTS.parent
 # ComfyUI portable folder. The environment names are the image worker's own.
 IMAGE_PYTHON = os.environ.get("AWL_IMAGE_PYTHON") or r"C:\Users\Bulzart\Documents\AI\tools\flux3_python.cmd"
 IMAGE_ROOT = os.environ.get("AWL_IMAGE_ROOT") or r"C:\Users\Bulzart\Documents\AI\ComfyUI_windows_portable"
+# The video engine of this PC (manual 04, "A shot that moves"): the same ComfyUI, run inside the memory guard at the
+# cap LTX 2.5 was measured under.
+VIDEO_PYTHON = os.environ.get("AWL_VIDEO_PYTHON") or r"C:\Users\Bulzart\Documents\AI\tools\ltx_python.cmd"
 
 
 class KitError(ValueError):
@@ -596,6 +602,271 @@ class Stills:
         return rec["ok"]
 
 
+# ------------------------------------------------------------------------------------------------ the shots that move
+def _core():
+    """static_core.py beside this file, loaded when a clip command needs what it knows of a shot's motion."""
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import static_core
+    return static_core
+
+
+def _file_sha(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _last_json(text):
+    last = next((ln for ln in reversed((text or "").strip().splitlines()) if ln.strip().startswith("{")), "{}")
+    try:
+        return json.loads(last)
+    except ValueError:
+        return {"ok": False, "error": "no JSON answer", "tail": (text or "")[-400:]}
+
+
+CLIP_START = "Use the provided start image as the first frame."
+CLIP_BOTH = "Use the provided start image as the first frame and the provided end image as the last frame."
+
+
+class Clips:
+    """One job file and one worker run per shot that moves (a failure costs one take, never a batch).
+
+    Which shots move is the shot plan's ("medium": "clip" with its "motion", manual 04); nothing here chooses one.
+    write_jobs() makes jobs/clip-SNNN.json for each: the take from the shot's own still (and, first-and-last-frame, the
+    end still), saying what the shot's motion says, with the look's own motion words before it when the style lock has
+    them ("motion_style"). With the edit timed, the job also cuts the clip for its shot; before that the take is made
+    alone and cut() cuts it later (no GPU). run_one() makes one take, draws its motion sheet and adds a line to
+    jobs/clip-runs.jsonl. jobs/clip-overrides.json holds changes for single shots ({"S012": {"seed": 11}}) and, under
+    "_job", keys for every job. Every take is looked at on its motion sheet before the next (See the motion, manual 00)."""
+
+    def __init__(self, kit, python_cmd=None, root=None):
+        self.kit = kit
+        self.jobs, self.clips = kit.vis / "jobs", kit.vis / "clips"
+        self.raw, self.sheets = self.clips / "raw", self.clips / "sheets"
+        self.python_cmd, self.root = python_cmd or VIDEO_PYTHON, root or IMAGE_ROOT
+        self.worker = SCRIPTS / "video_worker.py"
+
+    def shots(self):
+        return [s for s in read_json(self.kit.vis / "shot-plan.json")["shots"]
+                if str(s.get("medium") or "").strip().lower() == "clip" and isinstance(s.get("motion"), dict)]
+
+    def overrides(self):
+        return read_json(self.jobs / "clip-overrides.json", {})
+
+    def shot_s(self, sid):
+        """The shot's length in the edit plan (None before the edit is timed)."""
+        s = self.kit.shots.get(sid)
+        if not s:
+            return None
+        return float(s["duration_s"]) if s.get("duration_s") is not None else round(float(s["end_s"]) - float(s["start_s"]), 3)
+
+    def records(self):
+        sc = _core()
+        recs = read_json(self.kit.vis / "clips-provenance.json", {}).get("clips") or {}
+        return {s["id"]: recs.get(sc._pkey(sc.clip_path(self.kit.run, self.kit.video, s["id"]))) for s in self.shots()}
+
+    def prompt(self, shot, style=None):
+        """What the video maker is told: the start picture named, the look's motion words, then the shot's motion."""
+        m = shot["motion"]
+        head = CLIP_BOTH if str(m.get("mode") or "i2v") == "flf" else CLIP_START
+        return " ".join(x for x in (head, str(style or "").strip(), str(m["prompt"]).strip()) if x)
+
+    def write_jobs(self, seed0=7100, seed_step=7, out_dir=None):
+        sc = _core()
+        vs = sc.video_settings()
+        style = read_json(self.kit.vis / "style-lock.json", {}).get("motion_style")
+        jobs = Path(out_dir or self.jobs)
+        for d in (jobs, self.raw, self.sheets):
+            d.mkdir(parents=True, exist_ok=True)
+        ov = self.overrides()
+        made = []
+        for n, s in enumerate(self.shots()):
+            sid, m = s["id"], s["motion"]
+            mode = str(m.get("mode") or "i2v")
+            item = {"shot_id": sid, "mode": mode, "image": str(self.kit.still_path(sid)), "prompt": self.prompt(s, style),
+                    "seconds": float(m["seconds"]), "fps": int(m.get("fps") or 30), "width": int(vs["width"]),
+                    "height": int(vs["height"]), "seed": seed0 + n * seed_step}
+            if mode == "flf":
+                item["end_image"] = str(self.kit.still_path(str(m["end_still"])))
+            if m.get("content_note") or s.get("content_note"):
+                item["content_note"] = m.get("content_note") or s.get("content_note")
+            item.update(ov.get(sid) or {})
+            # the take is kept under its own name: another seed or other words is another take, never an overwrite
+            tag = sc.canonical_sha({"motion": sc.motion_sha(s), "seed": item["seed"], "prompt": item["prompt"]})[:8]
+            item["raw_out"] = str(self.raw / f"{sid}.{tag}.mp4")
+            if sid in self.kit.shots:
+                item["conform"] = {"out": str(self.clips / f"{sid}.mp4"), "shot_s": self.shot_s(sid),
+                                   "lead_hold_s": float(m.get("lead_hold_s") or 0)}
+            if str(m.get("sound") or "drop") == "keep":
+                item["sound_out"] = str(self.kit.sfx / f"clip-{sid}.wav")
+            job = {"op": "generate", "run": str(self.kit.run), "video": self.kit.video, "purpose": "shots",
+                   "max_megapixel_frames": vs["max_megapixel_frames"],
+                   "log_out": str(self.kit.run / "logs" / f"clip-{sid}-comfy.log"), "clips": [item]}
+            job.update(ov.get("_job") or {})
+            write_json(jobs / f"clip-{sid}.json", job)
+            made.append(sid)
+        return made
+
+    def state(self):
+        """{shot: 'no take' | 'older motion' | 'older still' | 'not cut' | 'made'}, from the records and the files."""
+        sc = _core()
+        out = {}
+        for s in self.shots():
+            sid, rec = s["id"], self.records().get(s["id"])
+            still = self.kit.still_path(sid)
+            if not rec or not Path(str(rec.get("raw") or "")).is_file():
+                out[sid] = "no take"
+            elif rec.get("motion_sha256") != sc.motion_sha(s):
+                out[sid] = "older motion"
+            elif still.is_file() and rec.get("still_sha256") and _file_sha(still) != rec["still_sha256"]:
+                out[sid] = "older still"
+            else:
+                cf, want = rec.get("conform") or {}, self.shot_s(sid)
+                fits = cf and (self.clips / f"{sid}.mp4").is_file() and want is not None and \
+                    abs(float(cf.get("shot_s") or 0) - sc.shot_len_frames(want) / sc.FILM_FPS) < 0.002 and \
+                    abs(float(cf.get("lead_hold_s") or 0) - float(s["motion"].get("lead_hold_s") or 0)) < 0.02
+                out[sid] = "made" if fits else "not cut"
+        return out
+
+    def todo(self, n=999):
+        """The next shots that need a take: none yet, or one made for other motion words or another still. Their stills
+        must exist (a take is made from its still)."""
+        need = [sid for sid, st in self.state().items() if st in ("no take", "older motion", "older still")
+                and self.kit.still_path(sid).is_file()]
+        return need[:n]
+
+    def _worker(self, job, guarded=True):
+        env = dict(os.environ, AWL_IMAGE_ROOT=self.root, AWL_VIDEO_PYTHON=self.python_cmd, PYTHONIOENCODING="utf-8")
+        cmd = ["cmd", "/c", self.python_cmd, str(self.worker), str(job)] if guarded else [sys.executable, str(self.worker), str(job)]
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        return p, _last_json(p.stdout)
+
+    def sheet(self, sid, raw=None, out=None, title=None):
+        """The motion sheet of a shot's take (or of any take: raw, out): its frames in order, twice a second, with what
+        was measured on it; the measurements go in the .json beside it with the take's sha256."""
+        sc = _core()
+        av = sc._av()
+        rec = (self.records().get(sid) or {}) if raw is None else {}
+        raw = Path(raw or rec.get("raw") or "")
+        if not raw.is_file():
+            raise KitError(f"{sid}: no take to draw a sheet of ({raw})")
+        shot = self.kit.plan.get(sid) or {}
+        m = shot.get("motion") or {}
+        still = self.kit.still_path(sid) if sid in self.kit.plan else None
+        end = self.kit.still_path(str(m["end_still"])) if m.get("end_still") else None
+        facts = av.clip_motion(raw, still if still and still.is_file() else None, end if end and end.is_file() else None)
+        out = Path(out or sc.clip_sheet_path(self.kit.run, self.kit.video, sid))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        cf = rec.get("conform") or {}
+        notes = [f"in its shot: {cf.get('lead_hold_s', 0):g} s held, {cf.get('motion_s')} s of motion, "
+                 f"{cf.get('tail_hold_s')} s held on the last frame"] if cf else []
+        sheet = av.motion_sheet(raw, facts, out, title or f"{sid}: {str(m.get('prompt') or '')[:110]}", notes=notes)
+        doc = {**av.motion_facts(facts), "sheet": str(sheet), "shot": sid, "raw": str(raw), "raw_sha256": _file_sha(raw)}
+        write_json(out.with_suffix(".json"), doc)
+        return doc
+
+    def close_sheet(self, sid, per_s=6.0, raw=None, out=None):
+        """The same take seen closer in time (six frames a second by default) for what two a second can miss: a hand, a
+        face, a quick action. An extra beside the motion sheet (the look is made from that one): <shot>.close.jpg."""
+        sc = _core()
+        av = sc._av()
+        raw = Path(raw or (self.records().get(sid) or {}).get("raw") or "")
+        if not raw.is_file():
+            raise KitError(f"{sid}: no take to draw a sheet of ({raw})")
+        still = self.kit.still_path(sid) if sid in self.kit.plan else None
+        facts = av.clip_motion(raw, still if still and still.is_file() else None, None)
+        out = Path(out or sc.clip_sheet_path(self.kit.run, self.kit.video, sid).with_name(f"{sid}.close.jpg"))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        return str(av.motion_sheet(raw, facts, out, f"{sid}, {per_s:g} frames a second", per_s=float(per_s), cols=6, tile_w=320))
+
+    def run_one(self, sid, say=print):
+        job = self.jobs / f"clip-{sid}.json"
+        if not job.is_file():
+            raise KitError(f"no job file for {sid}: write the jobs first (clip-jobs)")
+        t0 = time.time()
+        p, res = self._worker(job)
+        got = res.get("clips")
+        item = got[0] if isinstance(got, list) and got else {}
+        rec = {"shot": sid, "exit": p.returncode, "seconds": round(time.time() - t0, 1), "ok": bool(res.get("ok")),
+               "error": res.get("error"), "issues": res.get("issues"), "item_error": item.get("error"),
+               "take": item.get("raw_out"), "megapixel_frames": item.get("megapixel_frames"),
+               "generate_s": item.get("generate_s"), "gpu_peak_mb": item.get("gpu_peak_mb"),
+               "cut": {k: (item.get("conform") or {}).get(k) for k in ("motion_s", "tail_hold_s", "motion_cut_s")}
+               if item.get("conform") else None, "sound": item.get("sound_out"),
+               "stderr_tail": (p.stderr or "")[-300:] if p.returncode else None}
+        if rec["ok"]:
+            try:
+                d = self.sheet(sid)
+                rec["sheet"] = d["sheet"]
+                rec["measured"] = {"moving_share": d["change"]["moving_share"], "ends_moving": d["change"]["ends_moving"],
+                                   "drift_at_end": d["drift_from_first"]["at_end"], "detail_kept": d["look"]["detail_kept"],
+                                   "frame_scale_at_end": (d.get("frame_travel_at_end") or {}).get("scale")}
+            except (KitError, RuntimeError, OSError, ValueError, KeyError) as e:
+                rec["sheet_error"] = f"{type(e).__name__}: {e}"
+        with open(self.jobs / "clip-runs.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        say(json.dumps({k: v for k, v in rec.items() if v not in (None, [], "")}, ensure_ascii=False)[:1100], flush=True)
+        return rec["ok"]
+
+    def cut(self, ids=None, say=print):
+        """Cut kept takes for their shots as the edit plan now times them (after retime-shots, a changed lead hold): no
+        GPU, the take and its look stand. {shot: True | False | 'no take'}."""
+        sc = _core()
+        out, state, recs = {}, self.state(), self.records()
+        for s in self.shots():
+            sid = s["id"]
+            if ids and sid not in ids or not ids and state.get(sid) != "not cut":
+                continue
+            rec = recs.get(sid)
+            if not rec or sid not in self.kit.shots or not Path(str(rec.get("raw") or "")).is_file():
+                out[sid] = "no take"
+                continue
+            from PIL import Image
+            with Image.open(self.kit.still_path(sid)) as im:      # a clip is the size of its still
+                w, h = im.size
+            job = {"op": "conform", "run": str(self.kit.run), "video": self.kit.video, "shot_id": sid, "raw": rec["raw"],
+                   "out": str(self.clips / f"{sid}.mp4"), "width": w, "height": h, "mode": rec.get("mode") or "i2v",
+                   "shot_s": self.shot_s(sid), "lead_hold_s": float(s["motion"].get("lead_hold_s") or 0)}
+            jf = write_json(self.jobs / f"clip-{sid}.cut.json", job)
+            p, res = self._worker(jf, guarded=False)
+            out[sid] = bool(res.get("ok"))
+            say(json.dumps({"shot": sid, "ok": out[sid], "error": res.get("error"), "issues": res.get("issues"),
+                            "cut": res.get("conform")}, ensure_ascii=False)[:700], flush=True)
+        return out
+
+    def pilot(self, name, image, prompt, end_image=None, seconds=4.0, fps=30, seed=7001, say=print):
+        """A trial of a motion in the film's look before any shot asks for it (manual 04): a take from a picture of this
+        run, kept under 60-visuals/video-NN/pilots/ with its motion sheet. Never a shot of the film."""
+        sc = _core()
+        vs = sc.video_settings()
+        pdir = self.kit.vis / "pilots"
+        pdir.mkdir(parents=True, exist_ok=True)
+        mode = "flf" if end_image else "i2v"
+        item = {"shot_id": name, "mode": mode, "image": str(image), "seconds": float(seconds), "fps": int(fps), "seed": int(seed),
+                "prompt": " ".join((CLIP_BOTH if end_image else CLIP_START, prompt.strip())),
+                "width": int(vs["width"]), "height": int(vs["height"]), "raw_out": str(pdir / f"{name}.mp4")}
+        if end_image:
+            item["end_image"] = str(end_image)
+        job = write_json(pdir / f"{name}.json", {"op": "generate", "run": str(self.kit.run), "video": self.kit.video,
+                                                "purpose": "motion_pilot", "max_megapixel_frames": vs["max_megapixel_frames"],
+                                                "log_out": str(self.kit.run / "logs" / f"pilot-{name}-comfy.log"), "clips": [item]})
+        p, res = self._worker(job)
+        got = (res.get("clips") or [{}])[0]
+        out = {"ok": bool(res.get("ok")), "error": res.get("error"), "issues": res.get("issues"), "take": got.get("raw_out"),
+               "generate_s": got.get("generate_s")}
+        if out["ok"]:
+            av = sc._av()
+            facts = av.clip_motion(got["raw_out"], image, end_image)
+            out["sheet"] = av.motion_sheet(got["raw_out"], facts, pdir / f"{name}.motion.jpg", f"pilot {name}: {prompt[:110]}")
+            write_json(pdir / f"{name}.motion.json", {**av.motion_facts(facts), "sheet": out["sheet"]})
+        say(json.dumps({k: v for k, v in out.items() if v not in (None, [], "")}, ensure_ascii=False)[:900], flush=True)
+        return out
+
+
 # ------------------------------------------------------------------------------------------------ framing
 def paperish(px):
     """A pale paper colour: what an "illustration on paper" look leaves round its picture."""
@@ -963,6 +1234,25 @@ def main(argv=None):
     p.add_argument("--todo", type=int, nargs="?", const=999, default=None,
                    help="with run: the next N stills that have no picture yet (all of them with no N)")
     p.add_argument("what", nargs="+")
+    p = runp("clip-jobs", "one job file per shot that moves, from the shot plan's motion (manual 04)")
+    p.add_argument("--seed0", type=int, default=7100)
+    p = runp("clips", "status | run S012 ... | run --todo [N] | cut [S012 ...] | sheets [S012 ...]: one worker run per take")
+    p.add_argument("--wait-commit-gb", type=float, default=0.0)
+    p.add_argument("--hours", type=float, default=8.0)
+    p.add_argument("--todo", type=int, nargs="?", const=999, default=None,
+                   help="with run: the next N shots that need a take (all of them with no N)")
+    p.add_argument("--per-s", type=float, default=0.0,
+                   help="with sheets: a closer sheet at this many frames a second (6 for a hand or a face), beside the motion sheet")
+    p.add_argument("what", nargs="+")
+    p = runp("motion-pilot", "a trial take from a picture of this run, with its motion sheet (never a shot of the film)")
+    p.add_argument("--name", required=True)
+    p.add_argument("--image", required=True)
+    p.add_argument("--end-image")
+    p.add_argument("--prompt", required=True, help="what happens, in a sentence or more (or @file with the words)")
+    p.add_argument("--seconds", type=float, default=4.0)
+    p.add_argument("--fps", type=int, default=30, choices=(30, 15))
+    p.add_argument("--seed", type=int, default=7001)
+    p.add_argument("--wait-commit-gb", type=float, default=0.0)
     runp("margins", "each still's border and the scale that hides it")
     p = runp("frames", "contact sheets of frames from an exported film")
     p.add_argument("--file", required=True)
@@ -1017,6 +1307,38 @@ def main(argv=None):
             if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb, hours=a.hours):
                 return emit({"ok": False, "error": "the memory the picture maker needs did not come free"})
             return emit({"ok": True, "results": {sid: st.run_one(sid) for sid in ids}})
+        if a.cmd == "clip-jobs":
+            made = Clips(kit).write_jobs(seed0=a.seed0)
+            return emit({"ok": True, "jobs": len(made), "shots": made, "folder": str(kit.vis / "jobs"),
+                         "note": "one job per shot whose shot plan says medium clip; none is no fault: how much of a "
+                                 "film moves is the director's choice"})
+        if a.cmd == "clips":
+            cl = Clips(kit)
+            what, ids = a.what[0], a.what[1:]
+            if what == "status":
+                return emit({"ok": True, "shots": cl.state()})
+            if what == "sheets":
+                ids = ids or [k for k, v in cl.state().items() if v != "no take"]
+                if a.per_s:         # a closer look in time, beside the motion sheet
+                    return emit({"ok": True, "close_sheets": {sid: cl.close_sheet(sid, a.per_s) for sid in ids}})
+                return emit({"ok": True, "sheets": {sid: cl.sheet(sid)["sheet"] for sid in ids}})
+            if what == "cut":
+                res = cl.cut(ids)
+                return emit({"ok": all(v is True for v in res.values()), "cut": res,
+                             **({} if res else {"note": "nothing to cut: every take is cut for its shot as the edit plan has it"})})
+            if what != "run":
+                raise KitError("clips: status, run, cut or sheets")
+            ids = ids + (cl.todo(a.todo) if a.todo is not None else [])
+            if not ids:
+                return emit({"ok": True, "results": {}, "note": "nothing to make: name the shots, or --todo"})
+            if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb, hours=a.hours):
+                return emit({"ok": False, "error": "the memory the video maker needs did not come free"})
+            return emit({"ok": True, "results": {sid: cl.run_one(sid) for sid in ids}})
+        if a.cmd == "motion-pilot":
+            words = Path(a.prompt[1:]).read_text(encoding="utf-8") if a.prompt.startswith("@") else a.prompt
+            if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb):
+                return emit({"ok": False, "error": "the memory the video maker needs did not come free"})
+            return emit(Clips(kit).pilot(a.name, a.image, words, a.end_image, a.seconds, a.fps, a.seed, say=lambda *x, **k: None))
         if a.cmd == "margins":
             crop = Framing(kit).measure()
             return emit({"ok": True, "stills": len(crop),

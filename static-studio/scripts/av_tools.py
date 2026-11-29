@@ -1247,7 +1247,9 @@ def picture_matches(video, samples, stills):
     an overlay over part of the frame leaves plenty). When the expected still is not found, every other still of the
     project is tried. verdict: 'found'; 'another' (another still clearly matches and the expected does not); 'unseen'
     (nothing matches well: a full-frame card, a dark frame). Measurement only: the checks say what a verdict means.
-    Measured on one real export (2026-11-24): 85 of 92 shots found, 7 under full-frame overlays unseen, none 'another'."""
+    Measured on one real export (2026-11-24): 85 of 92 shots found, 7 under full-frame overlays unseen, none 'another'.
+    A sample with 'expect_at_s' expects a moving picture: 'expect' is then a clip, and the export's frame is held to that
+    clip's own frame at expect_at_s seconds into its file."""
     np, cv2 = _np_cv()
     feats = {}
     for st in stills:
@@ -1262,11 +1264,17 @@ def picture_matches(video, samples, stills):
         exp = str(smp['expect']).lower().replace(chr(92), '/')
         row = {'at_s': smp['at_s'], 'expect': str(smp['expect']), 'shot': smp.get('shot')}
         frame = _frame_at(video, smp['at_s'], width=640)
-        if frame is None or exp not in feats:
+        want = feats.get(exp, (None, None))[1]
+        if smp.get('expect_at_s') is not None:
+            # a shot that moves: the expected picture is its clip's own frame at that moment of the clip
+            row['expect_at_s'] = smp['expect_at_s']
+            own = _frame_at(smp['expect'], smp['expect_at_s'], width=640)
+            want = _picture_features(own, cv2) if own is not None else None
+        if frame is None or want is None:
             rows.append({**row, 'verdict': 'unseen', 'error': 'no frame' if frame is None else 'still not readable'})
             continue
         ff = _picture_features(frame, cv2)
-        e = _picture_inliers(ff, feats[exp][1], np, cv2)
+        e = _picture_inliers(ff, want, np, cv2)
         if e >= PICTURE_FOUND:
             rows.append({**row, 'verdict': 'found', 'inliers': e})
             continue
@@ -1614,4 +1622,269 @@ def stack_sheets(paths, out_path):
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out.save(out_path)
+    return str(out_path)
+
+
+# ---------------------------------------------------------------- a generated take's motion (see the motion)
+# An agent cannot play a clip. These read every frame of a short take and draw what it does: where it changes, how far it
+# leaves its first frame, whether the whole frame travels, what its edges do, whether its look holds, and what the
+# pipeline's own cut detector reads on it; motion_sheet puts the frames beside those lines. Measurements and a drawing:
+# whether a movement is believable, beautiful or right for the beat is decided by looking at the frames.
+CLIP_W = 320                 # the working width every frame is read at
+CLIP_STILL_DIFF = 0.25       # mean grey change (0-255) between two consecutive frames under which nothing moved
+CLIP_EDGE = 0.06             # the outer band of the frame read as its edge (a paper border, a drawn frame line)
+CLIP_DARK_LUMA = 16.0        # a frame whose mean brightness is under this reads as black
+MS_READING = ('A drawing of the motion, never a viewing of it. It shows where in the take things change, how far the '
+              'picture leaves its first frame, whether the frame itself travels, what the edges do and whether fine detail '
+              'and colour hold. It cannot say whether the movement is believable or beautiful: look at the frames, and '
+              'pull full-size ones where a hand, a face or a line matters.')
+
+
+def clip_frames(video, width=CLIP_W):
+    """Every frame of a short clip as small BGR arrays: (frames [n, h, w, 3], fps). Through ffmpeg, nothing inferred."""
+    np, _cv2 = _np_cv()
+    p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate',
+                        '-of', 'json', str(video)], capture_output=True, text=True, timeout=120)
+    try:
+        s = json.loads(p.stdout)['streams'][0]
+        a, b = str(s['r_frame_rate']).split('/')
+        fps, w0, h0 = float(a) / float(b), int(s['width']), int(s['height'])
+    except (ValueError, KeyError, IndexError, ZeroDivisionError):
+        raise RuntimeError(f'no readable picture in {video}') from None
+    h = max(2, int(round(h0 * width / w0 / 2)) * 2)
+    p = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-i', str(video), '-vf',
+                        f'scale={width}:{h}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'],
+                       capture_output=True, timeout=900)
+    n = len(p.stdout) // (width * h * 3)
+    if p.returncode != 0 or n < 2:
+        raise RuntimeError(f'frames of {video} not read: ' + (p.stderr or b'').decode('utf-8', 'replace')[-200:])
+    return np.frombuffer(p.stdout[:n * width * h * 3], dtype=np.uint8).reshape(n, h, width, 3), fps
+
+
+def _frame_travel(fa, fb, np, cv2, width, height):
+    """How the whole frame travelled between two pictures: a similarity (scale, shift) the matched keypoints agree on.
+    {'scale', 'shift_x', 'shift_y' (fractions of the frame, x right, y down), 'agree', 'of'} or None when too few agree."""
+    (ka, da), (kb, db) = fa, fb
+    if da is None or db is None or len(ka) < 12 or len(kb) < 12:
+        return None
+    pairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(da, db, k=2)
+    good = [q[0] for q in pairs if len(q) == 2 and q[0].distance < 0.75 * q[1].distance]
+    if len(good) < 12:
+        return None
+    src = np.float32([ka[g.queryIdx].pt for g in good]).reshape(-1, 1, 2)
+    dst = np.float32([kb[g.trainIdx].pt for g in good]).reshape(-1, 1, 2)
+    m, mask = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC, ransacReprojThreshold=3.0)
+    if m is None or mask is None or int(mask.sum()) < 10:
+        return None
+    cx, cy = width / 2, height / 2
+    # where the frame's centre went: the shift of the picture's middle, as a fraction of the frame
+    nx, ny = m[0, 0] * cx + m[0, 1] * cy + m[0, 2], m[1, 0] * cx + m[1, 1] * cy + m[1, 2]
+    return {'scale': round(float(math.hypot(m[0, 0], m[1, 0])), 4), 'shift_x': round((nx - cx) / width, 4),
+            'shift_y': round((ny - cy) / height, 4), 'agree': int(mask.sum()), 'of': len(good)}
+
+
+def clip_motion(video, still=None, end_still=None):
+    """What a generated take does, measured: where it changes over its length, how far it leaves its first frame, whether
+    the whole frame travels (a camera move nobody asked for, or the one that was), what its edges do, whether its fine
+    detail and colour hold from first frame to last, its darkest moment, how its first frame sits against the still it
+    was made from (and its last against the end still), and what the pipeline's own cut detector reads on it. Keys that
+    start with '_' are the series the sheet draws (not JSON)."""
+    import tempfile
+    np, cv2 = _np_cv()
+    frames, fps = clip_frames(video)
+    n, h, w = frames.shape[:3]
+    grey = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in frames]).astype('float32')
+    step = np.abs(grey[1:] - grey[:-1])                       # [n-1, h, w]
+    change = step.mean(axis=(1, 2))                           # per frame pair
+    eb = max(2, int(round(min(h, w) * CLIP_EDGE)))
+    edge = np.ones((h, w), dtype=bool)
+    edge[eb:h - eb, eb:w - eb] = False
+    edge_change = step[:, edge].mean(axis=1)
+    centre_change = step[:, ~edge].mean(axis=1)
+    from_first = np.abs(grey - grey[0])
+    drift = from_first.mean(axis=(1, 2))                      # per frame, against the first
+    edge_drift = from_first[:, edge].mean(axis=1)
+    luma = grey.mean(axis=(1, 2))
+    moving = change > CLIP_STILL_DIFF
+    # the longest stretch in which nothing moves, and whether the take is still moving as it ends
+    run = best = best_at = 0
+    for i, mv in enumerate(moving):
+        run = 0 if mv else run + 1
+        if run > best:
+            best, best_at = run, i - run + 1
+    half = max(1, int(round(fps / 2)))
+    bins = [float(change[i:i + half].mean()) for i in range(0, len(change), half)]
+    drun = dbest = 0
+    for dk in luma < CLIP_DARK_LUMA:
+        drun = drun + 1 if dk else 0
+        dbest = max(dbest, drun)
+
+    def q(arr, share):
+        return float(arr[min(len(arr) - 1, int(round(share * (len(arr) - 1))))])
+
+    def look(i):
+        # fine detail (variance of the Laplacian) and colour strength (mean saturation) of one frame
+        sat = cv2.cvtColor(frames[i], cv2.COLOR_BGR2HSV)[..., 1].astype('float32').mean()
+        return float(cv2.Laplacian(grey[i], cv2.CV_32F, ksize=3).var()), float(sat)
+    d0, s0 = look(0)
+    dm, sm = look(n // 2)
+    d1, s1 = look(n - 1)
+    out = {'file': str(video), 'frames': int(n), 'fps': round(fps, 3), 'seconds': round(n / fps, 3),
+           'change': {'mean': _r(float(change.mean()), 3), 'peak': _r(float(change.max()), 3),
+                      'peak_at_s': _r(float(change.argmax() + 1) / fps, 2),
+                      'per_half_second': [_r(b, 3) for b in bins],
+                      'moving_share': _r(float(moving.mean()), 3),
+                      'longest_still_s': _r(best / fps, 2), 'longest_still_from_s': _r(best_at / fps, 2),
+                      'first_half_s': _r(float(change[:half].mean()), 3), 'last_half_s': _r(float(change[-half:].mean()), 3),
+                      'ends_moving': bool(change[-half:].mean() > CLIP_STILL_DIFF)},
+           'drift_from_first': {'at_25': _r(q(drift, .25), 2), 'at_50': _r(q(drift, .5), 2), 'at_75': _r(q(drift, .75), 2),
+                                'at_end': _r(float(drift[-1]), 2), 'peak': _r(float(drift.max()), 2)},
+           'edges': {'band': CLIP_EDGE, 'change': _r(float(edge_change.mean()), 3),
+                     'centre_change': _r(float(centre_change.mean()), 3), 'drift_at_end': _r(float(edge_drift[-1]), 2)},
+           'look': {'detail_first': _r(d0, 1), 'detail_middle': _r(dm, 1), 'detail_last': _r(d1, 1),
+                    'detail_kept': _r(d1 / d0, 2) if d0 else None,
+                    'saturation_first': _r(s0, 1), 'saturation_middle': _r(sm, 1), 'saturation_last': _r(s1, 1)},
+           'brightness': {'first': _r(float(luma[0]), 1), 'last': _r(float(luma[-1]), 1), 'darkest': _r(float(luma.min()), 1),
+                          'darkest_at_s': _r(float(luma.argmin()) / fps, 2), 'longest_dark_s': _r(dbest / fps, 2)},
+           'reading': MS_READING}
+    # the whole frame's travel against the first frame, each second and at the end
+    f0 = _picture_features(frames[0], cv2, width=w, n=1200)
+    cam = []
+    for i in sorted({min(n - 1, int(round(t * fps))) for t in range(1, int(n / fps) + 1)} | {n - 1}):
+        c = _frame_travel(f0, _picture_features(frames[i], cv2, width=w, n=1200), np, cv2, w, h)
+        cam.append({'at_s': _r(i / fps, 2), **(c or {'agree': 0})})
+    out['frame_travel'] = cam
+    last = next((c for c in reversed(cam) if c.get('scale')), None)
+    if last:
+        out['frame_travel_at_end'] = {k: last[k] for k in ('scale', 'shift_x', 'shift_y', 'agree', 'at_s')}
+
+    def against(img_path, frame):
+        try:
+            img = cv2.imdecode(np.fromfile(str(img_path), dtype=np.uint8), cv2.IMREAD_COLOR)
+        except (OSError, ValueError):
+            img = None
+        if img is None:
+            return {'error': 'still not readable'}
+        # the still as the model was given it: covering the take's frame, cut at the centre where the shapes differ
+        k = max(w / img.shape[1], h / img.shape[0])
+        big = cv2.resize(img, (max(w, int(round(img.shape[1] * k))), max(h, int(round(img.shape[0] * k)))),
+                         interpolation=cv2.INTER_AREA)
+        ox, oy = (big.shape[1] - w) // 2, (big.shape[0] - h) // 2
+        small = big[oy:oy + h, ox:ox + w]
+        g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype('float32')
+        fg = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype('float32')
+        c = _frame_travel(_picture_features(small, cv2, width=w, n=1200), _picture_features(frame, cv2, width=w, n=1200),
+                          np, cv2, w, h)
+        colour = [_r(float(frame[..., j].mean()) - float(small[..., j].mean()), 1) for j in (2, 1, 0)]
+        return {'grey_difference': _r(float(np.abs(g - fg).mean()), 2), 'colour_shift_rgb': colour,
+                **({'scale': c['scale'], 'shift_x': c['shift_x'], 'shift_y': c['shift_y'], 'agree': c['agree']} if c
+                   else {'agree': 0})}
+    if still:
+        out['first_frame_against_its_still'] = against(still, frames[0])
+        out['last_frame_against_its_still'] = against(still, frames[-1])
+    if end_still:
+        out['last_frame_against_the_end_still'] = against(end_still, frames[-1])
+    # what the pipeline's own cut detector reads (the same sampling and code as av-profile)
+    with tempfile.TemporaryDirectory(prefix='clip-motion-') as td:
+        try:
+            feats = frame_features(extract_frames(video, td, fps=2.0, width=960))
+            shots, kinds, _d = segment_shots(feats)
+            out['cut_detector'] = {'sampled_frames': len(feats), 'shots': len(shots),
+                                   'kinds': {k: kinds.count(k) for k in sorted(set(kinds)) if k != 'start'}}
+        except (RuntimeError, OSError) as e:
+            out['cut_detector'] = {'error': str(e)[:200]}
+    out['_series'] = {'change': [float(x) for x in change], 'drift': [float(x) for x in drift]}
+    out['_map'] = step.mean(axis=0)                           # where in the frame the change happened
+    return out
+
+
+def motion_facts(facts):
+    """clip_motion's answer as it is written to a file: without the drawing's own series."""
+    return {k: v for k, v in facts.items() if not str(k).startswith('_')}
+
+
+def motion_sheet(video, facts, out_path, title='', per_s=2.0, cols=4, tile_w=480, notes=()):
+    """One sheet of a take for an agent that cannot play it: the frames in order (first, then every 1/per_s seconds, last),
+    each with its time; a strip showing how much changes at every moment and how far the picture is from its first frame;
+    a map of where in the frame the change happened; and the measured lines. Returns the sheet's path."""
+    from PIL import Image, ImageDraw
+    np, cv2 = _np_cv()
+    n, fps = facts['frames'], facts['fps']
+    times = sorted({0.0} | {round(k / per_s, 3) for k in range(1, int((n - 1) / fps * per_s) + 1)} | {round((n - 1) / fps, 3)})
+    if len(times) > 2 and times[-1] - times[-2] < 0.5 / per_s:
+        times.pop(-2)
+    tile_h = int(round(tile_w * 9 / 16))
+    rows = math.ceil((len(times) + 1) / cols)
+    notes = [str(x) for x in notes if str(x).strip()][:3]
+    head, strip_h, lab = 118 + 20 * len(notes), 112, 20
+    W = cols * tile_w
+    sheet = Image.new('RGB', (W, head + strip_h + rows * (tile_h + lab) + 8), (18, 18, 18))
+    d = ImageDraw.Draw(sheet)
+    f_s, f_m, f_h = _font(13), _font(15), _font(18)
+    ch, dr, ed, br, lk = facts['change'], facts['drift_from_first'], facts['edges'], facts['brightness'], facts.get('look') or {}
+    tr = facts.get('frame_travel_at_end') or {}
+    d.text((10, 6), (title or Path(video).name)[:150], fill=(240, 240, 240), font=f_h)
+    line1 = (f"{facts['seconds']:g} s, {n} frames at {fps:g} fps   moving {round(100 * ch['moving_share'])}% of the take   "
+             f"longest still stretch {ch['longest_still_s']:g} s (from {ch['longest_still_from_s']:g} s)   "
+             f"{'still moving as it ends' if ch['ends_moving'] else 'at rest as it ends'}")
+    line2 = (f"distance from frame 1: {dr['at_25']} / {dr['at_50']} / {dr['at_75']} / {dr['at_end']} (at 25, 50, 75, 100%)   "
+             + (f"whole frame at {tr.get('at_s', 'the end')} s: scale x{tr['scale']:.3f}, shift {100 * tr['shift_x']:+.1f}% across, "
+                f"{100 * tr['shift_y']:+.1f}% down   " if tr else 'whole frame: no agreement (it changed too much to say)   ')
+             + f"edges change {ed['change']} against {ed['centre_change']} inside")
+    ff = facts.get('first_frame_against_its_still') or {}
+    le = facts.get('last_frame_against_the_end_still') or {}
+    line3 = ((f"first frame against its still: grey difference {ff.get('grey_difference')}, colour shift RGB "
+              f"{ff.get('colour_shift_rgb')}   " if ff and not ff.get('error') else '')
+             + (f"last frame against the end still: grey difference {le.get('grey_difference')}   " if le and not le.get('error') else '')
+             + f"darkest frame {br['darkest']} at {br['darkest_at_s']} s   "
+             + f"cut detector: {(facts.get('cut_detector') or {}).get('kinds')}")
+    line4 = ((f"fine detail first / middle / last: {lk.get('detail_first')} / {lk.get('detail_middle')} / {lk.get('detail_last')} "
+              f"(kept x{lk.get('detail_kept')})   colour strength: {lk.get('saturation_first')} / {lk.get('saturation_middle')} / "
+              f"{lk.get('saturation_last')}   " if lk else '')
+             + 'strip: blue = change between frames, orange = distance from frame 1')
+    for i, ln in enumerate([line1, line2, line3, line4] + notes):
+        d.text((10, 32 + i * 20), ln[:240], fill=(205, 205, 205) if i < 4 else (255, 210, 90), font=f_m)
+    # the strip: change per frame (bars) and distance from the first frame (line), over the take's length
+    x0, x1, y0, y1 = 60, W - 20, head + 6, head + strip_h - 22
+    d.rectangle([x0, y0, x1, y1], outline=(70, 70, 70))
+    cs, ds = facts['_series']['change'], facts['_series']['drift']
+    top_c = max(1.0, max(cs) * 1.05)
+    top_d = max(4.0, max(ds) * 1.05)
+    for i, c in enumerate(cs):
+        xa = x0 + (x1 - x0) * i / len(cs)
+        xb = x0 + (x1 - x0) * (i + 1) / len(cs)
+        yy = y1 - (y1 - y0) * min(1.0, c / top_c)
+        d.rectangle([xa, yy, max(xa + 1, xb - 1), y1], fill=(90, 150, 230) if c > CLIP_STILL_DIFF else (70, 70, 70))
+    pts = [(x0 + (x1 - x0) * i / max(1, len(ds) - 1), y1 - (y1 - y0) * min(1.0, v / top_d)) for i, v in enumerate(ds)]
+    d.line(pts, fill=(255, 190, 70), width=2)
+    d.text((4, y0 - 2), f'{top_c:.1f}', fill=(120, 170, 240), font=f_s)
+    d.text((4, y0 + 14), f'{top_d:.0f}', fill=(255, 190, 70), font=f_s)
+    for s in range(0, int(n / fps) + 1):
+        xs = x0 + (x1 - x0) * (s * fps) / max(1, n - 1)
+        if xs <= x1:
+            d.line([xs, y1, xs, y1 + 4], fill=(150, 150, 150))
+            d.text((xs - 6, y1 + 5), f'{s}s', fill=(150, 150, 150), font=f_s)
+    # the frames
+    top = head + strip_h
+    for j, t in enumerate(times):
+        fr = _frame_at(video, max(0.0, t - 0.001) if t else 0.0, width=tile_w)
+        x, y = (j % cols) * tile_w, top + (j // cols) * (tile_h + lab)
+        if fr is not None:
+            im = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))
+            im.thumbnail((tile_w - 4, tile_h - 2))
+            sheet.paste(im, (x + (tile_w - im.width) // 2, y + 1))
+        tag = f'{t:.1f} s' + ('  first frame' if j == 0 else '  last frame' if j == len(times) - 1 else '')
+        d.text((x + 6, y + tile_h + 1), tag, fill=(255, 210, 90), font=f_s)
+    # where the change happened: brighter = more change over the whole take
+    j = len(times)
+    x, y = (j % cols) * tile_w, top + (j // cols) * (tile_h + lab)
+    m = facts['_map']
+    m = np.clip(m / max(0.5, float(np.percentile(m, 99.5))), 0, 1)
+    heat = cv2.applyColorMap((m * 255).astype('uint8'), cv2.COLORMAP_INFERNO)
+    heat = cv2.resize(heat, (tile_w - 4, tile_h - 2), interpolation=cv2.INTER_LINEAR)
+    sheet.paste(Image.fromarray(cv2.cvtColor(heat, cv2.COLOR_BGR2RGB)), (x + 2, y + 1))
+    d.text((x + 6, y + tile_h + 1), 'where it changed (bright = most)', fill=(255, 210, 90), font=f_s)
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, quality=88)
     return str(out_path)

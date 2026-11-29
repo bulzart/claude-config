@@ -61,10 +61,20 @@ async function main() {
     return lanes[trackName];
   };
 
-  // the pictures: every shot's still on the first video track (the one timeline-write and capcut-motion read), in shot order
+  // the pictures: every shot's still (or, for a shot that moves, its clip) on the first video track (the one timeline-write
+  // and capcut-motion read), in shot order
   let main = d.content.tracks.findIndex(t => t.type === 'video');
   if (main < 0) main = d.addTrack('video', 'video');
   for (const im of plan.images) {
+    if (im.medium === 'clip') {
+      // a shot that moves: its own clip in the still's place, silent, from one handle into its file (the plan's src_start_us)
+      const r = d.addVideo(im.file, { atUs: im.at_us, durUs: im.dur_us, srcStartUs: im.src_start_us || 0, trackIndex: main, volume: 0 });
+      const m = matOf(r.segmentId, 'videos');
+      if (!m || !Number.isFinite(m.duration) || m.duration < (im.src_start_us || 0) + im.dur_us - 17000)
+        throw new Error(`${im.shot_id}: the clip is ${m && m.duration} us long, its shot needs ${(im.src_start_us || 0) + im.dur_us}`);
+      log.push({ kind: 'clip', image: im.image, shot_id: im.shot_id, segmentId: r.segmentId, at: im.at });
+      continue;
+    }
     const r = d.addImage(im.file, { atUs: im.at_us, durUs: im.dur_us, trackIndex: main });
     const m = matOf(r.segmentId, 'videos');
     if (m && !Number.isFinite(m.duration)) m.duration = PHOTO_US;

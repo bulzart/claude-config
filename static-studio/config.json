@@ -9,5 +9,15 @@
     "store_lock_note": "One lock file for every toolkit on this PC that writes CapCut's shared project index (root_meta_info.json): capcut-repair takes it, and capcut-build holds it while it writes a project. Do not point it anywhere else.",
     "mcp_core": "C:/Users/Bulzart/.claude/analyze-stack/tools/mcp/capcut-mcp/src/core.js",
     "mcp_core_note": "The CapCut MCP's own library: the code the configured capcut MCP server (server.js beside it) runs for every capcut_* tool. capcut-build loads it in one Node process (scripts/capcut_build.mjs) to write a whole project; nothing here edits it."
+  },
+  "video": {
+    "engine": "ltx-2.5-22b-distilled-int8",
+    "width": 1472,
+    "height": 832,
+    "max_megapixel_frames": 200.0,
+    "start_s": 60.0,
+    "s_per_megapixel_frame": 1.15,
+    "s_per_megapixel_frame_flf": 1.5,
+    "note": "The video maker of this PC (RTX 3060 12 GB, 16 GB RAM), as measured on 2026-11-29 with the user's own programs open (manual 04, 'A shot that moves'). A take is made at width x height (the stills' shape within 0.3 %) and its clip is enlarged to its still's size. max_megapixel_frames is what one take may ask of the RAM (megapixels x frames): 187 (5 s at 30 fps) left 2.8 GB free, 249 fell to 0.9 GB with the guard's warning, 320 (5 s at the stills' own 1920x1088) was stopped by the memory guard. The seconds are the forecast shot-check prints: about 4.5 minutes for 5 s from one still, 5.5 for a first-and-last-frame take. Change a figure only from a new measurement on this PC."
   }
 }

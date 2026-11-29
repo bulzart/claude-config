@@ -169,6 +169,32 @@ def edit_json(p, fn):
     Path(p).write_text(json.dumps(data), encoding='utf-8')
 
 
+def write_clip(p, seconds, size='64x36', sound=False):
+    """A clip like video_worker.py conform's (H.264, 30 fps, no sound stream), made by ffmpeg."""
+    p.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s={size}:r=30:d={seconds}']
+    if sound:
+        cmd += ['-f', 'lavfi', '-i', f'sine=frequency=440:duration={seconds}']
+    cmd += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', *(['-c:a', 'aac', '-shortest'] if sound else ['-an']), str(p)]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def make_clip_shot(rd, sid='S002', seconds=4.1, shot_s=2.1, **clip):
+    """Shot `sid` becomes a shot that moves (manual 04): the shot plan says so, and its clip is there as video_worker.py
+    cuts and records one: the whole shot in one silent file of its still's size, one second of handle before and after."""
+    vis = Path(rd) / '60-visuals' / 'video-01'
+    edit_json(vis / 'shot-plan.json', lambda d: next(s for s in d['shots'] if s['id'] == sid).update(
+        {'medium': 'clip', 'motion': {'prompt': 'The light on the wall moves slowly from left to right.', 'seconds': 2}}))
+    f = vis / 'clips' / f'{sid}.mp4'
+    write_clip(f, seconds, **clip)
+    (vis / 'clips-provenance.json').write_text(json.dumps({'video': 1, 'clips': {pkey(f): {
+        'shot_id': sid, 'file_sha256': sha(f), 'still_sha256': sha(vis / 'stills' / f'{sid}.png'), 'mode': 'i2v',
+        'made_at': '2026-11-24T09:40:00+00:00',
+        'conform': {'handle_s': 1.0, 'lead_hold_s': 0.0, 'src_start_s': 1.0, 'shot_s': shot_s, 'file_s': seconds}}}}),
+        encoding='utf-8')
+    return f
+
+
 def fake_draft(store: Path, name='24_Nov_2099_v01', content_name=None, **change):
     """A fresh, prepared clone as capcut-prep leaves it (enough for the draft checks; not a draft CapCut could open), with the
     template folder beside it."""
@@ -357,6 +383,60 @@ class BuildPlanTests(unittest.TestCase):
         (self.vis / 'drawings' / 'D01.json').unlink()
         self.refused('no drawing spec beside it')
 
+    @unittest.skipUnless(HAVE_FFMPEG, 'needs ffmpeg')
+    def test_a_shot_that_moves_is_placed_as_its_clip(self):
+        code, res, r = self.dry()
+        self.assertEqual(code, 0, (res, r.stderr[-500:]))
+        stills_only = json.loads(self.plan_file.read_text(encoding='utf-8'))
+        self.assertFalse([k for i in stills_only['images'] for k in ('medium', 'still', 'src_start_us') if k in i])
+        self.assertNotIn('clips', {i['role'] for i in stills_only['inputs']})
+        self.plan_file.unlink()
+        clip = make_clip_shot(self.rd)
+        code, res, r = self.dry()
+        self.assertEqual(code, 0, (res, r.stderr[-500:]))
+        self.assertEqual(res['warnings'], [])
+        plan = json.loads(self.plan_file.read_text(encoding='utf-8'))
+        s1, s2, s3 = plan['images']
+        self.assertEqual((s1, s3), (stills_only['images'][0], stills_only['images'][2]))    # a still's row is what it was
+        still = self.vis / 'stills' / 'S002.png'
+        self.assertEqual((Path(s2['file']).name, s2['medium'], Path(s2['still']).name, s2['at_us'], s2['dur_us'], s2['src_start_us']),
+                         ('S002.mp4', 'clip', 'S002.png', 2000000, 2100000, 1000000))
+        self.assertEqual((s2['sha256'], s2['still_sha256']), (sha(clip), sha(still)))
+        self.assertAlmostEqual(s2['file_us'], 4100000, delta=40000)
+        self.assertEqual(plan['overlays'], stills_only['overlays'])                     # its drawing is vouched for by the still
+        roles = [i['role'] for i in plan['inputs']]
+        self.assertEqual((roles.count('clip'), roles.count('clips_record')), (1, 1))
+        self.assertEqual(roles.count('still'), [i['role'] for i in stills_only['inputs']].count('still'))   # its still stays an input
+        self.assertEqual(plan['moves']['transitions'], stills_only['moves']['transitions'])  # the join into it stands
+
+    @unittest.skipUnless(HAVE_FFMPEG, 'needs ffmpeg')
+    def test_a_clip_that_is_not_the_one_cut_for_its_shot_refuses(self):
+        rec = self.vis / 'clips-provenance.json'
+
+        def again(**clip):
+            if self.plan_file.exists():
+                self.plan_file.unlink()
+            return make_clip_shot(self.rd, **clip)
+        again(seconds=2.6)                                           # 1.6 s from its start for a 2.1 s shot
+        self.refused('cut it again for the current edit plan')
+        again(sound=True)
+        self.refused('carries a sound stream')
+        again(size='48x36')
+        self.refused("cut to its still's size")
+        f = again()
+        with open(f, 'ab') as fh:
+            fh.write(b'\0')
+        self.refused('changed after it was cut')
+        again()
+        edit_json(rec, lambda d: next(iter(d['clips'].values())).update(still_sha256='0' * 64))
+        self.refused('made from another still')
+        again()
+        edit_json(rec, lambda d: next(iter(d['clips'].values())).pop('conform'))
+        self.refused('not made or not cut')
+        again()
+        rec.unlink()
+        self.refused('no clips record')
+
     def test_facts_are_warnings_not_refusals(self):
         edit_json(self.edit / 'sound-placements.json', lambda d: d['beds'][0].update({'volume': 0.5}))
         edit_json(self.edit / 'edit-plan.json', lambda d: d['pauses'][0]['transition'].update({'bed': 'none'}))
@@ -489,6 +569,8 @@ class CommandTests(unittest.TestCase):
 class BuildIntoATemplateCopyTests(unittest.TestCase):
     """The real build, through the CapCut MCP's own library, into a clone of a scratch copy of the template."""
 
+    prepare = None      # a change to the fixture run before it is built (the class below: one shot becomes a clip)
+
     @classmethod
     def setUpClass(cls):
         ct = load_module()
@@ -497,6 +579,8 @@ class BuildIntoATemplateCopyTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
         cls.rd = make_run(root)
+        if cls.prepare:
+            cls.prepare(cls.rd)
         cls.edit = cls.rd / '70-edit' / 'video-01'
         tpl = template_draft()
         cls.real_store, cls.real_tpl_sha = tpl.parent, sha(tpl / 'draft_content.json')
@@ -599,6 +683,58 @@ class BuildIntoATemplateCopyTests(unittest.TestCase):
             self.skipTest(f'static_core.py timeline-write did not run here: {r.stderr[-300:]}')
         self.assertEqual(res['problems'], [], res)
         self.assertEqual((res['visual_segments'], res['overlays'], res['audio_tracks']), (3, 1, 3))
+
+
+class BuildWithAShotThatMovesTests(BuildIntoATemplateCopyTests):
+    """The same real build with the second shot a clip (manual 04, 'A shot that moves'): its MP4 on the main track between
+    two stills, from one handle into its file, silent, with the join into it and the drawing over it as before."""
+    prepare = staticmethod(make_clip_shot)
+
+    def test_the_build_succeeds_and_logs_what_it_read(self):
+        self.assertEqual(self.code, 0, (self.res, self.r.stderr[-600:]))
+        log = json.loads((self.edit / 'capcut' / 'build-log.json').read_text(encoding='utf-8'))
+        self.assertTrue(log['ok'])
+        self.assertEqual({k: log['counts'].get(k) for k in ('pictures', 'clips', 'overlays', 'narration', 'beds', 'sfx')},
+                         {'pictures': 3, 'clips': 1, 'overlays': 1, 'narration': 1, 'beds': 1, 'sfx': 1})
+        clip = self.rd / '60-visuals' / 'video-01' / 'clips' / 'S002.mp4'
+        self.assertEqual([i['sha256'] for i in log['inputs'] if i['role'] == 'clip'], [sha(clip)])
+
+    def test_the_pictures_are_the_shots_on_their_real_times(self):
+        c = self.content()
+        mats = {m['id']: m for m in c['materials']['videos']}
+        main = next(t for t in c['tracks'] if t['type'] == 'video')
+        segs = sorted(main['segments'], key=lambda s: s['target_timerange']['start'])
+        self.assertEqual([(s['target_timerange']['start'], s['target_timerange']['duration'], Path(mats[s['material_id']]['path']).name)
+                          for s in segs], [(0, 2000000, 'S001.png'), (2000000, 2100000, 'S002.mp4'), (4100000, 1900000, 'S001.png')])
+        still, clip, _ = segs
+        m = mats[clip['material_id']]
+        self.assertEqual((m['type'], mats[still['material_id']]['type']), ('video', 'photo'))
+        self.assertAlmostEqual(m['duration'], 4100000, delta=40000)             # the file's own length, not a photo's
+        self.assertEqual((clip['source_timerange']['start'], clip['source_timerange']['duration'], clip.get('speed'), clip.get('volume')),
+                         (1000000, 2100000, 1, 0))                              # from one handle in, at speed 1, silent
+        self.assertFalse(clip.get('common_keyframes'))                          # no camera move was asked of it
+        self.assertIn('KFTypeScaleX', {k['property_type'] for k in still.get('common_keyframes') or []})
+        if self.cli_ok:                                                         # the join into the clip sits on the still before it
+            joins = {m['id'] for m in c['materials'].get('transitions') or []}
+            self.assertTrue(joins & set(still.get('extra_material_refs') or []))
+        draw = [t for t in c['tracks'] if t['type'] == 'video'][1]
+        self.assertEqual([(s['target_timerange']['start'], Path(mats[s['material_id']]['path']).name) for s in draw['segments']],
+                         [(2000000, 'D01.mov')])
+
+    def test_timeline_write_traces_every_clip_the_build_placed(self):
+        if self.code != 0:
+            self.skipTest('the build failed (see test_the_build_succeeds_and_logs_what_it_read)')
+        code, res, r = cli('timeline-write', '--run', self.rd, '--video', 1, '--draft', self.draft, '--sounds',
+                           self.edit / 'capcut' / 'sounds.json', tool=STATIC_CORE)
+        if res is None or code not in (0, 2):
+            self.skipTest(f'static_core.py timeline-write did not run here: {r.stderr[-300:]}')
+        self.assertEqual(res['problems'], [], res)
+        self.assertEqual((res['visual_segments'], res['overlays'], res['audio_tracks']), (3, 1, 3))
+        tl = json.loads((self.edit / 'timeline.json').read_text(encoding='utf-8'))
+        row = next(s for s in tl['visual_segments'] if s.get('shot_id') == 'S002')
+        self.assertEqual((row.get('medium'), row.get('source_start_s'), row.get('speed')), ('clip', 1.0, 1.0))
+        self.assertAlmostEqual(row['source_end_s'], 3.1, places=2)
+        self.assertFalse([s for s in tl['visual_segments'] if s.get('shot_id') != 'S002' and 'medium' in s])
 
 
 if __name__ == '__main__':

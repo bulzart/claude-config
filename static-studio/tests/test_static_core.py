@@ -1448,6 +1448,272 @@ class StaticStudioTests(unittest.TestCase):
         save(self.run/'60-visuals/video-01/shot-plan.json',{'video':1,'shots':shots})
         self.assertIn('edit_plan_outdated_rerun_retime_shots',cli('timeline-check','--run',self.run,'--video',1,expected=2)['issues'])
 
+    # ---------------------------------------------------------------- a shot that moves (clips)
+    MOTION='The cold hands slowly pull the rope tight and its frayed end swings once, then everything is still.'
+
+    def video_worker(self):
+        spec=importlib.util.spec_from_file_location('ltx_video_worker_t', ROOT/'scripts/video_worker.py')
+        vw=importlib.util.module_from_spec(spec); spec.loader.exec_module(vw)
+        return vw
+
+    def moving_shot_run(self):
+        """narrated(), two shots (S1 a still, S2 a shot that moves), the edit timed, both stills made through the gate
+        as small real pictures inside the run."""
+        vd,d,_=self.narrated()
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(d/'part-001.mp3'),str(d/'narration.wav')],check=True)
+        shots=[{'id':'S1','beat_id':'B01','line_start':'L001','line_end':'L005','composition':'wide',
+                'new_thing':'the road the narrator is talking about, from above','frame_prompt':'a long road through snow seen from a ridge at dawn'},
+               {'id':'S2','beat_id':'B02','line_start':'L006','line_end':'L010','composition':'close',
+                'new_thing':'the hands that will have to fix the bridge','frame_prompt':'cold hands holding a coil of rope beside a broken bridge',
+                'medium':'clip','motion':{'prompt':self.MOTION,'seconds':4}}]
+        vis=self.run/'60-visuals/video-01'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        cli('retime-shots','--run',self.run,'--video',1)
+        core=self.load_core()
+        stills=vis/'stills'; stills.mkdir(parents=True,exist_ok=True)
+        cli('style-lock','--run',self.run,'--video',1,'--style-prompt','ink wash','--departs-when','photorealistic, flat vector')
+        style=json.loads((vis/'style-lock.json').read_text(encoding='utf-8'))['style_prompt']
+        job={'run':str(self.run),'video':1,'images':[{'shot_id':s['id'],'prompt':s['frame_prompt']+', '+style,
+                                                      'out':str(stills/f"{s['id']}.png")} for s in shots]}
+        gate=core.media_gate(job,'stills'); self.assertTrue(gate['ok'],gate['issues'])
+        for k,it in enumerate(job['images']):
+            subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i',
+                            f'testsrc2=s=384x216:r=1,hue=h={90*k}','-frames:v','1',it['out']],check=True)
+        core.record_media(gate['run'],1,'stills',[{'out':it['out'],**rec} for it,rec in zip(job['images'],gate['records'])])
+        return vd,d,core,shots,stills
+
+    def clip_item(self, core, shots, stills, **change):
+        place=core.clip_path(self.run,1,'S2')
+        dur=next(s['duration_s'] for s in json.loads((self.run/'70-edit/video-01/edit-plan.json').read_text())['shots'] if s['id']=='S2')
+        return {'shot_id':'S2','mode':'i2v','image':str(stills/'S2.png'),
+                'prompt':'Use the provided start image as the first frame. '+shots[1]['motion']['prompt'],
+                'seconds':4,'fps':30,'width':384,'height':216,'seed':1,'raw_out':str(place.parent/'raw'/'S2.t1.mp4'),
+                'conform':{'out':str(place),'shot_s':dur,'lead_hold_s':0},**change}
+
+    def test_a_clip_shot_is_planned_and_gated_like_a_still(self):
+        vd,d,core,shots,stills=self.moving_shot_run()
+        # the plan: facts for the director, never a count to reach; a production of stills gets none of it
+        sf=core.shot_facts(self.run,1)
+        self.assertEqual(sf['clips']['shots'],['S2'])
+        self.assertGreater(sf['clips']['gpu_minutes_forecast'],0)
+        self.assertEqual(core.clip_plan_facts([shots[0]],[]),([],[],[],None))
+        def planned(**motion):
+            s2=json.loads(json.dumps(shots[1])); s2['motion'].update(motion)
+            s2['motion']={k:v for k,v in s2['motion'].items() if v is not None}
+            return core.clip_plan_facts([shots[0],s2],[])[0]
+        self.assertEqual(planned(),[])
+        self.assertEqual(planned(fps=15,seconds=10),[])                     # on twos: a longer take inside the same memory
+        self.assertTrue(planned(seconds=12)[0].startswith('shot_S2_take_asks_more_than_this_pc_carries:'))
+        self.assertEqual(planned(fps=24),['shot_S2_motion_fps_must_be:30/15'])
+        self.assertTrue(planned(prompt='it moves')[0].startswith('shot_S2_motion_missing_prompt'))
+        self.assertTrue(planned(mode='flf')[0].startswith('shot_S2_motion_flf_needs_end_still'))
+        self.assertEqual(planned(mode='flf',end_still='S1'),[])
+        self.assertEqual(planned(end_still='S1'),['shot_S2_motion_end_still_needs_mode_flf'])
+        self.assertEqual(planned(sound='loud'),['shot_S2_motion_sound_must_be:drop/keep'])
+        self.assertEqual(core.clip_plan_facts([shots[0],{**shots[1],'medium':'gif'}],[])[0],['shot_S2_medium_must_be_still_or_clip'])
+        self.assertTrue(core.clip_plan_facts([shots[0],{k:v for k,v in shots[1].items() if k!='motion'}],[])[0][0]
+                        .startswith('shot_S2_clip_needs_its_motion'))
+        # the gate: the take is made from the shot's own still, as it stands and looked at, saying the shot's motion
+        item=self.clip_item(core,shots,stills)
+        job={'op':'generate','run':str(self.run),'video':1,'clips':[item]}
+        self.assertEqual(core.media_gate(job,'clips')['issues'],['item_1_image_still_not_looked_at_yet:content-review_--video_1_--pictures'])
+        self.look_at_pictures([stills/'S1.png',stills/'S2.png'])
+        gate=core.media_gate(job,'clips'); self.assertTrue(gate['ok'],gate['issues'])
+        self.assertEqual(gate['direction']['items'][0]['motion']['seconds'],4)
+        self.assertEqual(gate['records'][0]['clip'],str(core.clip_path(self.run,1,'S2')))
+        def refused(**change):
+            return core.media_gate({**job,'clips':[self.clip_item(core,shots,stills,**change)]},'clips')['issues']
+        self.assertIn('item_1_prompt_does_not_carry_shot_S2_motion_prompt',refused(prompt='a rocket launch at noon, cinematic and loud'))
+        self.assertTrue(refused(shot_id='S1')[0].startswith('item_1_shot_S1_is_not_a_clip_shot'))
+        self.assertIn('item_1_mode_seconds_or_fps_differ_from_shot_S2_motion',refused(seconds=6))
+        self.assertTrue(refused(raw_out=str(self.home/'x.mp4'))[0].startswith('item_1_raw_out_must_be_in:'))
+        self.assertTrue(refused(image=str(stills/'S1.png'))[0].startswith('item_1_image_is_not_the_current_still_of_shot_S2'))
+        self.assertTrue(refused(conform={'out':item['conform']['out'],'shot_s':item['conform']['shot_s']+1,'lead_hold_s':0})[0]
+                        .startswith('item_1_conform_differs_from_shot_S2'))
+        self.assertTrue(refused(sound_out=str(self.run/'50-audio/sfx/video-01/clip-S2.wav'))[0].startswith('item_1_sound_out_given_but'))
+        self.assertEqual(refused(conform=None),[])                          # a take may be made before the edit is timed
+        # a still changed after the generator made it is no source for a take
+        raw=(stills/'S2.png').read_bytes(); (stills/'S2.png').write_bytes(raw+b'x')
+        self.assertIn('item_1_image_still_changed_after_the_generator_made_it',refused())
+        (stills/'S2.png').write_bytes(raw)
+        # a trial of the motion needs no shot and leaves no record; it is never cut for a shot
+        pilot={'op':'generate','run':str(self.run),'video':1,'purpose':'motion_pilot','clips':[
+            {'mode':'i2v','image':str(stills/'S1.png'),'prompt':'Snow drifts slowly across the long road while the light grows.',
+             'seconds':3,'raw_out':str(self.run/'60-visuals/video-01/pilots/snow.mp4')}]}
+        pg=core.media_gate(pilot,'clips'); self.assertTrue(pg['ok'] and pg['untracked'],pg['issues'])
+        pilot['clips'][0]['conform']={'out':str(core.clip_path(self.run,1,'S2')),'shot_s':3}
+        self.assertIn('item_1_a_pilot_is_not_cut_for_a_shot:no_conform',core.media_gate(pilot,'clips')['issues'])
+        # the worker refuses before anything loads
+        lp=self.home/'loose-clip.json'; save(lp,{'op':'generate','clips':[{k:v for k,v in item.items()}]})
+        p=subprocess.run([sys.executable,str(ROOT/'scripts'/'video_worker.py'),str(lp)],capture_output=True,text=True)
+        self.assertEqual(p.returncode,2,p.stdout+p.stderr)
+        self.assertIn('job_must_name_its_run_and_video',p.stdout)
+
+    def test_a_clip_is_cut_traced_and_kept_through_a_retime(self):
+        vd,d,core,shots,stills=self.moving_shot_run()
+        vw=self.video_worker()
+        vis,tdir=self.run/'60-visuals/video-01',self.run/'70-edit/video-01'
+        self.look_at_pictures([stills/'S1.png',stills/'S2.png'])
+        item=self.clip_item(core,shots,stills)
+        gate=core.media_gate({'op':'generate','run':str(self.run),'video':1,'clips':[item]},'clips')
+        self.assertTrue(gate['ok'],gate['issues'])
+        # the take (4 s at 30 fps, with the sound the model makes), then the clip cut for its shot: one file for the
+        # whole shot, the still's size, silent, one handle each side, holding its own last frame to the shot's end
+        raw=Path(item['raw_out']); raw.parent.mkdir(parents=True)
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=4',
+                        '-f','lavfi','-i','sine=frequency=220:duration=4','-pix_fmt','yuv420p','-shortest',str(raw)],check=True)
+        dur=item['conform']['shot_s']
+        cut=vw.conform(raw,item['conform']['out'],384,216,dur,0.0,skip_frames=vw.settle_frames('i2v'))
+        f=vw.video_facts(item['conform']['out'])
+        self.assertEqual((f['width'],f['height'],f['fps'],f['has_sound']),(384,216,30.0,False))
+        self.assertEqual(f['frames'],cut['frames'])
+        self.assertAlmostEqual(cut['file_s'],cut['shot_s']+2.0,places=2)
+        self.assertEqual((cut['src_start_s'],cut['take_frames_skipped']),(1.0,8))
+        self.assertAlmostEqual(cut['motion_s']+cut['tail_hold_s'],cut['shot_s'],places=2)
+        self.assertEqual(vw.settle_frames('flf'),0)                         # a take guided to both stills has no settle
+        self.assertEqual((vw.take_rate(15),vw.take_rate(30),vw.take_rate(24)),(2,1,None))
+        entry={'out':gate['records'][0]['clip'],**gate['records'][0],'mode':'i2v','seconds':4.0,'fps':30,'seed':1,
+               'raw':str(raw),'raw_sha256':vw.sha256_file(raw),'conform':cut,'file_sha256':vw.sha256_file(item['conform']['out'])}
+        core.record_media(self.run,1,'clips',[entry])
+        cf=core.clips_facts(self.run,1)
+        self.assertEqual((cf['issues'],cf['shots'],cf['traced']),([],1,1))
+        self.assertEqual(cf['clips']['S2']['takes_made'],1)
+        self.assertEqual(cli('status','--run',self.run)['videos']['1']['clips'],{'shots':1,'takes_made':1,'open':[]})
+        # the project as read back from CapCut: S1 its still, S2 its clip from one handle in
+        plan=json.loads((tdir/'edit-plan.json').read_text())
+        clip=core.clip_path(self.run,1,'S2')
+        def seg(s,asset,**extra):
+            return {'start_s':s['start_s'],'end_s':s['end_s'],'beat_id':s['beat_id'],'shot_id':s['id'],'purpose':'the shot\'s job',
+                    'asset_path':str(asset).replace('\\','/'),**extra}
+        moving={'medium':'clip','source_start_s':1.0,'source_end_s':1.0+dur,'speed':1.0}
+        timeline={'canvas':'1920x1080','visual_segments':[seg(plan['shots'][0],stills/'S1.png'),seg(plan['shots'][1],clip,**moving)],
+                  'audio_tracks':[{'kind':'narration','file':str(d/'narration.wav'),'start_s':0,'end_s':plan['edit_duration_s']}]}
+        def trace(tl=None):
+            save(tdir/'timeline.json',tl or timeline)
+            res=cli('timeline-check','--run',self.run,'--video',1,expected=2)
+            self.assertIn('issues',res,res)
+            return [x for x in res['issues'] if x.startswith(('visual_','shot_','edit_plan','stills_','clips_','pictures_'))],res
+        # a clip is looked at as its take, through its motion sheet, and the look always says who appears
+        self.assertEqual(trace()[0],['pictures_not_content_checked:1:S2.mp4'])
+        bad=self.look_at_pictures([clip],people='none',expected=2)
+        self.assertTrue(any('clip_has_no_motion_sheet_of_its_current_take' in x for x in bad['details']))
+        save(core.clip_sheet_path(self.run,1,'S2').with_suffix('.json'),{'raw_sha256':entry['raw_sha256'],'sheet':'S2.motion.jpg'})
+        self.assertTrue(any('must_say_whether_anyone_appears_in_the_clip' in x for x in self.look_at_pictures([clip],expected=2)['details']))
+        self.look_at_pictures([clip],people='none')
+        self.assertEqual(trace()[0],[])
+        # what the project may not do with it
+        tl=json.loads(json.dumps(timeline)); tl['visual_segments'][1]=seg(plan['shots'][1],stills/'S2.png')
+        self.assertIn('visual_2_clip_shot_S2_does_not_show_its_clip',trace(tl)[0])
+        tl=json.loads(json.dumps(timeline)); tl['visual_segments'][0]=seg(plan['shots'][0],clip,**moving)
+        self.assertIn('visual_1_shows_the_clip_of_shot_S2:shot_S1_is_a_still_in_the_plan',trace(tl)[0])
+        tl=json.loads(json.dumps(timeline)); tl['visual_segments'][1]['source_start_s']=0.0
+        self.assertTrue(any(x.startswith('visual_2_clip_does_not_start_one_handle_into_its_file') for x in trace(tl)[0]))
+        tl=json.loads(json.dumps(timeline)); tl['visual_segments'][1]['speed']=0.5
+        self.assertIn('visual_2_clip_is_not_at_speed_1',trace(tl)[0])
+        self.assertEqual(trace()[0],[])
+        # the shot's lead hold changes: the same take is cut again (no new take), and its look stands
+        shots[1]['motion']['lead_hold_s']=1.0
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        self.assertEqual(core.clips_facts(self.run,1)['issues'],['clips_not_cut_to_their_shot:run_their_conform_jobs_(no_GPU):S2'])
+        cjob={'op':'conform','run':str(self.run),'video':1,'shot_id':'S2','raw':str(raw),'out':str(clip),'width':384,'height':216,
+              'shot_s':dur,'lead_hold_s':1.0}
+        self.assertEqual(core.clip_conform_issues(cjob),[])
+        self.assertTrue(core.clip_conform_issues({**cjob,'shot_s':dur+2})[0].startswith('shot_s_differs_from_the_edit_plan'))
+        self.assertTrue(core.clip_conform_issues({**cjob,'out':str(self.home/'elsewhere.mp4')})[0].startswith('out_must_be_the_clips_own_place'))
+        jp=self.home/'cut.json'; save(jp,cjob)
+        p=subprocess.run([sys.executable,str(ROOT/'scripts'/'video_worker.py'),str(jp)],capture_output=True,text=True)
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+        again=json.loads(p.stdout.strip().splitlines()[-1])['conform']
+        self.assertEqual((again['lead_hold_s'],again['take_frames_skipped']),(1.0,8))
+        cf=core.clips_facts(self.run,1)
+        self.assertEqual(cf['issues'],[])
+        self.assertEqual(cf['clips']['S2']['lead_hold_s'],1.0)
+        self.assertEqual(trace()[0],[])                                     # the look was of the take: it stands
+        # other motion words: the take no longer shows the plan (accepted only by an explicit reapproval, on record)
+        shots[1]['motion']['prompt']=self.MOTION+' A crow lifts off the broken rail.'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        self.assertEqual(core.clips_facts(self.run,1)['issues'],['clips_show_an_older_motion:S2'])
+        cli('direction-reapprove','--run',self.run,'--video',1,'--artifact','clips','--reason','the take already shows the rope pulled tight; the crow is cut')
+        cf=core.clips_facts(self.run,1)
+        self.assertEqual(cf['issues'],[])
+        self.assertTrue(any('explicit reapproval' in w for w in cf['warnings']))
+        # the still made again: no reapproval accepts a clip made from another picture
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=s=384x216:r=1,hue=h=200',
+                        '-frames:v','1',str(stills/'S2.png')],check=True)
+        srec=next(v for k,v in json.loads((vis/'stills-provenance.json').read_text())['images'].items() if v['shot_id']=='S2')
+        core.record_media(self.run,1,'stills',[{'out':str(stills/'S2.png'),**{k:v for k,v in srec.items() if k not in ('made_at','file_sha256')}}])
+        self.assertIn('clips_made_from_a_still_that_was_made_again:S2',core.clips_facts(self.run,1)['issues'])
+        # the director takes the motion away: the shot is its still again, and nothing asks for a clip
+        shots[1]={k:v for k,v in shots[1].items() if k not in ('medium','motion')}
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        self.assertEqual(core.clips_facts(self.run,1),{'issues':[],'warnings':[],'shots':0,'traced':0})
+        self.assertNotIn('clips',core.shot_facts(self.run,1))
+        self.assertNotIn('clips',cli('status','--run',self.run)['videos']['1'])   # a film of stills is told nothing about clips
+
+    def test_the_kit_writes_the_clip_jobs_the_gate_asks_for_and_cuts_a_kept_take_again(self):
+        vd,d,core,shots,stills=self.moving_shot_run()
+        vw=self.video_worker()
+        if str(ROOT/'scripts') not in sys.path: sys.path.insert(0,str(ROOT/'scripts'))
+        import director_kit as dk
+        vis=self.run/'60-visuals/video-01'
+        self.look_at_pictures([stills/'S1.png',stills/'S2.png'])
+        quiet=lambda *a,**k: None
+        def kit(): return dk.Clips(dk.Kit(self.run,1))
+        def job_of(): return json.loads((vis/'jobs/clip-S2.json').read_text(encoding='utf-8'))
+        clips=kit()
+        self.assertEqual(clips.write_jobs(),['S2'])                        # one job per shot that moves, none for a still
+        self.assertFalse((vis/'jobs/clip-S1.json').exists())
+        job=job_of(); item=job['clips'][0]
+        gate=core.media_gate(job,'clips'); self.assertTrue(gate['ok'],gate['issues'])
+        self.assertEqual((job['op'],job['purpose'],item['mode'],item['seconds'],item['fps']),('generate','shots','i2v',4.0,30))
+        self.assertEqual(item['prompt'],dk.CLIP_START+' '+self.MOTION)
+        self.assertEqual((item['width'],item['height']),(core.video_settings()['width'],core.video_settings()['height']))
+        self.assertEqual(Path(item['conform']['out']),core.clip_path(self.run,1,'S2'))
+        self.assertNotIn('sound_out',item)
+        self.assertEqual((clips.state(),clips.todo()),({'S2':'no take'},['S2']))
+        # the take as the worker leaves it (made here by ffmpeg, no GPU) and its record
+        raw=Path(item['raw_out'])
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=4',
+                        '-pix_fmt','yuv420p',str(raw)],check=True)
+        cut=vw.conform(raw,item['conform']['out'],384,216,item['conform']['shot_s'],0.0,skip_frames=vw.settle_frames('i2v'))
+        core.record_media(self.run,1,'clips',[{'out':gate['records'][0]['clip'],**gate['records'][0],'mode':'i2v','seconds':4.0,
+            'fps':30,'seed':item['seed'],'raw':str(raw),'raw_sha256':vw.sha256_file(raw),'conform':cut,
+            'file_sha256':vw.sha256_file(item['conform']['out'])}])
+        self.assertEqual((clips.state(),clips.todo()),({'S2':'made'},[]))
+        try:
+            import cv2, numpy  # noqa: F401
+            doc=clips.sheet('S2')                                           # what the look of a clip is made from
+            self.assertEqual((doc['raw_sha256'],Path(doc['sheet'])),(vw.sha256_file(raw),core.clip_sheet_path(self.run,1,'S2')))
+            self.assertTrue(Path(doc['sheet']).is_file() and Path(doc['sheet']).with_suffix('.json').is_file())
+            self.assertIn('moving_share',doc['change'])
+        except ImportError:
+            pass
+        # a lead hold decided later: the kept take is cut again without the GPU
+        shots[1]['motion']['lead_hold_s']=1.0
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        clips=kit()
+        self.assertEqual(clips.state(),{'S2':'not cut'})
+        self.assertEqual(clips.cut(say=quiet),{'S2':True})
+        self.assertEqual(clips.state(),{'S2':'made'})
+        self.assertEqual(core.clips_facts(self.run,1)['issues'],[])
+        self.assertEqual(clips.cut(say=quiet),{})                           # nothing left to cut
+        # the look's own motion words go before the shot's; a kept sound gets its place; other motion words are another take
+        cli('style-lock','--run',self.run,'--video',1,'--style-prompt','ink wash','--departs-when','photorealistic, flat vector',
+            '--why','the takes need the look said to them','--motion-style','A loose ink wash painting on rough paper:')
+        lock=json.loads((vis/'style-lock.json').read_text(encoding='utf-8'))
+        self.assertEqual(lock['motion_style'],'A loose ink wash painting on rough paper:')
+        cli('style-lock','--run',self.run,'--video',1,'--style-prompt','ink wash','--departs-when','photorealistic, flat vector',
+            '--why','a relock keeps the motion words')
+        self.assertEqual(json.loads((vis/'style-lock.json').read_text(encoding='utf-8'))['motion_style'],lock['motion_style'])
+        shots[1]['motion'].update(sound='keep',prompt=self.MOTION+' A crow lifts off the broken rail.')
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        clips=kit(); clips.write_jobs()
+        item2=job_of()['clips'][0]
+        self.assertEqual(item2['prompt'],dk.CLIP_START+' A loose ink wash painting on rough paper: '+shots[1]['motion']['prompt'])
+        self.assertEqual(Path(item2['sound_out']),self.run/'50-audio/sfx/video-01/clip-S2.wav')
+        self.assertNotEqual(item2['raw_out'],item['raw_out'])
+        self.assertEqual((clips.state(),clips.todo()),({'S2':'older motion'},['S2']))
+
     def test_recorded_narration_follows_the_narrator(self):
         vd=self.write_plan()
         core=self.load_core()

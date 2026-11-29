@@ -1367,6 +1367,37 @@ def _media_seconds(p):
     return v if v == v and v > 0 else None
 
 
+def _picture_facts(p):
+    """What ffprobe reads on a picture file (a still, or a clip shot's clip): {width, height, fps, frames, seconds,
+    has_sound}, or None when it has no picture stream."""
+    try:
+        cp = run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate,nb_frames:format=duration",
+                  "-of", "json", str(p)], timeout=120)
+        js = json.loads(cp.stdout or "{}")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    streams = js.get("streams") or []
+    v = next((s for s in streams if s.get("codec_type") == "video"), None)
+    if not v:
+        return None
+    try:
+        a, b = str(v.get("r_frame_rate") or "0/1").split("/")
+        fps = float(a) / float(b or 1)
+    except (ValueError, ZeroDivisionError):
+        fps = 0.0
+    try:
+        frames = int(v.get("nb_frames") or 0)
+    except (TypeError, ValueError):
+        frames = 0
+    try:
+        secs = float((js.get("format") or {}).get("duration") or 0)
+    except (TypeError, ValueError):
+        secs = 0.0
+    return {"width": int(v.get("width") or 0), "height": int(v.get("height") or 0), "fps": fps, "frames": frames,
+            "seconds": frames / fps if frames and fps else secs,
+            "has_sound": any(s.get("codec_type") == "audio" for s in streams)}
+
+
 def _draw_tool():
     """The drawing renderer (draw_tool.py beside this file), for its render records: importing it imports no Pillow."""
     here = str(Path(__file__).resolve().parent)
@@ -1476,6 +1507,19 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
     else:
         note_input("shot_plan", sp_path)
     reuse = {str(s.get("id")): str(s.get("reuses")) for s in sp.get("shots") or [] if isinstance(s, dict) and s.get("reuses")}
+    # the shots that move (manual 04: "medium": "clip"): each shows its own clip, clips/<shot>.mp4, cut for it from its take
+    clip_shots = {str(s.get("id")) for s in sp.get("shots") or []
+                  if isinstance(s, dict) and str(s.get("medium") or "").strip().lower() == "clip"}
+    clip_recs = {}
+    if clip_shots:
+        cprov_path = vis / "clips-provenance.json"
+        if cprov_path.is_file():
+            note_input("clips_record", cprov_path)
+            clip_recs = {_pkey(k): v for k, v in ((_read_json_or_none(cprov_path) or {}).get("clips") or {}).items()
+                         if isinstance(v, dict)}
+        else:
+            problems.append(f"the shot plan has {len(clip_shots)} clip shot(s) and there is no clips record ({cprov_path}): make "
+                            "their clips (director_kit.py clip-jobs, then clips run)")
     prov_path = vis / "stills-provenance.json"
     prov = (_read_json_or_none(prov_path) or {}).get("images") or {} if prov_path.is_file() else {}
     if prov_path.is_file():
@@ -1511,7 +1555,40 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
         if nw and _pkey(nw[1]) != _pkey(f):
             warnings.append(f"{sid}: the newest still recorded for {src} is {nw[1]}; the project shows {f} (timeline-write traces "
                             "stills/<shot>.png)")
-        images.append({**r, "file": f.as_posix(), "sha256": sha, "dur": round(r["dur_us"] / 1e6, 6)})
+        row = {**r, "file": f.as_posix(), "sha256": sha, "dur": round(r["dur_us"] / 1e6, 6)}
+        if sid in clip_shots:
+            # A clip shot's picture is its clip: one file for the whole shot, the size of its still, silent, starting one
+            # handle in (video_worker.py conform). The still above stays its source: what the take was made from.
+            cf = vis / "clips" / f"{sid}.mp4"
+            crec = clip_recs.get(_pkey(cf))
+            cut = (crec or {}).get("conform") or {}
+            if crec is None or not cut or not cf.is_file():
+                problems.append(f"{sid}: a clip shot whose clip is not made or not cut for it yet ({cf}): director_kit.py "
+                                "clip-jobs, then clips run")
+                continue
+            cf = _true_path(cf)
+            csha, facts, still = _sha256_file(cf), _picture_facts(cf), _picture_facts(f)
+            if crec.get("file_sha256") != csha:
+                problems.append(f"{sid}: {cf.name} changed after it was cut (its sha256 differs from clips-provenance.json)")
+            if crec.get("still_sha256") and crec["still_sha256"] != sha:
+                problems.append(f"{sid}: its clip was made from another still than {f.name} as it is now: make the clip again")
+            if not facts or not facts["frames"] or not facts["fps"]:
+                problems.append(f"{sid}: ffprobe could not read the clip {cf}")
+                continue
+            start_us = round(float(cut.get("src_start_s") or 0) * 1e6)
+            file_us = round(facts["frames"] / facts["fps"] * 1e6)
+            if facts["has_sound"]:
+                problems.append(f"{sid}: {cf.name} carries a sound stream: a clip is silent (its kept sound is a sound "
+                                "placement like any other)")
+            if still and (facts["width"], facts["height"]) != (still["width"], still["height"]):
+                problems.append(f"{sid}: {cf.name} is {facts['width']}x{facts['height']} and its still {still['width']}x"
+                                f"{still['height']}: a clip is cut to its still's size (it would sit in the frame differently)")
+            if file_us < start_us + r["dur_us"] - 17000:
+                problems.append(f"{sid}: {cf.name} holds {(file_us - start_us) / 1e6:.3f} s from its start and the shot lasts "
+                                f"{r['dur_us'] / 1e6:.3f} s: cut it again for the current edit plan (director_kit.py clips cut, no GPU)")
+            row.update({"file": cf.as_posix(), "sha256": csha, "medium": "clip", "still": f.as_posix(), "still_sha256": sha,
+                        "src_start_us": start_us, "file_us": file_us})
+        images.append(row)
     if unrecorded:
         warnings.append(f"{len(unrecorded)} still(s) without a stills-provenance record (" + ", ".join(sorted(set(unrecorded))[:8])
                         + "): timeline-check needs a record, or the stills reapproved on record")
@@ -1639,8 +1716,9 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
                 problems.append(f"{spec_p.name} is drawn on shot {sid}, which the edit plan does not have (move it out of "
                                 f"{ddir.name}/ or name its shot)")
                 continue
-            rstatus = _draw_tool().render_status(spec_p, mov, next((im["file"] for im in images if im["shot_id"] == sid),
-                                                                   None))
+            # a drawing is drawn on its shot's still, also when the shot shows its clip
+            rstatus = _draw_tool().render_status(spec_p, mov, next((im.get("still") or im["file"] for im in images
+                                                                    if im["shot_id"] == sid), None))
             unvouched = [r for r in rstatus["reasons"] if r["code"] in ("no_record", "still_not_recorded")]
             stale = [r for r in rstatus["reasons"] if r not in unvouched]
             if stale:
@@ -1827,7 +1905,11 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
     for role, items in (("overlay", overlays), ("bed", beds), ("sfx", sfx)):
         inputs += [{"role": role, "id": o["id"], "file": o["file"], "sha256": o["sha256"]} for o in items]
     for im in images:
-        inputs.append({"role": "still", "shot_id": im["shot_id"], "file": im["file"], "sha256": im["sha256"]})
+        if im.get("medium") == "clip":
+            inputs.append({"role": "clip", "shot_id": im["shot_id"], "file": im["file"], "sha256": im["sha256"]})
+            inputs.append({"role": "still", "shot_id": im["shot_id"], "file": im["still"], "sha256": im["still_sha256"]})
+        else:
+            inputs.append({"role": "still", "shot_id": im["shot_id"], "file": im["file"], "sha256": im["sha256"]})
     plan = {"made_by": "capcut_tools.py capcut-build", "version": CAPCUT_BUILD_VERSION, "made_at": now_iso(), "run": str(rd),
             "video": n, "edit_duration_s": ep.get("edit_duration_s"), "narration": narration, "images": images,
             "overlays": overlays, "beds": beds, "sfx": sfx, "moves": moves, "held_silences": held,
@@ -1974,6 +2056,9 @@ def cmd_capcut_build(a):
     counts = {"pictures": len(plan["images"]), "overlays": len(plan["overlays"]), "narration": 1 if plan["narration"] else 0,
               "beds": len(plan["beds"]), "sfx": len(plan["sfx"]),
               "moves": (plan["moves"] or {}).get("moved", 0), "transitions": len((plan["moves"] or {}).get("transitions") or [])}
+    n_clips = sum(1 for im in plan["images"] if im.get("medium") == "clip")
+    if n_clips:           # of the pictures, how many are shots that move (their clip stands in the still's place)
+        counts["clips"] = n_clips
     nxt = _build_next(rd, n, d, sounds_file)
     if a.dry_run:
         out({"ok": True, "dry_run": True, "build_plan": str(plan_path), "sounds_file": str(sounds_file), "draft": plan["draft"],
