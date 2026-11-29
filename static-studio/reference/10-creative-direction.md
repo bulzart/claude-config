@@ -75,8 +75,21 @@ the idea, sometimes an accident nobody chose. Decide which; then change it, or w
 check. A range needs two measured models, and it is never a target: the models show what this audience is used to, not
 what this film must do.
 
+**Read what moves.** For each reference say what on screen really moves and what it gives the viewer there: footage
+of a place or a process, animation that *is* the explanation, a camera drifting over a still, a drawn build, or
+nothing at all. Note where the movement arrives (on the scene that must be felt, on the step that must be
+understood, everywhere, nowhere), how long it runs, and what the film does when it stops. The measured `moving
+share` says how much of a reference moves; only the watch sheet says why. A niche has a motion grammar the way it has
+a cutting rhythm: write it into the creative profile, because it is what tells this film where a shot that moves
+(04) would be at home and where it would look borrowed.
+
 Write what you learn into the cards (`audiovisual_moments`, `narration_delivery`, `delight`: 01) and the niche's
 creative profile (02): what makes these videos *enjoyable*, not only what they contain, and what remains unexplored.
+
+**Two shelves beside the references.** The references are the niche's models. `STUDIO/reference/benchmarks/` holds
+study notes on exceptional work from anywhere (how it opens, what it shows and what moves, how its sound is built),
+read when the bar is set (`strategy.craft`, 00 §6) and added to by every film. `STUDIO/data/films-ledger.json` is
+what our own finished films did, read at the same moment so a habit is seen as one.
 
 ## 2. From the story approach to an audiovisual treatment
 
@@ -97,7 +110,9 @@ Each treatment decides:
 - **writing_voice**: sentence music, diction, devices it uses sparingly, and devices it avoids.
 - **structure_and_pace**: where it accelerates, where it holds, where the long breath comes.
 - **visual_language**: the medium, palette logic, composition and motion grammar, recurring motifs, when drawn
-  annotations appear.
+  annotations appear, and what really moves, if anything: which kinds of moment in this film are shots that move
+  (04, "Choosing the instrument"), how this look moves when it does, and what stays still on purpose. "Nothing moves:
+  the stillness is the film" is a complete answer; "it moves throughout because it can" is not one.
 - **sound**: what music is for in this film, and where silence is.
 - **audiovisual_relationship**: when the picture carries what the words leave unsaid, and when the two meet.
 - **emotional_course**: how the feeling moves across the whole runtime.
@@ -143,8 +158,11 @@ Playfulness can carry a hard subject (never at the expense of the people who suf
 exciting one.
 
 Optional, when it helps and the user allows: free local stills (FLUX) for the sample moments (an image job with
-`"purpose": "treatment_preview"`, each item naming its treatment and moment, 04), and a short paid voice
-probe (05) for the user to hear a narrator and the agents to measure it. Neither is required; both are evidence, not decisions.
+`"purpose": "treatment_preview"`, each item naming its treatment and moment, 04); for a treatment that relies on shots
+that move, one pilot of that motion made from such a preview still (`director_kit.py motion-pilot`, 04: five minutes of
+this PC, and it shows whether this look survives being moved); and a short paid voice probe (05) for the user to hear a
+narrator and the agents to measure it. None is required; all are evidence, not decisions. A treatment judged on real
+pictures is judged on what the viewer will get, so when the choice between two treatments is close, make the pictures.
 
 ## 3. Choosing without scores
 
@@ -296,6 +314,25 @@ readers said and what you did with it, what you keep from the others; then write
 (`plan-check` says when they no longer hold the opening that was read). A subject with truly one way in says why
 (`single_opening_why`, twelve words or more) and goes on.
 
+**The opening and the key moments are written in four lines, before the script.** A script written first and
+illustrated afterwards gives pictures that repeat sentences, and words that describe what a picture would have shown.
+For the first minute and for each key moment, write in `outline.md`, moment by moment, what is **heard** (the line, or
+none), what is **seen** (the picture, and which instrument it is: 04), what **moves** (nothing; the camera across the
+still; a drawing building; the thing itself, in a shot that moves) and what **sounds** (music with its job, a sound of
+the world, silence). Then cut from the heard line everything the other three now carry, and let a picture arrive a
+breath before the words that explain it or a breath after the words that set it up. Four lines a moment, a dozen
+moments at most: it is a way of writing, not a form to fill, and nothing checks it. The beat's `visual_intent` and
+`sound_direction` are then written from it, and a beat that wants a shot that moves says so there, with what has to be
+seen happening.
+
+**Who and what the viewer is following.** Most films that sag in the middle have stopped following anything: the
+person, the object or the question that carried the opening goes missing for minutes while facts are delivered. Name
+the film's two to four **through-lines** in the blueprint (`through_lines`: each a short name and the words or names
+the narration uses for it, for example `{"name": "the engineer", "said_as": ["Melnikov", "the engineer", "he"]}`; a
+person, a place, an object, a measure, the question itself). The run sheet then shows, beat by beat, where each is
+spoken of and how long each goes unmentioned. A long absence is a fact, never a fault: sometimes the film leaves its
+person on purpose. Ask of each one whether the viewer would wonder where they went.
+
 **The film on one page.** `run-sheet --run "RUN" --video NN` (its places to look also come with `plan-check`) lays the
 film out beat by beat on its clock: the words, names and numbers the ear has to catch, what the viewer is waiting for
 (`viewer_question`, optional on a beat: the question they carry through it), what the beat gives them (a key moment, a
@@ -418,6 +455,11 @@ These are craft principles. Each one says when it applies.
   that deserved wonder is a reward withheld.
 - **Every shot says its job** (`new_thing` in the shot plan): what the viewer learns or feels from the picture that
   the narration didn't give them.
+- **Seen, or seen happening.** Some things are understood by looking at them and some only by watching them happen:
+  how the knot is tied, what the flood does to the field, the moment the light changes. Where the meaning is in the
+  change, a shot that moves gives what no still and no sentence can, and the narration there can say less. Where the
+  meaning is in the thing, the relation or the face, motion adds nothing and a held picture lets the words work (04).
+  When a picture moves, the eye goes to it: do not put the line the film stands on over the most active second.
 - **Show the relationship.** When the words state a cause, a comparison, a route or a plan, the picture shows how the
   parts connect, revealed in the order the viewer needs it (04). Plan the drawing with the beat, not after the edit.
 - **One thing to read at a time.** Captions, drawn labels and words inside the picture compete for the same eyes. Give
@@ -437,7 +479,15 @@ These are craft principles. Each one says when it applies.
    `decision` (06): the cures weighed, what each costs, and, when the strongest is blocked by the length, the recorded
    narration or the budget, the user's own answer.
 3. **The narrator, then a representative calibration** (05). The user's listening choice for this treatment, the smallest paid recording that shows the whole performance the script asks for, then the first real parts: the pace (a forecast tested on them, never a target; a conflict with the length goes to the user), every line heard, and `delivery.json` for the performance.
-4. **The sound, measured; then the final watch review** (05, 06). `sound-review` after `timeline-check` shows what the sound of the cut does before an export is spent, and on the mastered file it writes the listening sheet for the user: the few passages only ears can judge. The final reviewer gets the export's watch sheets, the parts by time only, the held silences and where the sound plays; what each part is meant to do stays with you, to compare with its account when you answer. Its key moments are reconciled the same way. Fix, re-export, and the new file gets its own read. `release-check` confirms every gate for that exact file, and `--record` puts the release on record; `deliverable` names the file to hand over.
+4. **Prove the opening before the volume.** Once the first part of the narration is recorded and measured and the
+   opening's pictures are made (its stills, and its takes where it has shots that move), render the first minute or
+   so as an animatic (`director_kit.py animatic --run "RUN" --video NN --seconds 75`: the real narration, the real
+   pictures cut on the measured lines, a bed when one is named; a small local file with its watch sheet, never a
+   deliverable, never shown as the film). Read it as the first minute a stranger gets: does the first picture earn
+   the click, does something new arrive when the words turn, does a shot that moves show what it was chosen for. A
+   look, a rhythm or a kind of motion that fails here is changed for the cost of a few pictures, before eighty are
+   built on it.
+5. **The sound, measured; then the final watch review** (05, 06). `sound-review` after `timeline-check` shows what the sound of the cut does before an export is spent, and on the mastered file it writes the listening sheet for the user: the few passages only ears can judge. The final reviewer gets the export's watch sheets, the motion sheet of every shot that moves, the parts by time only, the held silences and where the sound plays; what each part is meant to do stays with you, to compare with its account when you answer. Its key moments are reconciled the same way. Fix, re-export, and the new file gets its own read. `release-check` confirms every gate for that exact file, and `--record` puts the release on record; `deliverable` names the file to hand over.
 
 What the code enforces is the order, the versions and the answers. A passed `release-check` means the process was
 followed. Whether the film is a pleasure to watch is the director's and the reviewers' judgement, and the user's.

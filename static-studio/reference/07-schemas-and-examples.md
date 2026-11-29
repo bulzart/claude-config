@@ -116,6 +116,12 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" shot-check --run "RU
 python "$HOME/.claude/static-studio/scripts/static_core.py" beside-models --run "RUN" --video 1 [--file "C:/videos/final.mp4"]
 # The same gate the image and music workers run before they load anything (free), and the direction each item carries out:
 python "$HOME/.claude/static-studio/scripts/static_core.py" media-check --job "RUN/60-visuals/video-01/stills-job.json" --kind stills
+# Only when the shot plan has shots that move (04): one take per shot from its own finished, looked-at still (the same
+# gate, --kind clips), a motion sheet read for each, and after retime-shots each kept take cut to its shot (no GPU).
+python "$HOME/.claude/static-studio/scripts/director_kit.py" clip-jobs --run "RUN" --video 1
+python "$HOME/.claude/static-studio/scripts/director_kit.py" clips --run "RUN" --video 1 run --todo 3
+python "$HOME/.claude/static-studio/scripts/director_kit.py" clips --run "RUN" --video 1 sheets
+python "$HOME/.claude/static-studio/scripts/director_kit.py" clips --run "RUN" --video 1 cut      # after retime-shots
 # After a meaningful direction change (direction-lock --revise lists outdated_now): update each piece, or keep it on record:
 python "$HOME/.claude/static-studio/scripts/static_core.py" direction-reapprove --run "RUN" --video 1 \
   --artifact shot-plan --reason "why it still serves the locked treatment"
@@ -561,7 +567,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
 
 `30-research/video-01/claims.json`: `{"claims": [{"id": "C01", "claim": "...", "sources": ["S1"], "confidence":
 "confirmed", "note": "...", "line_refs": ["L034"]}]}`; confidence is confirmed (a primary record, or two or more
-independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (5 on a lock made since 2026-11-26, kept through
+independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (6 on a new lock, 10 §3 says what each number brought in; kept through
 `--revise`; a lock stamped lower or without a stamp was approved before rules it need not follow, and those are advisory
 for it, 10 §3), `planning_migration` on such an older lock once a substantive revision reached something (`{to, sections,
 artifacts, history}`: where the current rules now apply), the treatment, whether a script already existed (`late_reason`) and the history of `--revise`, plus what production
@@ -758,5 +764,59 @@ phrases that would be another look, kept in `history` too). `70-edit/video-01/mu
 refuses a longer one, `track_N_caption_longer_than_the_music_model_reads`). `timeline-check` and `release-check` trace the project through
 them. Pictures made any other way (supplied by the user, drawn) are accepted as a set with `direction-reapprove
 --artifact stills --reason "..."`, on record.
+
+`60-visuals/video-01/clips-provenance.json` exists only when the shot plan has a shot that moves (04):
+`{"video": 1, "clips": {"<.../clips/S031.mp4>": {"shot_id", "beat_id", "clip", "motion_sha256", "still",
+"still_sha256", "end_still", "end_still_sha256" (first-and-last-frame takes), "sound_kept", "production_rev",
+"treatment", "engine", "precision", "comfyui", "models", "model_bytes", "mode", "submitted_prompt",
+"submitted_prompt_sha256", "negative", "seed", "size", "fps", "frames", "seconds", "megapixel_frames", "raw",
+"raw_sha256", "generate_s", "gpu_peak_mb", "made_at", "conform": {"shot_s", "lead_hold_s", "motion_s",
+"tail_hold_s", "motion_cut_s", "handle_s", "src_start_s", "file_s", "frames_shown_each", "take_frames_skipped",
+...}, "file_sha256", "conformed_at", "sound", "sound_sha256" (kept sound), "earlier_takes": [{"raw", "raw_sha256",
+"seed", "motion_sha256", "made_at", "generate_s"}]}}}`. One record per clip shot, at the clip's own place: `raw` is
+the take as the model made it (kept in `clips/raw/`, the thing the motion sheet and the look are tied to),
+`conform` how it was cut for its shot (written again by a cut after a retime; the take stands), `motion_sha256`
+the motion the take was made from (prompt, mode, end still, seconds, fps), and `earlier_takes` how many it took.
+The style lock may carry `motion_style` (the look as a take is told it; `style-lock --motion-style`), kept through
+a relock.
+
+A shot that moves, in `shot-plan.json` (every other field as for a still; the `frame_prompt` still makes its
+picture, which is the take's first frame):
+
+```json
+{"id": "S031", "beat_id": "B04", "line_start": "L041", "line_end": "L042",
+ "new_thing": "the meltwater finds the crack and the slab lets go: the cause seen as it happens",
+ "frame_prompt": "A cross-section of frozen ground under a house on stilts ...",
+ "medium": "clip",
+ "motion": {"prompt": "Meltwater runs slowly down the crack from the surface and pools at its foot; the ground beside the crack darkens as it soaks, and the stilt above it sinks a little and comes to rest. The house, the sky and everything else stay still. Static frame, no camera movement.",
+            "seconds": 5, "lead_hold_s": 0.8, "sound": "drop"}}
+```
+
+`medium` is `clip` or absent (a still). `motion.mode` is `i2v` (default: the take starts on the still) or `flf` with
+`end_still` (another shot's id: the take ends on that still); `seconds` is the take's length, `fps` 30 or 15 (each
+frame shown twice: longer takes inside the memory budget), `lead_hold_s` holds the first frame before the motion
+starts, `sound` is `drop` (default) or `keep`. Removing `medium` returns the shot to its still, nothing else
+changes.
+
+`STUDIO/data/films-ledger.json` (written at release, read when a film is cast, 00 §6):
+`{"what", "across": ["what repeated across the films without being chosen again", ...], "films": [{"run", "video",
+"title", "released_on", "length_s", "niche", "subject", "promise", "opening": {"kind", "first_words",
+"first_picture", "question_arrives_s"}, "ending": {"kind", "last_words", "last_picture",
+"returns_to_opening_picture"}, "structure", "look", "narrator": {"voice", "model", "wpm", "character"}, "devices":
+[...], "pictures": {"shots", "per_minute", "seen_again", "with_drawings", "moving"}, "sound": {"music_pieces",
+"music_share", "bed_under_voice_db", "held_silences", "master_lufs"}, "weakest_stretch": {"where", "what",
+"source"}, "readers_also_found": [...], "owner_feedback": [{"words", "about"}], "notes"}]}`. Facts and the readers'
+own findings, short; `owner_feedback` holds the owner's words about the finished film exactly, or is empty.
+`director_kit.py ledger --run "RUN" --video NN` drafts a film's row from its run into
+`RUN/workbench/films-ledger-row-video-NN.json`, with the fields only its director can write named in `yours`
+(`subject`, `opening.kind`, `ending.kind`, `structure`, `devices`, `weakest_stretch.what`); `... ledger --run "RUN"
+--video NN --add ROW.json` puts the finished row in and refuses one whose director's part is empty. `across` is
+prose a director keeps by hand when a new row shows a habit forming or breaking; nothing computes it and nothing
+checks a film against it.
+
+A blueprint may name what the viewer follows through the film: `"through_lines": [{"name": "the caretaker",
+"said_as": ["caretaker", "Anna"]}, {"name": "the thaw line", "said_as": ["thaw", "four degrees"]}]`. `run-sheet`
+then shows, per through-line, the beats where it is spoken of and where a picture is planned for it, and its longest
+absence (10 §4). Optional; nothing requires it.
 
 Again these are a small excerpt, not a passing whole-film timeline. Fill every segment until the actual project ends, with meaningful beat IDs and no gaps; base timestamps on CapCut project readback. A passed timeline gate is not an export: the exported MP4 gets its own checks (05), and a person's watch or listen is offered, never required.

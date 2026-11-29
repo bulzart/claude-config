@@ -7946,7 +7946,7 @@ def run_sheet_facts(rd, video):
         except (KeyError, TypeError, ValueError):
             mine = []
         spans.append(mine)
-    rows = []
+    rows, said, shown = [], {}, {}
     for k, (b, mine) in enumerate(zip(beats, spans)):
         if not mine:
             continue
@@ -7968,6 +7968,10 @@ def run_sheet_facts(rd, video):
                                                          for r in carried]
         bid = str(b.get('id'))
         mine_shots = [s for s in shots if str(s.get('beat_id')) == bid]
+        said[bid] = text
+        shown[bid] = ' '.join(str(x) for s in mine_shots for x in (
+            s.get('new_thing'), s.get('frame_prompt'), (s.get('motion') or {}).get('prompt')
+            if isinstance(s.get('motion'), dict) else None) if x)
         words = sum(count_words(lines[ids.index(i)].get('text', '')) for i in mine)
         rows.append({'beat': bid, 'from_s': round(a, 1), 'to_s': round(z, 1), 'seconds': round(z - a, 1),
                      'lines': f'{mine[0]}-{mine[-1]}', 'words': words,
@@ -7993,6 +7997,11 @@ def run_sheet_facts(rd, video):
                      'pictures_planned': sum(r['pictures']['planned'] for r in rows) if shots else None,
                      'pictures_per_min': (round(sum(r['pictures']['planned'] for r in rows) / (total / 60), 1)
                                           if shots and total > 0 else None)}
+    # who and what the viewer follows, when the blueprint names it (optional: a film that names none gets no key here)
+    named = [t for t in read_json(vd / 'blueprint.json').get('through_lines') or []
+             if isinstance(t, dict) and str(t.get('name') or '').strip()]
+    if named:
+        out['through_lines'] = through_line_facts(named, rows, said, shown if shots else None)
     look = out['look_at']
 
     def span_words(first, last):
@@ -8084,6 +8093,51 @@ def run_sheet_facts(rd, video):
         if bare:
             look.append('run sheet: no music, ambience or effect over the key moment(s) ' + ', '.join(bare)
                         + ': silence chosen, or sound forgotten?')
+    # 6. what the viewer follows, and how long the film leaves each
+    parts = []
+    for t in out.get('through_lines') or []:
+        aw = t['longest_absence']
+        if not t['spoken_in'] and not t['pictured_in']:
+            parts.append(f'"{t["name"]}" is found in no line and no planned picture (check its said_as words)')
+        elif aw:
+            parts.append(f'"{t["name"]}" is away for {_mmss(aw["seconds"])} ({aw["beats"]}, {aw["kind"]})')
+    if parts:
+        look.append('run sheet: what the viewer follows, and the longest stretch without each: ' + '; '.join(parts)
+                    + ': does the viewer still hold it when it returns, and is its first appearance where the film '
+                    'needs it?')
+    return out
+
+
+def through_line_facts(named, rows, said, shown=None):
+    """Where each person or thing the blueprint says the viewer follows (through_lines: name, said_as) is spoken of and
+    where a picture is planned for it, beat by beat, and the longest stretch of the film without either. Words are
+    matched from their start, so "letter" finds "letters". Facts to look at; nothing requires a through-line."""
+    out = []
+    for t in named:
+        name = str(t.get('name')).strip()
+        as_ = t.get('said_as')
+        keys = [str(k).strip() for k in ([as_] if isinstance(as_, str) else as_ or []) if str(k).strip()] or [name]
+        pats = [re.compile(r'(?<!\w)' + re.escape(k), re.I) for k in keys]
+        spoken = [r['beat'] for r in rows if any(p.search(said.get(r['beat']) or '') for p in pats)]
+        pictured = ([r['beat'] for r in rows if any(p.search(shown.get(r['beat']) or '') for p in pats)]
+                    if shown is not None else None)
+        present = set(spoken) | set(pictured or [])
+        runs, cur = [], []
+        for r in rows + [None]:
+            if r is not None and r['beat'] not in present:
+                cur.append(r)
+                continue
+            if cur:
+                runs.append(cur)
+            cur = []
+        away = None
+        if present and runs:
+            c = max(runs, key=lambda c: c[-1]['to_s'] - c[0]['from_s'])
+            kind = ('before it first appears' if c[0] is rows[0] else
+                    'after its last appearance' if c[-1] is rows[-1] else 'between two appearances')
+            away = {'from_s': c[0]['from_s'], 'to_s': c[-1]['to_s'], 'seconds': round(c[-1]['to_s'] - c[0]['from_s'], 1),
+                    'beats': c[0]['beat'] if c[0] is c[-1] else f'{c[0]["beat"]} to {c[-1]["beat"]}', 'kind': kind}
+        out.append({'name': name, 'said_as': keys, 'spoken_in': spoken, 'pictured_in': pictured, 'longest_absence': away})
     return out
 
 
@@ -8105,10 +8159,20 @@ def run_sheet_markdown(facts, title=''):
             r['numbers'] or '', r.get('waits_for'), r.get('gives') or (f'({r["job"]})' if r.get('job') else ''),
             pics, snd)) + ' |\n')
     t = facts.get('totals') or {}
+    follow = ''
+    if facts.get('through_lines'):
+        follow = ('\n## Who and what the viewer is following\n\n| through-line | spoken of in | a picture planned in '
+                  '| longest stretch without it |\n|---|---|---|---|\n')
+        for tl in facts['through_lines']:
+            aw = tl.get('longest_absence')
+            follow += '| ' + ' | '.join(cell(x) for x in (
+                tl['name'], ', '.join(tl['spoken_in']) or 'no line',
+                'no shot plan yet' if tl.get('pictured_in') is None else (', '.join(tl['pictured_in']) or 'no picture'),
+                f'{_mmss(aw["from_s"])}-{_mmss(aw["to_s"])} ({_mmss(aw["seconds"])}, {aw["kind"]})' if aw else '')) + ' |\n'
     return (f'# Run sheet{": " + title if title else ""}\n\nTimes: {facts.get("basis")}. '
             f'{t.get("beats")} beats, {_mmss(t.get("seconds") or 0)}, {t.get("key_moments")} key moment(s)'
             + (f', {t.get("pictures_planned")} pictures planned ({t.get("pictures_per_min")} a minute)'
-               if t.get('pictures_planned') is not None else '') + '.\n\n' + head + body
+               if t.get('pictures_planned') is not None else '') + '.\n\n' + head + body + follow
             + '\n## Places to look (facts, never faults)\n\n'
             + ('\n'.join('- ' + x.replace('run sheet: ', '', 1) for x in facts.get('look_at') or []) or '- none') + '\n')
 
@@ -8129,7 +8193,8 @@ def cmd_run_sheet(args):
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(page, encoding='utf-8')
     emit({'ok': True, 'video': n, 'basis': facts['basis'], 'totals': facts['totals'], 'look_at': facts['look_at'],
-          'rows': facts['rows'], 'page': str(out) if out else None, **({} if out else {'page_text': page}),
+          'rows': facts['rows'], **({'through_lines': facts['through_lines']} if facts.get('through_lines') else {}),
+          'page': str(out) if out else None, **({} if out else {'page_text': page}),
           'reading': 'Read it as an editor reads a cut list: follow what the viewer is waiting for down the page, and '
                      'what each beat gives them. The places to look are facts, never faults: a long quiet stretch or '
                      'a dense one can be exactly right. What you change, you change for the viewer, not for the sheet.'})

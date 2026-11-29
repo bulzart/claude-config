@@ -62,7 +62,10 @@ at once.
    - Leave `cohort_id` out: comparable cohorts are decided by the director with every reference in view.
    - Everything else the schema asks: `title_promise`, `editorial_summary`, `hook`, `viewer_experience` (5-20 timed
      turns for a long video, fewer for a short one), `moments_that_matter` (timed; what the reference does to make a
-     development matter, observed apart from your interpretation), `audiovisual_moments`, `delight`,
+     development matter, observed apart from your interpretation), `audiovisual_moments` (among them what really
+     moves: where the video shows footage, animation or a build instead of a held picture, what the movement is and
+     what it gives there that a still would not, and where it holds still on purpose; a video made wholly of stills, or
+     wholly of animation, is recorded as that), `delight`,
      `information_density`, `creative_strengths`, `weaknesses_or_tradeoffs`, `transferable_devices`,
      `metrics: {"supplied": false}`, `unknowns`.
    Label every assertion `[O]` (observed at a timestamp, measurements included), `[I]` (inferred), `[U]` (unknown).

@@ -19,6 +19,9 @@ its own (a different look, another way of moving, another sound), and a film tha
     python director_kit.py clip-jobs --run RUN --video 1
     python director_kit.py clips --run RUN --video 1 status | run S012 | run --todo [N] | cut | sheets [--per-s 6]   [--wait-commit-gb 18]
     python director_kit.py motion-pilot --run RUN --video 1 --name fire --image PIC.png --prompt "..." [--seconds 4]
+    python director_kit.py animatic --run RUN --video 1 [--seconds 75] [--from 0] [--bed BED.wav]
+    python director_kit.py picture-read --run RUN --video 1 [--file FILM.mp4]
+    python director_kit.py ledger --run RUN --video 1          then, the row finished:  ... ledger --run RUN --video 1 --add ROW.json
     python director_kit.py margins --run RUN --video 1
     python director_kit.py frames --run RUN --video 1 --file FILM.mp4 --out PREFIX S001:0.5 @12.3 ...
     python director_kit.py edges --run RUN --video 1 --file FILM.mp4
@@ -28,6 +31,7 @@ First made for one film (2026-11-28) in a folder outside the system; installed h
 import argparse
 import ctypes
 import json
+import math
 import os
 import re
 import subprocess
@@ -1209,6 +1213,449 @@ def edges(kit, film):
     return {k: sorted(v) for k, v in found.items()}
 
 
+# ------------------------------------------------------------------------------------------------ proving a stretch
+ANIMATIC_NOT_SHOWN = ("the camera moves on the stills", "the drawn overlays", "captions", "single sounds and ambience",
+                      "the joins CapCut makes between pictures")
+
+
+def _video_worker():
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import video_worker
+    return video_worker
+
+
+def opening_rows(kit, seconds, tmpdir, start_s=0.0):
+    """A stretch of the film as shots on one clock, with the sound that clock belongs to: `seconds` of it, from the cut
+    at or before start_s (the opening when start_s is 0).
+
+    Once the edit is timed (retime-shots) the times are the edit plan's and the sound is the narration the project
+    carries, holds included. Before that, each cut sits in the gap the measured voice leaves between two shots' lines
+    (line-times.json: the first recorded part is enough), on the recorded parts joined in order, and no hold is
+    inserted. -> (rows [{id, start_s, end_s}], basis, {line: (start, end)} on that clock, the sound file)."""
+    sc = _core()
+    seconds, start_s = float(seconds), max(0.0, float(start_s))
+    until = start_s + seconds
+    if kit.shots:
+        basis = "the edit plan (retime-shots): the film's own times, its held silences included"
+        rows = [{"id": s["id"], "start_s": float(s["start_s"]), "end_s": float(s["end_s"])}
+                for s in sorted(kit.shots.values(), key=lambda x: float(x["start_s"]))]
+        named = str((kit.edit_plan.get("narration_for_edit") or {}).get("file") or "narration.wav")
+        # a run that was copied or moved still names the narration where it was made: the file of that name here first
+        nar = kit.audio / Path(named).name
+        nar = nar if nar.is_file() else Path(named)
+        lines = kit.lines if (kit.audio / "line-times.json").is_file() else {}
+        clock = {lid: (kit.edit_t(float(r["start_s"])), kit.edit_t(float(r["end_s"])))
+                 for lid, r in lines.items() if r.get("start_s") is not None and r.get("end_s") is not None}
+    else:
+        basis = ("the measured lines of the recorded parts (narration-measure): each cut in the gap the voice leaves; "
+                 "no held silence is inserted before the edit is timed")
+        if not (kit.audio / "line-times.json").is_file() or not (kit.vis / "shot-plan.json").is_file():
+            return [], basis, {}, None
+        script = read_json(kit.plans / "script.json")
+        text = {str(ln.get("id") or f"L{i + 1:03d}"): str(ln.get("text") or "") for i, ln in enumerate(script.get("lines") or [])}
+        order, lang = list(text), str(script.get("language") or "en")
+
+        def row(lid):
+            r = kit.lines.get(str(lid))
+            return r if r and r.get("start_s") is not None and r.get("end_s") is not None else None
+        plan = read_json(kit.vis / "shot-plan.json")["shots"]
+        rows, start = [], 0.0
+        for k, s in enumerate(plan):
+            last = row(s.get("line_end"))
+            if last is None or start >= until:
+                break
+            nxt, end = (plan[k + 1] if k + 1 < len(plan) else None), None
+            if nxt is not None and nxt.get("start_word") is not None and row(nxt.get("line_start")):
+                # the next shot cuts in on a word inside a line (manual 04)
+                c = sc.word_cut_s(row(nxt["line_start"]), text.get(str(nxt["line_start"]), ""), nxt["start_word"], lang)
+                end = c["cut_s"] if c else None
+            if end is None:
+                i = order.index(str(s["line_end"])) if str(s["line_end"]) in order else -1
+                after = row(order[i + 1]) if 0 <= i < len(order) - 1 else None
+                span = last.get("gap_span_s") if last.get("gap_basis") == "audio" else None
+                if span and last.get("gap_insert_at_s") is not None:
+                    end = float(last["gap_insert_at_s"])
+                elif span:
+                    end = (float(span[0]) + float(span[1])) / 2
+                elif after:
+                    end = (float(last["end_s"]) + float(after["start_s"])) / 2
+                else:
+                    end = float(last["end_s"]) + 0.3        # the last recorded line: a breath after it
+            if end - start >= 2 / kit.fps:
+                rows.append({"id": s["id"], "start_s": round(start, 3), "end_s": round(end, 3)})
+            start = end
+        clock = {lid: (float(r["start_s"]), float(r["end_s"])) for lid, r in kit.lines.items()
+                 if r.get("start_s") is not None and r.get("end_s") is not None}
+        nar = _recorded_narration(kit, tmpdir) if rows else None
+    rows = [r for r in rows if r["end_s"] > start_s + 1e-6]
+    if rows:
+        t0 = rows[0]["start_s"]
+        rows = [dict(r, end_s=min(r["end_s"], t0 + seconds)) for r in rows if r["start_s"] < t0 + seconds - 1e-6]
+    return rows, basis, clock, nar
+
+
+def _recorded_narration(kit, tmpdir):
+    """The recorded narration on line-times' clock at full quality: narration.wav once it is complete, else the
+    recorded parts joined in order (as narration-measure joins them). None when nothing is recorded."""
+    if (kit.audio / "narration.wav").is_file() and read_json(kit.audio / "line-times.json", {}).get("complete"):
+        return kit.audio / "narration.wav"
+    chunks = sorted(read_json(kit.audio / "manifest.json", {}).get("chunks") or [], key=lambda c: c.get("id") or 0)
+    files = [kit.audio / str(c.get("file")) for c in chunks if c.get("file") and (kit.audio / str(c["file"])).is_file()]
+    if not files:
+        return None
+    out = Path(tmpdir) / "narration-parts.wav"
+    cmd = ["ffmpeg", "-v", "error", "-y"]
+    for f in files:
+        cmd += ["-i", str(f)]
+    cmd += ["-filter_complex", "".join(f"[{i}:a]" for i in range(len(files))) + f"concat=n={len(files)}:v=0:a=1[a]",
+            "-map", "[a]", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out)]
+    subprocess.run(cmd, check=True)
+    return out
+
+
+def _said_between(kit, clock, a, b, on_edit_clock):
+    """The script's words spoken from a to b on the animatic's clock (placed by the narration's timed words)."""
+    out = []
+    for lid in sorted(clock, key=lambda x: clock[x][0]):
+        la, lb = clock[lid]
+        if lb <= a or la >= b:
+            continue
+        words = kit.text.get(lid) or []
+        # a word the transcript could not time has no entry of its own: the timed ones place the line's words
+        wt = [x for x in (kit.lines.get(lid) or {}).get("word_times") or [] if x and x[0] is not None]
+        for j, w in enumerate(words):
+            if wt:
+                t = float(wt[min(len(wt) - 1, round(j * (len(wt) - 1) / max(1, len(words) - 1)))][0])
+                t = kit.edit_t(t) if on_edit_clock else t
+            else:
+                t = la + (lb - la) * j / max(1, len(words))
+            if a <= t < b:
+                out.append(w)
+    return " ".join(out)
+
+
+def _animatic_sheets(kit, av, film, rows, clock, t0, total, out_dir, step_s, on_edit_clock, tmpdir):
+    """Watch sheets of the animatic: a frame from the middle of every step_s seconds, the shot it belongs to (and
+    whether it is a still, a clip or a picture not made yet) and the words said in those seconds. Twelve a sheet."""
+    from PIL import Image, ImageDraw
+    tw, th, cap, cols, per = 480, 270, 62, 4, 12
+    f_lab, f_txt = av._font(15), av._font(13)
+    tiles, t = [], 0.0
+    while t < total - 0.05:
+        mid = min(t + step_s / 2, total - 0.05)
+        jpg = Path(tmpdir) / f"w{len(tiles):04d}.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{mid:.3f}", "-i", str(film), "-frames:v", "1", "-vf",
+                        f"scale={tw}:{th}", "-q:v", "4", str(jpg)], check=True)
+        r = next((x for x in rows if x["start_s"] <= t0 + mid < x["end_s"]), rows[-1])
+        tiles.append((t, jpg, f'{av._mmss(t0 + t)}  {r["id"]}  {r["medium"]}',
+                      _said_between(kit, clock, t0 + t, t0 + t + step_s, on_edit_clock),
+                      any(t0 + t <= x["start_s"] < t0 + t + step_s for x in rows[1:])))
+        t += step_s
+    made = []
+    for n in range(0, len(tiles), per):
+        part = tiles[n:n + per]
+        sheet = Image.new("RGB", (cols * tw, 30 + math.ceil(len(part) / cols) * (th + cap)), (18, 18, 18))
+        d = ImageDraw.Draw(sheet)
+        d.text((8, 6), f"animatic, {av._mmss(t0 + part[0][0])} to {av._mmss(t0 + min(total, part[-1][0] + step_s))}: a frame "
+                       f"every {step_s:g} s (a proof, not the film; a bar on top marks a cut in those seconds)",
+               fill=(235, 235, 235), font=f_lab)
+        for j, (_, jpg, lab, said, cut) in enumerate(part):
+            x, y = (j % cols) * tw, 30 + (j // cols) * (th + cap)
+            with Image.open(jpg) as im:
+                sheet.paste(im.convert("RGB"), (x, y))
+            if cut:
+                d.rectangle([x, y, x + tw - 1, y + 3], fill=(255, 210, 90))
+            d.text((x + 4, y + th + 2), lab, fill=(255, 210, 90), font=f_lab)
+            for i, ln in enumerate(av._wrap(said, 66, 2)):
+                d.text((x + 4, y + th + 22 + i * 17), ln, fill=(205, 205, 205), font=f_txt)
+        p = Path(out_dir) / f"animatic-{n // per + 1:02d}.jpg"
+        sheet.save(p, quality=85)
+        made.append(str(p))
+    return made
+
+
+def animatic(kit, seconds=75.0, out_dir=None, bed=None, bed_under_db=18.0, size=(960, 540), step_s=3.0, start_s=0.0):
+    """A stretch of the film (the opening, unless start_s names another) as a small local preview for the director: the
+    real narration over each shot's real picture (its still, or its take when the shot moves and has one) on the
+    measured times, with a bed when one is named, and its watch sheets. Written under RUN/workbench/animatic/video-NN/.
+    It proves look, rhythm and motion while a change still costs a few pictures; it is never a deliverable and never
+    shown as the film."""
+    import tempfile
+    from PIL import Image, ImageDraw
+    sc = _core()
+    av = sc._av()
+    out_dir = Path(out_dir or kit.run / "workbench" / "animatic" / f"video-{kit.video:02d}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    w, h = int(size[0]), int(size[1])
+    fps = kit.fps
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        rows, basis, clock, nar = opening_rows(kit, seconds, td, start_s)
+        if not rows or nar is None or not Path(nar).is_file():
+            raise KitError("nothing to show yet: an animatic needs the shot plan and the first narration part recorded "
+                           "and measured (narration-measure)")
+        if len(rows) > 200:
+            raise KitError(f"{len(rows)} pictures are more than one preview holds: prove a shorter stretch (--seconds, --from)")
+        on_edit = bool(kit.shots)
+        t0 = rows[0]["start_s"]
+        clips = Clips(kit)
+        recs = clips.records() if clips.shots() else {}
+        vw = _video_worker() if any(recs.values()) else None
+        ins, filt, f0 = [], [], 0
+        for i, r in enumerate(rows):
+            sid = r["id"]
+            f1 = max(f0 + 2, int(round((r["end_s"] - t0) * fps)))
+            nf, d = f1 - f0, (f1 - f0) / fps
+            r["start_s"], r["end_s"] = round(t0 + f0 / fps, 3), round(t0 + f1 / fps, 3)
+            f0 = f1
+            shot, rec = kit.plan.get(sid) or {}, recs.get(sid)
+            still = kit.still_path(sid) if sid in kit.plan else None
+            if rec and Path(str(rec.get("raw") or "")).is_file():
+                m = shot.get("motion") or {}
+                lead = min(float(m.get("lead_hold_s") or 0), max(0.0, d - 2 / fps))
+                cf = vw.conform(rec["raw"], td / f"{sid}.mp4", w, h, d, lead_hold_s=lead, handle_s=0.0, crf=20, finish=0,
+                                skip_frames=vw.settle_frames(str(rec.get("mode") or "i2v")))
+                r.update({"medium": "clip", "motion_s": cf["motion_s"], "tail_hold_s": cf["tail_hold_s"]})
+                ins += ["-i", str(td / f"{sid}.mp4")]
+            else:
+                if still is not None and still.is_file():
+                    r["medium"], pic = "still", still
+                    if sid in recs:
+                        r["note"] = "a shot that moves whose take is not made yet: its still is shown"
+                else:
+                    r["medium"], pic = "not made yet", td / f"{sid}.png"
+                    card = Image.new("RGB", (w, h), (46, 46, 50))
+                    dr = ImageDraw.Draw(card)
+                    dr.text((40, h // 2 - 60), f"{sid}: picture not made yet", fill=(235, 235, 235), font=av._font(34))
+                    for j, ln in enumerate(av._wrap(str(shot.get("new_thing") or ""), 70, 3)):
+                        dr.text((40, h // 2 + j * 30), ln, fill=(190, 190, 190), font=av._font(22))
+                    card.save(pic)
+                ins += ["-loop", "1", "-framerate", str(fps), "-t", f"{d + 0.2:.3f}", "-i", str(pic)]
+            filt.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps={fps},"
+                        f"format=yuv420p,trim=end_frame={nf},setpts=PTS-STARTPTS[v{i}]")
+        total, n = f0 / fps, len(rows)
+        ins += ["-i", str(nar)]
+        af = (f"[{n}:a]aresample=48000,atrim=start={t0:.3f}:end={t0 + total:.3f},asetpts=PTS-STARTPTS,"
+              f"apad=whole_dur={total:.3f}[nar]")
+        bed_doc = None
+        if bed:
+            bed = Path(bed)
+            if not bed.is_file():
+                raise KitError(f"the bed is not a file: {bed}")
+            import statistics
+            a0, a1 = int(t0 * av.SR), int((t0 + total) * av.SR)
+            lv_n = av.level_frames(av._load_mono(av.extract_audio(nar, td / "nar16.wav"))[a0:a1])
+            lv_b = av.level_frames(av._load_mono(av.extract_audio(bed, td / "bed16.wav"))[:int(total * av.SR)])
+            speech, typical = av.speech_level(lv_n), statistics.median(float(x) for x in lv_b)
+            gain = round((speech - float(bed_under_db)) - typical, 1)
+            ins += ["-i", str(bed)]
+            af += (f";[{n + 1}:a]aresample=48000,atrim=0:{total:.3f},asetpts=PTS-STARTPTS,volume={gain}dB,"
+                   f"afade=t=out:st={max(0.0, total - 1.5):.2f}:d=1.5[bed];[nar][bed]amix=inputs=2:normalize=0:duration=first[a]")
+            bed_doc = {"file": str(bed), "gain_db": gain, "under_the_voice_db": float(bed_under_db),
+                       "how": "the bed's median level set that many dB under the voice's speech level; from the bed's start"}
+        else:
+            af += ";[nar]anull[a]"
+        film = out_dir / "animatic.mp4"
+        graph = td / "graph.txt"            # in a file: a long stretch has more pictures than a command line holds
+        graph.write_text(";".join(filt) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v];" + af,
+                         encoding="utf-8")
+        p = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-/filter_complex", str(graph), "-map", "[v]", "-map", "[a]",
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", str(fps),
+                            "-c:a", "aac", "-b:a", "128k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(film)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if p.returncode or not film.is_file():
+            raise KitError("the animatic was not rendered: " + (p.stderr or "")[-400:])
+        sheets = _animatic_sheets(kit, av, film, rows, clock, t0, total, out_dir, float(step_s), on_edit, td)
+    lens = [r["end_s"] - r["start_s"] for r in rows]
+    moving = sum(float(r.get("motion_s") or 0) for r in rows)
+    doc = {"ok": True, "film": str(film), "sheets": sheets, "from_s": round(t0, 2), "seconds": round(total, 2), "basis": basis,
+           "pictures": n, "cuts_per_minute": round((n - 1) / (total / 60), 1) if total > 0 else None,
+           "longest_picture_s": round(max(lens), 1), "shortest_picture_s": round(min(lens), 1),
+           "moving_s": round(moving, 1), "moving_share": round(moving / total, 2) if total > 0 else None,
+           "not_made_yet": [r["id"] for r in rows if r["medium"] == "not made yet"], "bed": bed_doc, "shots": rows,
+           "not_shown": list(ANIMATIC_NOT_SHOWN) + ([] if on_edit else ["held silences (decided after the whole narration)"]),
+           "reading": "Read the sheets as the stretch a stranger gets. Does the first picture earn the click? Does "
+                      "something new arrive when the words turn? Does each shot that moves show what it was chosen for, "
+                      "and does a still beside it hold its own? What fails here is changed now, for the cost of a few "
+                      "pictures. Nobody has watched or heard this file: the sheets show frames, not playback.",
+           "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    write_json(out_dir / "animatic.json", doc)
+    return doc
+
+
+# ------------------------------------------------------------------------------------------------ the pictures alone
+def picture_read(kit, film=None, out_dir=None):
+    """A packet for ONE fresh reader who sees only the film's pictures, in order, with the second each appears: no words,
+    no sound, no plan. What they understand, where they lose the thread and which pictures they would not miss is
+    evidence of what the pictures carry by themselves (manual 06). Before the export the pictures are the stills (a shot
+    that moves: the middle frame of its take); with `film`, the frame the export shows in the middle of each shot. The
+    packet goes in a new folder outside the run, like every reader's; its answers are the director's to weigh."""
+    import tempfile
+    import uuid
+    from PIL import Image, ImageDraw
+    sc = _core()
+    av = sc._av()
+    plan = read_json(kit.vis / "shot-plan.json")["shots"]
+    timed = kit.shots
+    rows = []
+    for s in plan:
+        sid = s["id"]
+        t = timed.get(sid) or {}
+        a, b = t.get("start_s", s.get("start_s")), t.get("end_s", s.get("end_s"))
+        if a is None or b is None:
+            continue
+        rows.append({"id": sid, "start_s": float(a), "end_s": float(b),
+                     "moves": str(s.get("medium") or "").strip().lower() == "clip"})
+    if not rows:
+        raise KitError("no shot has its times yet: the shot plan gives them, and retime-shots the real ones")
+    if film and not Path(film).is_file():
+        raise KitError(f"not a file: {film}")
+    out_dir = Path(out_dir) if out_dir else Path(tempfile.gettempdir()) / "static-studio-reads" / uuid.uuid4().hex[:16]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tw, th, cap, cols, per = 480, 270, 26, 4, 12
+    font = av._font(15)
+    recs = Clips(kit).records() if any(r["moves"] for r in rows) else {}
+    tiles, missing = [], []
+    with tempfile.TemporaryDirectory() as td:
+        for k, r in enumerate(rows, 1):
+            jpg, src, at = Path(td) / f"p{k:04d}.jpg", None, None
+            if film:
+                src, at = Path(film), (r["start_s"] + r["end_s"]) / 2
+            else:
+                rec = recs.get(r["id"]) or {}
+                raw = Path(str(rec.get("raw") or ""))
+                if r["moves"] and rec.get("raw") and raw.is_file():
+                    src, at = raw, max(0.0, media_seconds(raw) / 2)
+                elif kit.still_path(r["id"]).is_file():
+                    src = kit.still_path(r["id"])
+            if src is None:
+                missing.append(r["id"])
+                im = Image.new("RGB", (tw, th), (46, 46, 50))
+                ImageDraw.Draw(im).text((16, th // 2 - 10), "picture not made yet", fill=(200, 200, 200), font=font)
+            else:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", *(["-ss", f"{at:.3f}"] if at is not None else []), "-i", str(src),
+                                "-frames:v", "1", "-vf", f"scale={tw}:{th}:force_original_aspect_ratio=increase,crop={tw}:{th}",
+                                "-q:v", "4", str(jpg)], check=True)
+                with Image.open(jpg) as f:
+                    im = f.convert("RGB")
+            tiles.append((k, r, im))
+        sheets = []
+        for n in range(0, len(tiles), per):
+            part = tiles[n:n + per]
+            sheet = Image.new("RGB", (cols * tw, math.ceil(len(part) / cols) * (th + cap)), (18, 18, 18))
+            d = ImageDraw.Draw(sheet)
+            for j, (k, r, im) in enumerate(part):
+                x, y = (j % cols) * tw, (j // cols) * (th + cap)
+                sheet.paste(im, (x, y))
+                d.text((x + 4, y + th + 4), f"{k}   {av._mmss(r['start_s'])}   on screen {r['end_s'] - r['start_s']:.0f} s"
+                       + ("   (this picture moves)" if r["moves"] else ""), fill=(255, 210, 90), font=font)
+            p = out_dir / f"pictures-{n // per + 1:02d}.jpg"
+            sheet.save(p, quality=86)
+            sheets.append(str(p))
+    brief = (STUDIO / "reference" / "templates" / "picture-read-brief.md").read_text(encoding="utf-8")
+    answers = out_dir / "answers.json"
+    packet = out_dir / "packet.md"
+    packet.write_text(brief.replace("{{SHEETS}}", "\n".join(f"- `{s}`" for s in sheets))
+                      .replace("{{COUNT}}", str(len(rows))).replace("{{OUT}}", str(answers))
+                      .replace("{{LENGTH}}", av._mmss(rows[-1]["end_s"])), encoding="utf-8", newline="")
+    return {"ok": True, "packet": str(packet), "answers": str(answers), "sheets": sheets, "pictures": len(rows),
+            "from": "the exported film" if film else "the stills and the takes (before the export)", "not_made_yet": missing,
+            "spawn": f'one fresh agent of type static-cold-reader whose whole prompt is: Read only {packet} and follow it exactly.',
+            "note": "The reader sees pictures and times only. What they say is evidence for the picture plan, never a "
+                    "verdict and never a gate; keep a copy of the answers in RUN/workbench/ when you use them."}
+
+
+# ------------------------------------------------------------------------------------------------ the films ledger
+LEDGER = STUDIO / "data" / "films-ledger.json"
+LEDGER_YOURS = ("subject", "opening.kind", "ending.kind", "structure", "devices", "weakest_stretch.what")
+LEDGER_WHAT = ("What our finished films did (manual 00 §6, 07): read when a film is cast, so that nothing is repeated by "
+               "habit; a row is added at each release. Facts and readers' findings, never a rule for the next film.")
+
+
+def _spoken(text):
+    return re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", str(text or ""))).strip()
+
+
+def ledger_row(kit):
+    """A finished film's row for the films ledger (manual 07), as far as its run's files give it: the title, the length,
+    the first and last words and pictures, the look, the narrator, how many pictures and how many of them move, the
+    sound. What only its director can say is left empty and named in `yours`: what the film is about, what kind of
+    opening and ending these are, the film's shape, its devices, and the stretch its readers found weakest."""
+    v = f"video-{kit.video:02d}"
+    lines = read_json(kit.plans / "script.json", {}).get("lines") or []
+    plan = read_json(kit.vis / "shot-plan.json", {}).get("shots") or []
+    lt, ep = read_json(kit.audio / "line-times.json", {}), kit.edit_plan
+    bp = read_json(kit.plans / "blueprint.json", {})
+    out = kit.run / "80-deliverables" / v
+    rel, master = read_json(out / "release.json", {}), read_json(out / "master.json", {})
+    voice = read_json(kit.run / "60-voice" / v / "voice-lock.json", {})
+    tl, sr = read_json(kit.edit / "timeline.json", {}), read_json(kit.edit / "sound-review.json", {})
+    music = [t for t in tl.get("audio_tracks") or [] if isinstance(t, dict) and t.get("kind") == "music"]
+    under = sorted((float(p["under_voice_db"]), max(0.0, float(p.get("end_s") or 0) - float(p.get("start_s") or 0)))
+                   for p in sr.get("placements") or [] if p.get("kind") == "music" and p.get("under_voice_db") is not None)
+    half, run_s, bed_db = sum(d for _, d in under) / 2, 0.0, None
+    for db, d in under:                              # the level half of the music's seconds sit under (or over)
+        run_s += d
+        if run_s >= half:
+            bed_db = round(db, 1)
+            break
+    length = float(ep.get("edit_duration_s") or lt.get("duration_s") or 0)
+    first, last = (plan[0], plan[-1]) if plan else ({}, {})
+    opts = bp.get("title_options") or []
+    title = bp.get("title") or (opts[0] if opts else None)
+    if isinstance(title, dict):
+        title = title.get("title") or title.get("text")
+    drawn = len(tl.get("overlays") or []) if tl else sum(
+        1 for s in plan if str(s.get("diagram_or_overlay") or "").strip() and
+        not str(s.get("diagram_or_overlay")).strip().lower().startswith("none"))
+    return {
+        "run": kit.run.name, "video": kit.video, "title": title,
+        "released_on": str(rel.get("released_at") or "")[:10] or None, "length_s": round(length, 1) or None,
+        "niche": read_json(kit.run / "state.json", {}).get("selected_niche"), "subject": "",
+        "promise": bp.get("audience_promise") or bp.get("central_question"),
+        "opening": {"kind": "", "first_words": _spoken((lines[0] if lines else {}).get("text"))[:240],
+                    "first_picture": str(first.get("new_thing") or "")[:240]},
+        "ending": {"kind": "", "last_words": _spoken((lines[-1] if lines else {}).get("text"))[:240],
+                   "last_picture": str(last.get("new_thing") or "")[:240],
+                   "returns_to_opening_picture": len(plan) > 1 and
+                   (last.get("reuses") or last.get("id")) == (first.get("reuses") or first.get("id"))},
+        "structure": "", "look": str(read_json(kit.vis / "style-lock.json", {}).get("style_prompt") or "")[:300] or None,
+        "narrator": {"voice": voice.get("name"), "model": voice.get("model_id"), "wpm": lt.get("wpm")},
+        "devices": [],
+        "pictures": {"shots": len(plan), "per_minute": round(len(plan) / (length / 60), 1) if length else None,
+                     "seen_again": sum(1 for s in plan if s.get("reuses")), "with_drawings": drawn,
+                     "moving": sum(1 for s in plan if str(s.get("medium") or "").strip().lower() == "clip")},
+        "sound": {"music_pieces": len(music),
+                  "music_share": ((sr.get("beds") or {}).get("music") or {}).get("share_of_runtime"),
+                  "bed_under_voice_db": bed_db, "held_silences": len(ep.get("pauses") or ep.get("holds") or []),
+                  "master_lufs": (master.get("mastered") or {}).get("integrated_lufs")},
+        "weakest_stretch": {"where": "", "what": "", "source": ""}, "readers_also_found": [], "owner_feedback": [],
+        "notes": "", "yours": list(LEDGER_YOURS)}
+
+
+def ledger_add(row, path=None):
+    """Put a film's finished row in the films ledger (replacing the row of the same run and video). Refused while the
+    director's own part is empty: the ledger is read for exactly those lines."""
+    path = Path(path or LEDGER)
+
+    def get(key):
+        cur = row
+        for k in key.split("."):
+            cur = cur.get(k) if isinstance(cur, dict) else None
+        return cur
+    empty = [k for k in LEDGER_YOURS if not get(k)]
+    if not row.get("run") or empty:
+        raise KitError("the row is not finished: " + ", ".join((["run"] if not row.get("run") else []) + empty))
+    doc = read_json(path, {}) or {}
+    films = [f for f in doc.get("films") or [] if not (f.get("run") == row["run"] and f.get("video") == row.get("video"))]
+    films.append({k: v for k, v in row.items() if k != "yours"})
+    films.sort(key=lambda f: (str(f.get("run")), int(f.get("video") or 0)))
+    # whatever else the ledger holds (what repeated across the films, written by a director) is kept as it is
+    write_json(path, {"what": LEDGER_WHAT, **{k: v for k, v in doc.items() if k not in ("what", "films")}, "films": films})
+    return {"ledger": str(path), "films": len(films)}
+
+
 # ------------------------------------------------------------------------------------------------ command line
 def main(argv=None):
     ap = argparse.ArgumentParser(description="The director's kit (manual 04).")
@@ -1253,6 +1700,23 @@ def main(argv=None):
     p.add_argument("--fps", type=int, default=30, choices=(30, 15))
     p.add_argument("--seed", type=int, default=7001)
     p.add_argument("--wait-commit-gb", type=float, default=0.0)
+    p = runp("animatic", "a stretch of the film as a small preview with watch sheets: the real voice over the real "
+                         "pictures and takes (the opening, unless --from names another stretch); a proof, never a deliverable")
+    p.add_argument("--seconds", type=float, default=75.0)
+    p.add_argument("--from", dest="start", type=float, default=0.0,
+                   help="start at the cut at or before this second (a key moment, a shot that moves)")
+    p.add_argument("--bed", help="a music or ambience file to hear under the voice in the preview")
+    p.add_argument("--bed-under-db", type=float, default=18.0)
+    p.add_argument("--step", type=float, default=3.0, help="one frame on the sheets for every this many seconds")
+    p.add_argument("--out", help="another folder than RUN/workbench/animatic/video-NN")
+    p = runp("picture-read", "a packet for one fresh reader who sees only the pictures, in order (manual 06): offered, never required")
+    p.add_argument("--file", help="the exported film: the frame it shows in the middle of each shot")
+    p.add_argument("--out", help="another folder than a new one outside the run")
+    p = runp("ledger", "this film's row for the films ledger, drafted from its run for its director to finish; "
+                       "--add ROW.json puts the finished row in")
+    p.add_argument("--add", help="the finished row (a JSON file)")
+    p.add_argument("--out", help="where the drafted row is written (RUN/workbench/films-ledger-row-video-NN.json)")
+    p.add_argument("--ledger", help="another ledger file than the studio's")
     runp("margins", "each still's border and the scale that hides it")
     p = runp("frames", "contact sheets of frames from an exported film")
     p.add_argument("--file", required=True)
@@ -1339,6 +1803,19 @@ def main(argv=None):
             if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb):
                 return emit({"ok": False, "error": "the memory the video maker needs did not come free"})
             return emit(Clips(kit).pilot(a.name, a.image, words, a.end_image, a.seconds, a.fps, a.seed, say=lambda *x, **k: None))
+        if a.cmd == "animatic":
+            return emit(animatic(kit, a.seconds, a.out, a.bed, a.bed_under_db, step_s=a.step, start_s=a.start))
+        if a.cmd == "picture-read":
+            return emit(picture_read(kit, a.file, a.out))
+        if a.cmd == "ledger":
+            if a.add:
+                return emit({"ok": True, **ledger_add(read_json(a.add), a.ledger)})
+            row = ledger_row(kit)
+            out = write_json(a.out or kit.run / "workbench" / f"films-ledger-row-video-{kit.video:02d}.json", row)
+            return emit({"ok": True, "file": str(out), "row": row,
+                         "note": "Drafted from the run's files. The fields named in `yours` are the director's: fill "
+                                 "them (and anything a reader or the owner said that the next film should know), "
+                                 "then --add this file."})
         if a.cmd == "margins":
             crop = Framing(kit).measure()
             return emit({"ok": True, "stills": len(crop),

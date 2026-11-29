@@ -386,6 +386,52 @@ class RunSheetTests(base.StaticStudioTests):
         self.assertEqual(pc['run_sheet']['look_at'], facts['look_at'])
         self.assertTrue(all(x in pc['warnings'] for x in facts['look_at']))
 
+    def test_who_and_what_the_viewer_follows_is_shown_beat_by_beat(self):
+        vd = self.write_plan()
+        core = self.load_core()
+        plain = core.run_sheet_facts(self.run, 1)
+        self.assertNotIn('through_lines', plain)                    # a film that names none gets nothing new
+        page = core.run_sheet_markdown(plain)
+        self.assertNotIn('the viewer is following', page)
+        bm = read(vd / 'beat-map.json')
+        script = read(vd / 'script.json')
+        first_of = [int(b['line_start']) - 1 for b in bm['beats']]
+        script['lines'][first_of[0]]['text'] = 'A clerk named Quillfeather kept the ledgers of the whole army.'
+        script['lines'][first_of[4]]['text'] = 'And Quillfeather\'s ledgers were still there when the war ended.'
+        save(vd / 'script.json', script)
+        bp = read(vd / 'blueprint.json')
+        bp['through_lines'] = [{'name': 'the clerk', 'said_as': ['Quillfeather']},
+                               {'name': 'the ledgers', 'said_as': 'ledger'},
+                               {'name': 'the river', 'said_as': ['zzqriver']}]
+        save(vd / 'blueprint.json', bp)
+        facts = core.run_sheet_facts(self.run, 1)
+        clerk, ledgers, river = facts['through_lines']
+        self.assertEqual((clerk['spoken_in'], clerk['pictured_in']), (['B01', 'B05'], None))      # no shot plan yet
+        self.assertEqual((clerk['longest_absence']['beats'], clerk['longest_absence']['kind']),
+                         ('B02 to B04', 'between two appearances'))
+        self.assertEqual(clerk['longest_absence']['seconds'],
+                         round(facts['rows'][3]['to_s'] - facts['rows'][1]['from_s'], 1))
+        self.assertEqual(ledgers['spoken_in'], ['B01', 'B05'])       # matched from the word's start: "ledgers"
+        self.assertEqual((river['spoken_in'], river['longest_absence']), ([], None))
+        look = facts['look_at'][-1]
+        self.assertTrue(look.startswith('run sheet: what the viewer follows, and the longest stretch without each: '), look)
+        self.assertIn('"the clerk" is away for ', look)
+        self.assertIn('(B02 to B04, between two appearances)', look)
+        self.assertIn('"the river" is found in no line and no planned picture (check its said_as words)', look)
+        # a picture planned for it counts as the viewer still holding it
+        shots = self.shots_for_plan()
+        mid = next(s for s in shots if s.get('beat_id') == 'B03')
+        mid['new_thing'] = 'Quillfeather at his desk by lamplight, the ledgers stacked beside him'
+        save(self.run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
+        clerk = core.run_sheet_facts(self.run, 1)['through_lines'][0]
+        self.assertEqual((clerk['spoken_in'], clerk['pictured_in']), (['B01', 'B05'], ['B03']))
+        self.assertIn(clerk['longest_absence']['beats'], ('B02', 'B04'))
+        res = cli('run-sheet', '--run', self.run, '--video', 1)
+        self.assertEqual(res['through_lines'][0]['name'], 'the clerk')
+        self.assertIn('## Who and what the viewer is following', res['page_text'])
+        self.assertIn('| the clerk | B01, B05 | B03 | ', res['page_text'])
+        self.assertIn('| the river | no line | no picture |  |', res['page_text'])
+
 
 @fixture_only
 class ReaderTests(base.StaticStudioTests):

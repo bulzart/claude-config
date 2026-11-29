@@ -1,0 +1,233 @@
+{
+ "what": "What our finished films did (manual 00 §6, 07): read when a film is cast, so that nothing is repeated by habit; a row is added at each release. Facts and readers' findings, never a rule for the next film.",
+ "across": [
+  "Seeded on 2026-11-29 from the three films finished so far. What they share was not chosen three times; it happened three times:",
+  "the same narrator each time (George, eleven_v4, 163 to 169 words a minute while speaking) and the same word-by-word highlight captions",
+  "a held silence of 3.0 s on the last picture each time; two of the three end on their opening picture, the third on a picture seen before",
+  "7.4 to 8.8 pictures a minute each time, where the models measured beside two of them ran 9.8 to 21.4 cuts a minute",
+  "music 23 to 29 dB under the voice each time; in two of the three it plays under less than 40 % of the film",
+  "in two of the three, readers found a stretch that turns into a report (dates and offices in one, study against study in the other) with the people out of sight",
+  "every film is a history or an explanation told over stills with drawn overlays, and none has a shot that really moves",
+  "no finished film has a person's watch or listen on record, except the owner's viewings of the first one"
+ ],
+ "films": [
+  {
+   "run": "20261121-160057-youtube",
+   "video": 1,
+   "title": "The Spy Who Invented 27 Spies",
+   "released_on": "2026-11-23",
+   "length_s": 625.3,
+   "niche": "military history (the run's 'military-history' cohort; a WW2 deception story)",
+   "subject": "Juan Pujol García ('Garbo'), a failed Barcelona chicken farmer who ran twenty-seven invented spies for Germany while working for British intelligence, and how much his fiction mattered to D-Day.",
+   "promise": "How did a failed chicken farmer's invented spies end up shaping where Germany kept its armies after D-Day, and how much did it really matter?",
+   "opening": {
+    "kind": "cold open inside a scene (the July 1944 Iron Cross message reaching a London house), a twist reveal ('Not one of them existed.'), then the film's promise stated with a hedge ('We'll get to how much.')",
+    "first_words": "On the twenty-ninth of July, 1944, a radio message reached a small house in north-west London. The Führer, it said, had awarded the Iron Cross to the man in that house, for his extraordinary merits.",
+    "first_picture": "A quiet suburban street in north-west London at dusk in 1944: a modest red-brick house with one lit window and a thin wire radio aerial strung from its chimney (shot S001).",
+    "question_arrives_s": 29.95
+   },
+   "ending": {
+    "kind": "a brisk epilogue (the faked death, found through a phone book, thanked on the Normandy beaches in 1984), then a one-line button that turns the film's own count around, with a 3.0 s held silence while the music resolves",
+    "last_words": "He'd spent the war inventing twenty-seven people. The only one the Germans should have worried about was the twenty-eighth. The real one.",
+    "last_picture": "The lamplit Hendon back room of the cold open with the pencil figures gone and only the one real man left (S087, a reuse of S004, the film's fourth shot), cut to straight after the same room full of pencil figures (S082, a reuse of S005).",
+    "returns_to_opening_picture": true
+   },
+   "structure": "Chronological reconstruction from 1941 to 1944 after a cold open on the July 1944 medal: 12 beats with chapter turns at B02, B05, B07, B10 and B12 and four key moments (the hook, the unanswered warning on D-Day night, the 9 June turning point, the ending). It ends by weighing its own legend (an honest dispute over how much it mattered) and an epilogue that returns to the medal message and the opening room.",
+   "look": "Gouache-and-ink period illustration on textured watercolour paper, lamp-amber interiors and muted 1940s exteriors, in which real people and places are painted in full colour and every invented person is an unfinished, opaque grey graphite pencil figure (from style-bible.md; this run has no style-lock.json).",
+   "narrator": {
+    "voice": "George - Warm, Captivating Storyteller",
+    "model": "eleven_v4",
+    "wpm": 163,
+    "character": "\"A dry, warm storyteller in middle age who has read the files and still can't quite believe them. A friend across the table, not a lecturer.\" (direction.json, treatment T1)"
+   },
+   "devices": [
+    "paint-versus-pencil code: real people and places painted, every invented agent a grey pencil figure in the same scene, more of them as the network grows",
+    "bookend: the Iron Cross message of the cold open comes back near the end, and the last shot is the opening room emptied of its pencil figures",
+    "a hedged promise planted in the first minute ('Or at least, helping to. We'll get to how much.') and paid in an honest-dispute chapter",
+    "the count that returns changed: 'twenty-seven' spies at the open, 'the twenty-eighth. The real one.' as the last line",
+    "one sound with a job: a radio-key tap at the three transmissions that matter (the opening message, the 3 a.m. call, the 9 June message)",
+    "10 held silences (15.2 s of silence in all, 9.7 s of it added in the edit), four of them inside Araceli's minute, the last 3.0 s on the final picture",
+    "44 drawn overlays: tallies and counts, a card web of the 27 agents, a late-report timeline, Channel maps that build over three visits, a 75-against-50 divisions grid, stamps and labels",
+    "the same message seen at both ends once (written in London, read in Madrid) at the 9 June turning point",
+    "recurring places that grow between visits: the Hendon table and its stack of paper, the string wall of index cards, the map",
+    "ElevenLabs v4 delivery tags on single lines ([deadpan], [softly], [quietly], [warmly], [unhurried])",
+    "word-by-word highlight captions (montserrat-highlight)"
+   ],
+   "pictures": {
+    "shots": 92,
+    "per_minute": 8.8,
+    "seen_again": 17,
+    "with_drawings": 44,
+    "moving": 0
+   },
+   "sound": {
+    "music_pieces": 6,
+    "music_share": 0.81,
+    "bed_under_voice_db": 28.7,
+    "held_silences": 10,
+    "master_lufs": -14.1
+   },
+   "weakest_stretch": {
+    "where": "about 05:58-06:49 (beat B07, the run-up to D-Day: the invented army on the map; script lines L059-L062)",
+    "what": "No reader of the released v4 named a major weak stretch (final watch review r11: 8/10, \"The dips are small\"). The same place is the softest by three reads: r11 called it \"the most lecture-like part\", the last script cold reader (r9) called L059-L062 \"The densest stretch by ear\" (about 20 seconds of names and numbers), and the earlier cold reads found the D-Day logistics run the flattest stretch.",
+    "source": "the final watch review of the last version (final-r11) and the last script cold read (script-r9), in the run"
+   },
+   "readers_also_found": [
+    "Why the German troops near Calais mattered was never set up in v3: the owner needed an outside explanation after several viewings, while five final reviews had rated v3 8/10 and none found the gap; v4 adds the stakes before D-Day, and the blind final review r11 still notes that Calais is never clearly on the map while the climax turns on it (brief5-report.md; final-r11.json F1).",
+    "Araceli's minute (05:12-05:58) has four pauses in 46 seconds, three of them with no music, so it may feel stop-start rather than heavy (final-r11.json F7).",
+    "The ending (09:40-10:15) covers the faked death, a second family, Araceli and the children told he was dead, decades of silence and the 1984 visit in about a minute before turning warm and witty, and the climax minute (07:00-08:00) measured the narrowest pitch range of the film (final-r11.json F3, F11)."
+   ],
+   "owner_feedback": [
+    {
+     "words": "the story is just on point don't touch it, do not change anything, just work more with animation and drawings making them more complex and fancy and then deliver the video in 1080p, and push more advanced drawings and animations in the pipeline",
+     "about": "the film after its first versions, 2026-11-22"
+    },
+    {
+     "words": "is it only that he left the soldiers wait?",
+     "about": "v3, after several viewings: why the German troops waiting near Calais mattered (the reason for revision v4)"
+    }
+   ],
+   "notes": "Made before a film could hold a shot that moves. The run has no release record: the date is its master's and its passing release check. The look is from its style bible (no style lock). The owner watched the earlier versions; nobody's watch or listen of the last one is on record."
+  },
+  {
+   "run": "20261124-153758-youtube",
+   "video": 1,
+   "title": "Two Soldiers Wrote Home in 223 BC. Their Letters Survived.",
+   "released_on": null,
+   "length_s": 938.2,
+   "niche": "History from the inside: soldiers, empires and turning points (niche N4)",
+   "subject": "Two Qin soldiers, the brothers Hei Fu and Jing, write home in 223 BC from the war that made China, and in the same small cemetery a county clerk, Xi, lies buried with the state's laws and his own year-by-year chronicle.",
+   "promise": "What was the war that made China like for one county's families, and did Qin's law really put men to death for being late?",
+   "opening": {
+    "kind": "the find described as a procedure (the 1975 canal dig and two graves), then teasers from the letters, the famous legend posed as a question, and a deferred promise ('We'll come to it.' 'First, the letters.')",
+    "first_words": "Late in 1975, farm workers digging a drainage canal in central China hit a band of white clay, packed tight around a grave.",
+    "first_picture": "Flat farmland in the winter of 1975 at dusk: a freshly dug drainage canal with a band of white clay exposed in its trench wall and two spades on the bank, nobody in sight (shot S001).",
+    "question_arrives_s": 131
+   },
+   "ending": {
+    "kind": "the unknowns admitted (did the money arrive, did the brothers come home), then a closing antithesis of two durations said quietly, and a 3.0 s held silence on the opening picture",
+    "last_words": "The empire their war created lasted fifteen years. Their letters home, asking for summer clothes, have lasted more than two thousand.",
+    "last_picture": "The canal bank at dusk from the first shot, held as the light goes (S126, a reuse of S001).",
+    "returns_to_opening_picture": true
+   },
+   "structure": "Not a chronology: two documented lives from one cemetery read against each other, in seven chapters (Two graves; Two boards; The clerk's list; What the letters cost; The end of the list; Rain at Daze; Kept) and 16 beats with four key moments (the plea, the conquered conquering, the law in the grave, Chen). After the find and the legend's question both letters are read first and in full, the clerk's year-book follows as the answer to the questions they raise, the legend is tested against the law buried with the clerk, and the letters' journey home closes the film.",
+   "look": "A hand-painted documentary illustration in brush ink and watercolour wash with fine ink contour lines, soft granulating washes and a subtle paper grain, \"quiet, restrained and historical\" (style-lock.json rev 3), in two palettes: warm amber for the family, cool blue-grey for the state.",
+   "narrator": {
+    "voice": "George - Warm, Captivating Storyteller",
+    "model": "eleven_v4",
+    "wpm": 165,
+    "character": "\"A measured chronicler with a low voice and a dry edge, who reads the clerk's entries like entries and the letters like letters, and warms when a letter is read; restrained, never sentimental, never ironic about the dead.\" (direction.json, treatment T3)"
+   },
+   "devices": [
+    "two palettes with fixed meanings (amber = the family, blue-grey = the state) and split frames that merge where the two lives touch",
+    "documents drawn large, with the line being read lit on the board; gaps and doubts marked on screen ('?', 'lost', two readings side by side)",
+    "a deferred promise in the opening ('It won't settle the legend. What it says is narrower, and stranger. We'll come to it.') paid about ten minutes later",
+    "callbacks in the words: the triple 'Urgent', the rain, 'the new land', the city of Chen",
+    "two sound motifs: a plucked string for the family and a dry wooden tick like a counting rod for the state (22 ticks placed on list entries and fines)",
+    "year cards in ink, sparse maps with pins, a name card (AT HOME / AT THE FRONT), a fines card, a coin sum, counters that run to the spoken number",
+    "one blank-paper still (S012) as the ground under maps, cards and time lines: 21 of the 56 reused shots",
+    "3 held silences (6.2 s of silence in all, 4.5 s added): after the plea, at the turn, and 3.0 s at the end",
+    "a room tone under the whole film plus place sounds (wind, rain, crickets, a road, a rooster at 'cockcrow')",
+    "the last shot returns to the first (the canal bank)",
+    "word-by-word highlight captions (montserrat-highlight)"
+   ],
+   "pictures": {
+    "shots": 122,
+    "per_minute": 7.8,
+    "seen_again": 56,
+    "with_drawings": 72,
+    "moving": 0
+   },
+   "sound": {
+    "music_pieces": 18,
+    "music_share": 0.36,
+    "bed_under_voice_db": 27.6,
+    "held_silences": 3,
+    "master_lufs": -15.3
+   },
+   "weakest_stretch": {
+    "where": "06:55-10:45 (the new land and the clerk's list; script lines about L058-L081), lowest at 08:59-10:31",
+    "what": "The final watch reviewer: \"For almost four minutes the brothers, the heart of the story, disappear\" behind dates, maps and the clerk's career (major). Script cold readers 10 to 13 named the same middle stretch (r13 F1: \"Many dates and offices arrive with little feeling\"), and the outside audit found it independently and traced it to the clerk told as a list and to a length locked before the story.",
+    "source": "the final watch review (final-r1) and script cold read r13 in the run; the outside audit of 26 Nov 2026"
+   },
+   "readers_also_found": [
+    "The opening gives provenance before a reason to care: 24 seconds of excavation come before the first human detail, and the film's question arrives at 2:10 (audit A-film.md, A3 and A12 row 3).",
+    "Places and dates pile up faster than a first-time viewer can hold them (about ten BC dates in the middle; Chen the city and Chen Sheng the man share a name), and the Chen payoff depends on remembering one earlier line (final-r1.json F2; script-r13.json F2; audit A8).",
+    "Few distinct pictures and no room at the turns: 66 stills for 122 shots (about 7.5 cuts a minute against 9.8 to 21.4 measured in the niche), one blank-paper still on screen for 20.5 % of the film, every pause about 0.6 s with only three holds, and music beds 20 to 25 loudness units under the voice (audit A-film.md, A2, A9, A10)."
+   ],
+   "owner_feedback": [],
+   "notes": "Made before a film could hold a shot that moves. No title was chosen (the first option is given) and no release date is on record. The cut described here is the last one (938 s), which was mastered outside the run; the file in the run's deliverables is the first export (948 s). Its length was locked before the story and re-locked once on the owner's authorisation; the outside audit of 26 Nov 2026 traced the slow middle to that and to the clerk told as a list. Nobody's watch or listen of the finished film is on record."
+  },
+  {
+   "run": "20261127-014930-youtube",
+   "video": 1,
+   "title": "The Coldest City on Earth Is Afraid of Heat",
+   "released_on": "2026-11-28",
+   "length_s": 968.3,
+   "niche": "Staying alive in extreme heat, cold and drought (niche N5)",
+   "subject": "Yakutsk, the coldest city on Earth, stands on frozen ground that is only about minus four at foundation depth, so its buildings must never warm the ground, and the documented warmth under the city turns out to be mostly its own leaking hot water.",
+   "promise": "Why is the coldest city on Earth afraid of heat, and which heat?",
+   "opening": {
+    "kind": "a paradox shown in the first picture and stated (blocks of flats on legs, open to the wind 'On purpose.'), the viewer's objection said aloud and answered with one number (about minus four), then one mystery reading (+35) left as a question",
+    "first_words": "In Yakutsk, in Siberia, the blocks of flats stand on legs. You can see daylight underneath them.",
+    "first_picture": "A wide winter street view in Yakutsk in hard frost: a plain five-storey concrete-panel apartment block standing on short concrete legs, with daylight and snow showing through the gap under its floor (shot S001).",
+    "question_arrives_s": 75
+   },
+   "ending": {
+    "kind": "a last count (119 of 346 tubes could still be read), the opening rule turned into the one that is left ('somebody has to look'), then a stop on a blank read-out with a 3.0 s held silence, the ground tone cut, not faded",
+    "last_words": "Under most of those blocks, the ground was still keeping score. Nobody could read it.",
+    "last_picture": "A close cross-section under a block on legs at dusk: the thermometer tube with no cap beside two piles, the windows above lit orange, and the read-out flipping to a blank card (S097; the view of S044 without the cap and the person).",
+    "returns_to_opening_picture": false
+   },
+   "structure": "A ladder of sensible plans and what this ground did with each: the paradox and its key number, who reads 'the score' (the merchant's well, the observer in the bucket), three fixes each with its price (the floor lifted, the pipes lifted, the piles frozen in), a turn at about two thirds (the fixes work, so what is warming the ground?), the answer at one address (the 2011 hot-water leak under the power plant), then salt, the climate ranked beside the leaks, and a closing count. 12 beats, 10 of them key moments, in 5 planned chapters (12 chapter marks on the release sheet).",
+   "look": "\"A flat screen-print poster illustration: bold black contour lines, flat cold blue, pale grey and off-white, flat warm orange only on warm or lit things, clean simple shapes, no gradients, faint grain\" (style-lock.json rev 4), mostly one cross-section frame held like a locked-off camera.",
+   "narrator": {
+    "voice": "George - Warm, Captivating Storyteller",
+    "model": "eleven_v4",
+    "wpm": 169,
+    "character": "\"A dry, well-read companion who has plainly spent too long in the building code and the old expedition accounts and has come back delighted\"; brisk deadpan, quiet for the lantern, no jokes in the climate minute (direction.json, treatment T1)"
+   },
+   "devices": [
+    "one master cross-section held like a locked-off camera, in which each rung changes exactly one thing",
+    "a colour code that never changes: blue = frozen, orange = warmth",
+    "a flip read-out at the ten-metre mark named 'the score' that shows only measured figures (-4, +35, ... and blank at the end), each change with a flip sound (11 flips)",
+    "the sensible instinct drawn first as a grey ghost line, then overdrawn in ink; solid = measured, dashed = attributed, dotted = unknown",
+    "the opening question re-asked on the way ('it got past the legs', 'You may have a suspect by now') and answered at about 10:20-10:33",
+    "planted details that return changed: the cap on the tube, the unnamed observer in the bucket, the fire in the well, 'open and empty and dry'",
+    "short deadpan drop lines after a climbing sentence ('On purpose.', 'Quite a lot.'), rationed, with [deadpan] tags on three lines",
+    "9 held silences (13.9 s of silence in all, 9.9 s added), each with a sound of the place: the ground tone, the winch, wind, the cap's tap, one drip",
+    "two music characters: a low still tone for the ground and a plucked clockwork figure for the people that stops at the turn (no music figure after about 08:47 except one six-second cue)",
+    "the title line spoken inside the film at 12:57, three minutes before the end",
+    "the film says aloud what its sources do not say ('This film found no newer count')",
+    "82 drawn overlays: depth scale, grip marks, bars, typed tags, a calendar strip; the stills themselves carry no writing",
+    "word-by-word highlight captions (montserrat-highlight)"
+   ],
+   "pictures": {
+    "shots": 119,
+    "per_minute": 7.4,
+    "seen_again": 38,
+    "with_drawings": 82,
+    "moving": 0
+   },
+   "sound": {
+    "music_pieces": 11,
+    "music_share": 0.38,
+    "bed_under_voice_db": 23.4,
+    "held_silences": 9,
+    "master_lufs": -14.2
+   },
+   "weakest_stretch": {
+    "where": "13:54-15:09 (the climate part, beat B12); second soft spot 08:20-08:47 (the second pair of blocks and the margin arithmetic)",
+    "what": "The final watch reviewer of the released file: \"The weakest stretch I sat through was 13:54-15:09, the climate part. There it turns into 'one study says, another says' over earlier diagrams with small text labels.\" The earlier reads named the other spot: the second final reader called 08:10-08:50 the weakest (\"a run of comparative verdicts on unnamed blocks\"), and the last script cold reader named L066-L069 (numbers and verdict language about pile strength), with L104-L107 (the climate lines) second.",
+    "source": "the three final watch reviews (final-r1 to r3) and the last script cold read (script-r5), in the run"
+   },
+   "readers_also_found": [
+    "By the sound list no music plays from 08:47 to the end apart from one six-second cue, though that stretch holds the answer to the mystery, the salt, the climate part and the ending (final-r3.json F5; the director's own note in todo-full-run.md: \"the second half has no music by the locked sound direction\").",
+    "The title line at 12:55-13:05 over an aerial view of the city sounds and looks like an ending, and three more minutes follow (final-r3.json F13; a major finding of the second final reader, before the last part was re-recorded).",
+    "Picture rhythm is about half the models': 7.3 cuts a minute against 12.6 to 16.9, a picture stands 8.2 s at the median against 2.8 to 4.0, single drawings stay on screen 20 to 35 s, several labels are very small and the power station is not drawn the same way twice (yak-baseline.json shot_facts; final-r3.json F6, F7, F8)."
+   ],
+   "owner_feedback": [],
+   "notes": "Made before a film could hold a shot that moves. The ground tone was made as music and filed as ambience: with it, something tonal plays under 75 % of the film; the plucked figures alone under 38 %. Readers disagreed on the weakest stretch (both are given). Nobody has watched or listened to the finished film on record."
+  }
+ ]
+}

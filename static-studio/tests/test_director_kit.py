@@ -296,5 +296,211 @@ class HeldTone(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+def tone_wav(path, seconds, freq=220):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                    f'sine=frequency={freq}:sample_rate=48000:duration={seconds}', str(path)], check=True)
+
+
+def moving_take(path, seconds=3.0, fps=30, size='320x180'):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={size}:rate={fps}:duration={seconds}',
+                    '-pix_fmt', 'yuv420p', str(path)], check=True)
+
+
+def frame_rgb(film, t):
+    """The mean colour of the film's frame at t, and its pixels (small)."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(film), '-frames:v', '1', '-vf', 'scale=32:18',
+                          '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    px = [tuple(raw[i:i + 3]) for i in range(0, len(raw) - 2, 3)]
+    return tuple(sum(p[i] for p in px) / len(px) for i in range(3)), px
+
+
+def film_facts(film):
+    p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration',
+                        '-of', 'json', str(film)], capture_output=True, text=True, check=True)
+    return json.loads(p.stdout)
+
+
+class TheOpeningProved(unittest.TestCase):
+    """director_kit.animatic: a stretch of the film as a small preview with its watch sheets, cut on the measured lines
+    before the edit is timed and on the edit plan after it; and picture_read, the pictures alone for one fresh reader.
+    A made-up run: a tone for the voice, flat pictures, a test pattern for the take."""
+
+    def setUp(self):
+        from PIL import Image
+        import static_core as sc
+        self.tmp = tempfile.mkdtemp()
+        run = self.run = Path(self.tmp) / 'run'
+        put(run / '40-plans/video-01/script.json', {'language': 'en', 'lines': [
+            {'id': 'L001', 'text': 'The ground here never thaws.'},
+            {'id': 'L002', 'text': '[quietly] Then one summer it did.'},
+            {'id': 'L003', 'text': 'Nobody had planned for water.'},
+            {'id': 'L004', 'text': 'This line is not recorded yet.'}]})
+        # the first recorded part only: three lines measured, the fourth not yet
+        put(run / '50-audio/video-01/line-times.json', {'complete': False, 'lines': [
+            {'id': 'L001', 'index': 1, 'start_s': 0.0, 'end_s': 1.8, 'gap_basis': 'audio', 'gap_span_s': [1.8, 2.2],
+             'gap_insert_at_s': 2.0, 'word_times': [[0.0, 0.3], [0.3, 0.7], [0.7, 1.0], [1.0, 1.4], [1.4, 1.8]]},
+            {'id': 'L002', 'index': 2, 'start_s': 2.2, 'end_s': 4.4, 'gap_basis': 'whisper',
+             'word_times': [[2.2, 2.6], [2.6, 3.0], [3.0, 3.5], [3.5, 3.9], [3.9, 4.4]]},
+            {'id': 'L003', 'index': 3, 'start_s': 5.0, 'end_s': 6.9,
+             'word_times': [[5.0, 5.4], [5.4, 5.8], [5.8, 6.2], [6.2, 6.6], [6.6, 6.9]]}]})
+        tone_wav(run / '50-audio/video-01/part-001.wav', 7.5)
+        put(run / '50-audio/video-01/manifest.json', {'chunks': [{'id': 1, 'file': 'part-001.wav'}]})
+        vis = self.vis = run / '60-visuals/video-01'
+        self.plan = {'shots': [
+            {'id': 'S001', 'line_start': 'L001', 'line_end': 'L001', 'new_thing': 'a house on stilts over frozen ground'},
+            {'id': 'S002', 'line_start': 'L002', 'line_end': 'L002', 'new_thing': 'meltwater running down a crack',
+             'medium': 'clip', 'motion': {'prompt': 'Meltwater runs slowly down the crack and pools at its foot.', 'seconds': 3}},
+            {'id': 'S003', 'line_start': 'L003', 'line_end': 'L003', 'new_thing': 'a street under water'},
+            {'id': 'S004', 'line_start': 'L004', 'line_end': 'L004', 'new_thing': 'the plan on a desk'}]}
+        put(vis / 'shot-plan.json', self.plan)
+        (vis / 'stills').mkdir(parents=True)
+        Image.new('RGB', (480, 272), (200, 40, 40)).save(vis / 'stills/S001.png')
+        Image.new('RGB', (480, 272), (40, 40, 200)).save(vis / 'stills/S002.png')
+        # S003's still is not made yet; S002 has a take on record
+        raw = vis / 'clips/raw/S002.take.mp4'
+        moving_take(raw)
+        put(vis / 'clips-provenance.json', {'video': 1, 'clips': {
+            sc._pkey(sc.clip_path(run, 1, 'S002')): {'shot_id': 'S002', 'mode': 'i2v', 'raw': str(raw)}}})
+        self.kit = dk.Kit(run, 1)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def edit_timed(self):
+        tone_wav(self.run / '50-audio/video-01/narration-edit.wav', 8.0)
+        put(self.run / '70-edit/video-01/edit-plan.json', {
+            'holds': [{'at_audio_s': 2.0, 'hold_s': 0.5}], 'edit_duration_s': 7.7,
+            # named where the run was made: a copied run still finds the file of that name in its own folder
+            'narration_for_edit': {'file': str(Path(self.tmp) / 'elsewhere' / 'narration-edit.wav')},
+            'shots': [{'id': 'S001', 'start_s': 0.0, 'end_s': 2.5}, {'id': 'S002', 'start_s': 2.5, 'end_s': 5.2},
+                      {'id': 'S003', 'start_s': 5.2, 'end_s': 7.7}]})
+        return dk.Kit(self.run, 1)
+
+    def test_before_the_edit_is_timed_each_cut_sits_in_the_gap_the_voice_leaves(self):
+        doc = dk.animatic(self.kit, seconds=60, size=(320, 180), step_s=2.0)
+        self.assertEqual([(r['id'], r['medium']) for r in doc['shots']],
+                         [('S001', 'still'), ('S002', 'clip'), ('S003', 'not made yet')])
+        # the audio's own gap, the middle between two measured lines, a breath after the last recorded line
+        self.assertEqual([r['start_s'] for r in doc['shots']], [0.0, 2.0, 4.7])
+        self.assertAlmostEqual(doc['seconds'], 7.2, delta=0.04)
+        self.assertIn('measured lines', doc['basis'])
+        self.assertEqual(doc['not_made_yet'], ['S003'])
+        self.assertEqual((doc['pictures'], doc['cuts_per_minute']), (3, round(2 / (doc['seconds'] / 60), 1)))
+        self.assertGreater(doc['moving_s'], 2.0)
+        self.assertIn('held silences (decided after the whole narration)', doc['not_shown'])
+        film = Path(doc['film'])
+        self.assertEqual(film.parent, self.run / 'workbench' / 'animatic' / 'video-01')
+        facts = film_facts(film)
+        self.assertEqual(sorted(s['codec_type'] for s in facts['streams']), ['audio', 'video'])
+        self.assertEqual([(s['width'], s['height']) for s in facts['streams'] if s['codec_type'] == 'video'], [(320, 180)])
+        self.assertAlmostEqual(float(facts['format']['duration']), 7.2, delta=0.12)
+        (r, g, b), _ = frame_rgb(film, 1.0)                 # the first still
+        self.assertTrue(r > 150 and b < 90, (r, g, b))
+        _, a = frame_rgb(film, 3.0)                         # the take moves
+        _, z = frame_rgb(film, 4.0)
+        self.assertGreater(sum(abs(x[i] - y[i]) for x, y in zip(a, z) for i in range(3)) / (len(a) * 3), 2.0)
+        (r, g, b), _ = frame_rgb(film, 6.0)                 # the card of a picture not made yet: grey
+        self.assertTrue(abs(r - b) < 25 and r < 120, (r, g, b))
+        self.assertTrue(doc['sheets'] and all(Path(s).is_file() for s in doc['sheets']))
+        self.assertEqual(json.loads((film.parent / 'animatic.json').read_text(encoding='utf-8'))['seconds'], doc['seconds'])
+
+    def test_once_the_edit_is_timed_it_follows_the_edit_plan(self):
+        doc = dk.animatic(self.edit_timed(), seconds=4, size=(320, 180))
+        self.assertIn('edit plan', doc['basis'])
+        self.assertEqual([(r['id'], r['start_s'], r['end_s']) for r in doc['shots']], [('S001', 0.0, 2.5), ('S002', 2.5, 4.0)])
+        self.assertAlmostEqual(doc['seconds'], 4.0, delta=0.04)
+        self.assertNotIn('held silences (decided after the whole narration)', doc['not_shown'])
+
+    def test_another_stretch_starts_at_the_cut_before_the_second_asked_for(self):
+        doc = dk.animatic(self.edit_timed(), seconds=4, size=(320, 180), start_s=3.4)
+        self.assertEqual(doc['from_s'], 2.5)                # S002's own cut, not the middle of the shot
+        self.assertEqual([(r['id'], r['start_s'], r['end_s']) for r in doc['shots']], [('S002', 2.5, 5.2), ('S003', 5.2, 6.5)])
+        _, a = frame_rgb(doc['film'], 0.5)                  # the preview opens on the take, moving
+        _, z = frame_rgb(doc['film'], 1.5)
+        self.assertGreater(sum(abs(x[i] - y[i]) for x, y in zip(a, z) for i in range(3)) / (len(a) * 3), 2.0)
+
+    def test_nothing_recorded_is_said_plainly(self):
+        (self.run / '50-audio/video-01/part-001.wav').unlink()
+        with self.assertRaises(dk.KitError) as e:
+            dk.animatic(self.kit, seconds=30, size=(320, 180))
+        self.assertIn('narration', str(e.exception))
+
+    def test_the_command_line_writes_it_and_says_what_is_not_in_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = dk.main(['animatic', '--run', str(self.run), '--video', '1', '--seconds', '5', '--step', '2.5'])
+        doc = json.loads(out.getvalue())
+        self.assertEqual(code, 0)
+        self.assertTrue(Path(doc['film']).is_file())
+        self.assertLessEqual(doc['seconds'], 5.04)
+        self.assertIn('the drawn overlays', doc['not_shown'])
+        self.assertIn('Nobody has watched or heard this file', doc['reading'])
+
+    def test_the_pictures_alone_are_packed_for_one_fresh_reader(self):
+        with self.assertRaises(dk.KitError):                # no shot has its times yet
+            dk.picture_read(self.kit, out_dir=Path(self.tmp) / 'read0')
+        for k, s in enumerate(self.plan['shots']):          # the shot plan's own times: before any export
+            s['start_s'], s['end_s'] = k * 2.0, k * 2.0 + 2.0
+        put(self.vis / 'shot-plan.json', self.plan)
+        out = Path(self.tmp) / 'read'
+        doc = dk.picture_read(dk.Kit(self.run, 1), out_dir=out)
+        self.assertEqual((doc['pictures'], doc['not_made_yet']), (4, ['S003', 'S004']))
+        self.assertEqual([Path(s).name for s in doc['sheets']], ['pictures-01.jpg'])
+        self.assertIn('static-cold-reader', doc['spawn'])
+        packet = Path(doc['packet']).read_text(encoding='utf-8')
+        self.assertNotIn('{{', packet)
+        self.assertIn(doc['sheets'][0], packet)
+        self.assertIn(doc['answers'], packet)
+        self.assertIn('has 4 pictures', packet)
+        # what the reader is given holds no word of the script and no name from the plan
+        self.assertNotIn('thaws', packet)
+        self.assertNotIn('meltwater', packet.lower())
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ['packet.md', 'pictures-01.jpg'])
+
+
+class TheFilmsLedger(KitCase):
+    def test_a_films_row_is_drafted_from_its_run_and_added_once_its_director_filled_it(self):
+        row = dk.ledger_row(self.kit)
+        self.assertEqual(row['run'], 'run')
+        self.assertEqual(row['opening']['first_words'], 'The ground is minus four degrees.')
+        self.assertEqual(row['ending']['last_words'], 'It read one hundred and nineteen of them that day.')
+        self.assertEqual(row['pictures'], {'shots': 3, 'per_minute': 22.5, 'seen_again': 1, 'with_drawings': 0, 'moving': 0})
+        self.assertTrue(row['ending']['returns_to_opening_picture'])       # the last shot shows the first still again
+        self.assertEqual((row['look'], row['sound']['held_silences']), ('Flat ink.', 1))
+        self.assertEqual(row['yours'], list(dk.LEDGER_YOURS))
+        ledger = Path(self.tmp) / 'films-ledger.json'
+        put(ledger, {'across': ['every film so far ends on its opening picture'], 'films': []})
+        with self.assertRaises(dk.KitError) as e:                           # the director's part is what it is read for
+            dk.ledger_add(row, ledger)
+        self.assertIn('opening.kind', str(e.exception))
+        row['subject'] = 'how a city on frozen ground keeps its buildings standing'
+        row['opening']['kind'], row['ending']['kind'] = 'a number stated cold', 'the opening picture again, changed'
+        row['structure'], row['devices'] = 'one question answered in three steps', ['a read-out that returns']
+        row['weakest_stretch'] = {'where': 'B02', 'what': 'the middle lists figures', 'source': 'the final reader'}
+        self.assertEqual(dk.ledger_add(row, ledger)['films'], 1)
+        row['notes'] = 'second writing'
+        self.assertEqual(dk.ledger_add(row, ledger)['films'], 1)            # the same film again replaces its row
+        doc = json.loads(ledger.read_text(encoding='utf-8'))
+        self.assertEqual((doc['films'][0]['notes'], 'yours' in doc['films'][0]), ('second writing', False))
+        self.assertEqual(doc['across'], ['every film so far ends on its opening picture'])   # what a director wrote stays
+
+    def test_the_command_line_drafts_the_row_into_the_runs_workbench(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = dk.main(['ledger', '--run', str(self.run), '--video', '1'])
+        doc = json.loads(out.getvalue())
+        self.assertEqual(code, 0)
+        self.assertEqual(Path(doc['file']), self.run / 'workbench' / 'films-ledger-row-video-01.json')
+        self.assertEqual(json.loads(Path(doc['file']).read_text(encoding='utf-8'))['yours'], list(dk.LEDGER_YOURS))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):                               # an unfinished row is refused by name
+            code = dk.main(['ledger', '--run', str(self.run), '--video', '1', '--add', doc['file'],
+                            '--ledger', str(Path(self.tmp) / 'l.json')])
+        self.assertEqual(code, 1)
+        self.assertIn('not finished', json.loads(out.getvalue())['error'])
+
+
 if __name__ == '__main__':
     unittest.main()
