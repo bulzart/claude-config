@@ -4,6 +4,7 @@ A small made-up run in a temp folder; nothing is generated, bought or rendered."
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -922,6 +923,28 @@ class WritingByTheWords(KitCase):
         self.assertIn('# Editorial review', (self.run / '40-plans/video-01/editorial-review.md').read_text(encoding='utf-8'))
         for name in dk.WORKBENCH_FILES:                                   # every template is a program
             compile((dk.STUDIO / 'reference/templates/workbench' / name).read_text(encoding='utf-8'), name, 'exec')
+
+
+class TheSystemStandsOnItsOwn(unittest.TestCase):
+    def test_nothing_reusable_points_into_a_run_a_temporary_or_a_development_folder(self):
+        # Everything a run needs is in STUDIO or in the run (manual 08). A path into one film's run, into a temp
+        # folder or into a development workspace is a hidden dependency: the next run would break without it.
+        studio = dk.STUDIO
+        files = [p for pat in ('scripts/*.py', 'scripts/*.mjs', 'scripts/*.json', 'reference/*.md',
+                               'reference/templates/**/*', 'machine/**/*', 'README.md') for p in studio.glob(pat)]
+        files += [studio.parent / 'commands' / 'create-video.md', studio.parent / 'agents' / 'static-cold-reader.md']
+        bad = re.compile('|'.join([
+            r'create-video-' + 'dev',                         # the development workspace
+            r'AppData[\\/]+Local[\\/]+' + 'Temp', 'scratch' + 'pad',     # temporary folders
+            r'runs[\\/]+\d{8}-\d{6}']), re.I)                 # one film's run folder
+        found = []
+        for p in files:
+            if p.is_file() and p.suffix.lower() in ('.py', '.mjs', '.json', '.md', '.cmd', '.txt', ''):
+                for n, line in enumerate(p.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+                    if bad.search(line):
+                        found.append(f'{p.relative_to(studio.parent)}:{n}: {line.strip()[:120]}')
+        self.assertEqual(found, [])
+        self.assertGreater(len(files), 30)                    # the scan really saw the system
 
 
 if __name__ == '__main__':
