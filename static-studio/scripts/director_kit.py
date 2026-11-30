@@ -12,6 +12,9 @@ its own (a different look, another way of moving, another sound), and a film tha
 
     import sys; sys.path.insert(0, r"<STUDIO>/scripts")
     from director_kit import Kit, Overlay, Drawings, Stills, Clips, Framing, Sound
+    from director_kit import Lines, hold, write_script, write_scene_plan, write_notes, fill_wording, Answers, ShotPlan
+
+    python director_kit.py workbench --run RUN --video 1        (the builder templates, copied into RUN/workbench/)
 
     python director_kit.py word-time --run RUN --video 1 --line L051 --phrase "Lift the pipes" [--shot S036b]
     python director_kit.py still-jobs --run RUN --video 1
@@ -596,6 +599,9 @@ class Stills:
                "item_error": item.get("error"), "caption_notes": item.get("caption_notes"),
                "people_question": item.get("people_question"), "drew_from": item.get("drew_from"),
                "caption_sha256": item.get("caption_sha256"),
+               # a stopped caption is kept whole, with the words that stopped it: the director reads it before
+               # accepting it, rewording the prompt or drawing the prompt itself
+               "caption_stopped_on": item.get("caption_stopped_on"), "caption_refused": item.get("caption_refused"),
                "stderr_tail": (p.stderr or "")[-300:] if p.returncode else None}
         out = self.stills / f"{sid}.png"
         if out.exists() and rec["ok"]:
@@ -605,7 +611,8 @@ class Stills:
             rec["preview"] = str(self.prev / f"{sid}.jpg")
         with open(self.jobs / "runs.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        say(json.dumps({k: v for k, v in rec.items() if v not in (None, [], "")}, ensure_ascii=False)[:900], flush=True)
+        say(json.dumps({k: v for k, v in rec.items() if v not in (None, [], "") and k != "caption_refused"},
+                       ensure_ascii=False)[:900], flush=True)
         return rec["ok"]
 
 
@@ -2154,6 +2161,450 @@ def ledger_add(row, path=None):
     return {"ledger": str(path), "films": len(films)}
 
 
+# ------------------------------------------------------------------------------------------------ writing by the words
+# The plan files name a script's lines by number (L037), and the numbers shift every time a line is added or cut. A
+# director who keeps the script, the scene plan, the notes and the shot plan as small builders of their own in the
+# run's workbench names a line by a few of its own words instead, runs the builders again after every change, and
+# every file follows the script. Nothing here judges a line, a beat or a shot: it keeps the paperwork true, so the
+# director's time goes to the film. (The potato film, 2026-11-30: six rounds of script changes, 104 shots and 54
+# claims followed this way with no reference renumbered by hand.) The templates are reference/templates/workbench/.
+def _plain(word):
+    """A word as a phrase is matched inside a line: lower case, one kind of apostrophe, letters and digits only."""
+    return re.sub(r"[^\w']|_", "", word.lower().replace("’", "'"))
+
+
+def bench(run, video=1, part="script"):
+    """The director's working folder for a part of the plan: RUN/workbench/<part> (video 2 on: workbench/video-NN/)."""
+    base = Path(run) / "workbench"
+    return (base if int(video) == 1 else base / f"video-{int(video):02d}") / part
+
+
+class Lines:
+    """A script's lines, found by their own words."""
+
+    def __init__(self, lines):
+        rows = sorted(lines.items()) if isinstance(lines, dict) else [(x["id"], x["text"]) for x in lines]
+        self.text, self.order = dict(rows), [k for k, _ in rows]
+
+    @classmethod
+    def of_script(cls, run, video=1):
+        return cls(read_json(Kit(run, video).plans / "script.json")["lines"])
+
+    @classmethod
+    def as_read(cls, run, video=1, kind="script", round=None):
+        """The lines as a reader had them (the review record's snapshot): a finding's line numbers are these, and
+        they may no longer be the script's."""
+        folder = Kit(run, video).plans / "reviews"
+        snap = read_json(folder / f"{kind}-r{latest_round(folder, kind, round)}.json").get("subject_snapshot")
+        if not isinstance(snap, dict) or not snap:
+            raise KitError(f"the {kind} read kept no snapshot of what was read")
+        return cls({k: v for k, v in snap.items() if isinstance(v, str)})
+
+    def ids(self, fragment):
+        return [k for k in self.order if fragment in self.text[k]]
+
+    def has(self, fragment):
+        return bool(self.ids(fragment))
+
+    def id(self, fragment):
+        """The one line that holds these words."""
+        hit = self.ids(fragment)
+        if len(hit) != 1:
+            raise KitError(f'"{fragment}" is in ' + ("no line" if not hit else "lines " + ", ".join(hit))
+                           + ": name a line by words that it alone has")
+        return hit[0]
+
+    def number(self, fragment):
+        return self.order.index(self.id(fragment)) + 1
+
+    def fill(self, text):
+        """The text with every {{a few words of a line}} turned into that line's id."""
+        return re.sub(r"\{\{(.+?)\}\}", lambda m: self.id(m.group(1)), text)
+
+    def word_at(self, line, phrase):
+        """Where the phrase starts among the line's words as the captions count them (1-based): a shot's start_word."""
+        core = _core()
+        words = [_plain(w) for w in core._captions().display_words(self.text[line], core.strip_tags)]
+        want = [_plain(w) for w in phrase.split()]
+        for i in range(len(words) - len(want) + 1):
+            if want and words[i:i + len(want)] == want:
+                return i + 1
+        raise KitError(f'"{phrase}" is not in {line}: {" ".join(words)}')
+
+
+def latest_round(folder, kind, round=None):
+    """The round asked for, or the last round of this kind of read on record."""
+    if round is not None:
+        return int(round)
+    found = [int(m.group(1)) for p in Path(folder).glob(f"{kind}-r*.json")
+             for m in [re.fullmatch(rf"{re.escape(kind)}-r(\d+)", p.stem)] if m]
+    if not found:
+        raise KitError(f"no {kind} read is on record in {folder}")
+    return max(found)
+
+
+def hold(total, via, purpose, picture, sound, landing, resume):
+    """A planned silence after a line, as script.json keeps it: how long in all, how it is made ('edit' or 'tag'),
+    what it is for, what is seen and heard while it lasts, how the line lands and how the next one starts."""
+    return {"pause_total_s": total, "pause_via": via, "pause_purpose": purpose, "pause_picture": picture,
+            "pause_sound": sound, "pause_landing": landing, "pause_resume": resume}
+
+
+def _write_text_as_it_was(path, text):
+    """Write a text file with the line endings it already has (a file of the run keeps its own)."""
+    path = Path(path)
+    nl = "\r\n" if path.is_file() and b"\r\n" in path.read_bytes() else "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline=nl)
+
+
+def write_script(run, video=1, beats=(), cue_scope=None, claim_lines=None, target_s=None, overall_wpm=None,
+                 pace_wpm=None, language=None, recorded_ok=False):
+    """script.json from the director's own draft, and what the other builders need from it.
+
+    beats = [(beat id, [a line, or (a line, hold(...) or any other fields of that line), ...]), ...] in order. Lines
+    are numbered here. cue_scope = {the whole text of a line: what its delivery cue covers}. claim_lines = {claim id:
+    [a few words of each line that says it]}: every claim's line_refs in claims.json are written from it (a fragment
+    may be in several lines; one that is in none is an error, and a claim it does not name gets no lines).
+
+    Also written, in the workbench: sizes.json (each beat's lines, words, held seconds and its place in the film, laid
+    out to end on the locked length when there is one) and lines.json (id: text). Once the narration is recorded, a
+    script that differs from the one on file is refused unless recorded_ok is given: a changed line is recorded again.
+    Returns {lines, words, holds_s, sizes, changed, forecast_s}."""
+    kit, core = Kit(run, video), _core()
+    lock = read_json(kit.plans / "length-lock.json", {})
+    target_s = lock.get("target_length_s") if target_s is None else target_s
+    overall_wpm = overall_wpm or (lock.get("pace_profile") or {}).get("overall_wpm") or lock.get("pace_wpm")
+    if not overall_wpm:
+        raise KitError("no pace to size the beats by: lock the length first, or give overall_wpm")
+    cue_scope = cue_scope or {}
+    lines, rows = [], []
+    for bid, items in beats:
+        if any(r[0] == bid for r in rows):
+            raise KitError(f"beat {bid} is written twice")
+        first, w, h = len(lines) + 1, 0, 0.0
+        for it in items:
+            text, extra = (it, {}) if isinstance(it, str) else (it[0], dict(it[1]))
+            line = {"id": f"L{len(lines) + 1:03d}", "text": text, **extra}
+            if text in cue_scope:
+                line["cue_scope"] = cue_scope[text]
+            lines.append(line)
+            w += core.count_words(text)
+            h += float(extra.get("pause_total_s") or 0)
+        if len(lines) < first:
+            raise KitError(f"beat {bid} has no line")
+        rows.append((bid, first, len(lines), w, h))
+    if not lines:
+        raise KitError("no beat, no script")
+    stray = [t for t in cue_scope if t not in {x["text"] for x in lines}]
+    if stray:
+        raise KitError("cue_scope names a line that is not in the script (give its whole text): " + " | ".join(stray))
+    words, holds = sum(r[3] for r in rows), sum(r[4] for r in rows)
+    if target_s and float(target_s) <= holds:
+        raise KitError("the planned silences are longer than the locked length")
+    pace = words / ((float(target_s) - holds) / 60.0) if target_s else float(overall_wpm)
+    sizes, t = [], 0.0
+    for bid, first, last, w, h in rows:
+        dur = w / pace * 60 + h
+        sizes.append({"beat": bid, "line_start": first, "line_end": last, "words": w, "holds_s": h,
+                      "start_s": round(t, 1), "end_s": round(t + dur, 1)})
+        t += dur
+    if target_s:
+        sizes[-1]["end_s"] = float(target_s)
+    # every claim the script says, tied to the lines that say it
+    cp, cdoc = kit.run / "30-research" / f"video-{kit.video:02d}" / "claims.json", None
+    if claim_lines is not None:
+        cdoc = read_json(cp)
+        claims = cdoc if isinstance(cdoc, list) else cdoc["claims"]
+        unknown = sorted(set(claim_lines) - {c["id"] for c in claims})
+        if unknown:
+            raise KitError("claim_lines names claims the research does not hold: " + ", ".join(unknown))
+        lost = []
+        for c in claims:
+            refs = []
+            for frag in claim_lines.get(c["id"], []):
+                hit = [x["id"] for x in lines if frag in x["text"]]
+                refs += hit
+                if not hit:
+                    lost.append(f'{c["id"]}: "{frag}"')
+            c["line_refs"] = sorted(set(refs))
+        if lost:
+            raise KitError("these words are in no line any more (the claim's line was reworded or cut): " + "; ".join(lost))
+    sp = kit.plans / "script.json"
+    old = read_json(sp, {})
+    changed = old.get("lines") != lines
+    if changed and old.get("lines") and (kit.audio / "manifest.json").is_file() and not recorded_ok:
+        raise KitError("the narration is recorded and these are not the lines on file: a changed line is recorded "
+                       "again. Nothing was written; pass recorded_ok=True when a new recording is meant")
+    doc = {**{k: v for k, v in old.items() if k not in ("language", "pace_wpm", "lines")},
+           "language": language or old.get("language") or lock.get("language") or "en",
+           "pace_wpm": pace_wpm or lock.get("pace_wpm") or old.get("pace_wpm") or overall_wpm, "lines": lines}
+    _write_text_as_it_was(sp, json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
+    if cdoc is not None:
+        _write_text_as_it_was(cp, json.dumps(cdoc, ensure_ascii=False, indent=2) + "\n")
+    wb = bench(run, video)
+    write_json(wb / "sizes.json", sizes)
+    write_json(wb / "lines.json", {x["id"]: x["text"] for x in lines})
+    return {"lines": len(lines), "words": words, "holds_s": round(holds, 2), "sizes": sizes, "changed": changed,
+            "forecast_s": round(words / float(overall_wpm) * 60 + holds, 1)}
+
+
+def write_scene_plan(run, video=1, beats=None, blueprint=None, target_s=None):
+    """beat-map.json (and blueprint.json when given) from the director's own words about each beat.
+
+    beats = {beat id: {narrative_job, experience, visual_intent, ... every field of that beat}}: each beat's lines
+    and times come from the sizes write_script kept, so the scene plan follows the script. A beat of the script
+    without an entry, or an entry without a beat, is an error."""
+    kit = Kit(run, video)
+    sizes = read_json(bench(run, video) / "sizes.json")
+    beats = beats or {}
+    have = [s["beat"] for s in sizes]
+    odd = [b for b in beats if b not in have] + [b for b in have if b not in beats]
+    if odd:
+        raise KitError("the scene plan and the script do not hold the same beats: " + ", ".join(odd))
+    target_s = target_s or read_json(kit.plans / "length-lock.json", {}).get("target_length_s") or sizes[-1]["end_s"]
+    rows = [{"id": s["beat"], "start_s": s["start_s"], "end_s": s["end_s"], "line_start": s["line_start"],
+             "line_end": s["line_end"], **beats[s["beat"]]} for s in sizes]
+    _write_text_as_it_was(kit.plans / "beat-map.json",
+                          json.dumps({"target_length_s": target_s, "beats": rows}, ensure_ascii=False, indent=2) + "\n")
+    if blueprint is not None:
+        _write_text_as_it_was(kit.plans / "blueprint.json", json.dumps(blueprint, ensure_ascii=False, indent=2) + "\n")
+    return {"beats": len(rows)}
+
+
+def holds_text(lines):
+    """One bullet for every planned silence of the script, for the director's notes."""
+    out = []
+    for x in lines:
+        if x.get("pause_total_s"):
+            said = re.sub(r"^(\[[^\]]+\]\s*)+", "", x["text"])
+            tail = said if len(said) <= 60 else "..." + said[-52:]
+            how = "made in the edit" if x.get("pause_via") == "edit" else "asked of the voice with a pause tag"
+            out.append(f'- Hold after {x["id"]} ("{tail}"), {x["pause_total_s"]} s in all, {how}: '
+                       f'{x.get("pause_purpose", "")}. Seen: {x.get("pause_picture", "")}. '
+                       f'Heard: {x.get("pause_sound", "")}.')
+    return "\n".join(out)
+
+
+def write_notes(run, video=1, text="", parts=None, name="editorial-review.md"):
+    """The director's notes written to the plan folder with every reference made current.
+
+    In the text, {{a few words of a line}} becomes that line's id and __HOLDS__ the list of the script's planned
+    silences. parts = {"__MARK__": "file.md"}: each mark is replaced by that file of the workbench (nothing when the
+    file is not there yet), for passages kept apart, such as what was taken from a doctor's pass or from the reads."""
+    kit = Kit(run, video)
+    script = read_json(kit.plans / "script.json")["lines"]
+    out = text.replace("__HOLDS__", holds_text(script))
+    for mark, fname in (parts or {}).items():
+        p = bench(run, video) / fname
+        out = out.replace(mark, p.read_text(encoding="utf-8").strip() if p.is_file() else "")
+    out = Lines(script).fill(re.sub(r"\n{3,}", "\n\n", out))
+    (kit.plans / name).write_text(out, encoding="utf-8")
+    return {"characters": len(out), "file": str(kit.plans / name)}
+
+
+def fill_wording(run, video=1, answers=()):
+    """The director's answers for the key lines that rest on a claim the research could not fully confirm
+    (claim-wording.json; plan-check lists the lines and writes their entries).
+
+    answers = [(a few words of the line, {"how": "plain" | "hedged", "words": the hedge as the line says it,
+    "in_line": ..., "why": ...})]. An entry whose line is no longer the script's is dropped; a hedged answer's words
+    must be in its line. Returns {answered, dropped, left}: left are the entries no answer was given for."""
+    kit = Kit(run, video)
+    p = kit.plans / "claim-wording.json"
+    doc = read_json(p)
+    script = {x["id"]: x["text"] for x in read_json(kit.plans / "script.json")["lines"]}
+    dropped = [k for k, a in doc["answers"].items() if script.get(k) != a.get("text")]
+    for k in dropped:
+        del doc["answers"][k]
+    left = []
+    for k, a in doc["answers"].items():
+        hit = [x for frag, x in answers if frag in a["text"]]
+        if len(hit) != 1:
+            left.append(k)
+            continue
+        for f in ("how", "words", "in_line", "why"):
+            a[f] = hit[0].get(f, "")
+        if a["how"] == "hedged" and a["words"] not in a["text"]:
+            raise KitError(f'{k} is answered as hedged with "{a["words"]}", and the line does not say that')
+    _write_text_as_it_was(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    return {"answered": len(doc["answers"]) - len(left), "dropped": dropped, "left": left}
+
+
+class Answers:
+    """The director's answers to a read (reviews/<kind>-r<N>-answers.json), with lines named by their words.
+
+    L("a few words") is a line's id as the reader had it (their findings use those numbers); N("a few words") is
+    its id in the script now. answer() and reconcile() fill the entries review-record laid out; notes() says, for
+    each line changed since the read, what the change kept; save() writes the file."""
+
+    def __init__(self, run, video=1, kind="script", round=None):
+        folder = Kit(run, video).plans / "reviews"
+        self.round = latest_round(folder, kind, round)
+        self.path = folder / f"{kind}-r{self.round}-answers.json"
+        self.doc = read_json(self.path)
+        self.read, self.now = Lines.as_read(run, video, kind, self.round), Lines.of_script(run, video)
+
+    def L(self, fragment):
+        return self.read.id(fragment)
+
+    def N(self, fragment):
+        return self.now.id(fragment)
+
+    def _entry(self, group, key):
+        rows = self.doc.get(group) or {}
+        if key not in rows:
+            raise KitError(f"{key} is not in this read's {group} ({', '.join(rows) or 'none'})")
+        return rows[key]
+
+    def answer(self, fid, action, lines, note, cause=None, recurrence=None):
+        a = self._entry("answers", fid)
+        a["action"], a["lines"], a["note"] = action, list(lines), note
+        if cause is not None:
+            a["cause"] = cause
+        if recurrence is not None:
+            a["recurrence"] = recurrence
+
+    def reconcile(self, bid, verdict, note, cause="", answered_by="", revision=""):
+        r = self._entry("reconcile", bid)
+        r["verdict"], r["note"], r["cause"], r["answered_by"], r["revision"] = verdict, note, cause, answered_by, revision
+
+    def notes(self, by_words):
+        """{a few words of a line as it stands now: what its change kept}."""
+        self.doc["revision_notes"] = {self.N(f): why for f, why in by_words.items()}
+
+    def save(self):
+        _write_text_as_it_was(self.path, json.dumps(self.doc, ensure_ascii=False, indent=1) + "\n")
+        return {"answered": sum(1 for a in (self.doc.get("answers") or {}).values() if a.get("action")),
+                "reconciled": sum(1 for r in (self.doc.get("reconcile") or {}).values() if r.get("verdict")),
+                "notes": len(self.doc.get("revision_notes") or {})}
+
+
+class ShotPlan:
+    """The shot plan written as named shots in order, each tied to its lines by their words.
+
+    shot(name, beat, start, end, ...) adds a shot: start is a few words of its first line, or (those words, the
+    phrase inside that line the shot starts on); end a few words of its last line (the first, when left out). A shot
+    is given a picture of its own (prompt) or another shot's (reuses=its name); refs name earlier shots whose stills
+    the picture is drawn from; clip=take(...) makes it a shot that moves, and a take's end names the shot whose still
+    it ends on. write() numbers the shots S001... in order, so one can be added or cut without renumbering, checks
+    that each sits inside its beat and names only earlier shots, and writes shot-plan.json. After the narration is
+    timed, run retime-shots again: a rewritten plan has the script's times until then."""
+
+    def __init__(self, run, video=1):
+        self.kit, self.lines = Kit(run, video), Lines.of_script(run, video)
+        self.beats = {b["id"]: (self._n(b["line_start"]), self._n(b["line_end"]))
+                      for b in read_json(self.kit.plans / "beat-map.json")["beats"]}
+        self.rows, self.names = [], {}
+
+    def _n(self, line):
+        return line if isinstance(line, int) else self.lines.order.index(str(line)) + 1
+
+    def shot(self, name, beat, start, end=None, *, comp, fam, new, cont="", overlay="none", prompt=None, reuses=None,
+             refs=(), upsample=None, carries=None, unsure=None, clip=None, **more):
+        if name in self.names:
+            raise KitError(f"two shots are named {name}")
+        if (prompt is None) == (reuses is None):
+            raise KitError(f"{name}: a shot has a picture of its own (prompt) or another shot's (reuses), one of the two")
+        if beat not in self.beats:
+            raise KitError(f"{name}: no beat {beat} in the scene plan")
+        frag, phrase = (start, None) if isinstance(start, str) else start
+        self.names[name] = len(self.rows)
+        self.rows.append(dict(name=name, beat=beat, frag=frag, phrase=phrase, end=end or frag, comp=comp, fam=fam,
+                              new=new, cont=cont, overlay=overlay, prompt=prompt, reuses=reuses, refs=list(refs),
+                              upsample=upsample, carries=carries, unsure=unsure, clip=clip, more=more))
+
+    @staticmethod
+    def take(prompt, seconds, *, mode="i2v", fps=30, lead=0.0, sound="drop", end=None):
+        """A shot that moves: what happens in the take, its length, how it is made (i2v from the shot's still; flf
+        from that still to the still of the shot named by end), how long the first frame is held before it starts
+        (lead), and whether the take's own sound is kept as a candidate."""
+        return dict(prompt=prompt, seconds=seconds, mode=mode, fps=fps, lead=lead, sound=sound, end=end)
+
+    def sid(self, name):
+        if name not in self.names:
+            raise KitError(f"no shot is named {name}")
+        return f"S{self.names[name] + 1:03d}"
+
+    def still(self, name):
+        return str(self.kit.vis / "stills" / f"{self.sid(name)}.png")
+
+    def build(self):
+        out = []
+        for i, s in enumerate(self.rows):
+            a, z = self.lines.id(s["frag"]), self.lines.id(s["end"])
+            d = {"id": f"S{i + 1:03d}", "name": s["name"], "beat_id": s["beat"], "line_start": a, "line_end": z}
+            if s["phrase"]:
+                d["start_word"] = self.lines.word_at(a, s["phrase"])
+                if d["start_word"] < 2:
+                    raise KitError(f'{s["name"]}: "{s["phrase"]}" opens its line; a shot that starts with a line '
+                                   "needs no phrase")
+            lo, hi = self.beats[s["beat"]]
+            if not lo <= self._n(a) <= self._n(z) <= hi:
+                raise KitError(f'{s["name"]}: lines {a} to {z} are not inside beat {s["beat"]} (lines {lo} to {hi})')
+            d.update({"composition": s["comp"], "shot_family": s["fam"], "new_thing": s["new"],
+                      "continuity": s["cont"], "diagram_or_overlay": s["overlay"]})
+            for other in [s["reuses"]] if s["reuses"] else s["refs"]:
+                if self.names.get(other, i) >= i:
+                    raise KitError(f'{s["name"]}: {other} is not an earlier shot')
+            if s["reuses"]:
+                d["reuses"] = self.sid(s["reuses"])
+            else:
+                d["frame_prompt"] = s["prompt"]
+                if s["refs"]:
+                    d["refs"] = [self.still(r) for r in s["refs"]]
+                if s["upsample"] is not None:
+                    d["upsample"] = s["upsample"]
+            if s["carries"]:
+                d["carries_significance"] = s["carries"]
+            if s["unsure"]:
+                d["uncertainty_shown"] = s["unsure"]
+            d.update(s["more"])
+            if s["clip"]:
+                c = s["clip"]
+                m = {"prompt": c["prompt"], "seconds": c["seconds"], "mode": c["mode"], "fps": c["fps"],
+                     "lead_hold_s": c["lead"], "sound": c["sound"]}
+                if c["end"]:
+                    m["end_still"] = self.sid(c["end"])
+                d["medium"], d["motion"] = "clip", m
+            out.append(d)
+        return out
+
+    def write(self, note="", style_bible="style-bible.md"):
+        shots = self.build()
+        lock = read_json(self.kit.plans / "direction-lock.json", {})
+        plan = {"video": self.kit.video, "treatment": lock.get("treatment"),
+                "production_rev": int(lock.get("production_rev") or 1), "style_bible": style_bible, "note": note,
+                "shots": shots}
+        _write_text_as_it_was(self.kit.vis / "shot-plan.json", json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
+        clips = [d for d in shots if d.get("medium") == "clip"]
+        return {"shots": len(shots), "own_pictures": sum(1 for d in shots if d.get("frame_prompt")),
+                "reuses": sum(1 for d in shots if d.get("reuses")), "takes": len(clips),
+                "take_seconds": round(sum(d["motion"]["seconds"] for d in clips), 1)}
+
+
+WORKBENCH_FILES = {"build_script.py": "script", "build_plan.py": "script", "write_notes.py": "script",
+                   "fill_wording.py": "script", "answer_read.py": "script", "build_shots.py": "shots"}
+
+
+def workbench(run, video=1):
+    """Copy the builder templates into the run's workbench (a builder already there is left alone). Each copy is
+    told where this kit is, so it runs from the run's folder wherever that folder lives."""
+    src, made, kept = STUDIO / "reference" / "templates" / "workbench", [], []
+    for name, part in WORKBENCH_FILES.items():
+        dst = bench(run, video, part) / name
+        if dst.exists():
+            kept.append(str(dst))
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        text = (src / name).read_text(encoding="utf-8").replace("VIDEO = 1", f"VIDEO = {int(video)}", 1)
+        text = text.replace('STUDIO_SCRIPTS = r""', f'STUDIO_SCRIPTS = r"{SCRIPTS.as_posix()}"', 1)
+        dst.write_text(text, encoding="utf-8", newline="\n")
+        made.append(str(dst))
+    return {"ok": True, "made": made, "left_as_they_were": kept,
+            "note": "the director's own builders: write the film in them, run them again after every change"}
+
+
 # ------------------------------------------------------------------------------------------------ command line
 def main(argv=None):
     ap = argparse.ArgumentParser(description="The director's kit (manual 04).")
@@ -2240,6 +2691,7 @@ def main(argv=None):
     p.add_argument("items", nargs="+")
     p = runp("edges", "shots whose still shows its own border in the exported frame")
     p.add_argument("--file", required=True)
+    runp("workbench", "copy the builder templates (script, scene plan, notes, answers, shots) into RUN/workbench/")
     p = sub.add_parser("tone", help="a synthesised sustained tone a small speaker can play")
     p.add_argument("--out", required=True)
     p.add_argument("--seconds", type=float, required=True)
@@ -2258,6 +2710,8 @@ def main(argv=None):
         if a.cmd == "loop":
             return emit({"ok": True, "file": a.out, "seconds": loop(a.src, a.out, a.times)})
         kit = Kit(a.run, a.video)
+        if a.cmd == "workbench":
+            return emit(workbench(a.run, a.video))
         if a.cmd == "word-time":
             line = a.line if a.line.upper().startswith("L") else f"L{int(a.line):03d}"
             out = {"ok": True, "line": line.upper(), "phrase": a.phrase,

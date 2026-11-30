@@ -720,5 +720,209 @@ class TheFilmsLedger(KitCase):
         self.assertIn('not finished', json.loads(out.getvalue())['error'])
 
 
+class WritingByTheWords(KitCase):
+    """The script, the scene plan, the notes, the answers and the shot plan as builders that name a line by its words."""
+
+    BEATS = [('B01', ['The ground here never thaws.',
+                      ('So the houses stand on stilts.',
+                       dk.hold(1.5, 'edit', 'the stilts are looked at', 'the stilts', 'wind', 'flat', 'lower'))]),
+             ('B02', ['[quietly] Drive a pile into warm ground, and the house sinks.', 'Nobody builds that way here.'])]
+    CUES = {'[quietly] Drive a pile into warm ground, and the house sinks.': 'this line only'}
+    CLAIMS = {'C01': ['never thaws'], 'C02': ['stilts', 'house sinks']}
+
+    def start(self):
+        put(self.run / 'state.json', {})
+        put(self.run / '40-plans/video-01/length-lock.json', {'target_length_s': 20, 'pace_wpm': 150.0, 'language': 'en',
+                                                               'pace_profile': {'overall_wpm': 140}})
+        claims = self.run / '30-research/video-01/claims.json'
+        claims.parent.mkdir(parents=True, exist_ok=True)
+        claims.write_bytes(json.dumps({'claims': [{'id': 'C01'}, {'id': 'C02'}, {'id': 'C03'}]}, indent=2)
+                           .replace('\n', '\r\n').encode('utf-8'))
+        return claims
+
+    def read(self, rel):
+        return json.loads((self.run / rel).read_text(encoding='utf-8'))
+
+    def test_a_line_is_found_by_words_that_it_alone_has(self):
+        ls = dk.Lines.of_script(self.run, 1)
+        self.assertEqual((ls.id('minus four'), ls.number('nineteen'), ls.has('no such words')), ('L001', 2, False))
+        self.assertEqual(ls.fill('See {{minus four}} and {{that day}}.'), 'See L001 and L002.')
+        for words, why in (('ee', 'lines L001, L002'), ('no such words', 'no line')):
+            with self.assertRaises(dk.KitError) as e:                    # words two lines share, or none has, name no line
+                ls.id(words)
+            self.assertIn(why, str(e.exception))
+        # a cut inside a line falls on a phrase: its place among the line's words as the captions count them
+        self.assertEqual((ls.word_at('L001', 'ground is'), ls.word_at('L002', 'and nineteen')), (2, 5))
+        with self.assertRaises(dk.KitError):
+            ls.word_at('L001', 'not said here')
+
+    def test_the_script_is_written_sized_and_tied_to_its_claims(self):
+        claims = self.start()
+        r = dk.write_script(self.run, 1, self.BEATS, cue_scope=self.CUES, claim_lines=self.CLAIMS)
+        doc = self.read('40-plans/video-01/script.json')
+        self.assertEqual([x['id'] for x in doc['lines']], ['L001', 'L002', 'L003', 'L004'])
+        self.assertEqual((doc['language'], doc['pace_wpm']), ('en', 150.0))
+        self.assertEqual((doc['lines'][1]['pause_total_s'], doc['lines'][2]['cue_scope']), (1.5, 'this line only'))
+        self.assertEqual((r['lines'], r['words'], r['holds_s'], r['changed'], r['forecast_s']), (4, 26, 1.5, True, 12.6))
+        # the beats are laid out to end on the locked length, the held silence counted in its beat
+        self.assertEqual([(s['beat'], s['line_start'], s['line_end'], s['words'], s['end_s']) for s in r['sizes']],
+                         [('B01', 1, 2, 11, 9.3), ('B02', 3, 4, 15, 20.0)])
+        self.assertEqual(self.read('workbench/script/lines.json')['L004'], 'Nobody builds that way here.')
+        raw = claims.read_bytes()
+        self.assertTrue(b'\r\n' in raw and b'\r\r' not in raw)            # a file of the run keeps its own line endings
+        self.assertEqual({c['id']: c['line_refs'] for c in json.loads(raw)['claims']},
+                         {'C01': ['L001'], 'C02': ['L002', 'L003'], 'C03': []})
+        # words that are in no line any more stop the write, and nothing is written
+        before = (self.run / '40-plans/video-01/script.json').read_bytes()
+        with self.assertRaises(dk.KitError) as e:
+            dk.write_script(self.run, 1, [('B01', ['A new first line.'])], claim_lines={'C01': ['never thaws']})
+        self.assertIn('C01', str(e.exception))
+        with self.assertRaises(dk.KitError):                              # a cue scope for a line the script does not hold
+            dk.write_script(self.run, 1, self.BEATS, cue_scope={'A line that was cut.': 'x'})
+        self.assertEqual((self.run / '40-plans/video-01/script.json').read_bytes(), before)
+        # once the narration is recorded, the same script is written again freely and a changed one is refused
+        put(self.run / '50-audio/video-01/manifest.json', {'parts': []})
+        self.assertFalse(dk.write_script(self.run, 1, self.BEATS, cue_scope=self.CUES, claim_lines=self.CLAIMS)['changed'])
+        with self.assertRaises(dk.KitError) as e:
+            dk.write_script(self.run, 1, [('B01', ['A new first line.'])])
+        self.assertIn('recorded', str(e.exception))
+        self.assertEqual((self.run / '40-plans/video-01/script.json').read_bytes(), before)
+        self.assertTrue(dk.write_script(self.run, 1, [('B01', ['A new first line.'])], recorded_ok=True)['changed'])
+
+    def test_the_scene_plan_and_the_notes_follow_the_script(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        with self.assertRaises(dk.KitError) as e:                         # a beat of the script with no entry
+            dk.write_scene_plan(self.run, 1, {'B01': {'narrative_job': 'the ground'}})
+        self.assertIn('B02', str(e.exception))
+        dk.write_scene_plan(self.run, 1, {'B01': {'narrative_job': 'the ground'}, 'B02': {'narrative_job': 'the pile'}},
+                            {'audience_promise': 'why the houses stand on stilts'})
+        bm = self.read('40-plans/video-01/beat-map.json')
+        self.assertEqual(bm['target_length_s'], 20)
+        self.assertEqual([(b['id'], b['line_start'], b['line_end'], b['end_s'], b['narrative_job']) for b in bm['beats']],
+                         [('B01', 1, 2, 9.3, 'the ground'), ('B02', 3, 4, 20.0, 'the pile')])
+        self.assertEqual(self.read('40-plans/video-01/blueprint.json'), {'audience_promise': 'why the houses stand on stilts'})
+        (dk.bench(self.run, 1) / 'reads-taken.md').write_text('Taken from the read: nothing.\n', encoding='utf-8')
+        out = dk.write_notes(self.run, 1, '# Notes\n\n{{house sinks}} is said quietly.\n\n\n\n__HOLDS__\n\n__READS__\n__NONE__\n',
+                             {'__READS__': 'reads-taken.md', '__NONE__': 'not-there.md'})
+        text = Path(out['file']).read_text(encoding='utf-8')
+        self.assertEqual(Path(out['file']), self.run / '40-plans/video-01/editorial-review.md')
+        self.assertIn('L003 is said quietly.', text)
+        self.assertIn('- Hold after L002 ("So the houses stand on stilts."), 1.5 s in all, made in the edit: the stilts '
+                      'are looked at. Seen: the stilts. Heard: wind.', text)
+        self.assertIn('Taken from the read: nothing.', text)
+        self.assertTrue('__' not in text and '\n\n\n' not in text)
+        # a line put in before it: the same notes name the line by its new number
+        dk.write_script(self.run, 1, [('B01', ['A line put in first.'] + self.BEATS[0][1]), self.BEATS[1]])
+        again = dk.write_notes(self.run, 1, '{{house sinks}} is said quietly.')
+        self.assertEqual(Path(again['file']).read_text(encoding='utf-8'), 'L004 is said quietly.')
+
+    def test_the_shot_plan_is_numbered_from_named_shots_tied_to_their_words(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        dk.write_scene_plan(self.run, 1, {'B01': {}, 'B02': {}})
+        put(self.run / '40-plans/video-01/direction-lock.json', {'treatment': 'T2', 'production_rev': 3})
+        p = dk.ShotPlan(self.run, 1)
+        p.shot('street', 'B01', 'never thaws', comp='place-wide', fam='establish', new='a street on frozen ground',
+               prompt='A street of houses on stilts.', clip=p.take('Snow drifts across the street.', 5, sound='keep'))
+        p.shot('stilts', 'B01', ('houses stand', 'on stilts'), comp='object-close', fam='detail', new='the stilts close',
+               prompt='Concrete stilts under a house.', refs=['street'], content_note='nobody in sight')
+        p.shot('pile', 'B02', 'Drive a pile', comp='section', fam='evidence', new='a pile going in',
+               prompt='A pile over warm ground.', clip=p.take('The pile sinks.', 3, mode='flf', lead=2.0, end='pile-sunk'))
+        p.shot('pile-sunk', 'B02', 'Nobody builds', comp='section', fam='evidence', new='the pile sunk',
+               prompt='A sunk pile.')
+        p.shot('street-again', 'B02', ('Nobody builds', 'that way'), comp='place-wide', fam='callback', reuses='street',
+               new='the street again')
+        self.assertEqual(p.write(note='plain painted scenes'),
+                         {'shots': 5, 'own_pictures': 4, 'reuses': 1, 'takes': 2, 'take_seconds': 8})
+        plan = self.read('60-visuals/video-01/shot-plan.json')
+        self.assertEqual((plan['treatment'], plan['production_rev'], plan['note']), ('T2', 3, 'plain painted scenes'))
+        self.assertEqual([x['id'] for x in plan['shots']], ['S001', 'S002', 'S003', 'S004', 'S005'])
+        s = {x['name']: x for x in plan['shots']}
+        self.assertEqual((s['stilts']['line_start'], s['stilts']['start_word'], s['stilts']['content_note']),
+                         ('L002', 5, 'nobody in sight'))
+        self.assertEqual(s['stilts']['refs'], [str(self.run / '60-visuals/video-01/stills/S001.png')])
+        self.assertEqual(s['pile']['motion'], {'prompt': 'The pile sinks.', 'seconds': 3, 'mode': 'flf', 'fps': 30,
+                                               'lead_hold_s': 2.0, 'sound': 'drop', 'end_still': 'S004'})   # a later shot's still
+        self.assertEqual((s['street']['medium'], s['street-again']['reuses'], s['street-again']['start_word']),
+                         ('clip', 'S001', 3))
+        q = dk.ShotPlan(self.run, 1)
+        q.shot('late', 'B01', 'Drive a pile', comp='c', fam='f', new='n', prompt='A pile.')   # a line of another beat
+        with self.assertRaises(dk.KitError) as e:
+            q.build()
+        self.assertIn('not inside beat B01', str(e.exception))
+        q = dk.ShotPlan(self.run, 1)
+        q.shot('again', 'B01', 'never thaws', comp='c', fam='f', new='n', reuses='later')     # only an earlier shot comes back
+        with self.assertRaises(dk.KitError):
+            q.build()
+        with self.assertRaises(dk.KitError):                              # a picture of its own or another shot's: one of the two
+            q.shot('neither', 'B01', 'never thaws', comp='c', fam='f', new='n')
+
+    def test_a_read_is_answered_by_the_readers_numbers_and_by_todays(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        rev = self.run / '40-plans/video-01/reviews'
+        put(rev / 'script-r1.json', {'subject_snapshot': {'L001': 'The ground here never thaws.',
+                                                           'L002': 'Drive a pile into warm ground, and the house sinks.'}})
+        put(rev / 'script-r1-answers.json', {'answers': {'F1': {}}, 'reconcile': {'B01': {'planned': 'x'}}})
+        a = dk.Answers(self.run, 1)
+        self.assertEqual((a.round, a.L('house sinks'), a.N('house sinks')), (1, 'L002', 'L003'))
+        a.answer('F1', 'revised', [a.L('house sinks')], 'said more plainly', cause='two ideas in one line')
+        a.reconcile('B01', 'same', 'as planned')
+        a.notes({'house sinks': 'the same fact, one idea at a time'})
+        with self.assertRaises(dk.KitError):
+            a.answer('F9', 'kept', [], 'no such finding')
+        self.assertEqual(a.save(), {'answered': 1, 'reconciled': 1, 'notes': 1})
+        doc = self.read('40-plans/video-01/reviews/script-r1-answers.json')
+        self.assertEqual(doc['answers']['F1'], {'action': 'revised', 'lines': ['L002'], 'note': 'said more plainly',
+                                                'cause': 'two ideas in one line'})
+        self.assertEqual((doc['reconcile']['B01']['verdict'], doc['reconcile']['B01']['planned']), ('same', 'x'))
+        self.assertEqual(doc['revision_notes'], {'L003': 'the same fact, one idea at a time'})
+
+    def test_wording_answers_follow_their_lines(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        put(self.run / '40-plans/video-01/claim-wording.json', {'how': '...', 'answers': {
+            'L001': {'text': 'The ground here never thaws.', 'how': ''},
+            'L003': {'text': 'A line that was since rewritten.', 'how': 'plain', 'why': 'old'},
+            'L004': {'text': 'Nobody builds that way here.', 'how': ''}}})
+        self.assertEqual(dk.fill_wording(self.run, 1, [('never thaws', {'how': 'hedged', 'words': 'never'})]),
+                         {'answered': 1, 'dropped': ['L003'], 'left': ['L004']})
+        got = self.read('40-plans/video-01/claim-wording.json')['answers']
+        self.assertEqual((sorted(got), got['L001']['how'], got['L001']['words']), (['L001', 'L004'], 'hedged', 'never'))
+        with self.assertRaises(dk.KitError):                              # a hedge the line does not say
+            dk.fill_wording(self.run, 1, [('never thaws', {'how': 'hedged', 'words': 'probably'})])
+
+    def test_the_builder_templates_are_copied_once_and_run_from_the_run(self):
+        self.start()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = dk.main(['workbench', '--run', str(self.run), '--video', '1'])
+        self.assertEqual((code, len(json.loads(out.getvalue())['made'])), (0, len(dk.WORKBENCH_FILES)))
+
+        def fill(path, mark, with_):
+            text = path.read_text(encoding='utf-8')
+            self.assertEqual(text.count(mark), 1, path.name)
+            path.write_text(text.replace(mark, with_), encoding='utf-8')
+        script, plan = dk.bench(self.run, 1) / 'build_script.py', dk.bench(self.run, 1) / 'build_plan.py'
+        shots = dk.bench(self.run, 1, 'shots') / 'build_shots.py'
+        fill(script, 'BEATS = [\n', 'BEATS = [("B01", ["The ground here never thaws.", "Nobody builds that way here."]),\n')
+        fill(plan, 'B = {}\n', 'B = {"B01": {"narrative_job": "the ground"}}\n')
+        fill(shots, '# SHOTS\n', 'shot("street", "B01", "never thaws", "Nobody builds", comp="place-wide", '
+                                 'fam="establish", new="a street on frozen ground", prompt="A street of houses.")\n')
+        again = dk.workbench(self.run, 1)                                 # a builder already there is the director's
+        self.assertEqual((again['made'], len(again['left_as_they_were'])), ([], len(dk.WORKBENCH_FILES)))
+        self.assertIn('never thaws', script.read_text(encoding='utf-8'))
+        for f in (script, plan, dk.bench(self.run, 1) / 'write_notes.py', shots):
+            r = subprocess.run([sys.executable, str(f)], capture_output=True, text=True, cwd=self.tmp)
+            self.assertEqual(r.returncode, 0, f.name + ': ' + r.stderr[-600:])
+        self.assertEqual(len(self.read('40-plans/video-01/script.json')['lines']), 2)
+        self.assertEqual(self.read('40-plans/video-01/beat-map.json')['beats'][0]['narrative_job'], 'the ground')
+        self.assertEqual(self.read('60-visuals/video-01/shot-plan.json')['shots'][0]['line_end'], 'L002')
+        self.assertIn('# Editorial review', (self.run / '40-plans/video-01/editorial-review.md').read_text(encoding='utf-8'))
+        for name in dk.WORKBENCH_FILES:                                   # every template is a program
+            compile((dk.STUDIO / 'reference/templates/workbench' / name).read_text(encoding='utf-8'), name, 'exec')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -2220,7 +2220,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual(core.caption_review_with((),smoke,real),
                          {'issues':[],'notes':['caption_says_faces,silhouettes:words_that_may_name_people:'
                                                'look_for_people_in_the_still_when_it_lands'],
-                          'people_hints':['faces','silhouettes']})
+                          'people_hints':['faces','silhouettes'],'stopped_on':[]})
         # a word that clearly names a person stops the caption for a decision; one that only may goes to the look
         for extra,word in (('Her face is lit by the dawn.','face'),('Two workers unload the crates.','workers'),
                            ('A hooded figure walks along the ridge.','figure')):
@@ -2233,10 +2233,10 @@ class StaticStudioTests(unittest.TestCase):
             self.assertEqual((r['issues'],r['people_hints']),([],[word]))          # drawn; its look answers it
             self.assertEqual(core.people_question(smoke,r),{'prompt_excludes_people':True,'hints':[word]})
         self.assertEqual(core.caption_review_with((),smoke,smoke+'. No figures or workers appear anywhere.'),
-                         {'issues':[],'notes':[],'people_hints':[]})
+                         {'issues':[],'notes':[],'people_hints':[],'stopped_on':[]})
         self.assertEqual(core.caption_review_with((),'a lone figure standing on a ridge at dawn',
                                                   'A lone figure stands on a ridge at dawn, his coat moving in the wind.'),
-                         {'issues':[],'notes':[],'people_hints':[]})
+                         {'issues':[],'notes':[],'people_hints':[],'stopped_on':[]})
         # a prompt that rules people out asks every still's look the question, whatever words the caption uses
         self.assertTrue(core.people_excluded('an empty quay at dusk, nobody in sight'))
         self.assertTrue(core.people_excluded('a ledger on a desk, no people'))
@@ -2985,6 +2985,34 @@ class StaticStudioTests(unittest.TestCase):
         self.assertGreater(len(av.inspect_candidates(feats,kinds,[])),60)                 # never a silent first 60
         out=cli('inspect-window','--run',self.run,'--ref','V001','--from','0','--to','2','--fps',2,expected=2)
         self.assertIn('samples faster',out['error'])
+
+    def test_an_avoid_phrase_is_found_where_its_words_sit_together_and_says_which_words(self):
+        core=self.load_core()
+        themes=[{'theme':'V021/S6','label':'restricted_theme','avoid':['human remains','bones on a table']},
+                {'theme':'V021/S8','label':'restricted_theme','avoid':['yellow skin']}]
+        # the phrase itself, in another order, in the plural, with a few words between: found, with the words around it
+        self.assertEqual(core.theme_hits('a tray of human remains under a lamp',themes),[('restricted_theme:V021/S6','human remains')])
+        self.assertEqual([p for _,p in core.theme_hits('the table is covered with a bone',themes)],['bones on a table'])
+        self.assertEqual([p for _,p in core.theme_hits('bones laid out on a laboratory table',themes)],['bones on a table'])
+        self.assertEqual(core.theme_matches('her skin, yellow and waxy',themes)[0][1:],('yellow skin','her skin yellow and waxy'))
+        # the same words scattered through a long caption are not the phrase (two real stills were stopped this way)
+        far=('No human hands are in the picture. Five small round green berries hang from a thin stalk among dark '
+             'leaves in early light, each one smooth and matt, with a yellow centre to every flower behind them, and '
+             'the stalk remains perfectly still, the skin of each berry catching the sun.')
+        self.assertEqual(core.theme_hits(far,themes),[])
+        self.assertEqual(core.prompt_flags(far,themes),[])
+        # nor are two words that meet across the end of a sentence (the caption that was stopped)
+        self.assertEqual(core.theme_hits('soft foliage with no human figures or hands. The image remains an uninterrupted '
+                                         'painted surface.',themes),[])
+        self.assertEqual([p for _,p in core.theme_hits('A tray.\nOn it, human remains under a lamp.',themes)],['human remains'])
+        # a stop names what it was made on, and for a caption only what the caption adds to its approved prompt
+        self.assertEqual(core.stopped_on('a potato with smooth yellow skin on a board',themes,'a potato on a board'),
+                         [{'theme':'restricted_theme:V021/S8','phrase':'yellow skin','in':'potato with smooth yellow skin on a board'}])
+        self.assertEqual(core.stopped_on('a potato with yellow skin',themes,'a potato with yellow skin on a board'),[])
+        rev=core.caption_review_with(themes,'a potato on a board','a potato with smooth yellow skin on a board')
+        self.assertTrue(any('rules_out' in x for x in rev['issues']))
+        self.assertEqual(rev['stopped_on'][0]['phrase'],'yellow skin')
+        self.assertEqual(core.caption_review_with(themes,'berries on a stalk',far)['stopped_on'],[])
 
     def test_content_flags_cover_indecency_children_and_not_a_winding_road(self):
         core=self.load_core()

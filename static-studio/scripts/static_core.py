@@ -2639,19 +2639,69 @@ def _theme_tokens(phrase):
     return [w for w in re.findall(r"[a-z0-9']+", str(phrase).lower()) if len(w) > 2 and w not in _THEME_STOP]
 
 
-def theme_hits(text, themes):
-    """[(theme, phrase)]: an avoid phrase whose every content word is in the text (any order, a plural too). A net
-    for plain re-use only: a disguised version in other words is the editorial stage's to catch, and every picture is
-    looked at against the list (content-review --pictures); blind readers are not told what was cut (2026-11-24)."""
-    words = set(re.findall(r"[a-z0-9']+", strip_tags(str(text or '')).lower()))
-    out = []
-    for th in themes:
-        for ph in th.get('avoid') or []:
-            toks = _theme_tokens(ph)
-            if toks and all(w in words or w + 's' in words or w + 'es' in words or
-                            (w.endswith('s') and w[:-1] in words) for w in toks):
-                out.append((f"{th.get('label') or 'excluded_theme'}:{th['theme']}", ph))
+THEME_WINDOW_MIN = 8    # words: an avoid phrase is found where its words sit this close together (or 3 a word)
+
+
+def _closest_span(places):
+    """(first, last) of the shortest stretch that holds one place from every list, or None when a list is empty."""
+    if not places or any(not p for p in places):
+        return None
+    marks = sorted((i, k) for k, p in enumerate(places) for i in p)
+    have, best, lo = {}, None, 0
+    for hi, (i, k) in enumerate(marks):
+        have[k] = have.get(k, 0) + 1
+        while len(have) == len(places):
+            a, ka = marks[lo]
+            if best is None or i - a < best[1] - best[0]:
+                best = (a, i)
+            have[ka] -= 1
+            if not have[ka]:
+                del have[ka]
+            lo += 1
+    return best
+
+
+def theme_matches(text, themes):
+    """[(theme, phrase, the words of the text it was found in)]: an avoid phrase whose content words all fall within
+    a few words of each other in the text (any order, a plural too): THEME_WINDOW_MIN words, or three for each word
+    of the phrase when that is more, and inside one sentence. Words scattered through a long text are not the phrase:
+    a caption that says "with no human figures or hands. The image remains an uninterrupted painted surface" does not
+    show human remains, and a net that stops it only teaches its director to wave stops through (the potato film,
+    2026-11-30: two of its first four stills were stopped that way). A net for plain re-use only: a disguised version
+    in other words is the editorial stage's to catch, and every picture is looked at against the list (content-review
+    --pictures); blind readers are not told what was cut (2026-11-24)."""
+    sentences = [re.findall(r"[a-z0-9']+", x) for x in
+                 re.split(r'(?<=[.!?;:])\s+|[\r\n]+', strip_tags(str(text or '')).lower())]
+    out, seen = [], set()
+    for seq in sentences:
+        where = {}
+        for i, w in enumerate(seq):
+            where.setdefault(w, []).append(i)
+        for th in themes:
+            label = f"{th.get('label') or 'excluded_theme'}:{th['theme']}"
+            for ph in th.get('avoid') or []:
+                toks = _theme_tokens(ph)
+                if not toks or (label, ph) in seen:
+                    continue
+                span = _closest_span([sorted(i for f in ({w, w + 's', w + 'es'} | ({w[:-1]} if w.endswith('s') else set()))
+                                             for i in where.get(f, ())) for w in toks])
+                if span and span[1] - span[0] < max(THEME_WINDOW_MIN, 3 * len(toks)):
+                    seen.add((label, ph))
+                    out.append((label, ph, ' '.join(seq[max(0, span[0] - 3):span[1] + 4])))
     return out
+
+
+def theme_hits(text, themes):
+    """[(theme, phrase)] of theme_matches: the avoid phrases found in the text."""
+    return [(label, ph) for label, ph, _ in theme_matches(text, themes)]
+
+
+def stopped_on(text, themes, but_not_in=None):
+    """What a content stop was made on, for the person who has to answer it: [{theme, phrase, in}], the avoid phrase
+    and the words of the text around it. With but_not_in (the approved prompt), only what the text adds to it."""
+    had = {(label, ph) for label, ph in theme_hits(but_not_in, themes)} if but_not_in is not None else set()
+    return [{'theme': label, 'phrase': ph, 'in': words} for label, ph, words in theme_matches(text, themes)
+            if (label, ph) not in had]
 
 
 def prompt_flags(text, themes=()):
@@ -5082,7 +5132,8 @@ def clip_plan_facts(shots, themes):
         kinds = prompt_flags(m.get('prompt'), themes)
         if kinds:
             found = prompt_flag_issues(f'shot_{sid}_motion_prompt', kinds, m.get('content_note') or s.get('content_note'))
-            flags.append({'shot': sid, 'kinds': kinds, 'open': found, 'of': 'motion'})
+            flags.append({'shot': sid, 'kinds': kinds, 'open': found, 'of': 'motion',
+                          'stopped_on': stopped_on(m.get('prompt'), themes)})
             issues += found
         asks = None
         if secs > 0 and fps in CLIP_FPS:
@@ -5913,7 +5964,7 @@ def caption_review_with(themes, request, caption, content_note=None, style=None,
     gone = [d for d in departs or () if _phrase_in(d, cap) and not _phrase_in(d, req)]
     if gone:
         iss.append('caption_reaches_for_another_look:' + ','.join(gone)[:80])
-    return {'issues': iss, 'notes': notes, 'people_hints': sorted(hints)}
+    return {'issues': iss, 'notes': notes, 'people_hints': sorted(hints), 'stopped_on': stopped_on(cap, themes, req)}
 
 
 CAPTION_NEVER_ACCEPTED = ('caption_adds_a_child',)
@@ -7396,7 +7447,8 @@ def shot_facts(rd, video, keep=''):
             kinds = prompt_flags(s.get('frame_prompt') or s.get('prompt'), themes)
             if kinds:
                 found = prompt_flag_issues(f'shot_{sid}_prompt', kinds, s.get('content_note'))
-                out['content_flags'].append({'shot': sid, 'kinds': kinds, 'open': found})
+                out['content_flags'].append({'shot': sid, 'kinds': kinds, 'open': found, 'stopped_on': stopped_on(
+                    s.get('frame_prompt') or s.get('prompt'), themes)})
                 out['issues'] += found
         earlier.add(str(sid))
         a = order.index(str(s.get('line_start'))) + 1 if str(s.get('line_start')) in order else None

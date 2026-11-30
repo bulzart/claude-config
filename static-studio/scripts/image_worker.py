@@ -528,6 +528,8 @@ def op_generate(job):
                                   else {"issues": [], "notes": []})
                         refused = review["issues"]
                         res["caption_checks"] = refused
+                        if review.get("stopped_on"):
+                            res["caption_stopped_on"] = review["stopped_on"]   # the phrase and the words around it
                         res["caption_sha256"] = hashlib.sha256(caption.encode("utf-8")).hexdigest()
                         if review["notes"]:
                             res["caption_notes"] = review["notes"]   # drawn; what to look for when the still lands
@@ -545,8 +547,10 @@ def op_generate(job):
                             caption = img["prompt"]
                         elif refused:
                             res["caption_refused"] = caption
+                            on = "; ".join(f'"{x["phrase"]}" in "{x["in"]}"' for x in review.get("stopped_on") or [])
                             err = ("the upsampler's caption adds what the approved prompt does not ask for: "
-                                   + "; ".join(refused) + " (nothing drawn. Read the caption (caption_refused): when the "
+                                   + "; ".join(refused) + (f" [stopped on {on}]" if on else "")
+                                   + " (nothing drawn. Read the caption (caption_refused): when the "
                                    "stopped words do not mean what they seem, accept exactly this caption with the item's "
                                    "accept_caption {\"sha256\": \"" + res["caption_sha256"] + "\", \"why\": \"...\"}; or set "
                                    "on_caption_refused to draw_request to draw the approved prompt itself; or rewrite the "
