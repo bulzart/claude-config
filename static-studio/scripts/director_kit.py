@@ -2687,7 +2687,8 @@ class ShotPlan:
 
 
 WORKBENCH_FILES = {"build_script.py": "script", "build_plan.py": "script", "write_notes.py": "script",
-                   "fill_wording.py": "script", "answer_read.py": "script", "build_shots.py": "shots"}
+                   "fill_wording.py": "script", "answer_read.py": "script", "build_shots.py": "shots",
+                   "build_picture.py": "picture", "build_sound.py": "sound"}
 
 
 def workbench(run, video=1):

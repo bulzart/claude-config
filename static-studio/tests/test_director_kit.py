@@ -993,6 +993,10 @@ class WritingByTheWords(KitCase):
             path.write_text(text.replace(mark, with_), encoding='utf-8')
         script, plan = dk.bench(self.run, 1) / 'build_script.py', dk.bench(self.run, 1) / 'build_plan.py'
         shots = dk.bench(self.run, 1, 'shots') / 'build_shots.py'
+        for part, name in (('picture', 'build_picture.py'), ('sound', 'build_sound.py')):   # the edit's two builders
+            text = (dk.bench(self.run, 1, part) / name).read_text(encoding='utf-8')
+            self.assertIn(f'STUDIO_SCRIPTS = r"{dk.SCRIPTS.as_posix()}"', text, name)
+            self.assertNotIn('runs/', text.replace(str(self.run.as_posix()), ''), name)
         fill(script, 'BEATS = [\n', 'BEATS = [("B01", ["The ground here never thaws.", "Nobody builds that way here."]),\n')
         fill(plan, 'B = {}\n', 'B = {"B01": {"narrative_job": "the ground"}}\n')
         fill(shots, '# SHOTS\n', 'shot("street", "B01", "never thaws", "Nobody builds", comp="place-wide", '
