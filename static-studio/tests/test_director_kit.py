@@ -80,6 +80,20 @@ class WordTime(KitCase):
         with self.assertRaises(dk.KitError):
             self.kit.word_time(1, 'plus thirty-five')
 
+    def test_a_word_the_transcript_did_not_match_is_timed_between_its_neighbours(self):
+        # line-times holds None where a script word found no match (a potato film had nineteen such lines): a mark
+        # set on that word used to stop the builder with a TypeError
+        wt = [[0.0, 0.2], None, None, [0.8, 1.0], None]
+        self.assertAlmostEqual(dk.Kit._word_s(wt, 1), 0.2)
+        self.assertAlmostEqual(dk.Kit._word_s(wt, 2), 0.5)
+        self.assertAlmostEqual(dk.Kit._word_s(wt, 2, end=True), 0.8)
+        self.assertAlmostEqual(dk.Kit._word_s(wt, 4), 1.0)                 # nothing timed after it: the last word's end
+        self.assertAlmostEqual(dk.Kit._word_s([None, [0.4, 0.6]], 0), 0.4)   # nothing timed before it
+        self.kit.lines['L001']['word_times'][2] = None                      # "is"
+        self.assertAlmostEqual(self.kit.word_time(1, 'is minus'), 0.6)
+        self.kit.lines['L001']['word_times'][0] = None
+        self.assertAlmostEqual(self.kit.word_time(1), 0.2)                  # the line starts at its first timed word
+
     def test_the_pause_and_the_beats_of_a_stretch(self):
         self.assertEqual(self.kit.pause(1)['silence_to_s'], 2.9)
         self.assertEqual(self.kit.beats_of(2.0, 3.5), ['B01', 'B02'])

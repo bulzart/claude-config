@@ -151,11 +151,11 @@ class Kit:
         if line not in self.lines or line not in self.text:
             raise KitError(f"{line}: not a recorded line of this video")
         words, wt = [norm(w) for w in self.text[line]], self.lines[line]["word_times"]
-        if not wt:
+        if not wt or not any(wt):
             raise KitError(f"{line}: no timed words (narration-measure)")
         to = self.edit_t if clock == "edit" else (lambda t: t)
         if phrase is None:
-            return to(wt[-1][1] if end else wt[0][0])
+            return to(self._word_s(wt, len(wt) - 1 if end else 0, end))
         ph = [norm(w) for w in phrase.split()]
         hits = [i for i in range(len(words) - len(ph) + 1) if words[i:i + len(ph)] == ph]
         if not hits:
@@ -164,7 +164,23 @@ class Kit:
         j = i + len(ph) - 1 if end else i
         k = j - (len(words) - len(wt)) if rev else j
         k = max(0, min(len(wt) - 1, k))
-        return to(wt[k][1] if end else wt[k][0])
+        return to(self._word_s(wt, k, end))
+
+    @staticmethod
+    def _word_s(wt, k, end=False):
+        """Word k's start (or end). A word the transcript did not match has no time of its own (its place holds
+        None): it takes its share of the stretch between the timed words on either side of it, so a mark set on
+        it still lands inside its phrase."""
+        if wt[k]:
+            return wt[k][1] if end else wt[k][0]
+        i0 = next((i for i in range(k - 1, -1, -1) if wt[i]), None)
+        i1 = next((i for i in range(k + 1, len(wt)) if wt[i]), None)
+        if i0 is None:
+            return wt[i1][0]
+        if i1 is None:
+            return wt[i0][1]
+        a, b, n, j = wt[i0][1], wt[i1][0], i1 - i0 - 1, k - i0 - 1
+        return a + (b - a) * ((j + 1) if end else j) / n
 
     # ---- stills
     def still_of(self, sid):
