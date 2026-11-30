@@ -1560,6 +1560,8 @@ class StaticStudioTests(unittest.TestCase):
         self.assertTrue(planned(prompt='it moves')[0].startswith('shot_S2_motion_missing_prompt'))
         self.assertTrue(planned(mode='flf')[0].startswith('shot_S2_motion_flf_needs_end_still'))
         self.assertEqual(planned(mode='flf',end_still='S1'),[])
+        self.assertEqual(planned(mode='flf',end_still='S2'),[])             # its own still at both ends: held in place
+        self.assertTrue(planned(mode='flf',end_still='S9')[0].startswith('shot_S2_motion_flf_needs_end_still'))
         self.assertEqual(planned(end_still='S1'),['shot_S2_motion_end_still_needs_mode_flf'])
         self.assertEqual(planned(sound='loud'),['shot_S2_motion_sound_must_be:drop/keep'])
         self.assertEqual(core.clip_plan_facts([shots[0],{**shots[1],'medium':'gif'}],[])[0],['shot_S2_medium_must_be_still_or_clip'])
@@ -1749,6 +1751,19 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual(clips.state(),{'S2':'made'})
         self.assertEqual(core.clips_facts(self.run,1)['issues'],[])
         self.assertEqual(clips.cut(say=quiet),{})                           # nothing left to cut
+        # the director asks for the take's jumps to be dissolved: the same take is cut again (no GPU), and its job says so
+        shots[1]['motion']['blend_steps']='yes'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        self.assertIn('shot_S2_motion_blend_steps_must_be_true_or_false',core.shot_facts(self.run,1)['issues'])
+        shots[1]['motion']['blend_steps']=True
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        clips=kit()
+        self.assertEqual(clips.state(),{'S2':'not cut'})
+        self.assertEqual(core.clips_facts(self.run,1)['issues'],['clips_not_cut_to_their_shot:run_their_conform_jobs_(no_GPU):S2'])
+        self.assertEqual(clips.cut(say=quiet),{'S2':True})
+        self.assertEqual((clips.state(),core.clips_facts(self.run,1)['issues']),({'S2':'made'},[]))
+        rec=next(iter(json.loads((vis/'clips-provenance.json').read_text(encoding='utf-8'))['clips'].values()))
+        self.assertTrue(rec['conform']['blend'] and isinstance(rec['conform']['steps_blended'],list))
         # the look's own motion words go before the shot's; a kept sound gets its place; other motion words are another take
         cli('style-lock','--run',self.run,'--video',1,'--style-prompt','ink wash','--departs-when','photorealistic, flat vector',
             '--why','the takes need the look said to them','--motion-style','A loose ink wash painting on rough paper:')
@@ -1761,6 +1776,7 @@ class StaticStudioTests(unittest.TestCase):
         save(vis/'shot-plan.json',{'video':1,'shots':shots})
         clips=kit(); clips.write_jobs()
         item2=job_of()['clips'][0]
+        self.assertTrue(item2['conform']['blend_steps'])                    # the new take is cut the same way
         self.assertEqual(item2['prompt'],dk.CLIP_START+' A loose ink wash painting on rough paper: '+shots[1]['motion']['prompt'])
         self.assertEqual(Path(item2['sound_out']),self.run/'50-audio/sfx/video-01/clip-S2.wav')
         self.assertNotEqual(item2['raw_out'],item['raw_out'])

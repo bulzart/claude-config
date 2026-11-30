@@ -5021,9 +5021,10 @@ def _norm(text):
 
 # ---------------------------------------------------------------- a shot that moves (clips)
 # A shot of the shot plan may be a generated moving shot (04): "medium": "clip" and a "motion" object
-#   {"prompt": what happens, "mode": "i2v" | "flf", "end_still": the shot whose still the take ends on (flf),
+#   {"prompt": what happens, "mode": "i2v" | "flf", "end_still": the shot whose still the take ends on (flf; its own
+#    shot's still holds the subject in place),
 #    "seconds": the take's length, "fps": 30 | 15, "lead_hold_s": the first frame held before it moves,
-#    "sound": "drop" | "keep"}.
+#    "sound": "drop" | "keep", "blend_steps": true (the take's jumps dissolved when its clip is cut)}.
 # Its still stays required: it is the take's first frame, and what the shot shows again when "medium" is taken away.
 # LTX 2.5 on this PC makes the take (video_worker.py); the clip the edit places is one file for the whole shot
 # (60-visuals/video-NN/clips/<shot>.mp4) and the take is kept beside it (clips/raw/). A shot without "medium" is a still,
@@ -5115,8 +5116,8 @@ def clip_plan_facts(shots, themes):
         mode, end = str(m.get('mode') or 'i2v'), str(m.get('end_still') or '')
         if mode not in CLIP_MODES:
             issues.append(f'shot_{sid}_motion_mode_must_be:' + '/'.join(CLIP_MODES))
-        elif mode == 'flf' and (end not in ids or end == str(sid)):
-            issues.append(f'shot_{sid}_motion_flf_needs_end_still:another_shot_of_this_plan_whose_still_the_take_ends_on')
+        elif mode == 'flf' and end not in ids:
+            issues.append(f'shot_{sid}_motion_flf_needs_end_still:a_shot_of_this_plan_whose_still_the_take_ends_on')
         elif mode != 'flf' and end:
             issues.append(f'shot_{sid}_motion_end_still_needs_mode_flf')
         secs, fps = motion_seconds(m), motion_fps(m)
@@ -5129,6 +5130,8 @@ def clip_plan_facts(shots, themes):
             issues.append(f'shot_{sid}_motion_lead_hold_s_must_be_0_or_more')
         if m.get('sound') is not None and str(m.get('sound')) not in CLIP_SOUNDS:
             issues.append(f'shot_{sid}_motion_sound_must_be:' + '/'.join(CLIP_SOUNDS))
+        if m.get('blend_steps') is not None and not isinstance(m.get('blend_steps'), bool):
+            issues.append(f'shot_{sid}_motion_blend_steps_must_be_true_or_false')
         kinds = prompt_flags(m.get('prompt'), themes)
         if kinds:
             found = prompt_flag_issues(f'shot_{sid}_motion_prompt', kinds, m.get('content_note') or s.get('content_note'))
@@ -5257,7 +5260,8 @@ def clips_facts(rd, video):
         try:
             lead = float(m.get('lead_hold_s') or 0)
             fits = cut and (want is None or abs(float(cf.get('shot_s') or 0) - shot_len_frames(want) / FILM_FPS) < 0.002) \
-                and abs(float(cf.get('lead_hold_s') or 0) - round(lead * FILM_FPS) / FILM_FPS) < 0.002
+                and abs(float(cf.get('lead_hold_s') or 0) - round(lead * FILM_FPS) / FILM_FPS) < 0.002 \
+                and bool(cf.get('blend')) == bool(m.get('blend_steps'))
         except (TypeError, ValueError):
             fits = False
         if not fits:

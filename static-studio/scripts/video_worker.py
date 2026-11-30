@@ -324,14 +324,148 @@ def normalise(c):
             "raw_out": str(c["raw_out"]), "conform": cf, "sound_out": c.get("sound_out")}
 
 
+# ---- a take that changes in steps
+
+# A growth, a flowering or a frost asked of a take, and a take between two stills near its end (where it snaps to its end
+# still), often changes in steps: one frame differs from the one before it many times more than the frames around it do,
+# with almost nothing between (measured 2026-11-30 on one film: a runner's tip swelled into a potato in six jumps 0.2 s
+# apart, buds opened into flowers in three, frost arrived with one pop 3.5 s in). A shot may ask for its jumps to be
+# blended (motion "blend_steps"): when its clip is cut, each jump becomes a dissolve between the real frames either side of
+# it (STEP_HALF_S each way), so every stage shown is the model's and only the jumps between them are softened. A jump is a
+# change larger than STEP_FLOOR grey levels and STEP_RATIO times the take's median change, on frames STEP_W wide (av_tools
+# counts them on the motion sheet by the same rule).
+STEP_RATIO, STEP_FLOOR, STEP_HALF_S, STEP_W = 3.0, 2.0, 0.12, 320
+
+
+def take_changes(raw, width=STEP_W):
+    """How much each frame of a take differs from the one before it (mean grey levels on a copy `width` wide, read the
+    way av_tools reads a motion sheet): [i] is frame i + 1 against frame i."""
+    import numpy as np
+    f = video_facts(raw)
+    if not f or f["frames"] < 2 or not f["width"]:
+        return []
+    h = max(2, int(round(width * f["height"] / f["width"] / 2)) * 2)
+    cp = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(raw), "-an", "-vf", f"scale={width}:{h}:flags=area",
+                         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, timeout=1800)
+    a = np.frombuffer(cp.stdout, dtype=np.uint8)
+    n = a.size // (width * h * 3)
+    rgb = a[:n * width * h * 3].reshape(n, h, width, 3).astype(np.float32)
+    g = np.round(rgb @ np.float32([0.299, 0.587, 0.114]))
+    return [round(float(x), 3) for x in np.abs(g[1:] - g[:-1]).mean(axis=(1, 2))]
+
+
+def find_steps(changes, skip=0, ratio=STEP_RATIO, floor=STEP_FLOOR):
+    """The frames a take jumps to (frame i differs from frame i - 1 by more than `floor` grey levels and `ratio` times the
+    take's median change), after its settle (the first `skip` frames, which its clip leaves out)."""
+    rest = sorted(changes[skip:])
+    if not rest:
+        return []
+    lim = max(float(floor), float(ratio) * rest[len(rest) // 2])
+    return [i + 1 for i, c in enumerate(changes) if i + 1 > skip and c > lim]
+
+
+def step_windows(steps, frames, skip=0, half=4):
+    """Where each jump is dissolved: [a, b] in take frames, every frame strictly between a and b replaced by a dissolve
+    from frame a to frame b. A jump inside the dissolve before it lengthens that one; two dissolves never overlap."""
+    out = []
+    for s in steps:
+        if out and s <= out[-1][1]:
+            out[-1][1] = min(frames - 1, max(out[-1][1], s + half - 1))
+            continue
+        a, b = max(skip, s - half, out[-1][1] if out else 0), min(frames - 1, s + half - 1)
+        if b - a >= 2:
+            out.append([a, b])
+    return out
+
+
+def colour_args(path):
+    """A picture's colour tags as ffmpeg options, so a working copy is read exactly as the take it came from."""
+    cp = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                         "stream=color_range,color_space,color_transfer,color_primaries", "-of", "json", str(path)],
+                        capture_output=True, text=True, timeout=120)
+    try:
+        s = (json.loads(cp.stdout).get("streams") or [{}])[0]
+    except ValueError:
+        s = {}
+    out = []
+    for key, opt in (("color_range", "-color_range"), ("color_space", "-colorspace"),
+                     ("color_transfer", "-color_trc"), ("color_primaries", "-color_primaries")):
+        v = str(s.get(key) or "")
+        if v and v not in ("unknown", "reserved", "unspecified"):
+            out += [opt, v]
+    return out
+
+
+def blend_steps(raw, out_path, skip=0, half=None):
+    """A copy of the take with its jumps dissolved (its size, rate, frame count and colour; no sound): what conform cuts
+    when the shot asks for blend_steps. The dissolve is made on the take's own picture format (no colour conversion) and
+    kept lossless, so every frame outside a dissolve is the take's frame. Returns {"steps", "windows" (take frames),
+    "half_frames", "file"}; with no jump found no copy is made ("file" None) and the take is cut as it is."""
+    import numpy as np
+    f = video_facts(raw)
+    if not f or f["frames"] < 3:
+        raise ValueError(f"the take has no readable picture: {raw}")
+    n, w, h = f["frames"], f["width"], f["height"]
+    steps = find_steps(take_changes(raw), skip)
+    half = int(half) if half else max(2, int(round(STEP_HALF_S * f["fps"])))
+    wins = step_windows(steps, n, skip, half)
+    res = {"steps": steps, "windows": wins, "half_frames": half, "file": None}
+    if not wins:
+        return res
+    if w % 2 or h % 2:
+        raise ValueError(f"a take of odd size cannot be blended: {w}x{h}")
+    size, ends, tags = w * h * 3 // 2, {a: b for a, b in wins}, colour_args(raw)
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", str(raw), "-an", "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                            "-"], stdout=subprocess.PIPE)
+    log = tempfile.TemporaryFile()
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
+                            "-r", f"{f['fps']:g}", *tags, "-i", "-", "-c:v", "libx264", "-qp", "0", "-preset", "veryfast",
+                            "-pix_fmt", "yuv420p", *tags, str(out_path)], stdin=subprocess.PIPE, stderr=log)
+    anchor, a, b, written = None, -1, -1, 0
+    try:
+        for j in range(n):
+            buf = dec.stdout.read(size)
+            if len(buf) < size:
+                break
+            if anchor is not None and j < b:                     # inside a dissolve: its far frame is not read yet
+                continue
+            if anchor is not None and j == b:
+                far = np.frombuffer(buf, dtype=np.uint8).astype(np.float32)
+                for k in range(a + 1, b):
+                    t = (k - a) / (b - a)
+                    enc.stdin.write(((1.0 - t) * anchor + t * far + 0.5).astype(np.uint8).tobytes())
+                    written += 1
+                anchor = None
+            enc.stdin.write(buf)
+            written += 1
+            if j in ends:                                        # a dissolve starts on this frame
+                anchor, a, b = np.frombuffer(buf, dtype=np.uint8).astype(np.float32), j, ends[j]
+    finally:
+        try:
+            enc.stdin.close()
+        except OSError:
+            pass
+        enc.wait()
+        dec.stdout.close()
+        dec.wait()
+        log.seek(0)
+        err = log.read().decode("utf-8", "replace")
+        log.close()
+    made = video_facts(out_path) if enc.returncode == 0 and Path(out_path).is_file() else None
+    if written != n or not made or made["frames"] != n:
+        raise ValueError(f"the take's jumps were not blended ({written} of {n} frames written): {err.strip()[-300:]}")
+    res["file"] = str(out_path)
+    return res
+
+
 # ---- the clip the edit places
 
 def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HANDLE_S, fps=FPS, crf=12, finish=None,
-            skip_frames=None):
+            skip_frames=None, blend=False):
     """The take made into the one file its shot plays: handle, lead hold, motion, tail hold, handle, at width x height and the
     film's fps, with no sound. finish is the strength of the light sharpening after the enlargement (FINISH_UNSHARP when
-    None, 0 for none); skip_frames how many of the take's first frames are left out (SETTLE_FRAMES when None). Returns its
-    facts; raises ValueError when the take cannot serve (no picture, a frame rate that does not divide the film's, no room)."""
+    None, 0 for none); skip_frames how many of the take's first frames are left out (SETTLE_FRAMES when None); blend: the
+    take's jumps dissolved first (blend_steps, above). Returns its facts; raises ValueError when the take cannot serve (no picture, a frame rate that does not divide the film's, no room)."""
     raw, out_path = Path(raw), Path(out_path)
     f = video_facts(raw)
     skip = SETTLE_FRAMES if skip_frames is None else max(0, int(skip_frames))
@@ -360,9 +494,17 @@ def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HAND
           f"{sharp}tpad=start={hf + lead_f}:start_mode=clone:stop={tail_f + hf + rep + 1}:stop_mode=clone,format=yuv420p")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.stem + ".conform-tmp" + out_path.suffix)
-    cp = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-an", "-vf", vf, "-frames:v", str(total_f),
-                         "-r", str(fps), "-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-g", str(max(1, fps // 2)),
-                         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)], capture_output=True, text=True, timeout=3600)
+    work, blended = (Path(tempfile.mkdtemp(prefix=out_path.stem + ".blend-", dir=str(out_path.parent))) if blend else None), None
+    try:
+        blended = blend_steps(raw, work / "blended.mp4", skip) if blend else None
+        src = Path(blended["file"]) if blended and blended["file"] else raw
+        cp = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-an", "-vf", vf, "-frames:v", str(total_f),
+                             "-r", str(fps), "-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-g", str(max(1, fps // 2)),
+                             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)], capture_output=True, text=True,
+                            timeout=3600)
+    finally:
+        if work is not None:
+            shutil.rmtree(work, ignore_errors=True)
     made = video_facts(tmp) if cp.returncode == 0 and tmp.is_file() else None
     if not made or made["frames"] != total_f or made["has_sound"] or (made["width"], made["height"]) != (int(width), int(height)):
         try:
@@ -376,7 +518,8 @@ def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HAND
             "tail_hold_s": round(tail_f / fps, 3), "shot_s": round(shot_f / fps, 3), "file_s": round(total_f / fps, 3),
             "src_start_s": round(hf / fps, 3), "frames_shown_each": rep, "finish_unsharp": finish,
             "take_frames_skipped": skip,
-            "motion_cut_s": round(max(0, usable * rep - motion_f) / fps, 3), "raw_size": [f["width"], f["height"]]}
+            "motion_cut_s": round(max(0, usable * rep - motion_f) / fps, 3), "raw_size": [f["width"], f["height"]],
+            **({"blend": True, "steps_blended": blended["steps"], "blend_windows": blended["windows"]} if blend else {})}
 
 
 def take_sound(raw, out_path):
@@ -593,7 +736,8 @@ def op_generate(job):
             res["conform"] = conform(dest, cf["out"], cf.get("width") or still.get("width") or c["width"],
                                      cf.get("height") or still.get("height") or c["height"],
                                      cf["shot_s"], cf.get("lead_hold_s") or 0.0, cf.get("handle_s", HANDLE_S), FPS,
-                                     finish=cf.get("finish"), skip_frames=settle_frames(c["mode"], cf.get("skip_frames")))
+                                     finish=cf.get("finish"), skip_frames=settle_frames(c["mode"], cf.get("skip_frames")),
+                                     blend=bool(cf.get("blend_steps")))
             res["file_sha256"] = sha256_file(cf["out"])
         if c["sound_out"]:
             res["sound_out"] = take_sound(dest, c["sound_out"])
@@ -613,13 +757,14 @@ def op_conform(job):
     for k in ("raw", "out", "width", "height", "shot_s"):
         if job.get(k) in (None, ""):
             return {"ok": False, "error": f"conform needs {k} (raw, out, width, height, shot_s; lead_hold_s, handle_s, fps, "
-                                          "mode and skip_frames optional)"}
+                                          "mode, skip_frames and blend_steps optional)"}
     if not Path(str(job["raw"])).is_file():
         return {"ok": False, "error": f"the take was not found: {job['raw']}"}
     try:
         facts = conform(job["raw"], job["out"], job["width"], job["height"], job["shot_s"], job.get("lead_hold_s") or 0.0,
                         job.get("handle_s", HANDLE_S), int(job.get("fps") or FPS), finish=job.get("finish"),
-                        skip_frames=settle_frames(str(job.get("mode") or "i2v"), job.get("skip_frames")))
+                        skip_frames=settle_frames(str(job.get("mode") or "i2v"), job.get("skip_frames")),
+                        blend=bool(job.get("blend_steps")))
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         return {"ok": False, "error": str(e)}
     res = {"ok": True, "engine": ENGINE, "conform": facts, "raw": str(job["raw"]), "raw_sha256": sha256_file(job["raw"]),

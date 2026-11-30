@@ -11,7 +11,8 @@ start: a few words of the shot's first line, or (those words, the phrase inside 
 end: a few words of its last line (left out: the first). prompt: the picture, described as what is there.
 reuses: the name of an earlier shot whose picture comes back. refs: earlier shots this picture is drawn from.
 clip=take(what moves, seconds, mode="i2v" | "flf", lead=seconds the first frame is held, sound="keep" | "drop",
-end=the shot whose still an flf take ends on): only where the viewer gains from watching it happen.
+end=the shot whose still an flf take ends on (its own name holds the subject in place), blend=True to dissolve the
+jumps its motion sheet shows): only where the viewer gains from watching it happen.
 """
 import sys
 from pathlib import Path

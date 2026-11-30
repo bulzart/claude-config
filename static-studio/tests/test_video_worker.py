@@ -34,6 +34,23 @@ def take(path, seconds=4, fps=30, size='320x176', sound=True):
     return path
 
 
+def stepped(path, frames=90, fps=30, every=10, size=(320, 176)):
+    """A take that changes only in steps: a pale square on a dark ground that grows every `every` frames, still between."""
+    import numpy as np
+    w, h = size
+    path.parent.mkdir(parents=True, exist_ok=True)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', f'{w}x{h}', '-r', str(fps),
+                          '-i', '-', '-c:v', 'libx264', '-crf', '10', '-pix_fmt', 'yuv420p', str(path)], stdin=subprocess.PIPE)
+    for i in range(frames):
+        im = np.full((h, w), 40, np.uint8)
+        r = 12 + 8 * (i // every)
+        im[h // 2 - r:h // 2 + r, w // 2 - r:w // 2 + r] = 220
+        p.stdin.write(im.tobytes())
+    p.stdin.close()
+    p.wait()
+    return path
+
+
 HELD, MOVED = 0.5, 1.0     # grey levels: measured on these fixtures, a held frame changes under 0.15 and a new one over 1.6
 
 
@@ -162,6 +179,36 @@ class TheClipATakeIsCutInto(unittest.TestCase):
         ch = frame_changes(out)[30:30 + 103]                                # the 104 frames of motion
         self.assertLess(max(ch[0::2]), HELD)                                # each drawn frame is held for a second film frame
         self.assertGreater(min(ch[1::2]), MOVED)                            # and then a new one comes
+
+    def test_a_take_that_changes_in_steps_can_have_its_jumps_dissolved(self):
+        try:
+            grow = stepped(self.dir / 'raw' / 'grow.mp4')                   # 90 frames, a jump every 10
+        except ImportError:
+            self.skipTest('needs numpy')
+        ch = self.vw.take_changes(grow)
+        self.assertEqual(len(ch), 89)
+        self.assertEqual(self.vw.find_steps(ch), [10, 20, 30, 40, 50, 60, 70, 80])
+        self.assertEqual(self.vw.find_steps(ch, skip=25), [30, 40, 50, 60, 70, 80])   # none inside the settle
+        self.assertEqual(self.vw.step_windows([10, 12, 30], 90, half=4), [[6, 15], [26, 33]])   # a jump inside a dissolve
+        self.assertEqual(self.vw.find_steps(self.vw.take_changes(self.raw), skip=8), [])          # a take that flows has none
+        c0, plain = self.cut('grow-plain', 3.0, raw=grow, skip_frames=0)
+        c1, soft = self.cut('grow-soft', 3.0, raw=grow, skip_frames=0, blend=True)
+        self.assertNotIn('blend', c0)
+        self.assertEqual((c1['blend'], c1['steps_blended'], c1['frames'], c1['motion_s']),
+                         (True, [10, 20, 30, 40, 50, 60, 70, 80], c0['frames'], c0['motion_s']))
+        self.assertEqual(c1['blend_windows'][:2], [[6, 13], [16, 23]])     # each jump a dissolve, 4 frames each way
+        a, b = frame_changes(plain), frame_changes(soft)
+        self.assertGreater(max(a), 4 * max(b))                              # no jump is left whole
+        self.assertLess(max(b[:30] + b[121:]), HELD)                        # the handles and the holds are untouched
+        self.assertEqual(list(self.dir.glob('clips/*.blend-*')), [])        # its working copy is gone
+        # the cut job by hand asks for it the same way
+        job = self.dir / 'cut-steps.json'
+        job.write_text(json.dumps({'op': 'conform', 'raw': str(grow), 'out': str(self.dir / 'clips' / 'by-hand-steps.mp4'),
+                                   'width': 384, 'height': 216, 'shot_s': 3.0, 'mode': 'flf', 'blend_steps': True}),
+                       encoding='utf-8')
+        p = subprocess.run([sys.executable, str(WORKER), str(job)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(json.loads(p.stdout.strip().splitlines()[-1])['conform']['steps_blended'], [10, 20, 30, 40, 50, 60, 70, 80])
 
     def test_a_take_at_another_rate_is_refused_never_converted(self):
         odd = take(self.dir / 'raw' / 'odd.mp4', seconds=2, fps=24, sound=False)

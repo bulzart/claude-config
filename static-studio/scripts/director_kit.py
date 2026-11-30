@@ -738,7 +738,8 @@ class Clips:
             item["raw_out"] = str(self.raw / f"{sid}.{tag}.mp4")
             if sid in self.kit.shots:
                 item["conform"] = {"out": str(self.clips / f"{sid}.mp4"), "shot_s": self.shot_s(sid),
-                                   "lead_hold_s": float(m.get("lead_hold_s") or 0)}
+                                   "lead_hold_s": float(m.get("lead_hold_s") or 0),
+                                   **({"blend_steps": True} if m.get("blend_steps") else {})}
             if str(m.get("sound") or "drop") == "keep":
                 item["sound_out"] = str(self.kit.sfx / f"clip-{sid}.wav")
             job = {"op": "generate", "run": str(self.kit.run), "video": self.kit.video, "purpose": "shots",
@@ -766,7 +767,8 @@ class Clips:
                 cf, want = rec.get("conform") or {}, self.shot_s(sid)
                 fits = cf and (self.clips / f"{sid}.mp4").is_file() and want is not None and \
                     abs(float(cf.get("shot_s") or 0) - sc.shot_len_frames(want) / sc.FILM_FPS) < 0.002 and \
-                    abs(float(cf.get("lead_hold_s") or 0) - float(s["motion"].get("lead_hold_s") or 0)) < 0.02
+                    abs(float(cf.get("lead_hold_s") or 0) - float(s["motion"].get("lead_hold_s") or 0)) < 0.02 and \
+                    bool(cf.get("blend")) == bool(s["motion"].get("blend_steps"))
                 out[sid] = "made" if fits else "not cut"
         return out
 
@@ -868,7 +870,8 @@ class Clips:
                 w, h = im.size
             job = {"op": "conform", "run": str(self.kit.run), "video": self.kit.video, "shot_id": sid, "raw": rec["raw"],
                    "out": str(self.clips / f"{sid}.mp4"), "width": w, "height": h, "mode": rec.get("mode") or "i2v",
-                   "shot_s": self.shot_s(sid), "lead_hold_s": float(s["motion"].get("lead_hold_s") or 0)}
+                   "shot_s": self.shot_s(sid), "lead_hold_s": float(s["motion"].get("lead_hold_s") or 0),
+                   "blend_steps": bool(s["motion"].get("blend_steps"))}
             jf = write_json(self.jobs / f"clip-{sid}.cut.json", job)
             p, res = self._worker(jf, guarded=False)
             out[sid] = bool(res.get("ok"))
@@ -2604,11 +2607,12 @@ class ShotPlan:
                               upsample=upsample, carries=carries, unsure=unsure, clip=clip, more=more))
 
     @staticmethod
-    def take(prompt, seconds, *, mode="i2v", fps=30, lead=0.0, sound="drop", end=None):
+    def take(prompt, seconds, *, mode="i2v", fps=30, lead=0.0, sound="drop", end=None, blend=False):
         """A shot that moves: what happens in the take, its length, how it is made (i2v from the shot's still; flf
         from that still to the still of the shot named by end), how long the first frame is held before it starts
-        (lead), and whether the take's own sound is kept as a candidate."""
-        return dict(prompt=prompt, seconds=seconds, mode=mode, fps=fps, lead=lead, sound=sound, end=end)
+        (lead), whether the take's own sound is kept as a candidate, and whether its jumps are dissolved when its
+        clip is cut (blend: manual 04, "See the motion before deciding anything")."""
+        return dict(prompt=prompt, seconds=seconds, mode=mode, fps=fps, lead=lead, sound=sound, end=end, blend=blend)
 
     def sid(self, name):
         if name not in self.names:
@@ -2669,6 +2673,8 @@ class ShotPlan:
                      "lead_hold_s": c["lead"], "sound": c["sound"]}
                 if c["end"]:
                     m["end_still"] = self.sid(c["end"])
+                if c.get("blend"):
+                    m["blend_steps"] = True
                 d["medium"], d["motion"] = "clip", m
             out.append(d)
         return out

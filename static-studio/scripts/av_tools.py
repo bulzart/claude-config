@@ -1634,6 +1634,10 @@ CLIP_W = 320                 # the working width every frame is read at
 CLIP_STILL_DIFF = 0.25       # mean grey change (0-255) between two consecutive frames under which nothing moved
 CLIP_EDGE = 0.06             # the outer band of the frame read as its edge (a paper border, a drawn frame line)
 CLIP_DARK_LUMA = 16.0        # a frame whose mean brightness is under this reads as black
+# a jump: a frame that differs from the one before it by more than CLIP_STEP_FLOOR grey levels and CLIP_STEP_RATIO times
+# the take's median change, after the settle of a take made from its still alone (video_worker.py: STEP_RATIO,
+# STEP_FLOOR, SETTLE_FRAMES; the rule a shot's blend_steps dissolves)
+CLIP_STEP_RATIO, CLIP_STEP_FLOOR, CLIP_SETTLE_FRAMES = 3.0, 2.0, 8
 MS_READING = ('A drawing of the motion, never a viewing of it. It shows where in the take things change, how far the '
               'picture leaves its first frame, whether the frame itself travels, what the edges do and whether fine detail '
               'and colour hold. It cannot say whether the movement is believable or beautiful: look at the frames, and '
@@ -1706,6 +1710,10 @@ def clip_motion(video, still=None, end_still=None):
     edge_drift = from_first[:, edge].mean(axis=1)
     luma = grey.mean(axis=(1, 2))
     moving = change > CLIP_STILL_DIFF
+    settle = 0 if end_still else CLIP_SETTLE_FRAMES
+    rest = change[settle:]
+    lim = max(CLIP_STEP_FLOOR, CLIP_STEP_RATIO * float(np.median(rest))) if len(rest) else float('inf')
+    jumps = [int(i) + 1 for i in np.nonzero(change > lim)[0] if int(i) + 1 > settle]
     # the longest stretch in which nothing moves, and whether the take is still moving as it ends
     run = best = best_at = 0
     for i, mv in enumerate(moving):
@@ -1736,7 +1744,8 @@ def clip_motion(video, still=None, end_still=None):
                       'moving_share': _r(float(moving.mean()), 3),
                       'longest_still_s': _r(best / fps, 2), 'longest_still_from_s': _r(best_at / fps, 2),
                       'first_half_s': _r(float(change[:half].mean()), 3), 'last_half_s': _r(float(change[-half:].mean()), 3),
-                      'ends_moving': bool(change[-half:].mean() > CLIP_STILL_DIFF)},
+                      'ends_moving': bool(change[-half:].mean() > CLIP_STILL_DIFF),
+                      'jumps': len(jumps), 'jumps_at_s': [_r(j / fps, 2) for j in jumps[:12]]},
            'drift_from_first': {'at_25': _r(q(drift, .25), 2), 'at_50': _r(q(drift, .5), 2), 'at_75': _r(q(drift, .75), 2),
                                 'at_end': _r(float(drift[-1]), 2), 'peak': _r(float(drift.max()), 2)},
            'edges': {'band': CLIP_EDGE, 'change': _r(float(edge_change.mean()), 3),
@@ -1826,7 +1835,9 @@ def motion_sheet(video, facts, out_path, title='', per_s=2.0, cols=4, tile_w=480
     d.text((10, 6), (title or Path(video).name)[:150], fill=(240, 240, 240), font=f_h)
     line1 = (f"{facts['seconds']:g} s, {n} frames at {fps:g} fps   moving {round(100 * ch['moving_share'])}% of the take   "
              f"longest still stretch {ch['longest_still_s']:g} s (from {ch['longest_still_from_s']:g} s)   "
-             f"{'still moving as it ends' if ch['ends_moving'] else 'at rest as it ends'}")
+             f"{'still moving as it ends' if ch['ends_moving'] else 'at rest as it ends'}"
+             + (f"   jumps: {ch['jumps']} (at {', '.join(f'{x:g}' for x in ch.get('jumps_at_s') or [])} s)"
+                if ch.get('jumps') else ''))
     line2 = (f"distance from frame 1: {dr['at_25']} / {dr['at_50']} / {dr['at_75']} / {dr['at_end']} (at 25, 50, 75, 100%)   "
              + (f"whole frame at {tr.get('at_s', 'the end')} s: scale x{tr['scale']:.3f}, shift {100 * tr['shift_x']:+.1f}% across, "
                 f"{100 * tr['shift_y']:+.1f}% down   " if tr else 'whole frame: no agreement (it changed too much to say)   ')

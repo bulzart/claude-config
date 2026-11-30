@@ -891,7 +891,8 @@ class WritingByTheWords(KitCase):
         p.shot('stilts', 'B01', ('houses stand', 'on stilts'), comp='object-close', fam='detail', new='the stilts close',
                prompt='Concrete stilts under a house.', refs=['street'], content_note='nobody in sight')
         p.shot('pile', 'B02', 'Drive a pile', comp='section', fam='evidence', new='a pile going in',
-               prompt='A pile over warm ground.', clip=p.take('The pile sinks.', 3, mode='flf', lead=2.0, end='pile-sunk'))
+               prompt='A pile over warm ground.', clip=p.take('The pile sinks.', 3, mode='flf', lead=2.0, end='pile-sunk',
+                                                              blend=True))
         p.shot('pile-sunk', 'B02', 'Nobody builds', comp='section', fam='evidence', new='the pile sunk',
                prompt='A sunk pile.')
         p.shot('street-again', 'B02', ('Nobody builds', 'that way'), comp='place-wide', fam='callback', reuses='street',
@@ -906,7 +907,9 @@ class WritingByTheWords(KitCase):
                          ('L002', 5, 'nobody in sight'))
         self.assertEqual(s['stilts']['refs'], [str(self.run / '60-visuals/video-01/stills/S001.png')])
         self.assertEqual(s['pile']['motion'], {'prompt': 'The pile sinks.', 'seconds': 3, 'mode': 'flf', 'fps': 30,
-                                               'lead_hold_s': 2.0, 'sound': 'drop', 'end_still': 'S004'})   # a later shot's still
+                                               'lead_hold_s': 2.0, 'sound': 'drop', 'end_still': 'S004',   # a later shot's still
+                                               'blend_steps': True})
+        self.assertNotIn('blend_steps', s['street']['motion'])
         self.assertEqual((s['street']['medium'], s['street-again']['reuses'], s['street-again']['start_word']),
                          ('clip', 'S001', 3))
         q = dk.ShotPlan(self.run, 1)
