@@ -1066,6 +1066,66 @@ def room_tone(out, seconds, volume=0.5):
     return media_seconds(out)
 
 
+def air(out, seconds, low_hz=400, high_hz=5000, gusts=((0.13, 0.6), (0.31, 0.4)), color="pink", volume=0.4, seed=3,
+        fade_s=1.5):
+    """A synthesised moving air: a breeze in leaves (the default), or with low_hz=700, high_hz=3000 a thin wind
+    outside a window. Noise between two frequencies, rising and falling with slow gusts (Hz, depth) that never line
+    up, so no loop is heard. Say in the sound's record that it is synthesised; a real recording of the place is
+    better where there is one."""
+    seconds = float(seconds)
+    af = [f"highpass=f={low_hz:g}", f"lowpass=f={high_hz:g}"]
+    af += [f"tremolo=f={hz:g}:d={depth:g}" for hz, depth in gusts]
+    af += [f"afade=t=in:d={fade_s:g}", f"afade=t=out:st={max(0.0, seconds - fade_s):g}:d={fade_s:g}", f"volume={volume:g}"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    f"anoisesrc=color={color}:duration={seconds:.1f}:seed={int(seed)}", "-af", ",".join(af),
+                    "-ar", "48000", "-ac", "2", str(out)], check=True)
+    return media_seconds(out)
+
+
+LOOK_BANDS = ((0, 200), (200, 1000), (1000, 4000), (4000, 8000))
+PITCHED_BINS = 6             # a frame's strongest bins: what a pitched sound puts nearly all its energy into
+PITCHED_FRAME = 0.3          # a frame with this share in them is pitched (noise has about 0.06, a held note 0.9)
+
+
+def sound_look(path):
+    """What a sound file holds, before it is placed (manual 05: a bought or generated sound, and a take's own sound,
+    are looked at first): its length, its level second by second, where its energy lies, and how much of it is
+    pitched. A wind or a stream is noise all through; music, a voice or a bird is pitched. Signals for the director,
+    never a verdict: no one hears the file here, and a take's sound can hold music or a voice nobody asked for."""
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import numpy as np
+    import audio_review as ar
+    y, sr = ar.load_mono(path), ar.SR
+    if len(y) < sr // 10:
+        return {"file": str(path), "has_sound": False}
+    spec = np.abs(np.fft.rfft(y)) ** 2
+    f = np.fft.rfftfreq(len(y), 1.0 / sr)
+    total = float(spec.sum()) or 1.0
+    n = len(y) // sr
+    per_s = [round(float(10 * np.log10((y[k * sr:(k + 1) * sr] ** 2).mean() + 1e-14)), 1) for k in range(n)]
+    win, hop = 2048, 1024
+    shares = []
+    if len(y) >= win:
+        idx = np.arange(0, len(y) - win + 1, hop)
+        fr = np.abs(np.fft.rfft(np.stack([y[i:i + win] for i in idx]) * np.hanning(win), axis=1)) ** 2
+        ff = np.fft.rfftfreq(win, 1.0 / sr)
+        fr = fr[:, (ff >= 150) & (ff <= 5000)]
+        power = fr.sum(1)
+        heard = power > power.max() * 1e-3                       # frames within 30 dB of the loudest
+        top = np.sort(fr[heard], axis=1)[:, -PITCHED_BINS:].sum(1)
+        shares = top / np.maximum(power[heard], 1e-20)
+    return {"file": str(path), "has_sound": True, "seconds": round(len(y) / sr, 2),
+            "peak_db": round(float(20 * np.log10(np.abs(y).max() + 1e-9)), 1),
+            "level_db": round(float(10 * np.log10((y ** 2).mean() + 1e-14)), 1), "level_db_each_second": per_s,
+            "energy_share": {f"{a}-{b} Hz": round(float(spec[(f >= a) & (f < b)].sum()) / total, 3) for a, b in LOOK_BANDS},
+            "pitched": {"typical_share_in_strongest_bins": round(float(np.median(shares)), 2) if len(shares) else None,
+                        "share_of_frames_pitched": round(float((shares >= PITCHED_FRAME).mean()), 2) if len(shares) else None,
+                        "note": "noise (wind, water, soil) reads near 0.06 and few pitched frames; music, a voice or "
+                                "birdsong reads high. A sound meant as plain atmosphere that reads pitched may hold "
+                                "music or a voice: place it only where that would do no harm, or leave it out."}}
+
+
 class Sound:
     """The film's beds and single sounds, each placed on a spoken word, then levelled and baked by bed-levels.
 
@@ -2742,6 +2802,16 @@ def main(argv=None):
     p.add_argument("--src", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--times", type=int, required=True)
+    p = sub.add_parser("air", help="a synthesised moving air: a breeze in leaves, or a thin wind outside")
+    p.add_argument("--out", required=True)
+    p.add_argument("--seconds", type=float, required=True)
+    p.add_argument("--low-hz", type=float, default=400)
+    p.add_argument("--high-hz", type=float, default=5000)
+    p.add_argument("--volume", type=float, default=0.4)
+    p.add_argument("--seed", type=int, default=3)
+    p = sub.add_parser("sound-look", help="what a sound file holds before it is placed: length, level over time, "
+                                          "where its energy lies, how much of it is pitched")
+    p.add_argument("files", nargs="+")
     a = ap.parse_args(argv)
 
     def emit(doc):
@@ -2752,6 +2822,12 @@ def main(argv=None):
             return emit({"ok": True, "file": a.out, "seconds": tone(a.out, a.seconds), "synthesised": True})
         if a.cmd == "loop":
             return emit({"ok": True, "file": a.out, "seconds": loop(a.src, a.out, a.times)})
+        if a.cmd == "air":
+            return emit({"ok": True, "file": a.out, "synthesised": True,
+                         "seconds": air(a.out, a.seconds, a.low_hz, a.high_hz, volume=a.volume, seed=a.seed)})
+        if a.cmd == "sound-look":
+            return emit({"ok": True, "sounds": [sound_look(f) for f in a.files],
+                         "note": "signals, not verdicts: nobody has heard these files"})
         kit = Kit(a.run, a.video)
         if a.cmd == "workbench":
             return emit(workbench(a.run, a.video))

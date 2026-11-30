@@ -339,6 +339,26 @@ class HeldTone(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+@unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg is not installed')
+class SoundLook(unittest.TestCase):
+    def test_a_moving_air_reads_as_noise_and_a_held_note_as_pitched(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            wind, note = Path(tmp) / 'air.wav', Path(tmp) / 'note.wav'
+            self.assertAlmostEqual(dk.air(wind, 6), 6.0, places=1)
+            dk.tone(note, 6)
+            a, b = dk.sound_look(wind), dk.sound_look(note)
+            self.assertEqual((a['has_sound'], len(a['level_db_each_second'])), (True, 6))
+            self.assertLess(a['pitched']['share_of_frames_pitched'], 0.1)
+            self.assertGreater(b['pitched']['share_of_frames_pitched'], 0.9)
+            self.assertGreater(a['energy_share']['1000-4000 Hz'], b['energy_share']['1000-4000 Hz'])
+            self.assertAlmostEqual(sum(a['energy_share'].values()), 1.0, places=1)
+            (Path(tmp) / 'empty.wav').write_bytes(b'')
+            self.assertEqual(dk.sound_look(Path(tmp) / 'empty.wav')['has_sound'], False)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def tone_wav(path, seconds, freq=220):
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
