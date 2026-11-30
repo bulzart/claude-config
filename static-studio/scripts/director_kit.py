@@ -188,9 +188,16 @@ class Kit:
         return self.plan[sid].get("reuses") or sid
 
     def root_of(self, still):
-        """The first still of a family: a still made from another by reference belongs to that one's frame."""
-        refs = self.plan[still].get("refs") or []
-        return Path(refs[0]).stem if refs else still
+        """The first still of a family: a still made from another by reference belongs to that one's frame, and so
+        does a still made from that one in turn (a tip, the tip with a potato on it, the tip grown into a shoot)."""
+        seen = set()
+        while still not in seen:
+            seen.add(still)
+            refs = (self.plan.get(still) or {}).get("refs") or []
+            if not refs:
+                break
+            still = Path(refs[0]).stem
+        return still
 
     def still_path(self, sid):
         return self.vis / "stills" / f"{self.still_of(sid)}.png"

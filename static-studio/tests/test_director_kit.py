@@ -250,6 +250,17 @@ class StillJobs(KitCase):
         (stills / 'S002.png').write_bytes(b'x')
         self.assertEqual(st.todo(), ['S001', 'S003'])
 
+    def test_a_family_follows_the_whole_chain_of_pictures_made_from_pictures(self):
+        stills = self.kit.vis / 'stills'
+        put(self.kit.vis / 'shot-plan.json', {'shots': [
+            {'id': 'S001', 'frame_prompt': 'The stem stops short.', 'refs': [str(stills / 'S002.png')]},
+            {'id': 'S002', 'frame_prompt': 'A stem that turns up.'},
+            {'id': 'S003', 'frame_prompt': 'A potato at its tip.', 'refs': [str(stills / 'S001.png')]},
+            {'id': 'S004', 'frame_prompt': 'From a picture that is no shot.', 'refs': [str(stills / 'elsewhere.png')]}]})
+        kit = dk.Kit(self.run, 1)
+        self.assertEqual([kit.root_of(s) for s in ('S001', 'S002', 'S003', 'S004')],
+                         ['S002', 'S002', 'S002', 'elsewhere'])
+
     def test_a_still_without_a_job_file_is_refused(self):
         with self.assertRaises(dk.KitError):
             dk.Stills(self.kit, python_cmd='none.cmd', root='none').run_one('S001')
