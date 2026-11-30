@@ -601,6 +601,34 @@ class TheShelf(KitCase):
         with self.assertRaises(dk.KitError):                         # nothing to collect before a shelf was made
             dk.shelf_collect(self.kit, 'never')
 
+    def test_the_finished_thumbnail_is_lettered_as_the_shelf_showed_it(self):
+        from PIL import Image, ImageChops
+        pic = self.run / '60-visuals' / 'video-01' / 'thumb-base.png'
+        pic.parent.mkdir(parents=True, exist_ok=True)
+        Image.new('RGB', (1920, 1088), (120, 90, 60)).save(pic)
+        doc = dk.thumbnail(self.kit, pic, words='9 MILLION|YEARS')
+        home = self.run / '80-deliverables' / 'video-01' / 'thumbnail'
+        self.assertEqual(Path(doc['jpg']), home / 'thumbnail.jpg')
+        with Image.open(doc['jpg']) as im:
+            self.assertEqual(im.size, (1280, 720))
+        self.assertLess(doc['jpg_bytes'], 2_000_000)
+        self.assertEqual(doc['words'], ['9 MILLION', 'YEARS'])
+        rec = json.loads((home / 'thumbnail.json').read_text(encoding='utf-8'))
+        self.assertEqual(rec['picture_sha256'], dk._file_sha(pic))
+        # the same picture and words make the shelf's mock: what was looked at is what is published
+        mock = dk._shelf_thumb({'id': 'x', 'image': str(pic), 'words': '9 MILLION|YEARS'}, pic.parent)
+        with Image.open(doc['png']) as im:
+            self.assertIsNone(ImageChops.difference(im.convert('RGB'), mock).getbbox())
+            self.assertGreater(len(im.convert('RGB').getcolors(maxcolors=100000)), 1)   # the words are on it
+        plain = dk.thumbnail(self.kit, pic, name='plain')            # an alternative with no lettering
+        with Image.open(plain['png']) as im:
+            self.assertEqual(len(im.convert('RGB').getcolors(maxcolors=100000)), 1)
+        self.assertEqual(plain['words'], [])
+        with self.assertRaises(dk.KitError):                         # a picture from outside the run
+            dk.thumbnail(self.kit, self.pics / 'A.png')
+        with self.assertRaises(dk.KitError):                         # a name, not a file
+            dk.thumbnail(self.kit, pic, name='thumb.jpg')
+
     def test_our_promise_pictures_are_made_one_per_run_before_any_direction_exists(self):
         # a stand-in for the picture maker's launcher: it reads the job it is handed, writes the picture, answers ok
         fake = Path(self.tmp) / 'fake_worker.py'

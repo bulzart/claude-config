@@ -1759,8 +1759,9 @@ def _shelf_sheet(entries, kind, out):
             x, y = gap + (j % cols) * (tw + gap), gap + (j // cols) * (th + cap)
             sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y))
             d.text((x, y + th + 4), str(label), fill=dim, font=lab)
-            for k, row in enumerate(_shelf_wrap(title, font, tw - 26, 3)):
-                d.text((x + 26, y + th + 4 + k * 21), row, fill=ink, font=font)
+            off = max(26, int(lab.getlength(str(label))) + 8)   # a long label never runs into the title
+            for k, row in enumerate(_shelf_wrap(title, font, tw - off, 3)):
+                d.text((x + off, y + th + 4 + k * 21), row, fill=ink, font=font)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out, quality=92)
     return str(out)
@@ -1807,6 +1808,53 @@ def shelf_make(kit, items_file, say=print, python_cmd=None, root=None):
         (made if ok else failed).append(rec)
         say(json.dumps(rec, ensure_ascii=False)[:600], flush=True)
     return {"ok": not failed, "made": made, "failed": failed, "already_there": there}
+
+
+THUMB_MAX_BYTES = 2_000_000   # YouTube's limit for a thumbnail file
+
+
+def thumbnail(kit, image, words=None, name="thumbnail", words_at=None, words_size=None, words_color=None,
+              words_edge=None):
+    """The finished thumbnail (manual 03): a picture of this run, lettered the way the shelf mocked it, so the picture
+    looked at among its neighbours at phone size is the one that is published. Written to RUN/80-deliverables/
+    video-NN/thumbnail/ as NAME.jpg (1280x720, under YouTube's 2 MB) and NAME.png, with NAME.json: the picture it was
+    made from (its sha256) and the words. The lettering is drawn here, never by the image model; a picture that says it
+    alone has none. Another NAME makes an alternative (for YouTube's own thumbnail test, where the channel has it). Like
+    every picture, it is looked at (static_core content-review --pictures) before release-check --thumbnail names it."""
+    src = Path(str(image)).resolve()
+    if not src.is_file():
+        raise KitError(f"thumbnail: no picture at {src}")
+    if kit.run.resolve() not in src.parents:
+        raise KitError(f"thumbnail: the picture is one of this run's (made with the image worker, purpose "
+                       f"thumbnail), not {src}")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", str(name)) or str(name).lower().endswith((".jpg", ".png")):
+        raise KitError(f"thumbnail: --name is a plain file name without its extension, not {name!r}")
+    item = {"id": name, "image": str(src), "words": words or None}
+    for key, val in (("words_at", words_at), ("words_size", words_size), ("words_color", words_color),
+                     ("words_edge", words_edge)):
+        if val is not None:
+            item[key] = val
+    im = _shelf_thumb(item, src.parent)
+    home = kit.run / "80-deliverables" / f"video-{kit.video:02d}" / "thumbnail"
+    home.mkdir(parents=True, exist_ok=True)
+    jpg, png = home / f"{name}.jpg", home / f"{name}.png"
+    im.save(png)
+    for q in (92, 88, 84, 80, 75, 70, 60):
+        im.save(jpg, quality=q, optimize=True)
+        if jpg.stat().st_size < THUMB_MAX_BYTES:
+            break
+    if jpg.stat().st_size >= THUMB_MAX_BYTES:
+        raise KitError(f"thumbnail: {jpg.name} stays over 2 MB even at quality 60")
+    rec = {"picture": str(src), "picture_sha256": _file_sha(src),
+           "words": [w.strip() for w in re.split(r"[|\n]", str(words or "")) if w.strip()],
+           "words_at": item.get("words_at"), "words_size": item.get("words_size"), "size": list(im.size),
+           "jpg": str(jpg), "jpg_bytes": jpg.stat().st_size, "jpg_sha256": _file_sha(jpg), "png": str(png),
+           "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    write_json(home / f"{name}.json", rec)
+    return {"ok": True, **rec,
+            "next": f"look at {jpg.name} whole and record it with the pictures (static_core.py content-review "
+                    f"--pictures), put it back on the shelf beside the finished film, then name it to release-check "
+                    f"--thumbnail"}
 
 
 def look_trials(kit, items_file, say=print, python_cmd=None, root=None, width=1920, height=1088):
@@ -2791,6 +2839,13 @@ def main(argv=None):
     p.add_argument("--collect", action="store_true", help="read the readers' answers back into the run, by item")
     p.add_argument("--make", action="store_true", help="first draw our own items that carry a `prompt` and have no "
                                                        "picture yet (the image worker, one picture per run)")
+    p = runp("thumbnail", "the finished thumbnail (manual 03): a picture of this run lettered the way the shelf "
+                          "mocked it, as RUN/80-deliverables/video-NN/thumbnail/NAME.jpg (under 2 MB) and .png, 1280x720")
+    p.add_argument("--image", required=True, help="the picture: made with the image worker, purpose thumbnail")
+    p.add_argument("--words", help="the lettering, | for a line break; none when the picture says it alone")
+    p.add_argument("--name", default="thumbnail", help="the file name; another name makes an alternative")
+    p.add_argument("--words-at", help="x,y of the lettering's top left as shares of the frame (default 0.04,0.05)")
+    p.add_argument("--words-size", type=float, help="the letters' height as a share of the frame's (default 0.16)")
     p = runp("paper-cut", "the whole written draft laid out as a viewer would get it, for the director first and, with "
                           "--stances, for fresh readers who trace the experience (manual 06): offered, never required")
     p.add_argument("--stances", help="a JSON file: stances [{id, text}]; without it only the director's copy is made")
@@ -2923,6 +2978,9 @@ def main(argv=None):
                 if not drawn["ok"]:
                     return emit(drawn)
             return emit(shelf(kit, a.items, a.name, a.seed, a.out))
+        if a.cmd == "thumbnail":
+            at = [float(v) for v in a.words_at.split(",")] if a.words_at else None
+            return emit(thumbnail(kit, a.image, a.words, a.name, words_at=at, words_size=a.words_size))
         if a.cmd == "paper-cut":
             return emit(paper_cut_collect(kit, a.name) if a.collect else paper_cut(kit, a.stances, a.name, a.out))
         if a.cmd == "ledger":
