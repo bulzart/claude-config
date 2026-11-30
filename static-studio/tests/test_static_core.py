@@ -1527,6 +1527,10 @@ class StaticStudioTests(unittest.TestCase):
         save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
         self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
         self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
+        # the final read of a cut with shots that move is asked about the opening itself: does it show what the first
+        # words are about, happening (the question is asked; the answer is the reader's)
+        self.assertIn('move from its first frame',core.FINAL_MOTION)
+        self.assertIn('what those words are about',core.FINAL_MOTION)
 
     def test_a_clip_shot_is_planned_and_gated_like_a_still(self):
         vd,d,core,shots,stills=self.moving_shot_run()
