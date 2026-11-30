@@ -568,7 +568,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
 
 `30-research/video-01/claims.json`: `{"claims": [{"id": "C01", "claim": "...", "sources": ["S1"], "confidence":
 "confirmed", "note": "...", "line_refs": ["L034"]}]}`; confidence is confirmed (a primary record, or two or more
-independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (6 on a new lock, 10 §3 says what each number brought in; kept through
+independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (7 on a new lock, 10 §3 says what each number brought in; kept through
 `--revise`; a lock stamped lower or without a stamp was approved before rules it need not follow, and those are advisory
 for it, 10 §3), `planning_migration` on such an older lock once a substantive revision reached something (`{to, sections,
 artifacts, history}`: where the current rules now apply), the treatment, whether a script already existed (`late_reason`) and the history of `--revise`, plus what production
@@ -700,7 +700,8 @@ entry and keeps the old answer under `superseded`.
 
 ```json
 {"candidates": [{"id": "O1", "way_in": "the frozen bird on the shore, before any explanation",
-                 "narration": "about the first minute as spoken, 50 words or more", "picture": "what is on screen through it"},
+                 "narration": "about the first minute as spoken, 50 words or more",
+                 "picture": "what is on screen through it; its first 10 to 15 seconds shot by shot, each shot with the words it is cut on and what is seen happening (04, The film opens moving)"},
                 {"id": "O2", "way_in": "...", "narration": "...", "picture": "..."}],
  "shelf": {"ours": [{"id": "P1", "title": "...", "thumbnail": "what the small picture shows"}],
            "others": ["titles this film would sit beside"]},
@@ -723,7 +724,7 @@ way in only: `{"single_opening_why": "twelve words or more"}`.
              {"id": "regular", "text": "You watch a lot of videos of this kind and have seen the usual ones."}]}
 ```
 
-`image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost; then how each would tell a friend, the moment they would keep, where they would have left and what they wished for). Both are what simulated readers said, and are reported as that.
+`image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. One of ours with no picture yet carries a `prompt` (and a `seed` when wanted): `shelf --make` draws it first, 1280x720, one picture per worker run (`purpose: promise`: allowed before any direction exists, kept in the run, never the film's thumbnail). `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost; then how each would tell a friend, the moment they would keep, where they would have left and what they wished for). Both are what simulated readers said, and are reported as that.
 
 `40-plans/video-NN/craft-choices.json` (the director writes it; 10 §1): `{"choices": [{"measure": "seen_again_share",
 "why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. The measures a reason
@@ -731,6 +732,37 @@ is asked for are `pictures_per_min` (cuts a minute), `seen_again_share` (shots s
 `sound_under_voice_db` (the sound between the words) and `sound_moves_db` (how far that sound moves through the film),
 and only where the film lies outside every model. In `direction.json`, `evidence.models` (optional) names the
 references among `evidence.references` this film is read beside; left out, all of them are.
+
+One more measure is not the director's to answer alone: `opening_motion`. A film opens on shots that move for its
+first 10 to 15 seconds (04), and `release-check` refuses one that does not (`opening_does_not_move`). Only the owner
+sets that aside for a film, so the choice carries their own words beside the reason: `{"measure": "opening_motion",
+"why": "twelve words or more: what this film opens on instead and why", "user_words": "what the owner said, as they
+said it"}`. A reason without `user_words` does not clear it.
+
+The opening of a shot plan under this rule, as an example (three shots of one scene, 4.6 s, 5.2 s and 4.4 s of
+narration; each a take no longer than its shot's words need, none with a lead hold; the first still that holds is
+S004):
+
+```json
+[{"id": "S001", "beat_id": "B01", "line_start": "L001", "line_end": "L001", "composition": "close",
+  "new_thing": "the thing itself, alive, before a word explains it",
+  "frame_prompt": "...", "medium": "clip",
+  "motion": {"prompt": "... what is there, what it does, in order, and how it comes to rest. Static frame, no camera movement.", "seconds": 5}},
+ {"id": "S002", "beat_id": "B01", "line_start": "L002", "line_end": "L002", "composition": "wide",
+  "new_thing": "where it is, and the second thing the first line pointed at",
+  "frame_prompt": "...", "refs": ["S001"], "medium": "clip",
+  "motion": {"prompt": "... The camera pushes in slowly toward ...", "seconds": 5}},
+ {"id": "S003", "beat_id": "B01", "line_start": "L003", "line_end": "L003", "composition": "detail",
+  "new_thing": "the detail the question hangs on",
+  "frame_prompt": "...", "refs": ["S001"], "medium": "clip",
+  "motion": {"prompt": "... then it holds still.", "seconds": 5}},
+ {"id": "S004", "beat_id": "B01", "line_start": "L004", "line_end": "L005", "composition": "wide",
+  "new_thing": "the question, as a picture the viewer can hold", "frame_prompt": "..."}]
+```
+
+`shot-check` gives this as a fact (`pictures.opening`: `{"moving_s": 14.2, "shots": ["S001", "S002", "S003"],
+"ends": "S004 is a still", "asked_s": [10.0, 15.0]}`) and, while it is under ten seconds, says so among its warnings
+as a place to look. A drawn look can open on one take on twos instead (`"seconds": 8, "fps": 15`) and one more.
 
 `40-plans/video-NN/length-intent.json` (`length --mode story` writes it before a treatment is chosen): the user's choice
 that the story sets the length. The lock then carries `mode: "story"` and `story_size` (the treatment, its movements'

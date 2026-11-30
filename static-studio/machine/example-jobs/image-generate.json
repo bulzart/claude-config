@@ -1,0 +1,22 @@
+{
+  "op": "generate",
+  "root": "C:\\Users\\Bulzart\\Documents\\AI\\ComfyUI_windows_portable",
+  "alpha": 16.0,
+  "images": [
+    {
+      "prompt": "A lighthouse keeper in a yellow raincoat climbing the spiral stairs of an old stone lighthouse at night, holding a lantern",
+      "out": "C:\\Users\\Bulzart\\Documents\\AI\\test-outputs\\flux3\\example-keeper.png",
+      "width": 1216,
+      "height": 2160,
+      "seed": 1
+    },
+    {
+      "prompt": "the man from the first image standing on the rocks below the lighthouse at dawn, waving at a passing fishing boat",
+      "refs": ["C:\\Users\\Bulzart\\Documents\\AI\\test-outputs\\flux3\\example-keeper.png"],
+      "out": "C:\\Users\\Bulzart\\Documents\\AI\\test-outputs\\flux3\\example-keeper-dawn.png",
+      "width": 1216,
+      "height": 2160,
+      "seed": 2
+    }
+  ]
+}

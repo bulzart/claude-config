@@ -1,0 +1,18 @@
+{
+  "config": "acestep-v15-turbo",
+  "op": "generate",
+  "device": "cuda",
+  "steps": 8,
+  "root": "C:\\Users\\Bulzart\\Documents\\AI\\ACE-Step-1.5",
+  "tracks": [
+    {
+      "duration": 30,
+      "video": "01",
+      "fade_out": 3.0,
+      "seed": 1234,
+      "caption": "gentle cinematic ambient piano with soft strings, calm and warm, no vocals",
+      "out": "C:\\Users\\Bulzart\\Documents\\AI\\test-outputs\\pipeline-workers\\bed_01.wav",
+      "fade_in": 1.0
+    }
+  ]
+}

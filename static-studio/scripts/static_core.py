@@ -4977,8 +4977,10 @@ def _norm(text):
 # Its still stays required: it is the take's first frame, and what the shot shows again when "medium" is taken away.
 # LTX 2.5 on this PC makes the take (video_worker.py); the clip the edit places is one file for the whole shot
 # (60-visuals/video-NN/clips/<shot>.mp4) and the take is kept beside it (clips/raw/). A shot without "medium" is a still,
-# so a production with no clip shot is checked, built and recorded exactly as before. Which shots move is the director's
-# decision beat by beat: nothing here counts clips, asks for one or limits them.
+# so a shot plan with no clip shot is checked and built exactly as before. Which shots move is the director's decision
+# scene by scene: nothing here counts clips, sets a share or limits them. One thing is asked of a film (planning rules 7,
+# opening_motion below): its first 10 to 15 seconds are shots that move, said as a place to look at the shot plan and
+# checked at release; only the owner's own words set it aside for a film.
 CLIP_MODES = ('i2v', 'flf')          # from the still alone; or from the still to another shot's still (first and last frame)
 CLIP_SOUNDS = ('drop', 'keep')       # the sound LTX makes with the picture: left out, or kept as a file for the sound plan
 CLIP_PURPOSES = ('shots', 'motion_pilot')
@@ -5304,7 +5306,7 @@ def record_clip_conform(run, video, shot_id, res):
     return str(p)
 
 
-STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail')
+STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail', 'promise')
 
 
 def media_gate(job, kind, engine=None):
@@ -5371,6 +5373,22 @@ def media_gate(job, kind, engine=None):
                 iss.append(f'item_{i}_a_pilot_is_not_cut_for_a_shot:no_conform')
             iss += prompt_flag_issues(f'item_{i}_prompt', prompt_flags(it.get('prompt'), themes), it.get('content_note'))
             out['records'].append({'purpose': 'motion_pilot'})
+        out['ok'] = not iss
+        return out
+    if kind == 'stills' and purpose == 'promise':
+        # A promise picture for the shelf (02, 06): a quick small picture for a finalist subject's working title, made
+        # while the subject is still being chosen, before any direction exists. Its words are checked like any picture
+        # prompt and it stays in the run. Nothing is recorded: it is evidence for the choice, never a picture of the
+        # film and never its thumbnail (that one is made from the locked direction, purpose "thumbnail").
+        out['untracked'] = True
+        themes = excluded_themes(rd, n)
+        for i, it in enumerate(items, 1):
+            if n_words(it.get('prompt')) < 8:
+                iss.append(f'item_{i}_missing_prompt')
+            if it.get('out') and rd not in _run_file(rd, it['out']).parents:
+                iss.append(f'item_{i}_out_must_stay_in_this_run')
+            iss += prompt_flag_issues(f'item_{i}_prompt', prompt_flags(it.get('prompt'), themes), it.get('content_note'))
+            out['records'].append({'purpose': 'promise'})
         out['ok'] = not iss
         return out
     if purpose == 'treatment_preview':
@@ -6154,7 +6172,7 @@ def decision_problem(dec):
 # them (its lock carries no planning_rules) keeps the plan it was approved with: these checks are shown to it as
 # advisories, never as re-planning (the user, 2026-11-24). Safety and content, money, asset integrity and release
 # validation are never in this list: they hold for every run.
-PLANNING_RULES = 6
+PLANNING_RULES = 7
 NEW_PLANNING_RULES = re.compile(
     r'(direction_evidence_\w+?_is_outside_the_locked_niche'
     r'|chosen_approach_missing_exploration'
@@ -6209,8 +6227,13 @@ PLANNING_RULES_V6 = re.compile(
     r'|subject_natural_size_'
     r'|opening_contest_'
     r'|craft_choice_)')
+# The moving opening (PLANNING_RULES 7, the owner's rule of 2026-11-30): the film opens on shots that move, its first 10
+# to 15 seconds (04). The shot plan says how long the opening moves as a fact and a place to look; the release waits
+# for it, or for the owner's own words that this film opens on a still. A process fact, never a judgement of the
+# opening: what moves and why is the director's. Older directions see it as an advisory.
+PLANNING_RULES_V7 = re.compile(r'(opening_does_not_move)')
 PLANNING_RULES_ADDED = ((2, NEW_PLANNING_RULES), (3, PLANNING_RULES_V3), (4, PLANNING_RULES_V4), (5, PLANNING_RULES_V5),
-                        (6, PLANNING_RULES_V6))
+                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7))
 
 
 def planning_rules_of(rd, video):
@@ -6240,6 +6263,9 @@ def migrated_rule(issue, migration, chosen_treatment=None, chosen_candidate=None
     def remade(*names):
         return bool(arts & set(names))
     new_subject = sec('subject.selection.candidate')
+    # the moving opening (7) reaches an older direction whose shot plan was made again after it existed
+    if PLANNING_RULES_V7.match(s):
+        return int((migration or {}).get('to') or 0) >= 7 and remade('shot-plan')
     # the pacing rules (4) reach an older direction whose decision was revised after they existed
     if PLANNING_RULES_V4.match(s):
         return int((migration or {}).get('to') or 0) >= 4 and sec('decision.treatment', 'decision.reasons')
@@ -7074,6 +7100,7 @@ def picture_plan_facts(rd, video):
     stretch = ({'shots': best['shots'], 'seconds': round(best['seconds'], 1), 'from_s': round(best['from_s'], 1)}
                if best else None)
     return {'basis': basis, 'shots': len(rows), 'stills': len(use), 'seconds': round(total, 1),
+            **({'opening': opening_motion(rows)} if planning_rules_of(rd, n) >= 7 else {}),
             'longest_on_one_picture': stretch,
             'seen_again': {'shots': len(again), 'share_of_shots': round(len(again) / len(rows), 2),
                            'share_of_time': round(sum(r[2] for r in again) / total, 2),
@@ -7087,6 +7114,67 @@ def picture_plan_facts(rd, video):
             'measures': {'pictures_per_min': (len(rows) - 1) / (total / 60),
                          'picture_stands_s': statistics.median(lengths), 'longest_picture_s': lengths[-1],
                          'seen_again_share': len(again) / len(rows)}}
+
+
+OPENING_MOVES_S = 10.0        # the film opens on shots that move for its first 10 to 15 seconds (04; the owner, 2026-11-30)
+OPENING_REST_S = 1.0          # a take that comes to rest up to a second before its shot ends still counts as moving
+
+
+def opening_motion(rows):
+    """How long the film moves from its first frame. rows: [(shot, start_s, seconds)] in order (picture_plan_facts).
+    Counted from the first shot on, while each shot is one that moves (04) and starts moving at once: a clip shot counts
+    for its own seconds when its take runs that long, and for its take's seconds when the take is shorter by more than
+    a second (the last frame is then held, and the count ends there). The first held still, or a lead hold, ends it.
+    Facts for the plan: what moves in the opening, and why, is the director's."""
+    moving, through, ends = 0.0, [], None
+    for s, _, d in rows:
+        m = motion_of(s)
+        if not is_clip(s):
+            ends = f'{s.get("id")} is a still'
+            break
+        try:
+            lead = float(m.get('lead_hold_s') or 0)
+        except (TypeError, ValueError):
+            lead = 0.0
+        if lead > 0.5:
+            ends = f'{s.get("id")} stands for {lead:g} s before it moves'
+            break
+        take = motion_seconds(m)
+        through.append(str(s.get('id')))
+        if take + OPENING_REST_S < d:
+            moving += take
+            ends = f'{s.get("id")} holds its last frame for {d - take:.1f} s after its take'
+            break
+        moving += d
+    return {'moving_s': round(moving, 1), 'shots': through, 'ends': ends, 'asked_s': [OPENING_MOVES_S, 15.0]}
+
+
+def opening_still_approved(rd, video):
+    """The owner's own words that this film opens on a still (craft-choices.json: measure "opening_motion" with its
+    `why` and `user_words`), or None. The moving opening is the owner's rule, so only their words set it aside."""
+    for c in read_json(craft_choices_path(rd, video)).get('choices') or []:
+        if (isinstance(c, dict) and str(c.get('measure')) == 'opening_motion' and n_words(c.get('why')) >= MIN_CRAFT_WORDS
+                and n_words(c.get('user_words')) >= 3):
+            return str(c.get('user_words')).strip()
+    return None
+
+
+def opening_motion_issue(rd, video, pf):
+    """(issue, said): what stands between this picture plan and a film that opens moving, for a direction held to the
+    rule (planning rules 7). None, None when the opening moves for ten seconds or more, when the owner set the rule
+    aside for this film, or when there is no plan in time yet."""
+    om = (pf or {}).get('opening')
+    if not om or om['moving_s'] >= OPENING_MOVES_S:
+        return None, None
+    said = (f'the opening: the film moves for its first {om["moving_s"]:g} s'
+            + (f' ({", ".join(om["shots"])})' if om['shots'] else '') + (f'; then {om["ends"]}' if om['ends'] else '')
+            + '. Every film opens on 10 to 15 s of shots that move (04, "The film opens moving"): several shots of the '
+              'opening scene, each no longer than its take, starting to move at once')
+    words = opening_still_approved(rd, video)
+    if words:
+        return None, said + f'. Set aside for this film by the owner: "{words}"'
+    return (f'opening_does_not_move:{om["moving_s"]:g}_s_of_the_first_{OPENING_MOVES_S:g}:plan_the_opening_as_shots_that_move'
+            '_(04),_or_the_owners_own_words_in_craft-choices.json_(measure_opening_motion,_why,_user_words)'), said
 
 
 def picture_plan_words(pf):
@@ -7393,6 +7481,9 @@ def shot_facts(rd, video, keep=''):
     out['pictures'] = {k: v for k, v in pf.items() if k != 'measures'} or None
     if pf:
         out['warnings'] += picture_plan_words(pf)
+        o_said = opening_motion_issue(rd, n, pf)[1]      # said here while a shot is still cheap to change; release waits for it
+        if o_said:
+            out['warnings'].append(o_said)
         beside = models_beside_facts(rd, n)
         out['beside_the_models'] = {'models': beside['models'], 'notes': beside['notes'],
                                     'rows': [r for r in beside['rows'] if r['measure'] in PICTURE_MEASURES]}
@@ -16502,6 +16593,12 @@ def cmd_release_check(args):
     craft_said = []
     older_plan_advisory(rd, n, craft, craft_said)
     issues += [f'craft:{x}' for x in craft]
+    # The film opens moving (04; the owner's rule of 2026-11-30): its first 10 to 15 s are shots that move, read from
+    # the picture plan on the film's real clock (timeline-check holds the project to that plan), or the owner's own
+    # words that this one opens on a still. An older direction sees it as an advisory.
+    opening = [x for x in [opening_motion_issue(rd, n, picture_plan_facts(rd, n))[0]] if x]
+    older_plan_advisory(rd, n, opening, craft_said)
+    issues += opening
     issues = list(dict.fromkeys(issues))
     warnings = list(dict.fromkeys(plan.get('warnings', []) + shots.get('warnings', []) + edit.get('warnings', []) +
                                   fin['warnings'] + craft_said))

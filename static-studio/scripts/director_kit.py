@@ -1663,6 +1663,49 @@ def _shelf_sheet(entries, kind, out):
     return str(out)
 
 
+def shelf_make(kit, items_file, say=print, python_cmd=None, root=None):
+    """Our own promise pictures for the shelf, drawn before any direction exists. Every item of ours that carries a
+    `prompt` and has no picture yet is made by the image worker (purpose "promise": words checked, kept in the run,
+    never the film's thumbnail), one picture per worker run inside the memory guard, at 1280x720. The lettering is not
+    drawn by the image model: the shelf mocks it on from the item's `words`."""
+    doc = read_json(items_file)
+    base = Path(items_file).resolve().parent
+    jobs = kit.run / "workbench" / "shelf" / "jobs"
+    python_cmd, root = python_cmd or IMAGE_PYTHON, root or IMAGE_ROOT
+    made, failed, there = [], [], []
+    for x in doc.get("items") or []:
+        if not (isinstance(x, dict) and x.get("ours") and str(x.get("prompt") or "").strip()):
+            continue
+        out = Path(str(x.get("image") or f"{x.get('id')}.png"))
+        out = out if out.is_absolute() else base / out
+        if out.is_file():
+            there.append(str(x.get("id")))
+            continue
+        if kit.run.resolve() not in out.resolve().parents:
+            raise KitError(f"shelf item {x.get('id')}: a promise picture is kept inside the run, not at {out}")
+        jobs.mkdir(parents=True, exist_ok=True)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        jf = jobs / f"promise-{x.get('id')}.json"
+        write_json(jf, {"op": "generate", "run": str(kit.run), "video": kit.video, "purpose": "promise", "alpha": 16,
+                        "images": [{"prompt": str(x["prompt"]).strip(), "out": str(out), "width": 1280, "height": 720,
+                                    "seed": int(x.get("seed") or 7), "steps": 16, "upsample": bool(x.get("upsample", True)),
+                                    "on_caption_refused": "draw_request", "refs": []}]})
+        env = dict(os.environ, AWL_IMAGE_ROOT=root, AWL_IMAGE_PYTHON=python_cmd, PYTHONIOENCODING="utf-8")
+        t0 = time.time()
+        pr = subprocess.run(["cmd", "/c", python_cmd, str(SCRIPTS / "image_worker.py"), str(jf)], capture_output=True,
+                            text=True, encoding="utf-8", errors="replace", env=env)
+        res = _last_json(pr.stdout or "") or {}
+        ok = bool(res.get("ok")) and out.is_file()
+        rec = {"id": str(x.get("id")), "ok": ok, "seconds": round(time.time() - t0, 1), "picture": str(out)}
+        if not ok:
+            got = res.get("images") or res.get("results") or [{}]
+            rec.update(error=res.get("error") or (got[0] or {}).get("error"), issues=res.get("issues") or (got[0] or {}).get("issues"),
+                       stderr_tail=(pr.stderr or "")[-300:])
+        (made if ok else failed).append(rec)
+        say(json.dumps(rec, ensure_ascii=False)[:600], flush=True)
+    return {"ok": not failed, "made": made, "failed": failed, "already_there": there}
+
+
 def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
     """Titles and thumbnails as a viewer meets them: ours among real neighbours, as pictures, at the sizes a phone shows.
 
@@ -2098,6 +2141,8 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=11)
     p.add_argument("--out", help="another folder for the readers' packets than a new one outside the run")
     p.add_argument("--collect", action="store_true", help="read the readers' answers back into the run, by item")
+    p.add_argument("--make", action="store_true", help="first draw our own items that carry a `prompt` and have no "
+                                                       "picture yet (the image worker, one picture per run)")
     p = runp("paper-cut", "the whole written draft laid out as a viewer would get it, for the director first and, with "
                           "--stances, for fresh readers who trace the experience (manual 06): offered, never required")
     p.add_argument("--stances", help="a JSON file: stances [{id, text}]; without it only the director's copy is made")
@@ -2204,6 +2249,10 @@ def main(argv=None):
                 return emit(shelf_collect(kit, a.name))
             if not a.items:
                 raise KitError("shelf: --items FILE (or --collect once the readers have answered)")
+            if a.make:
+                drawn = shelf_make(kit, a.items)
+                if not drawn["ok"]:
+                    return emit(drawn)
             return emit(shelf(kit, a.items, a.name, a.seed, a.out))
         if a.cmd == "paper-cut":
             return emit(paper_cut_collect(kit, a.name) if a.collect else paper_cut(kit, a.stances, a.name, a.out))

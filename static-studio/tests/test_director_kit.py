@@ -534,6 +534,42 @@ class TheShelf(KitCase):
         with self.assertRaises(dk.KitError):                         # nothing to collect before a shelf was made
             dk.shelf_collect(self.kit, 'never')
 
+    def test_our_promise_pictures_are_made_one_per_run_before_any_direction_exists(self):
+        # a stand-in for the picture maker's launcher: it reads the job it is handed, writes the picture, answers ok
+        fake = Path(self.tmp) / 'fake_worker.py'
+        fake.write_text('import json, sys\nfrom PIL import Image\n'
+                        'job = json.load(open(sys.argv[2], encoding="utf-8"))\n'
+                        'im = job["images"][0]\nImage.new("RGB", (im["width"], im["height"]), (9, 9, 9)).save(im["out"])\n'
+                        'print(json.dumps({"ok": True}))\n', encoding='utf-8')
+        launcher = Path(self.tmp) / 'fake_python.cmd'
+        launcher.write_text(f'@"{sys.executable}" "{fake}" %*\r\n', encoding='utf-8')
+        home = self.run / '30-research' / 'video-01' / 'shelf'
+        items = home / 'shelf.json'
+        put(items, {'items': [
+            {'id': 'ours-a', 'title': 'One', 'image': 'ours-a.png', 'ours': True, 'seed': 21,
+             'prompt': 'a bold cartoon of a potato cut open on a kitchen counter, bright and simple'},
+            {'id': 'ours-b', 'title': 'Two', 'image': 'ours-b.png', 'ours': True, 'prompt': 'a bold cartoon of two plants'},
+            {'id': 'n1', 'title': 'A neighbour', 'image': str(self.pics / 'R1.png')}]})
+        from PIL import Image
+        Image.new('RGB', (1280, 720), (1, 2, 3)).save(home / 'ours-b.png')      # this one exists already
+        said = []
+        got = dk.shelf_make(self.kit, items, say=lambda *a, **k: said.append(a), python_cmd=str(launcher), root=self.tmp)
+        self.assertTrue(got['ok'], got)
+        self.assertEqual([m['id'] for m in got['made']], ['ours-a'])
+        self.assertEqual(got['already_there'], ['ours-b'])           # nothing is drawn twice, and a neighbour never
+        job = json.loads((self.run / 'workbench/shelf/jobs/promise-ours-a.json').read_text(encoding='utf-8'))
+        self.assertEqual(job['purpose'], 'promise')                  # the purpose the gate lets through before a direction
+        self.assertEqual(len(job['images']), 1)                      # one picture per worker run
+        self.assertEqual((job['images'][0]['width'], job['images'][0]['height'], job['images'][0]['seed']), (1280, 720, 21))
+        self.assertTrue((home / 'ours-a.png').is_file())
+        # a promise picture is kept inside the run
+        put(items, {'items': [{'id': 'x', 'title': 'Out', 'image': str(Path(self.tmp) / 'elsewhere' / 'x.png'),
+                               'ours': True, 'prompt': 'a bold cartoon of something on a table, bright'},
+                              {'id': 'n1', 'title': 'A neighbour', 'image': str(self.pics / 'R1.png')}]})
+        with self.assertRaises(dk.KitError) as e:
+            dk.shelf_make(self.kit, items, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
+        self.assertIn('inside the run', str(e.exception))
+
 
 class ThePaperCut(KitCase):
     """director_kit.paper_cut: the written draft as a viewer would get it, stretch by stretch, for the director and for

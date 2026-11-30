@@ -198,14 +198,16 @@ treatment's movements and the narrators `pacing` marks relevant (03). Tell the u
 narration.
 
 Then `direction-lock` (it needs a length lock). The script and the beat directions are written from the locked treatment. A new lock is
-stamped `planning_rules: 6`, kept through `--revise` (3, the storytelling rules of 2026-11-24: each treatment's
+stamped `planning_rules: 7`, kept through `--revise` (7, the owner's rule of 2026-11-30: the film opens on 10 to 15
+seconds of shots that move, 04; a direction locked before it is not asked, and its film is checked as it was; 3, the
+storytelling rules of 2026-11-24: each treatment's
 movements with its promise marked, the decision's `promise_and_delivery` and `length_fit`, and a key moment's
 dependency never called a mystery unless it is withheld, 03; 4, the pacing rules of 2026-11-25: the decision's
 `pacing`; 5, the rules of 2026-11-26: the chosen subject's outward look and working promise, `selection.coverage`
 and `selection.promise`, 02; what a script that grew past its first whole draft carries, and how a key line words a
 claim the research did not confirm, 03; 6, the craft rules of the same day: the chosen subject's own size,
 `runtime.natural_minutes`, 02; the opening contest, §4; a reason where the film lies outside every one of its models,
-§1). A lock stamped 2 to 5 keeps its plan the same way: the rules added after it reach it as advisories
+§1). A lock stamped 2 to 6 keeps its plan the same way: the rules added after it reach it as advisories
 except where a substantive revision reaches (one that changes what production must do, recorded in
 `planning_migration`; the pacing rules when that revision also changes the decision; the subject rules of 5 when
 the subject is chosen again, its script rules when the script is sent back to work; of 6, the size with the subject,
@@ -283,7 +285,8 @@ more than one beat; it is never dropped. Significance is whatever this
 viewer came for: a joke's lies in its setup, a tutorial step's in the problem it solves, a reveal's in what it
 changes, a quiet scene's in what it lets the viewer feel. Never manufacture danger, conflict or a twist the material
 does not have, nor a key moment the video doesn't have (one whose value builds step by step marks none and says how it builds
-in the blueprint's `reward_shape`), and never claim more than the evidence: a contested consequence stays contested (`certainty:
+in the blueprint's `reward_shape`; such a film still gives the same care, why it matters, how it is staged, its four
+lines, to its opening and to the two or three steps the viewer most needs to get right), and never claim more than the evidence: a contested consequence stays contested (`certainty:
 "contested"` with `hedge`, the line that keeps it honest). Then plan where the viewer learns what they need: before
 the moment, enough to recognise what it means when it comes, without explaining the payoff in advance; a mystery held
 on purpose stays held. A verdict afterwards ("historians judged it decisive") confirms a meaning the viewer already felt; it cannot give the moment the weight it lacked when it happened. When a moment is understood but not felt, find the cause before the cure: context missing or
@@ -317,6 +320,14 @@ the same one each time is how a film starts to tick. Some, as possibilities, wit
   moves or a drawing that builds. Killed by a skipped step, or by talking over the busiest second.
 - *A demonstration.* The test is done in front of them, the two things set side by side, and the result arrives on
   screen a breath before the voice names it.
+- *A step the viewer can copy.* What they need, said first; the action in the order the hands or the body do it, one
+  action to a sentence; the one thing to watch; what right looks or feels like; the commonest wrong way and its
+  rescue. Killed by a step named and not shown, by a picture of the finished state instead of the doing, and by a
+  caution that arrives after the action.
+- *The viewer does it now.* Asked only for what they can do where they are; given real time to do it (the voice
+  counts, or goes quiet for as long as the doing takes); a picture they can follow at a glance from where they stand;
+  then the film names what they just felt and builds on it. A viewer who only watches loses nothing. Killed by
+  talking through the doing, and by never returning to what they felt.
 - *A puzzle the viewer solves a beat early.* The pieces come in an order that lets them get there first; then the
   film confirms it. (A louse that lives only in clothing; the date it split from the head louse; so, the first
   clothes.) Killed by a question that contains its answer, or by one piece too many.
@@ -350,7 +361,8 @@ every stretch pays in the same coin (fact, fact, fact), change some for a pictur
 the first one written is rarely the strongest the material allows. It is worked on early, before the whole script is
 written to follow it, and looked at again once the draft exists. Unless the way in is plainly right, write openings
 that begin somewhere genuinely different from the same material (another moment, another person, the question
-instead of the scene, the viewer's own street instead of the past), as many as are really different, each as
+instead of the scene, the viewer's own street instead of the past, the doing instead of the explaining), as many as
+are really different, each as
 about the first minute of narration (50 words or more) and what is on screen, with its `way_in`
 (`40-plans/video-NN/opening.json`, 07). The shelf goes with them: your title and thumbnail ideas among the titles a
 viewer would see beside this film (`shelf`; left out, it is the working promise among the titles `selection.coverage`
@@ -368,17 +380,29 @@ illustrated afterwards gives pictures that repeat sentences, and words that desc
 For the first minute and for each key moment, write in `outline.md`, moment by moment, what is **heard** (the line, or
 none), what is **seen** (the picture, and which instrument it is: 04), what **moves** (nothing; the camera across the
 still; a drawing building; the thing itself, in a shot that moves) and what **sounds** (music with its job, a sound of
-the world, silence). Then cut from the heard line everything the other three now carry, and let a picture arrive a
+the world, silence); and, where the viewer is asked to do something, what they **do** and for how long. Then cut
+from the heard line everything the other three now carry, and let a picture arrive a
 breath before the words that explain it or a breath after the words that set it up. Four lines a moment, a dozen
 moments at most: it is a way of writing, not a form to fill, and nothing checks it. The beat's `visual_intent` and
 `sound_direction` are then written from it, and a beat that wants a shot that moves says so there, with what has to be
 seen happening.
 
+**The opening's first 10 to 15 seconds move** (04, "The film opens moving"; the owner's rule). So the opening is
+written as shots from its first draft: for each of its two or three shots, the words it is cut on (a take is about
+five seconds, or eight to ten in a drawn look: some twelve to twenty words) and what the viewer watches happen under
+them. What moves is the hook's own picture, never a mood ahead of the film: if the first line asks where a thing came
+from, the thing is on screen in the first second, doing something; if it asks the viewer to try something, the doing
+is. Each opening written for the contest says its
+shots this way in its `picture`, so the readers judge the first seconds the viewer will really get. Then the same
+question is carried through the whole outline, scene by scene and in both directions (04, "Weigh it at every scene"):
+which scenes the viewer should watch happen, and which are stronger held. Stills stay the foundation; motion is a real
+choice all the way through, not a treat kept for one moment.
+
 **Who and what the viewer is following.** A film often sags where it has stopped following anything: the
 person, the object or the question that carried the opening goes missing for minutes while facts are delivered. Name
 the film's two to four **through-lines** in the blueprint (`through_lines`: each a short name and the words or names
 the narration uses for it, for example `{"name": "the engineer", "said_as": ["Melnikov", "the engineer", "he"]}`; a
-person, a place, an object, a measure, the question itself). The run sheet then shows, beat by beat, where each is
+person, a place, an object, a measure, the action being learned, the question itself). The run sheet then shows, beat by beat, where each is
 spoken of and how long each goes unmentioned. A long absence is a fact, never a fault: sometimes the film leaves its
 person on purpose. Ask of each one whether the viewer would wonder where they went.
 
@@ -435,9 +459,11 @@ reason.
 - **One new thing at a time: anchored, then named.** Say what it is like or what it does ("a sieve for curds"),
   then give its name if the film will need it again. A name appears only if it returns: a person met once is "a
   geneticist in Utah", not a name to hold. A number arrives as a comparison or a picture, once, in its most
-  meaningful form.
+  meaningful form (a number the viewer must act on, a count, a dose, a temperature, is the exception: it is said
+  where they act and again at the end).
 - **Make the hard part the clearest part.** Find the passage a tired listener will lose (the mechanism, the
-  inference, the sum) and spend the most craft there: the best analogy, one step to a sentence, the clearest
+  inference, the sum) and spend the most craft there: the best analogy (checked like a claim: know where it stops
+  being true, and say so if the viewer might lean on that part), one step to a sentence, the clearest
   picture, the slowest pace. The hard part is usually also the part worth the film.
 - **Humour is found, not added.** Go through the story bank for what is true and absurd: what somebody solemnly
   wrote down, the official name of a silly thing, the distance between the effort and the result, the animal that
@@ -461,7 +487,7 @@ reason.
 - **Context just in time.** Give the viewer what they need for the next moment, when they need it. A recap before the
   story begins is usually the first exit. If the title promises an experience, start the experience.
 - **Facts become experience.** Tie a number to a body, a decision, a comparison or a picture. Say each number once,
-  in its most meaningful form. When three numbers pile up, keep the one that matters and put the rest on a drawn
+  in its most meaningful form (except the number the viewer acts on, above). When three numbers pile up, keep the one that matters and put the rest on a drawn
   overlay (04).
 - **Warmth and wit have their limits and no quota.** Never at the expense of victims, never in grief. How much is the
   treatment's call. A subject with no room for jokes still has room for warmth.
@@ -481,8 +507,8 @@ reason.
 - **Silence is a tool, not an ingredient.** The narrator's own rhythm comes first: the breath and the short gap after
   each line already give most moments their time. Hold a silence only where the viewer needs time the voice does not
   give, and judge it in its scene, not by its sentence:
-  - *the story*: does the viewer need a moment to take in a revelation, anticipate what comes, feel a consequence, or
-    follow a turn? A line that sounds important is not, by itself, a reason.
+  - *the story*: does the viewer need a moment to take in a revelation, anticipate what comes, feel a consequence,
+    follow a turn, or do what they were just asked to do? A line that sounds important is not, by itself, a reason.
   - *the picture*: what is on screen while it lasts, and does it keep giving (a reveal still building, a map line being
     drawn, a face, a resolved final composition)? A still frame can carry a pause; pointless motion added to disguise
     one cannot. The picture can also go on revealing under the next line, which often serves better than stopping.
@@ -555,13 +581,14 @@ reason.
    narration or the budget, the user's own answer.
 3. **The narrator, then a representative calibration** (05). The user's listening choice for this treatment, the smallest paid recording that shows the whole performance the script asks for, then the first real parts: the pace (a forecast tested on them, never a target; a conflict with the length goes to the user), every line heard, and `delivery.json` for the performance.
 4. **Prove the opening before the volume.** Once the first part of the narration is recorded and measured and the
-   opening's pictures are made (its stills, and its takes where it has shots that move), render the first minute or
-   so as an animatic (`director_kit.py animatic --run "RUN" --video NN --seconds 75`: the real narration, the real
-   pictures cut on the measured lines, a bed when one is named; a small local file with its watch sheet, never a
-   deliverable, never shown as the film). Read it as the first minute a stranger gets: does the first picture earn
-   the click, does something new arrive when the words turn, does a shot that moves show what it was chosen for. A
-   look, a rhythm or a kind of motion that fails here is changed for the cost of a few pictures, before eighty are
-   built on it.
+   opening's pictures are made (its stills and the takes of its first 10 to 15 seconds, each read on its motion
+   sheet), render the first minute or so as an animatic (`director_kit.py animatic --run "RUN" --video NN --seconds
+   75`: the real narration, the real pictures and takes cut on the measured lines, a bed when one is named; a small
+   local file with its watch sheet, never a deliverable, never shown as the film). Read it as the first minute a
+   stranger gets: does the film move from its first frame and keep moving through its first ten seconds, is that
+   motion the hook's own picture, does the first held still bring something new, does something new arrive when the
+   words turn. A look, a rhythm or a kind of motion that fails here is changed for the cost of a few pictures, before
+   eighty are built on it.
 5. **The sound, measured; then the final watch review** (05, 06). `sound-review` after `timeline-check` shows what the sound of the cut does before an export is spent, and on the mastered file it writes the listening sheet for the user: the few passages only ears can judge. The final reviewer gets the export's watch sheets, the motion sheet of every shot that moves, the parts by time only, the held silences and where the sound plays; what each part is meant to do stays with you, to compare with its account when you answer. Its key moments are reconciled the same way. Fix, re-export, and the new file gets its own read. `release-check` confirms every gate for that exact file, and `--record` puts the release on record; `deliverable` names the file to hand over.
 
 What the code enforces is the order, the versions and the answers. A passed `release-check` means the process was

@@ -71,3 +71,5 @@ What none of them does: begin with background, method or the channel.
 ## What this file does not have yet
 
 No how-to and no comedy has been studied, and no work was watched in playback or heard: openings were read from captions and frames, sound was measured. A production in a form missing here studies its own models first (10 §1) and adds what it finds.
+
+The problems above came from narrated films that are watched and listened to. Problems no entry touches yet, so that a director reads them as gaps and not as the whole list: getting the viewer to do the thing during the film; showing a step so that it can be copied; saying what can go wrong without a lecture; ending on something to use; keeping a viewer who is partway through learning something. (10 §4 has two stagings for them, written from a trial of the method on a how-to niche on 2026-11-30, with no work studied behind them yet.)

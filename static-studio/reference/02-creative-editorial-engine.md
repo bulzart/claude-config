@@ -4,9 +4,9 @@
 
 A video is exceptional when a stranger is glad they clicked, stays because they want to, follows it without effort, and tells someone about it afterwards. That is decided mostly before production, by five things this manual and 10 work on in turn: material found by looking harder than the other videos on the subject did; an idea that gives the film a shape of its own; a path on which each step makes the viewer want the next; moments that land because they were prepared and staged; and words and pictures a person enjoys, as from a friend who knows the subject and likes it. Depth and enjoyment pull the same way: a viewer who is enjoying themselves takes in more.
 
-Niches differ in density, humour and narrator distance, and subjects inside one niche differ again. So nothing in this manual is a recipe. **Each method below is a possibility, to be used where the subject invites it and left alone where it does not**; none is a required structure, and no check asks for one. What the result is never allowed to be: a ten-minute encyclopedia paraphrase, a documentary of fake suspense, a row of image prompts read aloud, or a school assignment.
+Niches differ in density, humour and narrator distance, and subjects inside one niche differ again. So nothing in this manual is a recipe. **Each method below is a possibility, to be used where the subject invites it and left alone where it does not**; none is a required structure, and no check asks for one. What the result is never allowed to be: a ten-minute encyclopedia paraphrase, a documentary of fake suspense, a row of image prompts read aloud, a list of tips, a pitch, or a school assignment.
 
-The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows, two at least (there is no fixed number to fill): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). At least one candidate should challenge the most obvious reference formula. Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): what each `changes` (perspective, scale, structure, voice, visualization; between them at least three of these), its `pitch`, its `strongest_case`, its `long_form_risk`, and whether it `challenges_reference_formula` (at least one does). Then `chosen_approach` with its `runner_up` and why it lost, and its `exploration`: what range of ways to tell it was considered and why these approaches cover it. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by: genuine open question, richness of evidence, how long it genuinely runs when told well, human consequence, visual potential, unique viewpoint, feasibility and earned conclusion.
+The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows, two at least (there is no fixed number to fill): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first; explain then do vs do then explain), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). At least one candidate should challenge the most obvious reference formula. Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): what each `changes` (perspective, scale, structure, voice, visualization; between them at least three of these), its `pitch`, its `strongest_case`, its `long_form_risk`, and whether it `challenges_reference_formula` (at least one does). Then `chosen_approach` with its `runner_up` and why it lost, and its `exploration`: what range of ways to tell it was considered and why these approaches cover it. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by what its leading pull asks for ("Where the pull lies": for an inquiry, a genuine open question; for a how-to, how surely and how soon the viewer can use it; for a marvel, how much there is to look at; for a life or a place, how good the company is), and then by richness of evidence, how long it genuinely runs when told well, what it means for people, visual potential, unique viewpoint, feasibility and an ending that is earned.
 
 No title, hook or narrator performance can save a premise with only three minutes of substance. If research finds no depth, return to topic exploration *before recording*. Never add invented “facts,” pointless facts, filler, machine-gun rhetorical questions or theatrical fake stakes to reach the duration.
 
@@ -96,8 +96,8 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   and none for a narrow scope or an exact topic. Every lead comes back as what the viewer would get ("Where the
   pull lies"), with a source read and a look at what already exists on it.
 - **Research the material, not titles.** For each promising candidate (an event, a mechanism, a phenomenon, a problem
-  and its solution, a question, a relationship, a transformation, a concept), find what genuinely makes it worth a
-  viewer's time: `what_happens` (what is discovered, explained, shown or experienced), `why_it_matters` (within this
+  and its solution, a method, a question, a relationship, a transformation, a concept), find what genuinely makes it worth a
+  viewer's time: `what_happens` (what is discovered, explained, shown, experienced or done), `why_it_matters` (within this
   subject and experience), `reward`, and its `strongest_material`, each item with an `id` (M1, M2...) and how sure the
   film may be of it (`certainty`):
   - established: a fact, resting on `claims` (claims.json) whose sources were read;
@@ -122,6 +122,14 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   surprising either: a strange fact with strong evidence is exactly what this stage is looking for.
   - Science: keep the mechanism accurate and the uncertainty where the evidence leaves it (a result in cultured cells is
     not a result in people; a preprint is not a consensus; "may" in an abstract stays "may").
+  - A how-to, or any advice the viewer may act on (their body, their kitchen, a repair, their money): the instruction
+    is itself a claim, `reasoned` from what was tested. Write who was tested, the dose and for how long, and how far
+    the film's version is from that (other people, a smaller dose, fewer weeks); the film says that distance in a line.
+    A group's average is never promised to one viewer. Where a mistake could hurt them, the instruction goes in
+    claims.json as a dangerous instruction with its caution (who should leave it alone, and the plain sign to stop);
+    that caution is a value to carry, and it is said before the viewer is asked to act, never as a closing disclaimer.
+  - An analogy or a comparison the film leans on is checked like a claim: know where it stops being true, and say so
+    if the viewer might lean on that part.
   - History: established facts, contested interpretations and counterfactuals stay apart; a famous quote or story with
     no contemporary source is legend until shown otherwise.
   - A "what if": the premise is assumed, what follows from known science is reasoned, what nobody can know is
@@ -154,7 +162,8 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   material runs when it is told well, neither stretched nor squeezed. The length follows it: a length the story sets
   is the chosen treatment's own (03), and a Standard or own length outside the range goes to the user before a script
   is written to it.
-- **Can we make it?** `feasibility`: whether stills, drawings, maps, voice and music can carry it.
+- **Can we make it?** `feasibility`: whether stills, drawings, maps, shots that move, voice and music can carry it;
+  and, for anything the viewer will copy, whether it can be shown exactly (04, "Choosing the instrument").
 - **How many.** No fixed number: research until a strong decision is supported, and stop there. An open scope (a niche,
   a subject, an exact topic's angles) needs at least one researched alternative, because a choice with nothing to choose
   from is the first idea that came up. Compare genuinely different alternatives, not five versions of one idea.
@@ -182,7 +191,8 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   a `working_title`, a `thumbnail_idea` (the one picture, in words) and `viewer_expects` (what a person who clicks on
   those two expects to get). It is a working promise, revised freely as the film takes shape, and it is what the
   treatments, the opening and the readers are held to: the script's cold reader is given the title and says by which
-  line the film's offer was clear (06). A subject you cannot write an honest, specific promise for is a subject not yet
+  line the film's offer was clear (06). For advice, the promise is what the viewer will do and understand, never a
+  result in their own body, home or wallet. A subject you cannot write an honest, specific promise for is a subject not yet
   understood.
 - **Carry the value forward.** `value_to_carry`: the findings the film must deliver (`what`, `why_it_matters`,
   `certainty`; `rests_on`: the material ids it stands on, never said more surely than they allow; `needs_first`: the
@@ -225,7 +235,9 @@ for it. Ways of getting there, to be used as the subject invites:
     version look like, and why did it fail;
   - *a skill, a how-to:* what do beginners get wrong, and why; what does an expert do without noticing; the one
     thing that makes the most difference; what failure looks like and how it is rescued; why the method works (the
-    reason is what makes it stick);
+    reason is what makes it stick); how the learner knows it is working, while doing it and the day after; the
+    smallest dose the evidence supports, and on whom; what can go wrong that is not rescued, and who should leave it
+    alone;
   - *a what-if:* what changes first, and when; which consequence is least expected and best supported; who has
     studied the nearest real case; where knowledge stops;
   - *a life, a place, a world:* what a day consisted of; which choice was hard; what they did not know that we do;
@@ -239,7 +251,9 @@ for it. Ways of getting there, to be used as the subject invites:
 - **Take the best finds two levels down.** At the level of the summary a find is a statement ("street pigeons
   descend from kept birds"). One level down is the study: who, when, how many, by what method. Two levels down is the
   scene: the person, the day, the object, what it looked like, what they expected, the sentence they wrote. A find
-  that has reached that level can be staged; one that has not can only be stated. Not every find earns the trip:
+  that has reached that level can be staged; one that has not can only be stated. (For a skill or a mechanism the
+  second level is the thing itself in the hand: the exact action, on what, for how long, what it looks and feels like
+  when it is right.) Not every find earns the trip:
   take the ones the film will stand on.
 - **Weigh a find by what it does to the viewer and whether it can be seen,** not by how hard it was to get. For each
   one in the story bank, say what the viewer thought or pictured before it and what they have after it, and how it
@@ -301,14 +315,14 @@ plain way done superbly, one zip, very large, one tooth at a time.
 
 Write `40-plans/video-NN/blueprint.json` and a compelling 1–2-page `outline.md` that answer:
 
-1. **Audience promise.** Why click? What exact valuable feeling, knowledge or resolution will be delivered? Promise a real answer; don't set a misleading or overbroad challenge.
+1. **Audience promise.** Why click? What exact valuable feeling, knowledge, skill or resolution will be delivered? Promise a real answer; don't set a misleading or overbroad challenge.
 2. **What carries the viewer through.** Lay out the film's strongest moments first (the finds it stands on), then decide what links them; the order of the notes, or of the calendar, is rarely the answer. What links them depends on the subject, and the director picks what the material offers: a ladder of questions in which each answer makes the question better ("why" becomes "why then"); a journey with an arrival the viewer wants; a process followed to its end; one person or one thing followed; something built part by part; a comparison that sharpens; a count; sometimes simply good company through a rich place. Several things pull a viewer forward and curiosity is only one of them: anticipation (they know what is coming and want to see it), recognition (this is about me), wonder, humour, progress they can see, understanding that builds. Where curiosity is the engine, make it a gap the viewer can feel: they must know enough to want the rest, so give them the thing they are sure of, then the piece that does not fit, and where it helps let them guess before the answer comes. Where it is not (a tutorial, a tour of a mechanism, a run of jokes), say what does carry them (`reward_shape`). `central_question` is written only where there is one (03, 07). Whatever the spine, look along the whole length at what each stretch gives (a surprise, a laugh, a picture, a thing understood, a thing they can use) and in how many kinds: a film that pays in one coin goes flat however good the coin.
 3. **The idea.** What this film does with its subject ("Turning the idea"), and why that serves the viewer better than the obvious telling would. Fresh is not the aim; better is.
 4. **A way in.** Who or what experiences consequences? A relatable constraint, dilemma, error, physical scale, sensory detail or plain-language analogy often gives the facts a shape a viewer can hold. A person is one way in, not the only one: a mechanism may be followed through one drop of water, a method through the mistake it prevents. `human_lens` is written where the film is led by a person, a decision or a witness, and left out where it would be forced (03, 07). Real people are not fictional narrators unless clearly framed as reconstruction.
-5. **Movement.** Each section must earn its inclusion by altering the viewer's understanding: make a claim, show evidence, expose a constraint, deepen a dilemma, reveal an exception, demonstrate something or pay off an earlier detail. Do not line up five chapters that all restate the same point.
+5. **Movement.** Each section must earn its inclusion by altering the viewer's understanding or what they can do: make a claim, show evidence, expose a constraint, deepen a dilemma, reveal an exception, demonstrate something or pay off an earlier detail. Do not line up five chapters that all restate the same point.
 6. **Meaningful relief.** Place natural laughter, warmth, awe, surprise, self-questioning or reflection where the material invites them. Leave some ambiguity for the viewer to resolve. Slow scenes may be the strongest scenes when there is something to contemplate.
 7. **Visual argument.** Sketch the picture that contributes information rather than echoes the narration. How do map movement, comparison, diagrams, artifacts, faces, scale, negative space or a quiet close-up change comprehension?
-8. **Closing satisfaction.** Deliver what was promised, and end on what this material ends on: its last finding, something the viewer can now do or notice, an honest open question, a last laugh ("The ending comes from this subject", above). Then stop: no abrupt cut, no sermon, no call to action.
+8. **Closing satisfaction.** Deliver what was promised, and end on what this material ends on: its last finding, something the viewer can now do or notice, an honest open question, a last laugh ("The ending comes from this subject", above). Then stop: no abrupt cut, no sermon, no call to action for the channel (asking the viewer to use what the film taught is the ending itself, where the film taught something to use).
 
 Treat the title/thumbnail as the **opening contract** (the working promise written with the subject: `selection.promise`). The experience starts in the first sentence (00 §2): something worth hearing or seeing at once, never a warm-up or an introduction of the channel. That first reward is not the same as the whole offer being clear: how soon the viewer knows what the film will give them is for this subject and its references to say (`plan-check` shows when the cold reader knew what the film offers beside the hooks of the references this direction cites; a later opening is a place to look, never a fault by itself). The intro can begin with an outcome, an intimate detail, a specific problem, a source discovery or a visually legible contradiction. Avoid a single mandatory “what if I told you ...” gimmick.
 
@@ -323,7 +337,7 @@ After the niches are discovered (01, "Discovering the niches"), generate a **cre
 Each profile should capture, with reference IDs and timestamps:
 
 - **Audience expectations and viewing purpose:** what viewers likely arrive wanting, and whether references meet or deliberately subvert that.
-- **Storytelling mechanisms** that appear to sustain interest—curiosity development, revelation timing, emotional movement, information density. Label each `[I]` (plausible inference) unless confirmed by actual analytics `[M]`.
+- **Storytelling mechanisms** that appear to sustain interest—curiosity development, revelation timing, emotional movement, information density (in a how-to: when the viewer is first asked to do something, how a step is shown so that it can be copied, how a caution is given). Label each `[I]` (plausible inference) unless confirmed by actual analytics `[M]`.
 - **Emotional and intellectual register:** how humor, tension, awe, curiosity, reflection, and warmth appear—and whether they feel earned or manufactured.
 - **Narrator personality:** what voice characteristics appear to suit this audience and why.
 - **Visual and cinematic language:** what the references accomplish visually, and where they fall short.
@@ -357,7 +371,7 @@ The strategy then becomes the **audiovisual treatments** (as many as genuinely d
 
 For factual work, obtain primary and credible secondary sources independent of reference videos. `30-research/video-NN/sources.md` has one `### S1.` entry per source with URL/title, author/issuer, publication or revision date, primary or secondary, `- Access:` (read, indirect or snippet: how much of it was actually read), precise claims supported, counterevidence and verification status. `claims.json` lists consequential dates, numbers, quotes, geographic claims, causal assertions, dangerous instructions and contested conclusions with source IDs, confidence (confirmed, likely, disputed or legend: "Finding the subject") and the script lines that say them (`line_refs`). Cite internally in planning; final narration can flow naturally without reading footnotes aloud. `plan-check` lists `numbers_without_claim`: lines that state a date, count or distance and are tied to no claim. Each consequential one gets a claim, verified, before the part that holds it is recorded, because a wrong number found later costs a re-record. A trivial one (a count of sides, the narrator's premise) needs none. If evidence is disputed, narrate the dispute honestly, with distinct perspectives when relevant. For nonfactual/fictional stories, label the genre and keep scene logic consistent; do not falsely imply documentation. What the research looks for beyond what is true (the people, the method, the scene two levels down) is in "Opening the subject up" above.
 
-**Voice and humanism:** Narration is written for *listening*, not silently reading. Use varied sentence length and light, well-placed conversational language. A single vivid detail can do the work of several abstract paragraphs. Use “we” sparingly and “you” only when it genuinely engages the viewer. Personal warmth may be inquisitive, dry, playful or reflective; never one relentless hyped-up sales pitch. Let characters have constraints and decisions, not just pronouncements. Pause to let a consequence land. Nothing about “being engaging” requires fabricated conflict, machine-gun cliffhangers or editing every 1.5 seconds.
+**Voice and humanism:** Narration is written for *listening*, not silently reading. Use varied sentence length and light, well-placed conversational language. A single vivid detail can do the work of several abstract paragraphs. Use “we” sparingly and “you” only when it genuinely engages the viewer (in a how-to that is most lines). Personal warmth may be inquisitive, dry, playful or reflective; never one relentless hyped-up sales pitch. Let characters have constraints and decisions, not just pronouncements. Pause to let a consequence land. Nothing about “being engaging” requires fabricated conflict, machine-gun cliffhangers or editing every 1.5 seconds.
 
 **No holiday, religious or superstitious narrative devices.** Never pick a holiday/religious feast (Thanksgiving, Christmas dinners, etc.), a religious ceremony or practice, or a superstition/supernatural claim (omens, luck, ghosts, astrology, curses) as the vivid detail that carries a beat — not as period texture, irony, dramatic contrast, or scene-setting — no matter how well-documented or historically accurate it is. If research surfaces one, leave it out and find a different detail to do that narrative work. Plain factual context that's genuinely unavoidable to the story (e.g., stating that a culture's religion shaped a historical event) can still be stated, but never dramatized as a scene or used as the illustrative device.
 

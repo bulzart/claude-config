@@ -33,8 +33,14 @@ tells more than a picture of it, shots that really move. A shot that moves is a 
 generated from one of the film's own stills: weather and atmosphere, a process unfolding, a mechanism working, hands at
 a task, a figure walking, a scene changing from one picture to another. It is invented motion, so it is never evidence
 of how a real event looked and never a real, named person; exact text, numbers and precise mechanics belong in a
-drawing. Most of a film still holds still; plan motion only where a viewer would miss it, and say what it shows. Music
-and a few sounds. No filmed footage, no interviews, no host on camera. {{LENGTH_NOTE}}
+drawing. Two things about motion are settled. **The film opens moving:** its first 10 to 15 seconds are shots that
+move, two or three of them cut on the words (one take is about five seconds, or eight to ten in a drawn look), showing
+what the first words are about, happening. **After the opening the film is image-heavy, not image-exclusive:** stills
+are its foundation and most of it holds, and at every scene you weigh in earnest whether the viewer should watch it
+happen (an action that continues, a demonstration, a place that changes, an explanation that is a process, a short
+sequence of shots of one scene). Use stillness where it works best and motion where it makes the scene better; there
+is no share to reach and none to stay under, and motion is never added to have more of it. Music and a few sounds. No
+filmed footage, no interviews, no host on camera. {{LENGTH_NOTE}}
 
 What these videos never contain (the owner's rules, manual 02): no holiday, religious or superstitious narrative
 devices; nothing indecent, gory or distressing (nobody shown dead or injured, no nudity, no children or anyone who
@@ -57,7 +63,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   it is staged (set up and turned, looked at slowly, watched through, demonstrated, solved a beat early by the
   viewer, a scene, a joke, a plain sentence with room). They need not be staged alike.
 - `visual_language`: the look, what the pictures do that the words do not, how explanations are drawn, the motifs that
-  return changed, and where (if anywhere) the viewer watches something happen instead of seeing a picture of it.
+  return changed, what the opening shows moving, and which scenes after it the viewer watches happen instead of
+  seeing a picture of them (and why those).
 - `sound`: what the music is for in each part of the film, where it is heard with no voice over it, the sounds of the
   world, and where there is nothing.
 - `audiovisual_relationship`: how voice, picture and sound share the work.
@@ -75,7 +82,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   never a turn invented to fill the slot), each with `narration` (50 words or more, usually 60 to 120, exactly as
   they would be spoken: the real opening lines, a real quiet passage, the real moment where its value lands hardest)
   and `picture` (what the viewer sees meanwhile: each picture as it changes with the words, what in it moves if
-  anything, and what is heard besides the voice). Talk them before you write them: say each sample to one person
+  anything, and what is heard besides the voice; for the opening, its first 10 to 15 seconds shot by shot: what each
+  shot shows happening and the words it is cut on). Talk them before you write them: say each sample to one person
   across a table, then set that down.
 - `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for.
 - `why_a_stranger_stays`: three sentences: why they click, what holds them through the middle, what they tell someone

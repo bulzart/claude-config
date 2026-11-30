@@ -1033,7 +1033,15 @@ class StaticStudioTests(unittest.TestCase):
                           'out':str(stills/'thumb.png')}]}
         save(jobp,thumb); self.assertTrue(cli('media-check','--job',jobp,'--kind','stills')['ok'])
         thumb['purpose']='poster'; save(jobp,thumb)
-        self.assertIn('job_purpose_must_be:shots/treatment_preview/thumbnail',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
+        self.assertIn('job_purpose_must_be:shots/treatment_preview/thumbnail/promise',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
+        # A promise picture for the shelf (the subject still being chosen) needs no direction: clean words, kept in the run.
+        promise={'run':str(self.run),'video':1,'purpose':'promise',
+                 'images':[{'prompt':'a ripe banana on a kitchen counter with three tiny flies above it, bold flat illustration, warm light',
+                            'out':str(self.run/'30-research/video-01/shelf/ours-a.png')}]}
+        save(jobp,promise); pr=cli('media-check','--job',jobp,'--kind','stills')
+        self.assertTrue(pr['ok']); self.assertTrue(pr['untracked'])
+        promise['images'][0]['out']=str(self.home/'elsewhere.png'); save(jobp,promise)
+        self.assertIn('item_1_out_must_stay_in_this_run',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
         # A deliberate callback shows an earlier shot's still again: nothing to generate for it.
         shots[4]['reuses']='S1'; shots[4].pop('frame_prompt')
         save(self.run/'60-visuals/video-01/shot-plan.json',{'video':1,'shots':shots})
@@ -1489,6 +1497,36 @@ class StaticStudioTests(unittest.TestCase):
                 'prompt':'Use the provided start image as the first frame. '+shots[1]['motion']['prompt'],
                 'seconds':4,'fps':30,'width':384,'height':216,'seed':1,'raw_out':str(place.parent/'raw'/'S2.t1.mp4'),
                 'conform':{'out':str(place),'shot_s':dur,'lead_hold_s':0},**change}
+
+    def test_the_film_opens_moving(self):
+        # The owner's rule (2026-11-30): the first 10 to 15 s are shots that move. A fact and a place to look at the shot
+        # plan, a gate at release, the owner's own words to set it aside, and nothing at all for an older direction.
+        vd,d,core,shots,stills=self.moving_shot_run()
+        clip=lambda i,secs,**m: ({'id':f'S{i}','medium':'clip','motion':{'prompt':self.MOTION,'seconds':secs,**m}})
+        om=core.opening_motion([(clip(1,5),0,4.6),(clip(2,5),4.6,5.4),(clip(3,5),10.0,7.5),({'id':'S4'},17.5,6.0)])
+        self.assertEqual((om['moving_s'],om['shots']),(15.0,['S1','S2','S3']))          # S3's take ends 2.5 s before its shot
+        self.assertIn('S3 holds its last frame',om['ends'])
+        self.assertEqual(core.opening_motion([({'id':'S1'},0,6.0),(clip(2,5),6.0,5.0)])['moving_s'],0)   # opens on a still
+        self.assertEqual(core.opening_motion([(clip(1,5,lead_hold_s=2),0,6.0)])['moving_s'],0)           # stands first
+        self.assertEqual(core.opening_motion([(clip(1,5),0,5.8),({'id':'S2'},5.8,4.0)])['moving_s'],5.8) # at rest: counts whole
+        sf=core.shot_facts(self.run,1)                                                    # the fixture opens on a still
+        self.assertEqual((sf['pictures']['opening']['moving_s'],sf['pictures']['opening']['ends']),(0,'S1 is a still'))
+        self.assertTrue(any(w.startswith('the opening: the film moves for its first 0 s') for w in sf['warnings']))
+        self.assertFalse([x for x in sf['issues'] if x.startswith('opening_')])           # never a fault of the shot plan
+        issue,said=core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))
+        self.assertTrue(issue.startswith('opening_does_not_move:0_s_of_the_first_10:'))
+        why='this film opens on one held photograph of the letter and the owner asked for it to stay still'
+        save(vd/'craft-choices.json',{'choices':[{'measure':'opening_motion','why':why}]})   # a director's reason alone
+        self.assertTrue(core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))[0])
+        save(vd/'craft-choices.json',{'choices':[{'measure':'opening_motion','why':why,'user_words':'keep this opening still'}]})
+        issue,said=core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))
+        self.assertIsNone(issue); self.assertIn('Set aside for this film by the owner: "keep this opening still"',said)
+        (vd/'craft-choices.json').unlink()
+        lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
+        self.assertEqual(lock['planning_rules'],7)
+        save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
+        self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
+        self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
 
     def test_a_clip_shot_is_planned_and_gated_like_a_still(self):
         vd,d,core,shots,stills=self.moving_shot_run()
@@ -2839,7 +2877,7 @@ class StaticStudioTests(unittest.TestCase):
         # sent back to re-plan: those checks become advisories. Its other checks stay as they are.
         vd=self.write_plan()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],6)               # a new lock is stamped (6: the creative pass, 2026-11-26)
+        self.assertEqual(lock['planning_rules'],7)               # a new lock is stamped (7: the moving opening, 2026-11-30)
         b=json.loads((vd/'blueprint.json').read_text(encoding='utf-8')); b.pop('audience_knows'); save(vd/'blueprint.json',b)
         self.assertTrue(any(x.startswith('blueprint_missing_audience_knows') for x in
                             cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']))
