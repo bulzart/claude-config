@@ -36,12 +36,15 @@ its own (a different look, another way of moving, another sound), and a film tha
 First made for one film (2026-11-28) in a folder outside the system; installed here so the next film starts with it."""
 import argparse
 import ctypes
+import hashlib
 import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -86,7 +89,9 @@ class Kit:
     """One video of one run: its timed words, its shots on the edit's clock, its stills."""
 
     def __init__(self, run, video=1, canvas=(1920, 1080), fps=30):
-        self.run, self.video, self.canvas, self.fps = Path(run), int(video), tuple(canvas), fps
+        # absolute: the jobs written from it are opened by workers that run in another folder (a run named as
+        # "runs/..." gave a take job whose stills the worker's gate could not match, and it was refused, 2026-11-30)
+        self.run, self.video, self.canvas, self.fps = Path(run).absolute(), int(video), tuple(canvas), fps
         v = f"video-{self.video:02d}"
         self.plans, self.audio = self.run / "40-plans" / v, self.run / "50-audio" / v
         self.vis, self.edit = self.run / "60-visuals" / v, self.run / "70-edit" / v
@@ -259,6 +264,14 @@ class Overlay:
     def _c(self, color, role="ink"):
         return color if color is not None else getattr(self, role)
 
+    def _halo(self, halo):
+        """A halo laid under thin lettering: a colour, or a palette role ("paper" under dark letters on a busy or dark
+        picture, "ink" under pale ones). Thin handwriting with none was lost on a painted still at phone size."""
+        if not halo:
+            return {}
+        c = getattr(self, halo) if halo in ("paper", "ink", "main", "alert", "light") else halo
+        return {"stroke_color": c, "stroke_width": 3.0, "glow": {"color": c, "blur": 0.008, "alpha": 0.9}}
+
     # ---- words
     def tag(self, at, text, t, size=0.044, align="center", until=None, color=None, z=20):
         """A typed tag on a paper plate: a place, a date, one or two words. 4 % of the height or more reads on a
@@ -268,16 +281,17 @@ class Overlay:
                                "width": 2.2},
                         **{"in": self.IN("type", t, min(0.5, 0.03 * len(text) + 0.12)), "out": self.OUT(until)})
 
-    def word(self, at, text, t, size=0.06, color=None, until=None, align="center", z=20):
-        """A big typed word with no plate."""
+    def word(self, at, text, t, size=0.06, color=None, until=None, align="center", z=20, halo=None):
+        """A big typed word with no plate. halo: see _halo (for a word over a busy part of the picture)."""
         return self.add("text", at=list(at), text=text, size=size, font="sans", fill=self._c(color), align=align, z=z,
-                        **{"in": self.IN("type", t, 0.25), "out": self.OUT(until)})
+                        **self._halo(halo), **{"in": self.IN("type", t, 0.25), "out": self.OUT(until)})
 
-    def hand(self, at, text, t, size=0.06, color=None, until=None, rotate=None, z=21):
-        """Handwriting: a doubt, an aside."""
+    def hand(self, at, text, t, size=0.06, color=None, until=None, rotate=None, z=21, halo=None):
+        """Handwriting: a doubt, an aside, an estimate. halo: see _halo; thin handwriting over a painted picture
+        usually needs one."""
         return self.add("text", at=list(at), text=text, size=size, font="hand", fill=self._c(color), align="center",
-                        z=z, rotate=rotate, **{"in": self.IN("write", t, min(0.6, 0.05 * len(text) + 0.2)),
-                                               "out": self.OUT(until)})
+                        z=z, rotate=rotate, **self._halo(halo),
+                        **{"in": self.IN("write", t, min(0.6, 0.05 * len(text) + 0.2)), "out": self.OUT(until)})
 
     def q(self, at, t, size=0.11, color=None, until=None):
         return self.hand(at, "?", t, size=size, color=color, until=until, rotate=-6)
@@ -437,7 +451,9 @@ class Drawings:
         dr.write(); dr.sheet(["S008"]); dr.render()
 
     A name follows the shot order, so a maker added in the middle renames the drawings after it: write and render
-    them again. A render takes most of a minute: run two or three processes on separate lists of shots."""
+    them again. A render takes ten seconds to a minute, but only a drawing that changed is drawn again: one whose spec and
+    renderer are exactly those of a clip already rendered (the overlay never reads its still) gets that clip under its
+    new name, with a record of its own. For many changed drawings, run two or three processes on separate lists."""
 
     def __init__(self, kit, overlay=Overlay, **overlay_kw):
         self.kit, self.overlay, self.kw, self.makers = kit, overlay, overlay_kw, {}
@@ -487,14 +503,46 @@ class Drawings:
             made[sid] = str(out_dir / f"{sid}.jpg") if r.returncode == 0 else (r.stdout + r.stderr)[-300:]
         return made
 
-    def render(self, ids=None, say=print):
-        ok = True
-        for name, sid, _d in self.build():
-            if ids and sid not in ids:
+    def _rendered(self, dt, keep):
+        """The clips already rendered here that are what their records say, by what they were drawn from: {(spec hash,
+        renderer hash): (a copy of the clip, its record)}. Copied aside first, since the names are about to move."""
+        pool = {}
+        for rp in sorted(self.dir.glob("*" + dt.RECORD_SUFFIX)):
+            try:
+                rec = json.loads(rp.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
                 continue
-            r = self._run("render", "--spec", self.dir / f"{name}.json", "--out", self.dir / f"{name}.mov")
-            ok = ok and r.returncode == 0
-            say(name, sid, "ok" if r.returncode == 0 else (r.stdout + r.stderr)[-300:], flush=True)
+            key = (rec.get("spec_sha256"), rec.get("tool_sha256"))
+            mov = self.dir / str(rec.get("out_rel") or "-")
+            if None in key or key in pool or not mov.is_file() or dt._sha_or_none(mov) != rec.get("out_sha256"):
+                continue
+            pool[key] = (Path(shutil.copy2(mov, keep / f"{len(pool)}{mov.suffix}")), rec)
+        return pool
+
+    def render(self, ids=None, say=print, reuse=True):
+        """Render the drawings (all, or the named shots). reuse=False draws every one again."""
+        ok, dt = True, _draw_tool()
+        with tempfile.TemporaryDirectory() as tmp:
+            pool = self._rendered(dt, Path(tmp)) if reuse else {}
+            for name, sid, _d in self.build():
+                if ids and sid not in ids:
+                    continue
+                spec_p, out = self.dir / f"{name}.json", self.dir / f"{name}.mov"
+                spec = json.loads(spec_p.read_text(encoding="utf-8"))
+                got = pool.get((dt.spec_sha256(spec), dt.tool_sha256()))
+                if got:
+                    src, rec = got
+                    still, still_from = dt.spec_still(spec, spec_p)
+                    dt.drop_record(out)
+                    shutil.copy2(src, out)
+                    dt.write_record(spec, spec_p, out, rec["spec_sha256"], rec["tool_sha256"], still, still_from,
+                                    dt._sha_or_none(still), rec["size"], rec["fps"], rec["frames"], rec.get("spec_dur_s"),
+                                    rec.get("supersample"))
+                    say(name, sid, "ok (already rendered: the same drawing, reused)", flush=True)
+                    continue
+                r = self._run("render", "--spec", spec_p, "--out", out)
+                ok = ok and r.returncode == 0
+                say(name, sid, "ok" if r.returncode == 0 else (r.stdout + r.stderr)[-300:], flush=True)
         return ok
 
 
@@ -586,22 +634,65 @@ class Stills:
             write_json(jobs / f"still-{sid}.json", job)
         return len(self.shots())
 
+    def state(self):
+        """{shot: 'made' | 'no picture' | 'older prompt' | 'older reference'}, from the files and stills-provenance.json.
+        A still is drawn again when its shot's words changed after it was drawn, or when a still it is drawn from was
+        drawn again since (or it is now drawn from another one): a picture on disk is not yet the picture the plan
+        asks for. A picture with no record (supplied, or drawn before records were kept) counts as made."""
+        sc = _core()
+        recs = sc.latest_stills(self.kit.run, self.kit.video)
+        key = lambda p: os.path.normcase(os.path.abspath(str(p)))
+        shas, out = {}, {}
+
+        def sha(p):
+            if p not in shas:
+                shas[p] = _file_sha(p) if Path(p).is_file() else None
+            return shas[p]
+
+        for s in self.shots():
+            sid = s["id"]
+            rec = (recs.get(sid) or (None, {}))[1]
+            if not (self.stills / f"{sid}.png").exists():
+                out[sid] = "no picture"
+            elif not rec:
+                out[sid] = "made"
+            elif rec.get("frame_prompt_sha256") and rec["frame_prompt_sha256"] != hashlib.sha256(
+                    sc._norm(s.get("frame_prompt") or s.get("prompt")).encode("utf-8")).hexdigest():
+                out[sid] = "older prompt"
+            else:
+                had = {key(r.get("file") or ""): r.get("sha256") for r in rec.get("refs") or []}
+                want = {key(r) for r in s.get("refs") or []}
+                stale = want != set(had) or any(h and sha(f) not in (None, h) for f, h in had.items())
+                out[sid] = "older reference" if stale else "made"
+        # a still drawn from one that is to be drawn again is to be drawn again after it
+        changed = True
+        while changed:
+            changed = False
+            for s in self.shots():
+                if out.get(s["id"]) == "made" and any(out.get(Path(r).stem, "made") != "made" for r in s.get("refs") or []):
+                    out[s["id"]], changed = "older reference", True
+        return out
+
     def todo(self, n=999):
-        """The next stills with no picture yet, in shot order, each after the stills its picture is drawn from. A
-        picture may be drawn from a later shot's (a change built from its end): it then waits for that one."""
-        left = [s for s in self.shots() if not (self.stills / f"{s['id']}.png").exists()]
+        """The next stills to draw, in shot order, each after the stills its picture is drawn from: none yet, or one
+        drawn for older words or from an older reference (state). A picture may be drawn from a later shot's (a change
+        built from its end): it then waits for that one."""
+        st = self.state()
+        left = [s for s in self.shots() if st.get(s["id"]) != "made"]
+        waiting = {s["id"] for s in left}
         ids = []
         while left and len(ids) < n:
             k = next((k for k, s in enumerate(left)
-                      if all(Path(r).exists() or Path(r).stem in ids for r in s.get("refs") or [])), None)
+                      if all((Path(r).exists() and Path(r).stem not in waiting) or Path(r).stem in ids
+                             for r in s.get("refs") or [])), None)
             if k is None:
                 break
             ids.append(left.pop(k)["id"])
         return ids
 
     def status(self):
-        have = [s["id"] for s in self.shots() if (self.stills / f"{s['id']}.png").exists()]
-        return have, [s["id"] for s in self.shots() if s["id"] not in have]
+        st = self.state()
+        return [sid for sid, v in st.items() if v == "made"], {sid: v for sid, v in st.items() if v != "made"}
 
     def run_one(self, sid, say=print):
         job = self.jobs / f"still-{sid}.json"
@@ -647,6 +738,14 @@ def _core():
         sys.path.insert(0, str(SCRIPTS))
     import static_core
     return static_core
+
+
+def _draw_tool():
+    """draw_tool.py beside this file, loaded for what its render records say (the renders themselves run it apart)."""
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import draw_tool
+    return draw_tool
 
 
 def _file_sha(path):
@@ -739,7 +838,8 @@ class Clips:
             if sid in self.kit.shots:
                 item["conform"] = {"out": str(self.clips / f"{sid}.mp4"), "shot_s": self.shot_s(sid),
                                    "lead_hold_s": float(m.get("lead_hold_s") or 0),
-                                   **({"blend_steps": True} if m.get("blend_steps") else {})}
+                                   **({"blend_steps": True} if m.get("blend_steps") else {}),
+                                   **({"fill": str(m["fill"])} if m.get("fill") else {})}
             if str(m.get("sound") or "drop") == "keep":
                 item["sound_out"] = str(self.kit.sfx / f"clip-{sid}.wav")
             job = {"op": "generate", "run": str(self.kit.run), "video": self.kit.video, "purpose": "shots",
@@ -768,7 +868,8 @@ class Clips:
                 fits = cf and (self.clips / f"{sid}.mp4").is_file() and want is not None and \
                     abs(float(cf.get("shot_s") or 0) - sc.shot_len_frames(want) / sc.FILM_FPS) < 0.002 and \
                     abs(float(cf.get("lead_hold_s") or 0) - float(s["motion"].get("lead_hold_s") or 0)) < 0.02 and \
-                    bool(cf.get("blend")) == bool(s["motion"].get("blend_steps"))
+                    bool(cf.get("blend")) == bool(s["motion"].get("blend_steps")) and \
+                    str(cf.get("fill") or "hold") == str(s["motion"].get("fill") or "hold")
                 out[sid] = "made" if fits else "not cut"
         return out
 
@@ -802,10 +903,14 @@ class Clips:
         out = Path(out or sc.clip_sheet_path(self.kit.run, self.kit.video, sid))
         out.parent.mkdir(parents=True, exist_ok=True)
         cf = rec.get("conform") or {}
-        notes = [f"in its shot: {cf.get('lead_hold_s', 0):g} s held, {cf.get('motion_s')} s of motion, "
-                 f"{cf.get('tail_hold_s')} s held on the last frame"] if cf else []
+        slowed = cf.get("fill") == "slow" and float(cf.get("speed") or 1) < 1
+        notes = [f"in its shot: {cf.get('lead_hold_s', 0):g} s held, {cf.get('motion_s')} s of motion"
+                 + (f" (the take slowed to {float(cf['speed']):g} of its speed to fill it)" if slowed else "")
+                 + f", {cf.get('tail_hold_s')} s held on the last frame"] if cf else []
         sheet = av.motion_sheet(raw, facts, out, title or f"{sid}: {str(m.get('prompt') or '')[:110]}", notes=notes)
-        doc = {**av.motion_facts(facts), "sheet": str(sheet), "shot": sid, "raw": str(raw), "raw_sha256": _file_sha(raw)}
+        doc = {**av.motion_facts(facts), "sheet": str(sheet), "shot": sid, "raw": str(raw), "raw_sha256": _file_sha(raw),
+               # the cut its "in its shot" line describes: a sheet is drawn again whenever its take is cut again (cut())
+               "cut": {k: cf.get(k) for k in ("shot_s", "lead_hold_s", "motion_s", "tail_hold_s", "fill", "speed")} if cf else None}
         write_json(out.with_suffix(".json"), doc)
         return doc
 
@@ -838,6 +943,11 @@ class Clips:
                "cut": {k: (item.get("conform") or {}).get(k) for k in ("motion_s", "tail_hold_s", "motion_cut_s")}
                if item.get("conform") else None, "sound": item.get("sound_out"),
                "stderr_tail": (p.stderr or "")[-300:] if p.returncode else None}
+        if any("_differ_from_shot_" in str(i) for i in rec["issues"] or []):
+            rec["fix"] = "the take's job was written before the shot plan changed: write the jobs again (clip-jobs), then run"
+        elif "[memguard] STOPPED" in (p.stderr or ""):
+            rec["fix"] = ("the memory guard stopped the take before Windows ran short: close other large programs, or ask "
+                          "less of the take (fewer seconds, or 15 frames a second), then run it again")
         if rec["ok"]:
             try:
                 d = self.sheet(sid)
@@ -853,8 +963,9 @@ class Clips:
         return rec["ok"]
 
     def cut(self, ids=None, say=print):
-        """Cut kept takes for their shots as the edit plan now times them (after retime-shots, a changed lead hold): no
-        GPU, the take and its look stand. {shot: True | False | 'no take'}."""
+        """Cut kept takes for their shots as the edit plan now times them (after retime-shots, a changed lead hold, blend
+        or fill): no GPU, the take and its look stand, and a motion sheet already drawn is drawn again for the new cut.
+        {shot: True | False | 'no take'}."""
         sc = _core()
         out, state, recs = {}, self.state(), self.records()
         for s in self.shots():
@@ -871,12 +982,20 @@ class Clips:
             job = {"op": "conform", "run": str(self.kit.run), "video": self.kit.video, "shot_id": sid, "raw": rec["raw"],
                    "out": str(self.clips / f"{sid}.mp4"), "width": w, "height": h, "mode": rec.get("mode") or "i2v",
                    "shot_s": self.shot_s(sid), "lead_hold_s": float(s["motion"].get("lead_hold_s") or 0),
-                   "blend_steps": bool(s["motion"].get("blend_steps"))}
+                   "blend_steps": bool(s["motion"].get("blend_steps")), "fill": str(s["motion"].get("fill") or "hold")}
             jf = write_json(self.jobs / f"clip-{sid}.cut.json", job)
             p, res = self._worker(jf, guarded=False)
             out[sid] = bool(res.get("ok"))
-            say(json.dumps({"shot": sid, "ok": out[sid], "error": res.get("error"), "issues": res.get("issues"),
-                            "cut": res.get("conform")}, ensure_ascii=False)[:700], flush=True)
+            said = {"shot": sid, "ok": out[sid], "error": res.get("error"), "issues": res.get("issues"),
+                    "cut": res.get("conform")}
+            # the motion sheet says how its take is cut ("in its shot"), and readers are given it: a sheet left from the
+            # earlier cut told a final reader a shot froze at its end when the cut in the film held its start (2026-11-30)
+            if out[sid] and sc.clip_sheet_path(self.kit.run, self.kit.video, sid).with_suffix(".json").is_file():
+                try:
+                    said["sheet"] = self.sheet(sid)["sheet"]
+                except (KitError, RuntimeError, OSError, ValueError, KeyError, ImportError) as e:
+                    said["sheet_error"] = f"the cut stands; its motion sheet was not drawn again ({type(e).__name__}: {e})"
+            say(json.dumps(said, ensure_ascii=False)[:800], flush=True)
         return out
 
     def pilot(self, name, image, prompt, end_image=None, seconds=4.0, fps=30, seed=7001, say=print):
@@ -897,8 +1016,11 @@ class Clips:
                                                 "log_out": str(self.kit.run / "logs" / f"pilot-{name}-comfy.log"), "clips": [item]})
         p, res = self._worker(job)
         got = (res.get("clips") or [{}])[0]
-        out = {"ok": bool(res.get("ok")), "error": res.get("error"), "issues": res.get("issues"), "take": got.get("raw_out"),
-               "generate_s": got.get("generate_s")}
+        out = {"ok": bool(res.get("ok")), "error": res.get("error") or got.get("error"), "issues": res.get("issues"),
+               "take": got.get("raw_out"), "generate_s": got.get("generate_s")}
+        if not out["ok"]:     # a worker that died without its answer (memory guard, a crash) still says why
+            out.update(exit=p.returncode, stderr_tail=(p.stderr or "")[-400:] or None,
+                       stdout_tail=None if res.get("clips") else (p.stdout or "")[-400:] or None)
         if out["ok"]:
             av = sc._av()
             facts = av.clip_motion(got["raw_out"], image, end_image)
@@ -1216,7 +1338,10 @@ class Sound:
             if ans.get("issues") or ans.get("error"):
                 say("ISSUES", json.dumps(ans.get("issues") or ans.get("error"), ensure_ascii=False)[:1500])
         baked = {t["id"]: t for t in (a.get("tracks") or []) + (b.get("tracks") or [])}
-        out = {"beds": [], "sfx": []}
+        # the edit's clock these seconds were read from: capcut-build refuses them once a hold or a shot has moved
+        ep = self.kit.edit_plan or {}
+        out = {"placed_on_edit": {"timing_sha256": _core().edit_timing_sha(ep), "edit_duration_s": ep.get("edit_duration_s"),
+                                  "edit_plan_made_at": ep.get("made_at")}, "beds": [], "sfx": []}
         for x in self.beds:
             out["beds"].append({"id": x["id"], "file": baked[x["id"]]["baked"]["file"], "at": x["at"], "end": x["end"],
                                 "beats": self.kit.beats_of(x["at"], x["end"]), "kind": x["kind"], "why": x["why"]})
@@ -2630,8 +2755,11 @@ class ShotPlan:
     phrase inside that line the shot starts on); end a few words of its last line (the first, when left out). A shot
     is given a picture of its own (prompt) or another shot's (reuses=its name); refs name the shots whose stills
     the picture is drawn from; clip=take(...) makes it a shot that moves, and a take's end names the shot whose still
-    it ends on. write() numbers the shots S001... in order, so one can be added or cut without renumbering, checks
-    that each sits inside its beat and that a picture comes back only after it was shown, and writes shot-plan.json.
+    it ends on. write() numbers the shots S001... in order, so one can be added or cut without renumbering by hand,
+    checks that each sits inside its beat and that a picture comes back only after it was shown, and writes
+    shot-plan.json. Once pictures are drawn, it refuses a plan that would give a shot with a still another number
+    (stills, drawings and hand framings are keyed by number; moved() lists them): change spans, return to an earlier
+    picture, or start a shot inside a line instead, or move the files and write(renumber=True).
     After the narration is timed, run retime-shots again: a rewritten plan has the script's times until then.
 
     A picture is usually drawn from an earlier shot's ("keep the picture; change only this"). It may be drawn from a
@@ -2663,12 +2791,14 @@ class ShotPlan:
                               upsample=upsample, carries=carries, unsure=unsure, clip=clip, more=more))
 
     @staticmethod
-    def take(prompt, seconds, *, mode="i2v", fps=30, lead=0.0, sound="drop", end=None, blend=False):
+    def take(prompt, seconds, *, mode="i2v", fps=30, lead=0.0, sound="drop", end=None, blend=False, fill=None):
         """A shot that moves: what happens in the take, its length, how it is made (i2v from the shot's still; flf
         from that still to the still of the shot named by end), how long the first frame is held before it starts
-        (lead), whether the take's own sound is kept as a candidate, and whether its jumps are dissolved when its
-        clip is cut (blend: manual 04, "See the motion before deciding anything")."""
-        return dict(prompt=prompt, seconds=seconds, mode=mode, fps=fps, lead=lead, sound=sound, end=end, blend=blend)
+        (lead), whether the take's own sound is kept as a candidate, whether its jumps are dissolved when its
+        clip is cut (blend: manual 04, "See the motion before deciding anything"), and what a take shorter than its
+        shot does after its motion (fill: "hold" its last frame, the default, or "slow", slowed to fill the shot)."""
+        return dict(prompt=prompt, seconds=seconds, mode=mode, fps=fps, lead=lead, sound=sound, end=end, blend=blend,
+                    fill=fill)
 
     def sid(self, name):
         if name not in self.names:
@@ -2731,12 +2861,34 @@ class ShotPlan:
                     m["end_still"] = self.sid(c["end"])
                 if c.get("blend"):
                     m["blend_steps"] = True
+                if c.get("fill"):
+                    m["fill"] = str(c["fill"])
                 d["medium"], d["motion"] = "clip", m
             out.append(d)
         return out
 
-    def write(self, note="", style_bible="style-bible.md"):
+    def moved(self, shots):
+        """[(name, old number, new number)]: shots of the plan on disk that this one gives another number although a
+        still was drawn under the old one. The stills, the drawings (@draw("S012")) and framings set by hand are all
+        keyed by number, so such a shot would silently take another shot's picture and marks."""
+        old = {s.get("name"): s["id"] for s in (read_json(self.kit.vis / "shot-plan.json", {}).get("shots") or [])
+               if s.get("name")}
+        stills = self.kit.vis / "stills"
+        return [(s["name"], old[s["name"]], s["id"]) for s in shots
+                if s.get("name") in old and old[s["name"]] != s["id"] and (stills / f"{old[s['name']]}.png").exists()]
+
+    def write(self, note="", style_bible="style-bible.md", renumber=False):
+        """renumber=True: the shots that change number have had their stills, drawings and hand framings moved to
+        the new numbers first (moved() lists them)."""
         shots = self.build()
+        moved = self.moved(shots)
+        if moved and not renumber:
+            raise KitError(
+                "pictures are already drawn under these numbers, and the plan would give the shots new ones: "
+                + "; ".join(f"{n} {a} -> {b}" for n, a, b in moved[:6]) + (" ..." if len(moved) > 6 else "")
+                + ". Stills, drawings and framings are keyed by number. Keep the shots where they are (change a span, "
+                  "let a shot return to an earlier picture with reuses, or start one inside a line), or move their "
+                  "files to the new numbers and write with renumber=True.")
         lock = read_json(self.kit.plans / "direction-lock.json", {})
         plan = {"video": self.kit.video, "treatment": lock.get("treatment"),
                 "production_rev": int(lock.get("production_rev") or 1), "style_bible": style_bible, "note": note,

@@ -2404,13 +2404,21 @@ def make_shot_sheets(rd, ref):
     return {'shots': len(picked), 'sheets': sheets}
 
 
-def render_shot_sheets(av, rows, shots, out, label):
-    """rows [(t_s, frame path)], shots from segment_shots: the sample nearest each shot's middle, 36 to a sheet."""
+SHOT_LATE_S = 1.25     # a late frame stands this far before the shot's detected end: at 2 fps a detected end lags
+                       # the real cut by up to about 0.8 s (a 104-shot export, 2026-11-30), more after a dissolve
+
+
+def render_shot_sheets(av, rows, shots, out, label, late=False):
+    """rows [(t_s, frame path)], shots from segment_shots: the sample nearest each shot's middle, 36 to a sheet. With
+    late (our own export), the sample nearest SHOT_LATE_S before the shot's end and never before its middle: a picture
+    whose drawing builds on the words is seen as it stands when its shot ends. A final reader shown the middle frame
+    of a still whose greenhouse test was drawn over its second half reported the test as never drawn (2026-11-30)."""
     times = [t for t, _ in rows]
     picked = []
     for k, s in enumerate(shots, 1):
         mid = (float(s['start_s']) + float(s['end_s'])) / 2
-        j = min(range(len(times)), key=lambda q: abs(times[q] - mid))
+        want = max(mid, float(s['end_s']) - SHOT_LATE_S) if late else mid
+        j = min(range(len(times)), key=lambda q: abs(times[q] - want))
         picked.append({'n': k, 'start_s': s['start_s'], 'end_s': s['end_s'], 'frame_s': times[j], 'file': Path(rows[j][1]).name,
                        '_path': rows[j][1]})
     out.mkdir(parents=True, exist_ok=True)
@@ -5034,6 +5042,7 @@ def _norm(text):
 # checked at release; only the owner's own words set it aside for a film.
 CLIP_MODES = ('i2v', 'flf')          # from the still alone; or from the still to another shot's still (first and last frame)
 CLIP_SOUNDS = ('drop', 'keep')       # the sound LTX makes with the picture: left out, or kept as a file for the sound plan
+CLIP_FILLS = ('hold', 'slow')        # a take shorter than its shot: its last frame held, or slowed to fill it (video_worker)
 CLIP_PURPOSES = ('shots', 'motion_pilot')
 FILM_FPS = 30
 CLIP_FPS = (30, 15)                  # the film's own rate, or half of it with every frame shown twice ("on twos": exact)
@@ -5132,6 +5141,8 @@ def clip_plan_facts(shots, themes):
             issues.append(f'shot_{sid}_motion_sound_must_be:' + '/'.join(CLIP_SOUNDS))
         if m.get('blend_steps') is not None and not isinstance(m.get('blend_steps'), bool):
             issues.append(f'shot_{sid}_motion_blend_steps_must_be_true_or_false')
+        if m.get('fill') is not None and str(m.get('fill')) not in CLIP_FILLS:
+            issues.append(f'shot_{sid}_motion_fill_must_be:' + '/'.join(CLIP_FILLS))
         kinds = prompt_flags(m.get('prompt'), themes)
         if kinds:
             found = prompt_flag_issues(f'shot_{sid}_motion_prompt', kinds, m.get('content_note') or s.get('content_note'))
@@ -5261,7 +5272,8 @@ def clips_facts(rd, video):
             lead = float(m.get('lead_hold_s') or 0)
             fits = cut and (want is None or abs(float(cf.get('shot_s') or 0) - shot_len_frames(want) / FILM_FPS) < 0.002) \
                 and abs(float(cf.get('lead_hold_s') or 0) - round(lead * FILM_FPS) / FILM_FPS) < 0.002 \
-                and bool(cf.get('blend')) == bool(m.get('blend_steps'))
+                and bool(cf.get('blend')) == bool(m.get('blend_steps')) \
+                and str(cf.get('fill') or 'hold') == str(m.get('fill') or 'hold')
         except (TypeError, ValueError):
             fits = False
         if not fits:
@@ -5270,10 +5282,12 @@ def clips_facts(rd, video):
                 no_take.append(sid)
         rows[sid] = {'file': str(p), 'mode': rec.get('mode'), 'take_s': rec.get('seconds'), 'fps': rec.get('fps'),
                      'takes_made': 1 + len(rec.get('earlier_takes') or []),
-                     **({k: cf.get(k) for k in ('shot_s', 'lead_hold_s', 'motion_s', 'tail_hold_s', 'motion_cut_s')} if cf else {})}
+                     **({k: cf.get(k) for k in ('shot_s', 'lead_hold_s', 'motion_s', 'tail_hold_s', 'motion_cut_s', 'fill',
+                                                'speed') if k in cf} if cf else {})}
         if fits and float(cf.get('tail_hold_s') or 0) >= 0.5:
             out['warnings'].append(f'{sid}: the motion ends {float(cf["tail_hold_s"]):g} s before the shot does and its last '
-                                   'frame is held. Does it come to rest there, or stop mid-move (its motion sheet shows)?')
+                                   'frame is held. Does it come to rest there, or stop mid-move (its motion sheet shows)? '
+                                   'A move that should go on can be slowed to fill the shot (motion "fill": "slow", manual 04)')
         if fits and float(cf.get('motion_cut_s') or 0) >= 0.5:
             out['warnings'].append(f'{sid}: the shot ends {float(cf["motion_cut_s"]):g} s before its take does: the end of the '
                                    'motion is not shown')
@@ -11024,6 +11038,27 @@ def _run_file(rd, f):
     return (p if p.is_absolute() else rd / p).resolve()
 
 
+def edit_timing_sha(plan):
+    """The edit's clock in one fingerprint: where each shot starts and ends, where each held silence goes in and how long
+    it is, and the narration they are timed on. What is placed at fixed seconds of the edit (the sound placements a run's
+    sound plan bakes from its words and shots) is right only on the clock it was placed on: a hold decided after them
+    moved every sound after it (2026-11-30: a 1.2 s hold left every sound of a film's last three minutes half a second
+    early)."""
+    plan = plan if isinstance(plan, dict) else {}
+
+    def sec(v):
+        try:
+            return round(float(v or 0), 3)
+        except (TypeError, ValueError):
+            return None
+    shots = sorted([str(s.get('id') or ''), sec(s.get('start_s')), sec(s.get('end_s'))]
+                   for s in plan.get('shots') or [] if isinstance(s, dict))
+    holds = sorted([str(h.get('after_line') or ''), sec(h.get('at_audio_s')), sec(h.get('hold_s'))]
+                   for h in plan.get('holds') or [] if isinstance(h, dict))
+    narr = (plan.get('narration_for_edit') or {}).get('sha256') if isinstance(plan.get('narration_for_edit'), dict) else None
+    return canonical_sha({'shots': shots, 'holds': holds, 'narration': narr})
+
+
 def edit_plan_staleness(rd, video, plan=None, lines=None, hf=None, shots=None, lock=None):
     """Why the edit plan is not timed from the run's decisions as they stand now ([] when it is): the shots and the
     script it was timed over, the direction it follows, and the held silences, every decision in force (its length,
@@ -14486,10 +14521,11 @@ def cmd_av_profile(args):
                               sheets_dir=None if args.no_sheets else target.with_suffix(''),
                               segments=_segments_of(tj), fps=run_analysis_fps(st), sampler=av.SAMPLER)
             # every shot of our own export once, for the final reviewer: a short shot between two watch-sheet frames
-            # is seen there (made now, while the export's frames exist)
+            # is seen there, each late in its shot so its drawing is seen finished (made now, while the export's
+            # frames exist)
             prof['shot_sheets'] = ([] if args.no_sheets or not prof.get('shots') else
                                    render_shot_sheets(av, frames, prof['shots'], target.with_suffix('') / 'shots',
-                                                      f'video-{n:02d}')[1])
+                                                      f'video-{n:02d}', late=True)[1])
         for s in prof['shots']:
             s.pop('keyframe', None)            # the export's frames were temporary; the sheets keep the pictures
         lock = read_json(video_dir(rd, n) / 'length-lock.json')
@@ -14866,8 +14902,9 @@ FINAL_BRIEF = """# Final watch review: {TITLE}
 
 You review the finished video as a viewer would experience it. You cannot play it; you have its watch sheets: one
 image per minute, a frame every 5 seconds with the words spoken under it. Open every sheet in order and read them
-like a film. Then open its shot sheets: one frame of every shot in order, so a short shot that falls between two
-watch-sheet frames is seen too. Below them are a few measurements per minute (facts, not verdicts). Read nothing else and change no file
+like a film. Then open its shot sheets: one frame of every shot in order, taken late in the shot, so a short shot
+that falls between two watch-sheet frames is seen too, and a drawing that builds while a picture stands is seen as it
+stands at the end of its shot. Below them are a few measurements per minute (facts, not verdicts). Read nothing else and change no file
 except the one you are asked to write. You cannot hear the narration or the music: judge delivery only from the words
 and the measurements, and say so; never claim how the voice sounds. A list below says where music, ambience and
 effects play in this cut and how far under the voice: use it for what the sound does and when (a long stretch with
@@ -17156,8 +17193,8 @@ def sound_review_facts(rd, video, export_file=None):
         export = ar.export_profile(export_file, voice)
         exp = {'file': Path(export_file).name, 'sha256': file_sha256(export_file),
                'fingerprint': quick_fingerprint(Path(export_file))}
-        exp.update({'speech_db': export['speech_db'], 'duration_s': export['duration_s']} if export else
-                   {'unreadable': True})
+        exp.update({'speech_db': export['speech_db'], 'duration_s': export['duration_s'],
+                    'lag_s': export.get('lag_s')} if export else {'unreadable': True})
     total = max([float(t.get('end_s') or 0) for t in tracks] + [voice['duration_s']])
     between = {}
     placements = ar.placements_review(

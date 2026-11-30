@@ -433,6 +433,25 @@ class StaticStudioTests(unittest.TestCase):
         spec.loader.exec_module(mod)
         return mod
 
+    def test_shot_sheet_frame_late_in_the_shot_for_our_export(self):
+        # A reference's shot sheet shows each shot's middle; our own export's shows it late, clear of the dissolve
+        # into the next shot, so a drawing that builds while the picture stands is seen as it ends (2026-11-30).
+        core=self.load_core()
+        made=[]
+        class FakeAv:
+            def window_sheet(self, frames, out_path, title):
+                made.append([t for t, _ in frames])
+                return str(out_path)
+        rows=[(i*0.5, f'/f/{i:04d}.jpg') for i in range(0, 41)]                # 0.0 to 20.0 s at 2 fps
+        shots=[{'start_s':0.0,'end_s':10.0},{'start_s':10.0,'end_s':11.0},{'start_s':11.0,'end_s':20.0}]
+        with tempfile.TemporaryDirectory() as tmp:
+            mid,_=core.render_shot_sheets(FakeAv(), rows, shots, Path(tmp)/'a', 'ref')
+            late,_=core.render_shot_sheets(FakeAv(), rows, shots, Path(tmp)/'b', 'video-01', late=True)
+        self.assertEqual([x['frame_s'] for x in mid],[5.0,10.5,15.5])
+        self.assertEqual([x['frame_s'] for x in late],[8.5,10.5,18.5])          # never before the middle (a 1 s shot)
+        self.assertTrue(all(x['frame_s']<=s['end_s']-1 for x, s in zip(late, shots) if s['end_s']-s['start_s']>2.5))
+        self.assertEqual(made[1],[8.5,10.5,18.5])
+
     def test_tags_pauses_and_content_flags(self):
         core=self.load_core()
         # Tags are sent but never spoken: not counted as words.
@@ -1764,6 +1783,26 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual((clips.state(),core.clips_facts(self.run,1)['issues']),({'S2':'made'},[]))
         rec=next(iter(json.loads((vis/'clips-provenance.json').read_text(encoding='utf-8'))['clips'].values()))
         self.assertTrue(rec['conform']['blend'] and isinstance(rec['conform']['steps_blended'],list))
+        # the director asks for the take to be slowed to fill its shot rather than hold its last frame: the same take is
+        # cut again (no GPU, not another take), and a motion sheet already drawn is drawn again for the new cut
+        shots[1]['motion']['fill']='stretch'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        self.assertIn('shot_S2_motion_fill_must_be:hold/slow',core.shot_facts(self.run,1)['issues'])
+        shots[1]['motion']['fill']='slow'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        clips=kit()
+        self.assertEqual(clips.state(),{'S2':'not cut'})
+        self.assertEqual(core.clips_facts(self.run,1)['issues'],['clips_not_cut_to_their_shot:run_their_conform_jobs_(no_GPU):S2'])
+        self.assertEqual(clips.cut(say=quiet),{'S2':True})
+        self.assertEqual((clips.state(),core.clips_facts(self.run,1)['issues']),({'S2':'made'},[]))
+        cf=next(iter(json.loads((vis/'clips-provenance.json').read_text(encoding='utf-8'))['clips'].values()))['conform']
+        self.assertEqual(cf['fill'],'slow')
+        if cf['take_motion_s']<cf['shot_s']-cf['lead_hold_s']:              # a take shorter than its room is slowed into it
+            self.assertLess(cf['speed'],1.0)
+            self.assertEqual((cf['tail_hold_s'],cf['motion_cut_s']),(0.0,0.0))
+        sj=core.clip_sheet_path(self.run,1,'S2').with_suffix('.json')
+        if sj.is_file():                                                    # drawn above when cv2 and numpy are here
+            self.assertEqual(json.loads(sj.read_text(encoding='utf-8'))['cut']['fill'],'slow')
         # the look's own motion words go before the shot's; a kept sound gets its place; other motion words are another take
         cli('style-lock','--run',self.run,'--video',1,'--style-prompt','ink wash','--departs-when','photorealistic, flat vector',
             '--why','the takes need the look said to them','--motion-style','A loose ink wash painting on rough paper:')

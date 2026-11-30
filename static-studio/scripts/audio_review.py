@@ -15,7 +15,9 @@ What its first run on a real film taught (same date; 51 sounds placed): sounds o
 with all the project's sounds playing in a passage together, never with one of them alone (a faint piece of music
 over a room tone had read as five wrong levels, none of them real); a sound that plays to the film's last frame ends
 with the film, not "between two lines"; and a room tone under everything is not music, so music and ambience are
-counted apart (it had hidden six stretches of 45 seconds or more with no music).
+counted apart (it had hidden six stretches of 45 seconds or more with no music). And a finished file is read on the
+project's clock: a CapCut export plays about 21 ms late, enough to move a pulsing bed's beats into the next frame and
+read a bed played exactly as asked as 6 dB too quiet (2026-11-30), so the file is first lined up with the narration.
 
 Everything is decoded with ffmpeg to mono 16 kHz and read in 50 ms frames. Nothing is written by this module."""
 from __future__ import annotations
@@ -39,6 +41,9 @@ BETWEEN_WORDS_S = 0.4        # a pause of the voice this long is where the sound
 BETWEEN_TRIM = 2             # level frames left out at each edge of it: the voice's tail and onset (av_tools GAP_TRIM_S)
 LIFT_RAMP_S = 0.6            # how long a lifted bed takes to rise and to come back, unless its plan says
 LIFT_GUARD_S = 0.15          # a rise starts this long after the voice stops and is over this long before it returns
+LAG_HOP_S = 0.001            # the envelopes a finished file is lined up with the narration on
+LAG_MAX_S = 0.3              # how far either way the narration is looked for in a finished file (an encoder: ~0.02 s)
+LAG_MIN_MATCH = 0.3          # below this correlation the file is not lined up at all (no voice, or another film)
 
 
 def _np():
@@ -94,27 +99,67 @@ def clip_gain_db(volume):
     return 0.0 if v <= 0 or abs(v - 1.0) < 1e-3 else 20 * math.log10(v)
 
 
+def envelope(y, hop_s=LAG_HOP_S):
+    """Amplitude of every hop_s (1 ms): fine enough to line two files up, coarse enough to ignore the waveform."""
+    np = _np()
+    hop = max(1, int(SR * hop_s))
+    n = len(y) // hop
+    return np.sqrt((y[:n * hop].reshape(n, hop) ** 2).mean(1)) if n > 0 else np.zeros(0)
+
+
+def file_lag_s(env_file, env_ref, max_s=LAG_MAX_S, hop_s=LAG_HOP_S):
+    """How late a finished file plays the narration, in seconds (negative: early), by the cross-correlation of their
+    envelopes within max_s either way; 0.0 when nothing there lines up (no voice in the file, or another film)."""
+    np = _np()
+    m = min(len(env_file), len(env_ref))
+    k = int(round(max_s / hop_s))
+    if m < 4 * k:
+        return 0.0
+    a, b = env_file[:m] - env_file[:m].mean(), env_ref[:m] - env_ref[:m].mean()
+    nfft = 1 << int(2 * m - 1).bit_length()
+    c = np.fft.irfft(np.fft.rfft(a, nfft) * np.conj(np.fft.rfft(b, nfft)), nfft)
+    vals, lags = np.r_[c[:k + 1], c[nfft - k:]], np.r_[np.arange(0, k + 1), np.arange(-k, 0)]
+    best = int(np.argmax(vals))
+    norm = float(np.sqrt((a * a).sum() * (b * b).sum()))
+    if not norm or vals[best] / norm < LAG_MIN_MATCH:
+        return 0.0
+    return round(float(lags[best]) * hop_s, 4)
+
+
 def voice_profile(narration_file, volume=None):
     """The narration's level frames, where it is speaking, and the level it speaks at (the edit's narration plays from
-    0, so its clock is the film's)."""
+    0, so its clock is the film's); its fine envelope lines a finished file up with it."""
     np = _np()
-    lv = levels(load_mono(narration_file)) + clip_gain_db(volume)
+    y = load_mono(narration_file)
+    lv = levels(y) + clip_gain_db(volume)
     ref = float(np.percentile(lv, 90))
     active = lv > ref - ACTIVE_UNDER_DB
     return {'levels': lv, 'active': active, 'speech_db': round(float(np.median(lv[active])) if active.any() else ref, 1),
-            'duration_s': round(len(lv) * HOP_S, 2)}
+            'duration_s': round(len(lv) * HOP_S, 2), 'envelope': envelope(y)}
 
 
 def export_profile(export_file, voice):
-    """A finished file (the export, or its master) on the same frames: its level through the film and the level it
-    plays the voice at, read where the narration speaks. None when the file has no sound to read."""
+    """A finished file (the export, or its master) on the same frames, read on the project's clock: its level through
+    the film and the level it plays the voice at, read where the narration speaks. A file that plays late or early
+    (a CapCut export: about 21 ms late) is first lined up with the narration (lag_s); read as it lies, a pulsing bed's
+    beats fall into the next frame and a bed played exactly as asked reads several dB off. None when the file has no
+    sound to read."""
     np = _np()
-    lv = levels(load_mono(export_file))
+    y = load_mono(export_file)
+    duration = round((len(y) // int(SR * HOP_S)) * HOP_S, 2)
+    env = voice.get('envelope')
+    lag = file_lag_s(envelope(y), env) if env is not None and len(env) else 0.0
+    shift = int(round(lag * SR))
+    if shift > 0:
+        y = y[shift:]
+    elif shift < 0:
+        y = np.concatenate([np.zeros(-shift), y])
+    lv = levels(y)
     m = min(len(lv), len(voice['active']))
     if m < 20 or not voice['active'][:m].any():
         return None
     return {'levels': lv, 'speech_db': round(float(np.median(lv[:m][voice['active'][:m]])), 1),
-            'duration_s': round(len(lv) * HOP_S, 2)}
+            'duration_s': duration, 'lag_s': lag}
 
 
 def _runs(mask):

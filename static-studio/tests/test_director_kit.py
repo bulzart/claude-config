@@ -4,6 +4,7 @@ A small made-up run in a temp folder; nothing is generated, bought or rendered."
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -157,6 +158,8 @@ class OverlayParts(KitCase):
         d.tag([0.3, 0.2], 'January', 0.2)
         d.word([0.5, 0.3], 'DRY', 0.4)
         d.hand([0.6, 0.3], 'really?', 0.5)
+        e = d.hand([0.6, 0.4], 'about 5 million', 0.6, halo='paper')        # thin handwriting over a busy picture
+        self.assertEqual((e['stroke_color'], e['glow']['color']), (d.paper, d.paper))
         d.q([0.8, 0.3], 0.6)
         d.readout([0.7, 0.5], [(0, '-4 °C'), (1.0, '+35 °C')], pin=[0.5, 0.6])
         d.tick([0.2, 0.5], 0.7)
@@ -203,6 +206,42 @@ class OverlayParts(KitCase):
         self.assertEqual(json.loads((self.kit.vis / 'drawings' / 'D02.json').read_text(encoding='utf-8'))['shot'],
                          'S003')
 
+    def test_a_drawing_whose_number_moved_is_not_drawn_again(self):
+        # a drawing put on an early shot renamed every drawing after it, and each would have been drawn again: most of
+        # a minute apiece, 47 of them (2026-11-30)
+        import draw_tool as dt
+        dr, drawn, quiet = dk.Drawings(self.kit), [], (lambda *a, **k: None)
+
+        def render(*args):                  # what draw_tool's render leaves behind: the clip and its record
+            spec_p, out = Path(args[2]), Path(args[4])
+            spec = json.loads(spec_p.read_text(encoding='utf-8'))
+            out.write_bytes(('clip of ' + spec['shot']).encode())
+            still, how = dt.spec_still(spec, spec_p)
+            dt.write_record(spec, spec_p, out, dt.spec_sha256(spec), dt.tool_sha256(), still, how, None, (1920, 1080),
+                            30.0, 60, 2.0, 1)
+            drawn.append(spec['shot'])
+            return subprocess.CompletedProcess(args, 0, '', '')
+        dr._run = render
+
+        @dr.draw('S003')
+        def _(d):
+            d.tag([0.5, 0.2], 'later', 0.2)
+        dr.write()
+        self.assertTrue(dr.render(say=quiet))
+
+        @dr.draw('S001')
+        def _(d):
+            d.tag([0.5, 0.2], 'first', 0.2)
+        dr.write()
+        self.assertTrue(dr.render(say=quiet))
+        self.assertEqual(drawn, ['S003', 'S001'])           # S003, now D02, was not drawn a second time
+        ddir = self.kit.vis / 'drawings'
+        self.assertEqual((ddir / 'D02.mov').read_bytes(), b'clip of S003')
+        rec = json.loads((ddir / 'D02.render-record.json').read_text(encoding='utf-8'))
+        self.assertEqual((rec['shot'], rec['out_rel'], rec['out_sha256']), ('S003', 'D02.mov', dt.file_sha256(ddir / 'D02.mov')))
+        self.assertTrue(dr.render(say=quiet, reuse=False))
+        self.assertEqual(drawn, ['S003', 'S001', 'S001', 'S003'])
+
 
 class StillJobs(KitCase):
     def test_one_job_per_still_with_the_look_and_a_diagram_drawn_direct(self):
@@ -218,6 +257,19 @@ class StillJobs(KitCase):
         self.assertEqual(b['images'][0]['refs'], [str(self.kit.vis / 'stills' / 'S001.png')])
         self.assertNotEqual(a['images'][0]['seed'], b['images'][0]['seed'])
 
+    def test_a_run_named_from_the_working_folder_writes_jobs_any_worker_can_open(self):
+        here = os.getcwd()
+        os.chdir(self.tmp)
+        try:
+            kit = dk.Kit(os.path.relpath(self.run, self.tmp), 1)
+            dk.Stills(kit, python_cmd='none.cmd', root='none').write_jobs()
+        finally:
+            os.chdir(here)
+        a = json.loads((self.kit.vis / 'jobs' / 'still-S001.json').read_text(encoding='utf-8'))
+        self.assertTrue(Path(a['run']).is_absolute())
+        self.assertEqual(os.path.normcase(a['images'][0]['out']),
+                         os.path.normcase(str(self.kit.vis / 'stills' / 'S001.png')))
+
     def test_overrides_reach_one_still_or_every_job(self):
         put(self.kit.vis / 'jobs' / 'overrides.json', {'S002': {'seed': 11, 'upsample': True},
                                                        '_job': {'reserve_vram_gb': 8}})
@@ -231,7 +283,44 @@ class StillJobs(KitCase):
         (self.kit.vis / 'stills').mkdir(parents=True, exist_ok=True)
         (self.kit.vis / 'stills' / 'S001.png').write_bytes(b'x')
         self.assertEqual(st.todo(), ['S002'])
-        self.assertEqual(st.status(), (['S001'], ['S002']))
+        self.assertEqual(st.status(), (['S001'], {'S002': 'no picture'}))
+
+    def test_a_still_from_an_older_prompt_or_reference_is_drawn_again(self):
+        # stills status used to count a still as made whenever its file existed: a prompt rewritten after its picture
+        # was drawn, and the picture drawn from that one, were never drawn again (a potato film's fix round)
+        import hashlib
+        stills = self.kit.vis / 'stills'
+        stills.mkdir(parents=True, exist_ok=True)
+        (stills / 'S001.png').write_bytes(b'street')
+        (stills / 'S002.png').write_bytes(b'cut')
+
+        def sha(b):
+            return hashlib.sha256(b).hexdigest()
+
+        def prompt_sha(text):
+            return sha(' '.join(text.lower().split()).encode('utf-8'))
+        put(self.kit.vis / 'stills-provenance.json', {'images': {
+            str(stills / 'S001.png'): {'shot_id': 'S001', 'made_at': '2026-11-30T10:00:00',
+                                       'frame_prompt_sha256': prompt_sha('A street.')},
+            str(stills / 'S002.png'): {'shot_id': 'S002', 'made_at': '2026-11-30T10:01:00',
+                                       'frame_prompt_sha256': prompt_sha('A cut.'),
+                                       'refs': [{'file': str(stills / 'S001.png'), 'sha256': sha(b'street')}]}}})
+        st = dk.Stills(self.kit, python_cmd='none.cmd', root='none')
+        self.assertEqual(st.state(), {'S001': 'made', 'S002': 'made'})
+        self.assertEqual(st.todo(), [])
+        # the picture a still was drawn from has changed since: that still is drawn again
+        (stills / 'S001.png').write_bytes(b'street, redrawn')
+        self.assertEqual(st.state(), {'S001': 'made', 'S002': 'older reference'})
+        self.assertEqual(st.todo(), ['S002'])
+        (stills / 'S001.png').write_bytes(b'street')
+        # a prompt rewritten after its picture was drawn: that still, then the one drawn from it
+        plan = json.loads((self.kit.vis / 'shot-plan.json').read_text(encoding='utf-8'))
+        plan['shots'][0]['frame_prompt'] = 'A street at night.'
+        put(self.kit.vis / 'shot-plan.json', plan)
+        st = dk.Stills(dk.Kit(self.run, 1), python_cmd='none.cmd', root='none')
+        self.assertEqual(st.state(), {'S001': 'older prompt', 'S002': 'older reference'})
+        self.assertEqual(st.todo(), ['S001', 'S002'])
+        self.assertEqual(st.status(), ([], {'S001': 'older prompt', 'S002': 'older reference'}))
 
     def test_a_still_made_from_a_later_shots_still_is_drawn_after_it(self):
         # a change built from its end: the stem that turns up is drawn whole, and the picture before it is made from
@@ -264,6 +353,41 @@ class StillJobs(KitCase):
     def test_a_still_without_a_job_file_is_refused(self):
         with self.assertRaises(dk.KitError):
             dk.Stills(self.kit, python_cmd='none.cmd', root='none').run_one('S001')
+
+
+class MotionPilot(KitCase):
+    def test_a_pilot_whose_worker_died_says_why(self):
+        # a motion pilot came back {"ok": false, "error": null}: the worker's exit code and its last words were
+        # thrown away, so nothing said why the take failed (the same job then worked when run by hand)
+        import types
+        clips = dk.Clips(self.kit, python_cmd='none.cmd', root='none')
+        died = types.SimpleNamespace(returncode=3, stdout='', stderr='loading...\nmemory guard: over the limit, stopped')
+        clips._worker = lambda job, guarded=True: (died, {})
+        out = clips.pilot('clock', self.kit.vis / 'stills' / 'S001.png', 'The hands turn.', say=lambda *a, **k: None)
+        self.assertFalse(out['ok'])
+        self.assertEqual(out['exit'], 3)
+        self.assertIn('memory guard', out['stderr_tail'])
+        self.assertIsNone(out['stdout_tail'])
+        self.assertTrue((self.kit.vis / 'pilots' / 'clock.json').is_file())     # the job stays, to be run again
+
+    def test_a_refused_or_stopped_take_says_what_to_do(self):
+        # a take was refused because its job still asked for the seconds the plan had before, and another was stopped by
+        # the memory guard: both came back with only a code name or the guard's words (2026-11-30)
+        import types
+        clips = dk.Clips(self.kit, python_cmd='none.cmd', root='none')
+        (self.kit.vis / 'jobs').mkdir(parents=True, exist_ok=True)
+        (self.kit.vis / 'jobs' / 'clip-S001.json').write_text('{}', encoding='utf-8')
+        quiet = lambda *a, **k: None
+        refused = types.SimpleNamespace(returncode=2, stdout='', stderr='')
+        clips._worker = lambda job, guarded=True: (refused, {
+            'ok': False, 'issues': ['item_1_mode_seconds_or_fps_differ_from_shot_S001_motion']})
+        self.assertFalse(clips.run_one('S001', say=quiet))
+        stopped = types.SimpleNamespace(returncode=1, stdout='', stderr='[memguard] STOPPED the app to protect Windows')
+        clips._worker = lambda job, guarded=True: (stopped, {})
+        self.assertFalse(clips.run_one('S001', say=quiet))
+        recs = [json.loads(x) for x in (self.kit.vis / 'jobs' / 'clip-runs.jsonl').read_text(encoding='utf-8').splitlines()]
+        self.assertIn('clip-jobs', recs[0]['fix'])
+        self.assertIn('fewer seconds', recs[1]['fix'])
 
 
 class FramingRows(KitCase):
@@ -326,6 +450,26 @@ class SoundPlan(KitCase):
         self.assertEqual(Path(so.sounds[0]['file']), self.kit.sfx / 'flip.mp3')
         so.plans()
         self.assertTrue((self.kit.edit / 'bed-plan.json').is_file() and (self.kit.edit / 'sfx-plan.json').is_file())
+
+    def test_the_placements_record_the_edit_clock_they_were_read_from(self):
+        # seconds read off the edit plan are right only on that plan's clock: capcut-build compares this record
+        so = dk.Sound(self.kit)
+        so.bed('wind', 'wind.wav', 0.0, so.S('S002'), 20, 'the open street', kind='ambience')
+        so.fx('flip-1', 'flip.mp3', 6.0, 11, 'the read-out flips')
+        baked = {'tracks': [{'id': 'wind', 'baked': {'file': 'wind.baked.wav'}},
+                            {'id': 'flip-1', 'baked': {'file': 'flip.baked.wav'}}]}
+        so._levels = lambda plan, bake, out: baked
+        real_seconds = dk.media_seconds
+        dk.media_seconds = lambda f: 0.5
+        try:
+            out = so.bake(say=lambda *a, **k: None)
+        finally:
+            dk.media_seconds = real_seconds
+        stamp = out['placed_on_edit']
+        self.assertEqual(stamp['timing_sha256'], dk._core().edit_timing_sha(self.kit.edit_plan))
+        written = json.loads((self.kit.edit / 'sound-placements.json').read_text(encoding='utf-8'))
+        self.assertEqual(written['placed_on_edit'], stamp)
+        self.assertEqual([b['id'] for b in written['beds']], ['wind'])
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg is not installed')
@@ -979,6 +1123,32 @@ class WritingByTheWords(KitCase):
             q.build()
         with self.assertRaises(dk.KitError):                              # a picture of its own or another shot's: one of the two
             q.shot('neither', 'B01', 'never thaws', comp='c', fam='f', new='n')
+
+    def test_a_shot_put_in_before_pictures_already_drawn_is_refused(self):
+        # stills, drawings (@draw("S012")) and hand framings are keyed by number: in a potato film's fix round a shot
+        # put in mid-film after 73 pictures were drawn would have moved every later picture to the wrong shot
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        dk.write_scene_plan(self.run, 1, {'B01': {}, 'B02': {}})
+
+        def plan(extra):
+            p = dk.ShotPlan(self.run, 1)
+            p.shot('street', 'B01', 'never thaws', comp='c', fam='f', new='n', prompt='A street.')
+            if extra:
+                p.shot('lamp', 'B01', ('houses stand', 'on stilts'), comp='c', fam='f', new='n', prompt='A lamp.')
+            p.shot('pile', 'B02', 'Drive a pile', comp='c', fam='f', new='n', prompt='A pile.')
+            return p
+        plan(False).write()
+        plan(True).write()                                  # no picture drawn yet: the numbers are free to move
+        plan(False).write()
+        stills = self.run / '60-visuals/video-01/stills'
+        stills.mkdir(parents=True, exist_ok=True)
+        (stills / 'S002.png').write_bytes(b'pile')
+        with self.assertRaises(dk.KitError) as e:
+            plan(True).write()
+        self.assertIn('pile S002 -> S003', str(e.exception))
+        self.assertEqual([x['name'] for x in self.read('60-visuals/video-01/shot-plan.json')['shots']], ['street', 'pile'])
+        self.assertEqual(plan(True).write(renumber=True)['shots'], 3)    # its files moved to the new number first
 
     def test_a_read_is_answered_by_the_readers_numbers_and_by_todays(self):
         self.start()

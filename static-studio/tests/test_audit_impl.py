@@ -862,6 +862,40 @@ class SoundReviewTests(unittest.TestCase):
         rows = c.sound_rows(json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8')))
         self.assertIn('- no music in this cut', rows)
 
+    def test_a_file_that_plays_a_little_late_is_read_on_the_projects_clock(self):
+        """Found on the potato film (2026-11-30): a CapCut export plays about 21 ms late (the AAC encoder's start-up
+        samples). Under a pause of 0.65 s, a pulsing bed has a beat in every other 50 ms frame, and 21 ms moves each
+        beat into the next frame: read frame for frame against the project's files, the file seemed to play the bed
+        6 dB quieter than asked, though it played exactly as asked. The file is lined up with the narration first."""
+        c, rd = self.core, self.rd
+        ed, au = rd / '70-edit/video-01', rd / '50-audio/video-01'
+        narr = au / 'narration-gap.wav'                  # two lines with a 0.65 s pause between them, exact to the sample
+        self.ff('-f', 'lavfi', '-i', "aevalsrc=exprs='(between(t,0.5,5)+between(t,5.65,10))*sin(2*PI*220*t)'"
+                ':s=44100:d=12', '-ac', 1, narr)
+        pulse = ed / 'pulse.wav'                          # a quiet floor and a 20 ms beat in every 100 ms (30-50 ms)
+        self.ff('-f', 'lavfi', '-i', "aevalsrc=exprs='0.01*sin(2*PI*300*t)+0.3*sin(2*PI*900*t)"
+                "*between(mod(t,0.1),0.03,0.0499)':s=44100:d=3", '-ac', 1, pulse)
+        save(ed / 'timeline.json', {'audio_tracks': [
+            {'kind': 'narration', 'file': str(narr), 'start_s': 0, 'end_s': 12, 'source_start_s': 0, 'volume': 1},
+            {'kind': 'music', 'file': str(pulse), 'start_s': 4.0, 'end_s': 7.0, 'volume': 1}]})
+        late = self.td / 'late.wav'
+        self.ff('-i', narr, '-i', pulse, '-filter_complex', '[1]adelay=4000[p];[0][p]amix=inputs=2:normalize=0:'
+                'duration=first,adelay=21', '-ac', 1, late)
+        res = cli('sound-review', '--run', rd, '--video', 1, '--file', late)
+        rec = json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8'))
+        x = self.placed(rec, 'pulse.wav')['in_export']
+        self.assertLess(abs(x['differs_db']), 1.5, x)
+        self.assertFalse([s for s in res['look_at'] if 'plays this passage' in s], res['look_at'])
+        self.assertLess(abs(rec['export']['lag_s'] - 0.021), 0.003, rec['export'])
+        # a bed that really plays 12 dB quieter in a late file is still said
+        quiet = self.td / 'quiet.wav'
+        self.ff('-i', narr, '-i', pulse, '-filter_complex', '[1]volume=0.25,adelay=4000[p];[0][p]amix=inputs=2:'
+                'normalize=0:duration=first,adelay=21', '-ac', 1, quiet)
+        res = cli('sound-review', '--run', rd, '--video', 1, '--file', quiet)
+        x = self.placed(json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8')), 'pulse.wav')['in_export']
+        self.assertLess(abs(x['differs_db'] - 12), 2.0, x)
+        self.assertTrue([s for s in res['look_at'] if 'pulse.wav' in s and 'quieter' in s], res['look_at'])
+
     def test_a_name_said_as_planned_is_not_listed_as_heard_differently(self):
         c = self.core
         rows = ([{'term': 'Qin', 'line': 'L001', 'heard_as_written': True}] * 3

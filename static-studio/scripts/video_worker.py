@@ -12,14 +12,15 @@ Jobs:
   check    : the install, the five model files, ffmpeg; "probe": true also starts ComfyUI and asks it for every node used
   generate : run, video, purpose (shots | motion_pilot; default shots) and clips: ONE item {shot_id, mode (i2v | flf), image
              (the shot's still: the first frame), end_image (flf: the last frame), prompt, negative, seconds, width, height,
-             fps, seed, raw_out, conform {out, width, height, shot_s, lead_hold_s, handle_s}, sound_out} -> the take as
+             fps, seed, raw_out, conform {out, width, height, shot_s, lead_hold_s, handle_s, blend_steps, fill}, sound_out} -> the take as
              ComfyUI wrote it (raw_out, with the sound LTX made), the clip the edit places (conform.out) and, when asked,
              the take's sound as a WAV (sound_out). Refused before ComfyUI starts unless Static Studio's production gate
              passes (static_core.media_gate, kind "clips": the direction locked and current, the shot a clip shot of the
              checked plan, the prompt carrying its motion prompt, its still recorded, unchanged and looked at); each clip
              made is recorded with its shot, its still and its take (60-visuals/video-NN/clips-provenance.json).
   conform  : the clip of a kept take made again for another shot length or lead hold (no GPU, no model): raw, out, width,
-             height, fps, shot_s, lead_hold_s, handle_s; with run, video and shot_id the clip's record is brought up to date.
+             height, fps, shot_s, lead_hold_s, handle_s, blend_steps, fill; with run, video and shot_id the clip's record is
+             brought up to date.
 
 The clip the edit places (conform) is one file for the whole shot, at the still's own pixel size, at the film's frame rate,
 with no sound stream. A take is made at the film's rate or at a whole fraction of it (15 for 30: every frame shown twice,
@@ -30,7 +31,8 @@ with no sound stream. A take is made at the film's rate or at a whole fraction o
 The handles (1 s each) are what a join into or out of the shot plays over, so the edit starts the clip one handle in. The
 holds are the take's own first and last frames, never the FLUX still: LTX redraws its first frame, so a cut from the still
 to the take would show as a jump. A take longer than the room its shot leaves is cut at the shot's end, and the answer says
-by how much.
+by how much. A take shorter than that room holds its last frame to the shot's end, or, when the shot asks for fill "slow",
+is slowed with motion interpolation until it fills it (slow_take).
 
 The workflow is ComfyUI's own LTX-2.5 templates (comfyui-workflow-templates, video_ltx2_5_i2v and video_ltx2_5_flf2v) with
 the template arithmetic done here and the prompt-enhancer branch left out: two stages (half size for 8 steps, the 2x latent
@@ -310,9 +312,11 @@ def normalise(c):
     cf = c.get("conform")
     if cf is not None:
         if not isinstance(cf, dict) or not cf.get("out"):
-            raise ValueError('conform is {"out", "width", "height", "shot_s", "lead_hold_s", "handle_s"}')
+            raise ValueError('conform is {"out", "width", "height", "shot_s", "lead_hold_s", "handle_s", "blend_steps", "fill"}')
         if os.path.normcase(os.path.abspath(str(cf["out"]))) == os.path.normcase(os.path.abspath(str(c["raw_out"]))):
             raise ValueError("conform.out and raw_out are two files: the take is kept as it was made")
+        if str(cf.get("fill") or "hold") not in FILLS:      # refused before ComfyUI starts, not after the take
+            raise ValueError(f"conform.fill is one of {', '.join(FILLS)}")
     return {"shot_id": str(c.get("shot_id") or ""), "mode": mode, "image": str(image), "end_image": str(end) if mode == "flf" else None,
             "prompt": str(c["prompt"]).strip(), "negative": str(c.get("negative") or DEFAULT_NEGATIVE).strip(),
             "width": w, "height": h, "fps": fps, "frames": frames, "seconds": round((frames - 1) / fps, 3), "seed": seed,
@@ -458,14 +462,61 @@ def blend_steps(raw, out_path, skip=0, half=None):
     return res
 
 
+# ---- a take shorter than its shot
+
+# On this PC a take runs about 4 s at 30 fps; a shot that the words make longer than its take holds the take's last frame
+# for the rest ("hold"), which is right when the action has come to rest and reads as the picture stopping when it has not
+# (2026-11-30, one film: buds opening stopped dead for 3 s; a camera drifting toward a plant stopped a second before its
+# cut). A shot may ask for its take to be slowed instead (motion "fill": "slow"): the take's own frames from its settle on,
+# their clock stretched until they span the shot, and the frames between them made by motion interpolation at the film's
+# rate, so every frame of the shot moves, more slowly than the take did (its speed is recorded). Slowed to 0.8 and to 0.58
+# of their speed, a camera drift through stirring leaves and a bloom came out without a held frame or a visible seam on
+# the frames looked at close (same day; nobody has watched them play); a gesture or a walk slowed looks slowed. Which one
+# a shot gets is the director's choice (manual 04).
+FILLS = ("hold", "slow")
+SLOW_INTERP = "minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+
+
+def slow_take(raw, out_path, room_f, skip=0, fps=FPS):
+    """A working copy of the take from its settle on, slowed so that its motion spans room_f frames at the film's rate and
+    ends on the take's own last frame: lossless, at the take's size and colour, no sound, exactly room_f frames. Returns
+    {"file", "frames", "speed"}: speed is the take's own motion over the room (under 1: slowed). A take that already fills
+    the room is not copied (file None)."""
+    raw, out_path = Path(raw), Path(out_path)
+    f = video_facts(raw)
+    rep = take_rate(f["fps"], fps) if f else None
+    if not f or rep is None or f["frames"] < skip + 3:
+        raise ValueError(f"the take cannot be slowed (no picture, or a rate that does not divide the film's): {raw}")
+    have = (f["frames"] - skip) * rep                            # the take's motion in film frames at its own speed
+    room_f = int(room_f)
+    if have >= room_f:
+        return {"file": None, "frames": None, "speed": 1.0}
+    # the take's last frame placed on the room's last frame. The interpolation stops one source frame short of its
+    # input's end (measured: 178 frames for 180 asked, 892 for 900), so the last frame is first held a few times there
+    k = (room_f - 1) / ((f["frames"] - skip - 1) * rep)
+    tags = colour_args(raw)
+    vf = (f"trim=start_frame={skip},setpts=PTS-STARTPTS,tpad=stop=4:stop_mode=clone,setpts={k:.6f}*PTS,"
+          + SLOW_INTERP.format(fps=int(fps)))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    cp = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(raw), "-an", "-vf", vf, "-frames:v", str(room_f),
+                         "-c:v", "libx264", "-qp", "0", "-preset", "veryfast", "-pix_fmt", "yuv420p", *tags, str(out_path)],
+                        capture_output=True, text=True, timeout=3600)
+    made = video_facts(out_path) if cp.returncode == 0 and out_path.is_file() else None
+    if not made or made["frames"] < 2 or take_rate(made["fps"], fps) != 1:
+        raise ValueError("the take could not be slowed: " + ((cp.stderr or "").strip()[-300:] or f"got {made}"))
+    return {"file": str(out_path), "frames": made["frames"], "speed": round(have / room_f, 3)}
+
+
 # ---- the clip the edit places
 
 def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HANDLE_S, fps=FPS, crf=12, finish=None,
-            skip_frames=None, blend=False):
+            skip_frames=None, blend=False, fill="hold"):
     """The take made into the one file its shot plays: handle, lead hold, motion, tail hold, handle, at width x height and the
     film's fps, with no sound. finish is the strength of the light sharpening after the enlargement (FINISH_UNSHARP when
     None, 0 for none); skip_frames how many of the take's first frames are left out (SETTLE_FRAMES when None); blend: the
-    take's jumps dissolved first (blend_steps, above). Returns its facts; raises ValueError when the take cannot serve (no picture, a frame rate that does not divide the film's, no room)."""
+    take's jumps dissolved first (blend_steps, above); fill: what a take shorter than its shot does after its motion,
+    "hold" its last frame or be "slow"ed to fill the shot (slow_take, above). Returns its facts; raises ValueError when the
+    take cannot serve (no picture, a frame rate that does not divide the film's, no room)."""
     raw, out_path = Path(raw), Path(out_path)
     f = video_facts(raw)
     skip = SETTLE_FRAMES if skip_frames is None else max(0, int(skip_frames))
@@ -475,29 +526,39 @@ def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HAND
     if rep is None:
         raise ValueError(f"the take runs at {f['fps']:g} fps and the film at {fps} fps: a clip is generated at the film's own "
                          "rate or a whole fraction of it, never converted")
+    fill = str(fill or "hold").strip().lower()
+    if fill not in FILLS:
+        raise ValueError(f"fill is one of {', '.join(FILLS)}, not {fill!r}")
     shot_f = int(math.ceil(float(shot_s) * fps - 1e-6))
     lead_f, hf = int(round(float(lead_hold_s) * fps)), int(round(float(handle_s) * fps))
     if shot_f < 2 or lead_f < 0 or hf < 0:
         raise ValueError(f"shot_s {shot_s}, lead_hold_s {lead_hold_s} and handle_s {handle_s} give no clip")
     if lead_f >= shot_f:
         raise ValueError(f"a lead hold of {lead_hold_s} s leaves the motion no time in a shot of {shot_s} s")
-    usable = f["frames"] - skip                                  # the take from where it has left its given first frame
-    motion_f = min(usable * rep, shot_f - lead_f)                # in the film's frames
-    tail_f = shot_f - lead_f - motion_f
-    total_f = hf + shot_f + hf
-    # each of the take's frames shown rep times (exact: the rates divide), then the holds; -frames:v ends the file
-    twos = f"fps={fps}," if rep > 1 else ""
+    room_f = shot_f - lead_f
+    slow = fill == "slow" and (f["frames"] - skip) * rep < room_f
     finish = FINISH_UNSHARP if finish is None else max(0.0, min(1.5, float(finish)))
     sharp = f"unsharp=5:5:{finish:g}:5:5:0.0," if finish > 0 else ""
-    vf = (f"trim=start_frame={skip}:end_frame={skip + int(math.ceil(motion_f / rep))},setpts=PTS-STARTPTS,{twos}"
-          f"scale={int(width)}:{int(height)}:force_original_aspect_ratio=increase:flags=lanczos,crop={int(width)}:{int(height)},"
-          f"{sharp}tpad=start={hf + lead_f}:start_mode=clone:stop={tail_f + hf + rep + 1}:stop_mode=clone,format=yuv420p")
+    total_f = hf + shot_f + hf
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.stem + ".conform-tmp" + out_path.suffix)
-    work, blended = (Path(tempfile.mkdtemp(prefix=out_path.stem + ".blend-", dir=str(out_path.parent))) if blend else None), None
+    work = Path(tempfile.mkdtemp(prefix=out_path.stem + ".work-", dir=str(out_path.parent))) if blend or slow else None
+    blended = slowed = None
     try:
         blended = blend_steps(raw, work / "blended.mp4", skip) if blend else None
         src = Path(blended["file"]) if blended and blended["file"] else raw
+        c_skip, c_rep, c_frames = skip, rep, f["frames"]
+        if slow:                                                 # the take, slowed until its motion fills the shot
+            slowed = slow_take(src, work / "slowed.mp4", room_f, skip, fps)
+            src, c_skip, c_rep, c_frames = Path(slowed["file"]), 0, 1, slowed["frames"]
+        usable = c_frames - c_skip                               # the take from where it has left its given first frame
+        motion_f = min(usable * c_rep, room_f)                   # in the film's frames
+        tail_f = room_f - motion_f
+        # each of the take's frames shown rep times (exact: the rates divide), then the holds; -frames:v ends the file
+        twos = f"fps={fps}," if c_rep > 1 else ""
+        vf = (f"trim=start_frame={c_skip}:end_frame={c_skip + int(math.ceil(motion_f / c_rep))},setpts=PTS-STARTPTS,{twos}"
+              f"scale={int(width)}:{int(height)}:force_original_aspect_ratio=increase:flags=lanczos,crop={int(width)}:{int(height)},"
+              f"{sharp}tpad=start={hf + lead_f}:start_mode=clone:stop={tail_f + hf + c_rep + 1}:stop_mode=clone,format=yuv420p")
         cp = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-an", "-vf", vf, "-frames:v", str(total_f),
                              "-r", str(fps), "-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-g", str(max(1, fps // 2)),
                              "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)], capture_output=True, text=True,
@@ -516,10 +577,14 @@ def conform(raw, out_path, width, height, shot_s, lead_hold_s=0.0, handle_s=HAND
     return {"out": str(out_path), "width": int(width), "height": int(height), "fps": fps, "frames": total_f,
             "handle_s": round(hf / fps, 3), "lead_hold_s": round(lead_f / fps, 3), "motion_s": round(motion_f / fps, 3),
             "tail_hold_s": round(tail_f / fps, 3), "shot_s": round(shot_f / fps, 3), "file_s": round(total_f / fps, 3),
-            "src_start_s": round(hf / fps, 3), "frames_shown_each": rep, "finish_unsharp": finish,
+            "src_start_s": round(hf / fps, 3), "frames_shown_each": c_rep, "finish_unsharp": finish,
             "take_frames_skipped": skip,
-            "motion_cut_s": round(max(0, usable * rep - motion_f) / fps, 3), "raw_size": [f["width"], f["height"]],
-            **({"blend": True, "steps_blended": blended["steps"], "blend_windows": blended["windows"]} if blend else {})}
+            "motion_cut_s": round(max(0, usable * c_rep - motion_f) / fps, 3), "raw_size": [f["width"], f["height"]],
+            **({"blend": True, "steps_blended": blended["steps"], "blend_windows": blended["windows"]} if blend else {}),
+            # asked to fill: the speed it was slowed to (1.0 when the take already filled the shot), and the take's own
+            # motion before it was slowed
+            **({"fill": "slow", "speed": slowed["speed"] if slowed else 1.0,
+                "take_motion_s": round((f["frames"] - skip) * rep / fps, 3)} if fill == "slow" else {})}
 
 
 def take_sound(raw, out_path):
@@ -737,7 +802,7 @@ def op_generate(job):
                                      cf.get("height") or still.get("height") or c["height"],
                                      cf["shot_s"], cf.get("lead_hold_s") or 0.0, cf.get("handle_s", HANDLE_S), FPS,
                                      finish=cf.get("finish"), skip_frames=settle_frames(c["mode"], cf.get("skip_frames")),
-                                     blend=bool(cf.get("blend_steps")))
+                                     blend=bool(cf.get("blend_steps")), fill=cf.get("fill") or "hold")
             res["file_sha256"] = sha256_file(cf["out"])
         if c["sound_out"]:
             res["sound_out"] = take_sound(dest, c["sound_out"])
@@ -757,14 +822,14 @@ def op_conform(job):
     for k in ("raw", "out", "width", "height", "shot_s"):
         if job.get(k) in (None, ""):
             return {"ok": False, "error": f"conform needs {k} (raw, out, width, height, shot_s; lead_hold_s, handle_s, fps, "
-                                          "mode, skip_frames and blend_steps optional)"}
+                                          "mode, skip_frames, blend_steps and fill optional)"}
     if not Path(str(job["raw"])).is_file():
         return {"ok": False, "error": f"the take was not found: {job['raw']}"}
     try:
         facts = conform(job["raw"], job["out"], job["width"], job["height"], job["shot_s"], job.get("lead_hold_s") or 0.0,
                         job.get("handle_s", HANDLE_S), int(job.get("fps") or FPS), finish=job.get("finish"),
                         skip_frames=settle_frames(str(job.get("mode") or "i2v"), job.get("skip_frames")),
-                        blend=bool(job.get("blend_steps")))
+                        blend=bool(job.get("blend_steps")), fill=job.get("fill") or "hold")
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         return {"ok": False, "error": str(e)}
     res = {"ok": True, "engine": ENGINE, "conform": facts, "raw": str(job["raw"]), "raw_sha256": sha256_file(job["raw"]),

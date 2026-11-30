@@ -210,6 +210,29 @@ class TheClipATakeIsCutInto(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(json.loads(p.stdout.strip().splitlines()[-1])['conform']['steps_blended'], [10, 20, 30, 40, 50, 60, 70, 80])
 
+    def test_a_take_shorter_than_its_shot_can_be_slowed_to_fill_it(self):
+        held, _ = self.cut('held', 6.0)
+        c, out = self.cut('slowed', 6.0, fill='slow')
+        # held: 112 frames of motion, then its last frame for 68; slowed: the same 112 frames spread over the whole shot
+        self.assertEqual((held['tail_hold_s'], 'fill' in held), (round(68 / 30, 3), False))
+        self.assertEqual((c['fill'], c['speed'], c['take_motion_s'], c['frames'], c['frames_shown_each']),
+                         ('slow', round(112 / 180, 3), round(112 / 30, 3), 240, 1))
+        self.assertEqual((c['motion_s'], c['tail_hold_s'], c['motion_cut_s']), (6.0, 0.0, 0.0))
+        ch = frame_changes(out)
+        self.assertLess(max(ch[:30]), HELD)                                 # the handle: the first frame
+        self.assertGreater(min(ch[30:30 + 180 - 3]), HELD)                  # no frame of the shot is held (its last two
+        #                                                                     are interpolated toward the take's last one)
+        self.assertEqual(list(self.dir.glob('clips/*.work-*')), [])          # its working copy is gone
+        # a take on twos, slowed, has no frame shown twice
+        t, out2 = self.cut('twos-slowed', 5.0, raw=self.twos, fill='slow')
+        self.assertEqual((t['frames_shown_each'], t['speed'], t['tail_hold_s']), (1, round(104 / 150, 3), 0.0))
+        self.assertGreater(min(frame_changes(out2)[30:30 + 150 - 3]), HELD)
+        # a take that already fills its shot is cut as before, and says it was not slowed
+        whole, _ = self.cut('whole-slow', 3.0, fill='slow')
+        self.assertEqual((whole['speed'], whole['tail_hold_s'], whole['motion_cut_s']), (1.0, 0.0, round((112 - 90) / 30, 3)))
+        with self.assertRaises(ValueError):
+            self.cut('odd-fill', 6.0, fill='stretch')
+
     def test_a_take_at_another_rate_is_refused_never_converted(self):
         odd = take(self.dir / 'raw' / 'odd.mp4', seconds=2, fps=24, sound=False)
         with self.assertRaises(ValueError) as e:

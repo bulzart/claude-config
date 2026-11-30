@@ -318,6 +318,21 @@ class BuildPlanTests(unittest.TestCase):
         edit_json(self.vis / 'shot-plan.json', lambda d: d['shots'][1].update({'beat_id': 'B02'}))
         self.refused('edit_plan_outdated_rerun_retime_shots')
 
+    def test_sounds_placed_on_another_edit_clock_refuse(self):
+        # the run's sound plan records the edit clock its seconds were read from (director_kit Sound.bake): placements
+        # read from that clock build; once a hold or a shot has moved, they would play early or late, and are refused
+        ep = json.loads((self.edit / 'edit-plan.json').read_text(encoding='utf-8'))
+        stamp = {'timing_sha256': core().edit_timing_sha(ep), 'edit_duration_s': 6.0}
+        edit_json(self.edit / 'sound-placements.json', lambda d: d.update({'placed_on_edit': stamp}))
+        code, res, r = self.dry()
+        self.assertEqual(code, 0, (res, r.stderr[-400:]))
+        self.plan_file.unlink()
+        moved = dict(ep, holds=[{'after_line': 'L002', 'at_audio_s': 3.4, 'hold_s': 1.2, 'kind': 'script'}])
+        self.assertNotEqual(core().edit_timing_sha(moved), stamp['timing_sha256'])
+        edit_json(self.edit / 'sound-placements.json',
+                  lambda d: d['placed_on_edit'].update({'timing_sha256': core().edit_timing_sha(moved)}))
+        self.refused('placed on the edit as it was timed before')
+
     def test_a_room_tone_under_a_silence_decided_none_is_named(self):
         # an ambience is a bed too: over a room tone "none" cannot hold, and the warning says what can
         edit_json(self.edit / 'sound-placements.json', lambda d: d['beds'][0].update({'kind': 'ambience'}))

@@ -1813,6 +1813,16 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
             if anchored and made and spp.stat().st_mtime < made:
                 warnings.append("the edit plan was retimed after the sound placements were last written: run sound-anchors --resolve "
                                 "on them (--list beds, then --list sfx) before the build")
+            # placements at fixed seconds, with the edit clock they were read from (director_kit Sound.bake records it)
+            stamp = data.get("placed_on_edit") if isinstance(data.get("placed_on_edit"), dict) else {}
+            if stamp.get("timing_sha256"):
+                if stamp["timing_sha256"] != _static_core().edit_timing_sha(ep):
+                    problems.append("the sounds were placed on the edit as it was timed before: a held silence or a shot has "
+                                    "moved since, so each sound after it would play early or late. Place them again on the "
+                                    "edit plan as it stands (the run's sound plan, director_kit Sound.bake), then build")
+            elif not anchored and made and spp.stat().st_mtime < made:
+                warnings.append("the edit plan was retimed after the sound placements were written, and they carry no record of "
+                                "the edit they were placed on: if a held silence or a shot moved, place them again first")
             for key, out_rows in (("beds", beds), ("sfx", sfx)):
                 for j, it in enumerate(data.get(key) or [], 1):
                     label = f"{key}[{j}]" + (f" {it.get('id')}" if isinstance(it, dict) and it.get("id") else "")
