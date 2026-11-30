@@ -1448,6 +1448,15 @@ def _bed_at_silences(pauses, spans) -> list:
     return rows
 
 
+def _static_core():
+    """static_core.py, for the rules a build shares with timeline-check (imported when first needed)."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import static_core
+    return static_core
+
+
 def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
     """Everything one video's CapCut project holds, from the run's decided files only (manual 09, "capcut-build"):
     (plan, problems, warnings). A problem is an input missing or unreadable, a file changed since its record was written, or two
@@ -1464,6 +1473,12 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
     if not isinstance(ep, dict):
         return None, [f"no readable edit plan at {ep_path} (static_core.py retime-shots writes it)"], warnings
     note_input("edit_plan", ep_path)
+    # Timed from the decisions in force (static_core.edit_plan_staleness: the rule timeline-check holds the built project
+    # to, applied before anything is built). A held silence decided again with its picture after the last retime (its
+    # length, its bed, its transition), or a changed shot plan or script, reaches CapCut only through retime-shots.
+    for code in _static_core().edit_plan_staleness(rd, n, ep):
+        problems.append(f"the edit plan is not timed from the run's decisions as they stand ({code}): run static_core.py "
+                        "retime-shots again, then build")
 
     # the shots, as retime-shots timed them to the real narration and its decided holds
     shots = sorted((s for s in ep.get("shots") or [] if isinstance(s, dict)), key=lambda s: float(s.get("start_s") or 0))
@@ -1898,10 +1913,17 @@ def _capcut_build_plan(rd: Path, n: int, a) -> tuple:
                 warnings.append("music was made for this video (music-provenance.json) and the placements place no bed")
 
     held = _bed_at_silences(ep.get("pauses"), [(b["at"], b["at"] + b["dur"]) for b in beds if b["kind"] in BUILD_BED_KINDS])
+    tones = [(b["at"], b["at"] + b["dur"]) for b in beds if b["kind"] == "ambience"]
     for h in held:
         if h["as_decided"] is False:
-            warnings.append(f"the silence after {h['after_line']} ({h['silence_from_s']:.2f}-{h['silence_to_s']:.2f} s) was decided "
-                            f"with the bed \"{h['bed']}\"; the placed beds do not do that there (timeline-check reads the same)")
+            a_, b_ = h["silence_from_s"], h["silence_to_s"]
+            # An ambience is a bed too (a room tone under the whole film included): where only it carries on across the
+            # silence, the bed there "continues", and "none" or "stops" cannot hold over it.
+            tone = h["bed"] in ("none", "stops") and any(s_ <= a_ + 0.05 and e_ >= b_ - 0.05 for s_, e_ in tones)
+            warnings.append(f"the silence after {h['after_line']} ({a_:.2f}-{b_:.2f} s) was decided "
+                            f"with the bed \"{h['bed']}\"; the placed beds do not do that there (timeline-check reads the same)"
+                            + ("; an ambience runs on under it, and an ambience is a bed too: where only it carries on across "
+                               "the silence, decide the bed \"continues\" (hold-decide), then retime-shots" if tone else ""))
     for role, items in (("overlay", overlays), ("bed", beds), ("sfx", sfx)):
         inputs += [{"role": role, "id": o["id"], "file": o["file"], "sha256": o["sha256"]} for o in items]
     for im in images:

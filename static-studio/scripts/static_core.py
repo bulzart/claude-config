@@ -11024,6 +11024,39 @@ def _run_file(rd, f):
     return (p if p.is_absolute() else rd / p).resolve()
 
 
+def edit_plan_staleness(rd, video, plan=None, lines=None, hf=None, shots=None, lock=None):
+    """Why the edit plan is not timed from the run's decisions as they stand now ([] when it is): the shots and the
+    script it was timed over, the direction it follows, and the held silences, every decision in force (its length,
+    its bed, its transition) and each one decided again with its picture. timeline-check holds a built project to it,
+    and capcut-build refuses to build from a plan that fails it, so a decision taken after the last retime reaches
+    CapCut only through retime-shots."""
+    n = int(video)
+    vd = video_dir(rd, n)
+    plan = read_json(artifact_path(rd, n, 'edit')) if plan is None else plan
+    if not plan:
+        return ['edit_plan_missing_run_retime_shots']
+    lines = (read_json(vd / 'script.json').get('lines') or []) if lines is None else lines
+    shots = (read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []) if shots is None else shots
+    lock = read_json(vd / 'direction-lock.json') if lock is None else lock
+    out = []
+    if plan.get('shot_structure_sha256') != shot_structure_sha(shots) or \
+            plan.get('script_sha256') != script_hash(lines):
+        out.append('edit_plan_outdated_rerun_retime_shots')
+    if not media_current(lock, 'edit', (plan.get('direction') or {}).get('production_rev')):
+        out.append('edit_plan_made_for_an_earlier_direction')
+    # The held silences: timed from the decisions in force, and each one decided again with its picture (the shot on
+    # screen while it lasts, as that shot's still is now). A decision written down before the picture existed is a
+    # proposal the picture can overturn.
+    hf = hold_facts(rd, n, lines) if hf is None else hf
+    if (plan.get('hold_decisions_sha256') is not None or hf['holds']) and \
+            plan.get('hold_decisions_sha256') != hold_decisions_sha(rd, n):
+        out.append('edit_plan_outdated_holds_changed_rerun_retime_shots')
+    not_with_picture = [h['line'] for h in hf['holds'] if h.get('index') and h['status'] != 'decided_picture']
+    if not_with_picture:
+        out.append('holds_not_decided_with_their_picture:' + ','.join(not_with_picture))
+    return out
+
+
 def timeline_facts(rd, video):
     """The CapCut project as recorded in timeline.json (written from CapCut's own read-back), against the plan it
     must follow: every visual segment is a retimed shot of the current edit plan (shot_id), for that shot's beat,
@@ -11058,21 +11091,8 @@ def timeline_facts(rd, video):
         issues.append('edit_plan_missing_run_retime_shots')
     else:
         lines = read_json(vd / 'script.json').get('lines') or []
-        if plan.get('shot_structure_sha256') != shot_structure_sha(cur_shots) or \
-                plan.get('script_sha256') != script_hash(lines):
-            issues.append('edit_plan_outdated_rerun_retime_shots')
-        if not media_current(dlock, 'edit', (plan.get('direction') or {}).get('production_rev')):
-            issues.append('edit_plan_made_for_an_earlier_direction')
-        # The held silences: timed from the decisions in force, and each one decided again with its picture (the shot
-        # on screen while it lasts, as that shot's still is now). A decision written down before the picture existed
-        # is a proposal the picture can overturn.
         hf = hold_facts(rd, n, lines)
-        if (plan.get('hold_decisions_sha256') is not None or hf['holds']) and \
-                plan.get('hold_decisions_sha256') != hold_decisions_sha(rd, n):
-            issues.append('edit_plan_outdated_holds_changed_rerun_retime_shots')
-        not_with_picture = [h['line'] for h in hf['holds'] if h.get('index') and h['status'] != 'decided_picture']
-        if not_with_picture:
-            issues.append('holds_not_decided_with_their_picture:' + ','.join(not_with_picture))
+        issues += edit_plan_staleness(rd, n, plan, lines=lines, hf=hf, shots=cur_shots, lock=dlock)
         gone = [h['line'] for h in hf['holds'] if h['status'] == 'line_not_in_script']
         if gone:
             warnings.append('hold decisions for lines the script no longer has (ignored): ' + ','.join(gone))

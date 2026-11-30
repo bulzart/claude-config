@@ -127,8 +127,9 @@ python "$HOME/.claude/static-studio/scripts/director_kit.py" clips --run "RUN" -
 python "$HOME/.claude/static-studio/scripts/static_core.py" direction-reapprove --run "RUN" --video 1 \
   --artifact shot-plan --reason "why it still serves the locked treatment"
 python "$HOME/.claude/static-studio/scripts/static_core.py" retime-shots --run "RUN" --video 1   # only decided holds
-# With the stills: each held silence decided again with its shot (holds --preview shows the still); a changed
-# length is retimed before the project is built.
+# With the stills: each held silence decided again with its shot (holds --preview shows the still); then
+# retime-shots again: the edit plan carries each decision's length, bed and transition, and capcut-build refuses a
+# plan timed before the decisions in force.
 python "$HOME/.claude/static-studio/scripts/static_core.py" hold-decide --run "RUN" --video 1 --line L042 \
   --stage picture --total 1.4 --bed continues --reason "the route is still being drawn for the whole silence; it holds"
 # Agent makes/records CapCut project (edit-plan narration_for_edit at 0 s, speed 1, untrimmed; stills at the retimed

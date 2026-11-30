@@ -58,6 +58,19 @@ def load_module():
     return mod
 
 
+_CORE = None
+
+
+def core():
+    """static_core.py, loaded once: the fixture's edit plan carries the fingerprints retime-shots writes."""
+    global _CORE
+    if _CORE is None:
+        spec = importlib.util.spec_from_file_location('static_core_for_build_tests', STATIC_CORE)
+        _CORE = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_CORE)
+    return _CORE
+
+
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
@@ -119,6 +132,12 @@ def make_run(root: Path, drawings=True) -> Path:
     (vis / 'shot-plan.json').write_text(json.dumps({'shots': [
         {'id': 'S001', 'beat_id': 'B01', 'new_thing': 'the house'}, {'id': 'S002', 'beat_id': 'B01', 'new_thing': 'the message'},
         {'id': 'S003', 'beat_id': 'B02', 'reuses': 'S001', 'new_thing': 'the house again'}]}), encoding='utf-8')
+    # what retime-shots records it timed the plan from: these shots, this (empty) script, these (no) held silences
+    sc = core()
+    plan.update({'shot_structure_sha256': sc.shot_structure_sha(
+                     json.loads((vis / 'shot-plan.json').read_text(encoding='utf-8'))['shots']),
+                 'script_sha256': sc.script_hash([]), 'hold_decisions_sha256': sc.hold_decisions_sha(rd, 1)})
+    (edit / 'edit-plan.json').write_text(json.dumps(plan, indent=1), encoding='utf-8')
     prov = {}
     for sid, rgb in (('S001', (200, 30, 30)), ('S002', (30, 200, 30))):
         f = vis / 'stills' / f'{sid}.png'
@@ -286,6 +305,28 @@ class BuildPlanTests(unittest.TestCase):
     def test_no_edit_plan_refuses(self):
         (self.edit / 'edit-plan.json').unlink()
         self.refused('no readable edit plan')
+
+    def test_an_edit_plan_timed_before_the_decisions_in_force_refuses(self):
+        # a held silence decided again with its picture after the last retime: its bed reaches the plan only by a retime
+        holds = self.rd / '40-plans' / 'video-01' / 'holds.json'
+        holds.parent.mkdir(parents=True, exist_ok=True)
+        holds.write_text(json.dumps({'video': 1, 'decisions': {'L002': {
+            'line': 'L002', 'stage': 'picture', 'total_s': 0.7, 'transition': {'bed': 'stops'}}}}), encoding='utf-8')
+        self.refused('edit_plan_outdated_holds_changed_rerun_retime_shots')
+        holds.unlink()
+        # a shot plan changed after the retime
+        edit_json(self.vis / 'shot-plan.json', lambda d: d['shots'][1].update({'beat_id': 'B02'}))
+        self.refused('edit_plan_outdated_rerun_retime_shots')
+
+    def test_a_room_tone_under_a_silence_decided_none_is_named(self):
+        # an ambience is a bed too: over a room tone "none" cannot hold, and the warning says what can
+        edit_json(self.edit / 'sound-placements.json', lambda d: d['beds'][0].update({'kind': 'ambience'}))
+        edit_json(self.edit / 'edit-plan.json', lambda d: d['pauses'][0]['transition'].update({'bed': 'none'}))
+        code, res, r = self.dry()
+        self.assertEqual(code, 0, (res, r.stderr[-400:]))
+        joined = ' | '.join(json.loads(self.plan_file.read_text(encoding='utf-8'))['warnings'])
+        self.assertIn('decided with the bed "none"', joined)
+        self.assertIn('an ambience is a bed too', joined)
 
     def test_a_changed_narration_refuses(self):
         p = self.rd / '50-audio' / 'video-01' / 'narration-edit.wav'
