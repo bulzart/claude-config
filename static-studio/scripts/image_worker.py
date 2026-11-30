@@ -10,7 +10,7 @@ the job as an API workflow, moves the PNGs to their paths, stops ComfyUI and pri
 Jobs:
   check    : the install (ComfyUI and its version, torch, CUDA, the GPU) and the four model files; "probe": true also starts ComfyUI
              and asks it for every node the workflow uses
-  generate : run, video, purpose (shots | treatment_preview | thumbnail | promise; default shots) and images [{shot_id, prompt, out, width,
+  generate : run, video, purpose (shots | treatment_preview | thumbnail | promise | look_trial; default shots) and images [{shot_id, prompt, out, width,
              height, seed, steps, upsample, refs, content_note, on_caption_refused}] -> one PNG each, with the caption the image
              model got. The upsampler's caption is checked against the approved prompt before anything is drawn from it
              (static_core.caption_issues: an added child, people or written text the prompt has none of, a content flag or

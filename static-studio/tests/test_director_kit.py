@@ -570,6 +570,37 @@ class TheShelf(KitCase):
             dk.shelf_make(self.kit, items, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
         self.assertIn('inside the run', str(e.exception))
 
+    def test_candidate_looks_are_tried_on_real_pictures_one_per_run_and_laid_on_one_sheet(self):
+        fake = Path(self.tmp) / 'fake_worker.py'
+        fake.write_text('import json, sys\nfrom PIL import Image\n'
+                        'job = json.load(open(sys.argv[2], encoding="utf-8"))\n'
+                        'im = job["images"][0]\nImage.new("RGB", (im["width"], im["height"]), (9, 9, 9)).save(im["out"])\n'
+                        'print(json.dumps({"ok": True}))\n', encoding='utf-8')
+        launcher = Path(self.tmp) / 'fake_python.cmd'
+        launcher.write_text(f'@"{sys.executable}" "{fake}" %*\r\n', encoding='utf-8')
+        trials = Path(self.tmp) / 'trials.json'
+        put(trials, {'items': [
+            {'id': 'L1-plant', 'look': 'L1', 'prompt': 'a potato plant in flower, gouache, the painting fills the picture', 'seed': 31},
+            {'id': 'L1-cut', 'look': 'L1', 'prompt': 'three plants cut through at the soil line, gouache', 'upsample': False},
+            {'id': 'L2-plant', 'look': 'L2', 'prompt': 'a potato plant in flower, flat field-guide gouache with an ink line'}]})
+        home = self.run / '60-visuals' / 'video-01' / 'look-trials'
+        home.mkdir(parents=True, exist_ok=True)
+        from PIL import Image
+        Image.new('RGB', (1920, 1088), (1, 2, 3)).save(home / 'L2-plant.png')      # this one exists already
+        got = dk.look_trials(self.kit, trials, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
+        self.assertTrue(got['ok'], got)
+        self.assertEqual([m['id'] for m in got['made']], ['L1-plant', 'L1-cut'])
+        self.assertEqual(got['already_there'], ['L2-plant'])                       # nothing is drawn twice
+        job = json.loads((home / 'jobs' / 'L1-cut.json').read_text(encoding='utf-8'))
+        self.assertEqual(job['purpose'], 'look_trial')                             # never a shot of the film
+        self.assertEqual(len(job['images']), 1)                                    # one picture per worker run
+        self.assertEqual((job['images'][0]['width'], job['images'][0]['height'], job['images'][0]['upsample']), (1920, 1088, False))
+        with Image.open(got['sheet']) as sheet:                                    # a row for each look, the widest row two across
+            self.assertEqual(sheet.size, (2 * 640, 2 * (round(640 * 1088 / 1920) + 26)))
+        put(trials, {'items': [{'id': 'a', 'prompt': 'one'}, {'id': 'a', 'prompt': 'two'}]})
+        with self.assertRaises(dk.KitError):
+            dk.look_trials(self.kit, trials, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
+
 
 class ThePaperCut(KitCase):
     """director_kit.paper_cut: the written draft as a viewer would get it, stretch by stretch, for the director and for
@@ -629,6 +660,21 @@ class ThePaperCut(KitCase):
     def test_a_paper_cut_needs_a_written_draft(self):
         put(self.run / '40-plans/video-01/beat-map.json', {'beats': [{'id': 'B01', 'line_start': 'L001', 'line_end': 'L009'}]})
         with self.assertRaises(dk.KitError):
+            dk.paper_cut(self.kit)
+
+    def test_a_scene_plan_that_names_its_lines_by_position_is_laid_out_the_same(self):
+        # the checked beat map counts its lines from 1 (static_core); the paper cut reads that form and line ids alike
+        by_id = dk.paper_cut(self.kit)
+        text_by_id = Path(by_id['paper_cut']).read_text(encoding='utf-8')
+        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [
+            {'id': 'B01', 'line_start': 1, 'line_end': 1, 'visual_intent': 'A frozen street at dawn.',
+             'sound_direction': 'wind, no music', 'key_moment': 'the number', 'viewer_question': 'how cold is it?'},
+            {'id': 'B02', 'line_start': 2, 'line_end': 2, 'visual_intent': 'A hand on a dial.'}]})
+        by_place = dk.paper_cut(self.kit)
+        self.assertEqual(Path(by_place['paper_cut']).read_text(encoding='utf-8'), text_by_id)
+        self.assertEqual((by_place['stops'], by_place['about_s']), (by_id['stops'], by_id['about_s']))
+        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [{'id': 'B01', 'line_start': 1, 'line_end': 9}]})
+        with self.assertRaises(dk.KitError):                             # a place past the last line is no line
             dk.paper_cut(self.kit)
 
 

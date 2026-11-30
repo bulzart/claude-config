@@ -1033,7 +1033,7 @@ class StaticStudioTests(unittest.TestCase):
                           'out':str(stills/'thumb.png')}]}
         save(jobp,thumb); self.assertTrue(cli('media-check','--job',jobp,'--kind','stills')['ok'])
         thumb['purpose']='poster'; save(jobp,thumb)
-        self.assertIn('job_purpose_must_be:shots/treatment_preview/thumbnail/promise',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
+        self.assertIn('job_purpose_must_be:shots/treatment_preview/thumbnail/promise/look_trial',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
         # A promise picture for the shelf (the subject still being chosen) needs no direction: clean words, kept in the run.
         promise={'run':str(self.run),'video':1,'purpose':'promise',
                  'images':[{'prompt':'a ripe banana on a kitchen counter with three tiny flies above it, bold flat illustration, warm light',
@@ -1041,6 +1041,16 @@ class StaticStudioTests(unittest.TestCase):
         save(jobp,promise); pr=cli('media-check','--job',jobp,'--kind','stills')
         self.assertTrue(pr['ok']); self.assertTrue(pr['untracked'])
         promise['images'][0]['out']=str(self.home/'elsewhere.png'); save(jobp,promise)
+        self.assertIn('item_1_out_must_stay_in_this_run',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
+        # A look trial (a candidate look tried on a picture of the director's own wording, before any shot plan) passes
+        # the same way and is never recorded as a picture of the film.
+        trial={'run':str(self.run),'video':1,'purpose':'look_trial',
+               'images':[{'prompt':'a potato plant in flower in a garden bed, gouache and watercolour, the painting fills the picture to every edge',
+                          'out':str(self.run/'60-visuals/video-01/look-trials/L1-plant.png')}]}
+        save(jobp,trial); lt=cli('media-check','--job',jobp,'--kind','stills')
+        self.assertTrue(lt['ok']); self.assertTrue(lt['untracked'])
+        self.assertEqual(core.media_gate(trial,'stills')['records'],[{'purpose':'look_trial'}])
+        trial['images'][0]['out']=str(self.home/'elsewhere.png'); save(jobp,trial)
         self.assertIn('item_1_out_must_stay_in_this_run',cli('media-check','--job',jobp,'--kind','stills',expected=2)['issues'])
         # A deliberate callback shows an earlier shot's still again: nothing to generate for it.
         shots[4]['reuses']='S1'; shots[4].pop('frame_prompt')

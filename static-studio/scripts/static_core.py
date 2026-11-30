@@ -5306,7 +5306,7 @@ def record_clip_conform(run, video, shot_id, res):
     return str(p)
 
 
-STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail', 'promise')
+STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail', 'promise', 'look_trial')
 
 
 def media_gate(job, kind, engine=None):
@@ -5375,11 +5375,14 @@ def media_gate(job, kind, engine=None):
             out['records'].append({'purpose': 'motion_pilot'})
         out['ok'] = not iss
         return out
-    if kind == 'stills' and purpose == 'promise':
+    if kind == 'stills' and purpose in ('promise', 'look_trial'):
         # A promise picture for the shelf (02, 06): a quick small picture for a finalist subject's working title, made
         # while the subject is still being chosen, before any direction exists. Its words are checked like any picture
         # prompt and it stays in the run. Nothing is recorded: it is evidence for the choice, never a picture of the
         # film and never its thumbnail (that one is made from the locked direction, purpose "thumbnail").
+        # A look trial (04) is handled the same way: a candidate look tried on a real picture of the director's own
+        # wording (a place, a diagram, a hand) before the look is locked and before any shot plan exists. It is evidence
+        # for the choice of the look, never a shot of the film: the film's stills are made from the checked shot plan.
         out['untracked'] = True
         themes = excluded_themes(rd, n)
         for i, it in enumerate(items, 1):
@@ -5388,7 +5391,7 @@ def media_gate(job, kind, engine=None):
             if it.get('out') and rd not in _run_file(rd, it['out']).parents:
                 iss.append(f'item_{i}_out_must_stay_in_this_run')
             iss += prompt_flag_issues(f'item_{i}_prompt', prompt_flags(it.get('prompt'), themes), it.get('content_note'))
-            out['records'].append({'purpose': 'promise'})
+            out['records'].append({'purpose': purpose})
         out['ok'] = not iss
         return out
     if purpose == 'treatment_preview':

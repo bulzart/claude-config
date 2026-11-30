@@ -18,6 +18,7 @@ its own (a different look, another way of moving, another sound), and a film tha
     python director_kit.py stills --run RUN --video 1 status | run S001 S004 | run --todo [N]   [--wait-commit-gb 15]
     python director_kit.py clip-jobs --run RUN --video 1
     python director_kit.py clips --run RUN --video 1 status | run S012 | run --todo [N] | cut | sheets [--per-s 6]   [--wait-commit-gb 18]
+    python director_kit.py look-trials --run RUN --video 1 --items TRIALS.json
     python director_kit.py motion-pilot --run RUN --video 1 --name fire --image PIC.png --prompt "..." [--seconds 4]
     python director_kit.py animatic --run RUN --video 1 [--seconds 75] [--from 0] [--bed BED.wav]
     python director_kit.py picture-read --run RUN --video 1 [--file FILM.mp4]
@@ -1706,6 +1707,73 @@ def shelf_make(kit, items_file, say=print, python_cmd=None, root=None):
     return {"ok": not failed, "made": made, "failed": failed, "already_there": there}
 
 
+def look_trials(kit, items_file, say=print, python_cmd=None, root=None, width=1920, height=1088):
+    """Candidate looks tried on real pictures before the look is locked (manual 04). The file holds
+    {"items": [{id, prompt, look?, upsample?, seed?, refs?}]}: one picture each, in the director's own words (a place, a
+    diagram drawn straight from its prompt with "upsample": false, a hand). Each is made by the image worker (purpose
+    "look_trial": words checked, kept in the run, never a shot of the film), one picture per worker run inside the
+    memory guard, at the film's still size, under RUN/60-visuals/video-NN/look-trials/. A picture already there is not
+    drawn again. The director then gets them all on one sheet, a row for each `look` the items name, so the same
+    subject is seen across the looks at a glance. Which look serves the film is the director's call."""
+    doc = read_json(items_file)
+    home = kit.vis / "look-trials"
+    python_cmd, root = python_cmd or IMAGE_PYTHON, root or IMAGE_ROOT
+    items = [x for x in doc.get("items") or [] if isinstance(x, dict) and str(x.get("id") or "").strip()]
+    if not items or len({str(x["id"]) for x in items}) != len(items):
+        raise KitError("look trials: items [{id, prompt, look?}], each with an id of its own")
+    made, failed, there = [], [], []
+    for x in items:
+        out = home / f"{x['id']}.png"
+        if out.is_file():
+            there.append(str(x["id"]))
+            continue
+        if not str(x.get("prompt") or "").strip():
+            raise KitError(f"look trial {x['id']}: no prompt")
+        (home / "jobs").mkdir(parents=True, exist_ok=True)
+        jf = write_json(home / "jobs" / f"{x['id']}.json",
+                        {"op": "generate", "run": str(kit.run), "video": kit.video, "purpose": "look_trial", "alpha": 16,
+                         "images": [{"prompt": str(x["prompt"]).strip(), "out": str(out), "width": int(width),
+                                     "height": int(height), "seed": int(x.get("seed") or 7), "steps": 16,
+                                     "upsample": bool(x.get("upsample", True)), "on_caption_refused": "draw_request",
+                                     "refs": [str(r) for r in x.get("refs") or []]}]})
+        env = dict(os.environ, AWL_IMAGE_ROOT=root, AWL_IMAGE_PYTHON=python_cmd, PYTHONIOENCODING="utf-8")
+        t0 = time.time()
+        pr = subprocess.run(["cmd", "/c", python_cmd, str(SCRIPTS / "image_worker.py"), str(jf)], capture_output=True,
+                            text=True, encoding="utf-8", errors="replace", env=env)
+        res = _last_json(pr.stdout or "") or {}
+        ok = bool(res.get("ok")) and out.is_file()
+        rec = {"id": str(x["id"]), "ok": ok, "seconds": round(time.time() - t0, 1), "picture": str(out)}
+        if not ok:
+            got = res.get("images") or res.get("results") or [{}]
+            rec.update(error=res.get("error") or (got[0] or {}).get("error"), issues=res.get("issues") or (got[0] or {}).get("issues"),
+                       stderr_tail=(pr.stderr or "")[-300:])
+        (made if ok else failed).append(rec)
+        say(json.dumps(rec, ensure_ascii=False)[:600], flush=True)
+    # one sheet: a row for each look, in the order the items give them
+    from PIL import Image, ImageDraw
+    rows = {}
+    for x in items:
+        if (home / f"{x['id']}.png").is_file():
+            rows.setdefault(str(x.get("look") or ""), []).append(x)
+    sheet = None
+    if rows:
+        tw = 640
+        th = round(tw * height / width)
+        cols, lab = max(len(v) for v in rows.values()), 26
+        im = Image.new("RGB", (cols * tw, len(rows) * (th + lab)), (24, 24, 24))
+        dr, font = ImageDraw.Draw(im), _shelf_font(16, bold=True)
+        for r, (look, xs) in enumerate(rows.items()):
+            for c, x in enumerate(xs):
+                with Image.open(home / f"{x['id']}.png") as pic:
+                    im.paste(pic.convert("RGB").resize((tw, th)), (c * tw, r * (th + lab) + lab))
+                dr.text((c * tw + 8, r * (th + lab) + 4), " ".join(s for s in (look, str(x["id"])) if s), font=font,
+                        fill=(235, 235, 235))
+        sheet = home / "look-trials.jpg"
+        im.save(sheet, quality=90)
+    return {"ok": not failed, "made": made, "failed": failed, "already_there": there, "sheet": str(sheet) if sheet else None,
+            "folder": str(home)}
+
+
 def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
     """Titles and thumbnails as a viewer meets them: ours among real neighbours, as pictures, at the sizes a phone shows.
 
@@ -1835,9 +1903,17 @@ def _paper_rows(kit):
         raise KitError("the paper cut is made from a written draft: script.json with its lines and beat-map.json with its beats")
     wpm = float(script.get("pace_wpm") or 160.0)
     order = {x["id"]: k for k, x in enumerate(lines)}
+
+    def place(v):
+        # a beat names its first and last line by position (1-based, as the beat map is checked) or by line id
+        if isinstance(v, int) or str(v).strip().isdigit():
+            k = int(v) - 1
+            return k if 0 <= k < len(lines) else None
+        return order.get(str(v))
+
     rows, t = [], 0.0
     for n, b in enumerate(beats, 1):
-        a, z = order.get(str(b.get("line_start"))), order.get(str(b.get("line_end")))
+        a, z = place(b.get("line_start")), place(b.get("line_end"))
         if a is None or z is None or z < a:
             raise KitError(f"beat {b.get('id')}: its line_start and line_end are not lines of the script")
         said, words, start = [], 0, t
@@ -2113,6 +2189,9 @@ def main(argv=None):
     p.add_argument("--per-s", type=float, default=0.0,
                    help="with sheets: a closer sheet at this many frames a second (6 for a hand or a face), beside the motion sheet")
     p.add_argument("what", nargs="+")
+    p = runp("look-trials", "candidate looks tried on real pictures before the look is locked: one picture per worker run, "
+                            "then one sheet of them all (never shots of the film)")
+    p.add_argument("--items", required=True, help="the trials (a JSON file): items [{id, prompt, look?, upsample?, seed?, refs?}]")
     p = runp("motion-pilot", "a trial take from a picture of this run, with its motion sheet (never a shot of the film)")
     p.add_argument("--name", required=True)
     p.add_argument("--image", required=True)
@@ -2235,8 +2314,10 @@ def main(argv=None):
             if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb, hours=a.hours):
                 return emit({"ok": False, "error": "the memory the video maker needs did not come free"})
             return emit({"ok": True, "results": {sid: cl.run_one(sid) for sid in ids}})
+        if a.cmd == "look-trials":
+            return emit(look_trials(kit, a.items, say=lambda *x, **k: None))
         if a.cmd == "motion-pilot":
-            words = Path(a.prompt[1:]).read_text(encoding="utf-8") if a.prompt.startswith("@") else a.prompt
+            words =Path(a.prompt[1:]).read_text(encoding="utf-8") if a.prompt.startswith("@") else a.prompt
             if a.wait_commit_gb and not wait_for_memory(a.wait_commit_gb):
                 return emit({"ok": False, "error": "the memory the video maker needs did not come free"})
             return emit(Clips(kit).pilot(a.name, a.image, words, a.end_image, a.seconds, a.fps, a.seed, say=lambda *x, **k: None))
