@@ -51,7 +51,8 @@ def look():
             print(f.name, "NO SOUND")
             continue
         print(f"{f.name:24s} {s['seconds']:6.1f} s  level {s['level_db']:6.1f} dB  under 200 Hz "
-              f"{s['energy_share']['0-200 Hz']:.2f}  pitched frames {s['pitched']['share_of_frames_pitched']}")
+              f"{s['energy_share']['0-200 Hz']:.2f}  on a phone {s['phone_loss_db']:+.1f} dB  "
+              f"pitched frames {s['pitched']['share_of_frames_pitched']}")
 
 
 def cues():
@@ -60,6 +61,7 @@ def cues():
     # so.bed("garden", SFX / "breeze.wav", 0.0, W(7) + 2.0, 15, "what the viewer hears and why here", fade_out=2.5,
     #        kind="ambience")
     # so.bed("theme", MUS / "T1.wav", W(7) - 0.3, W(19, end=True) + 0.3, 16, "what the music does for this stretch",
+    #        low_cut=True,      # music under a voice: keeps what a phone plays (look's phone_loss_db; manual 05)
     #        lift={"by_db": 8, "why": "nobody speaks and the picture is watched",
     #              "moments": [[kit.pause(39)["silence_from_s"], kit.pause(39)["silence_to_s"]]]})
     # so.fx("knife", "knife.mp3", W(13, "cut one open") - 0.05, 6, "the action the viewer sees, on its word")

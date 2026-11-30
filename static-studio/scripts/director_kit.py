@@ -1118,8 +1118,12 @@ def sound_look(path):
         heard = power > power.max() * 1e-3                       # frames within 30 dB of the loudest
         top = np.sort(fr[heard], axis=1)[:, -PITCHED_BINS:].sum(1)
         shares = top / np.maximum(power[heard], 1e-20)
+    above = float(spec[f >= 200].sum()) / total
     return {"file": str(path), "has_sound": True, "seconds": round(len(y) / sr, 2),
             "peak_db": round(float(20 * np.log10(np.abs(y).max() + 1e-9)), 1),
+            # what a phone or a laptop, which gives almost nothing under 200 Hz, plays of it against its level (a voice
+            # loses about 0.2 dB; music from the local maker lost 3.6 to 7.9, manual 05)
+            "phone_loss_db": round(float(10 * np.log10(max(above, 1e-6))), 1),
             "level_db": round(float(10 * np.log10((y ** 2).mean() + 1e-14)), 1), "level_db_each_second": per_s,
             "energy_share": {f"{a}-{b} Hz": round(float(spec[(f >= a) & (f < b)].sum()) / total, 3) for a, b in LOOK_BANDS},
             "pitched": {"typical_share_in_strongest_bins": round(float(np.median(shares)), 2) if len(shares) else None,
@@ -1138,7 +1142,8 @@ class Sound:
         so.fx("winch", "winch.mp3", kit.pause(31)["silence_from_s"] - 3.4, 9, "the windlass lowering the bucket")
         so.plans(); so.bake()
 
-    under: dB under the voice it is baked to sit at; lift: bed-levels' own (rises where nobody speaks). A bought or
+    under: dB under the voice it is baked to sit at; lift: bed-levels' own (rises where nobody speaks); low_cut: True
+    (or bed-levels' settings) for music under a voice that should keep what a phone plays of it (manual 05). A bought or
     generated sound is looked at before it is placed, and sound-review then measures what really plays."""
 
     def __init__(self, kit, music_dir=None, sfx_dir=None):
@@ -1151,10 +1156,11 @@ class Sound:
     def S(self, sid, end=False):
         return self.kit.shots[sid]["end_s" if end else "start_s"]
 
-    def bed(self, i, file, at, end, under, why, src=0.0, fade_in=0.6, fade_out=1.2, kind="music", lift=None):
+    def bed(self, i, file, at, end, under, why, src=0.0, fade_in=0.6, fade_out=1.2, kind="music", lift=None,
+            low_cut=False):
         self.beds.append({"id": i, "file": str(file), "at": round(at, 2), "end": round(end, 2), "under": under,
                           "why": why, "src": src, "fade_in": fade_in, "fade_out": fade_out, "kind": kind,
-                          "lift": lift})
+                          "lift": lift, "low_cut": low_cut})
 
     def fx(self, i, name, at, under, purpose, dur=None, fade_out=0.0):
         f = Path(name)
@@ -1170,6 +1176,8 @@ class Sound:
                   "fade_out": b["fade_out"], "at": b["at"]}
             if b["lift"]:
                 tr["lift"] = b["lift"]
+            if b.get("low_cut"):
+                tr["low_cut"] = b["low_cut"]
             beds["tracks"].append(tr)
         sfx, seen = {"narration": narr, "tracks": []}, {}
         for f in self.sounds:

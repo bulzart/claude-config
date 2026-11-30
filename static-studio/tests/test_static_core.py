@@ -5321,6 +5321,46 @@ class BedBakeTests(unittest.TestCase):
             prov = json.loads((rd/'70-edit/video-01/music-provenance.json').read_text(encoding='utf-8'))['tracks']
             self.assertEqual(prov[os.path.normcase(str(b.resolve()))]['derivation']['src_start_s'], 6.0)
 
+    def test_a_low_cut_bed_lands_at_its_level_with_more_of_what_a_phone_plays(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            rd = t/'run'
+            save(rd/'state.json', {'schema': 'static-youtube-longform-v1'})
+            mus = rd/'70-edit/video-01/music'; mus.mkdir(parents=True)
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
+                            'sine=frequency=440:duration=6,volume=0.5', str(t/'voice.wav')], check=True)
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',    # music mostly low
+                            'aevalsrc=0.5*sin(2*PI*80*t)+0.1*sin(2*PI*440*t):s=48000:d=6', str(mus/'M3.wav')], check=True)
+            save(rd/'70-edit/video-01/music-provenance.json',
+                 {'video': 1, 'tracks': {os.path.normcase(str((mus/'M3.wav').resolve())): {'beats': ['B03'], 'production_rev': 3}}})
+            save(t/'plan.json', {'narration': str(t/'voice.wav'),
+                                 'tracks': [{'id': 'plain', 'file': str(mus/'M3.wav'), 'under_speech_db': 20},
+                                            {'id': 'cut', 'file': str(mus/'M3.wav'), 'under_speech_db': 20, 'low_cut': True}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', mus, '--run', rd, '--video', 1)
+            rows = {r['id']: r for r in out['tracks']}
+            plain, cut = (Path(rows[k]['baked']['file']) for k in ('plain', 'cut'))
+            self.assertNotEqual(plain, cut)
+            self.assertIn('.lowcut', cut.name)
+            self.assertEqual(rows['cut']['low_cut'], {'highpass_hz': 70.0, 'shelf_hz': 200.0, 'shelf_db': -4.0})
+            save(t/'check.json', {'narration': str(t/'voice.wav'),
+                                  'tracks': [{'id': k, 'file': str(f), 'under_speech_db': 0} for k, f in (('plain', plain), ('cut', cut))]})
+            chk = {r['id']: r for r in cli('bed-levels', '--plan', t/'check.json')['tracks']}
+            for k in ('plain', 'cut'):                                                  # both 20 dB under the voice
+                self.assertAlmostEqual(chk[k]['file_lufs'] - out['speech_lufs'], -20.0, delta=1.0)
+            spec = importlib.util.spec_from_file_location('static_core_low_cut', TOOL)
+            core = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(core)
+            above = {k: core.loudness_stats(f, 'highpass=f=300:p=2')['integrated_lufs'] for k, f in (('plain', plain), ('cut', cut))}
+            self.assertGreater(above['cut'] - above['plain'], 2.5)                    # more of it where a phone plays
+            prov = json.loads((rd/'70-edit/video-01/music-provenance.json').read_text(encoding='utf-8'))['tracks']
+            self.assertEqual(prov[os.path.normcase(str(cut.resolve()))]['derivation']['low_cut']['shelf_db'], -4.0)
+            self.assertNotIn('low_cut', prov[os.path.normcase(str(plain.resolve()))]['derivation'])
+            save(t/'bad.json', {'narration': str(t/'voice.wav'),
+                                'tracks': [{'id': 'x', 'file': str(mus/'M3.wav'), 'under_speech_db': 20, 'low_cut': 'yes'}]})
+            bad = cli('bed-levels', '--plan', t/'bad.json')
+            self.assertFalse(bad['ok'])
+            self.assertIn('low_cut', bad['tracks'][0]['error'])
+
     def test_an_mp3_sound_is_baked_to_a_wav_copy(self):
         with tempfile.TemporaryDirectory() as td:
             t = Path(td)

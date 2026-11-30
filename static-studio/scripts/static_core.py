@@ -10048,12 +10048,14 @@ def hold_process_lock(lockf, label):
     return release
 
 
-def loudness_stats(path):
+def loudness_stats(path, af=None):
     """Integrated loudness (LUFS), loudness range (LU) and true peak (dBTP) of one file, by ffmpeg's EBU R128 meter
-    (local, free). Never raises: {'error': ...} when it can't be read."""
+    (local, free); af: a filter the sound goes through first (a bed's low cut). Never raises: {'error': ...} when it
+    can't be read."""
     try:
-        cp = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-vn', '-af', 'ebur128=peak=true', '-f',
-                             'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+        cp = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-vn', '-af',
+                             (f'{af},' if af else '') + 'ebur128=peak=true', '-f', 'null', '-'],
+                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {'error': f'{type(exc).__name__}: {str(exc)[:120]}'}
     tail = (cp.stderr or '').rsplit('Summary:', 1)[-1]
@@ -11885,17 +11887,58 @@ def cmd_timeline_write(args):
           'next': 'timeline-check --run RUN --video N'}, 0 if not tl['problems'] else 2)
 
 
+# A music bed under a voice keeps what a phone plays of it. A phone or a laptop gives almost nothing under 200 Hz, where a
+# voice has little of its energy and music often most of it (measured 2026-11-30: the narration 5 %, four pieces from
+# the local music maker 57 to 84 %, so a phone played the voice 0.2 dB quieter than its level and the music 3.6 to
+# 7.9 dB quieter). A bed that says "low_cut" is high-passed and loses a few dB under 200 Hz before its level is set:
+# the same loudness then carries more of what a phone plays (2.9 to 5.3 dB more on those four pieces), and a large
+# speaker still has the bass. The director's choice, bed by bed (manual 05).
+LOW_CUT = {'highpass_hz': 70.0, 'shelf_hz': 200.0, 'shelf_db': -4.0}
+
+
+def low_cut_of(value):
+    """A track's "low_cut" as its settings, or None when it has none: true for LOW_CUT, or an object that changes any of
+    its three numbers. Raises ValueError for anything else."""
+    if value is None or value is False:
+        return None
+    if value is True:
+        return dict(LOW_CUT)
+    if isinstance(value, dict) and set(value) <= set(LOW_CUT):
+        try:
+            lc = {**LOW_CUT, **{k: float(v) for k, v in value.items()}}
+        except (TypeError, ValueError):
+            raise ValueError('low_cut: its numbers are numbers (' + ', '.join(LOW_CUT) + ')') from None
+        if lc['highpass_hz'] < 0 or lc['shelf_hz'] <= 0 or lc['shelf_db'] > 0:
+            raise ValueError('low_cut cuts: highpass_hz 0 or more, shelf_hz above 0, shelf_db 0 or less')
+        return lc
+    raise ValueError('low_cut is true, false or an object of ' + ', '.join(LOW_CUT))
+
+
+def low_cut_filter(lc):
+    """The ffmpeg filter that makes a low cut of these settings."""
+    parts = [f"highpass=f={lc['highpass_hz']:g}:p=2"] if lc['highpass_hz'] > 0 else []
+    if lc['shelf_db']:
+        parts.append(f"lowshelf=f={lc['shelf_hz']:g}:g={lc['shelf_db']:g}:t=q:w=0.7")
+    return ','.join(parts) or 'anull'
+
+
 def bed_levels(narration, tracks):
     """The clip volume that puts each bed (or sound) a chosen number of dB under the voice, from measurements: the
     integrated loudness (EBU R128, the same meter as loudness_stats) of the narration and of each file, never a slider
-    guessed by ear. tracks: [{"id", "file", "under_speech_db"}]. A volume above 1 would need gain CapCut cannot add here:
-    it is capped at 1 and reported."""
+    guessed by ear. tracks: [{"id", "file", "under_speech_db", "low_cut" (optional)}]; a bed with a low cut is measured
+    as it will play, through it. A volume above 1 would need gain CapCut cannot add here: it is capped at 1 and
+    reported."""
     speech = loudness_stats(narration).get('integrated_lufs')
     if speech is None:
         raise ValueError(f'no loudness for the narration {narration}')
     out = []
     for t in tracks:
-        lv = loudness_stats(t['file']).get('integrated_lufs')
+        try:
+            lc = low_cut_of(t.get('low_cut'))
+        except ValueError as exc:
+            out.append({'id': t.get('id'), 'file': t['file'], 'error': str(exc)})
+            continue
+        lv = loudness_stats(t['file'], low_cut_filter(lc) if lc else None).get('integrated_lufs')
         if lv is None:
             out.append({'id': t.get('id'), 'file': t['file'], 'error': 'no loudness measured'})
             continue
@@ -11906,13 +11949,15 @@ def bed_levels(narration, tracks):
                'gain_db': round(gain, 2), 'volume': round(min(1.0, vol), 3)}
         if vol > 1.0:
             row['note'] = f'needs {gain:+.1f} dB, more than the file holds: it plays at full volume, {gain:+.1f} dB short'
+        if lc:
+            row['low_cut'] = lc
         if t.get('why'):
             row['why'] = t['why']
         out.append(row)
     return {'speech_lufs': speech, 'tracks': out}
 
 
-def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0):
+def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0, low_cut=None):
     """The bed as it must play, in the file itself: the stretch [src_start, src_start + dur] of `src`, its gain and its
     fades, written to `out` (same codec, rate and channels). A CapCut project then places it at volume 1, from 0, with no
     fades of its own: CapCut's export was measured playing a clip whose volume was set to 0 at full level (2026-11-22,
@@ -11920,7 +11965,7 @@ def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0
     info = probe(src)
     codec = {'pcm_f32le': 'pcm_f32le', 'pcm_s24le': 'pcm_s24le'}.get(str(info.get('audio_codec') or ''), 'pcm_s16le')
     length = float(dur) if dur else max(0.0, float(info['duration_s']) - float(src_start))
-    af = [f'volume={float(gain_db):.2f}dB']
+    af = ([low_cut_filter(low_cut)] if low_cut else []) + [f'volume={float(gain_db):.2f}dB']
     if fade_in:
         af.append(f'afade=t=in:st=0:d={float(fade_in):.3f}')
     if fade_out:
@@ -11932,7 +11977,8 @@ def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0
     if cp.returncode != 0:
         raise ValueError(f'ffmpeg could not bake {src}: {cp.stderr[-300:]}')
     return {'file': str(out), 'src_start_s': float(src_start), 'dur_s': round(length, 3), 'gain_db': round(float(gain_db), 2),
-            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0)}
+            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0),
+            **({'low_cut': dict(low_cut)} if low_cut else {})}
 
 
 BED_LEVEL_STUDY = ('One listening study on television documentaries (Torcoli and others, 2019; 22 listeners) '
@@ -12023,10 +12069,11 @@ def cmd_bed_levels(args):
             lf = t.get('lift') if t in lifted else None
             # a lifted copy is another file than the same stretch left even
             ltag = f'.lift{float(lf["by_db"]):g}dB' if lf else ''
-            out = Path(args.bake) / f'{src.stem}.bed-{tag}{ltag}{span}{suffix}'
+            ctag = '.lowcut' if row.get('low_cut') else ''            # and a low-cut copy another than the same uncut
+            out = Path(args.bake) / f'{src.stem}.bed-{tag}{ctag}{ltag}{span}{suffix}'
             try:
                 b = bake_bed(src, out, row['gain_db'], t.get('src_start') or 0.0, t.get('dur'), t.get('fade_in') or 0.0,
-                             t.get('fade_out') or 0.0)
+                             t.get('fade_out') or 0.0, low_cut=row.get('low_cut'))
             except (OSError, ValueError, KeyError) as exc:
                 row['error'] = f'bake: {exc}'
                 continue
@@ -12068,6 +12115,7 @@ def cmd_bed_levels(args):
             if rec:
                 derived.append({**{k: v for k, v in rec.items() if k != 'made_at'}, 'out': str(out), 'derived_from': str(src),
                                 'derivation': {**{k: b[k] for k in ('src_start_s', 'dur_s', 'gain_db', 'fade_in_s', 'fade_out_s')},
+                                               **({'low_cut': b['low_cut']} if b.get('low_cut') else {}),
                                                **({'lift': {k: row['lift'][k] for k in ('by_db', 'at_s', 'windows', 'ramp_s')}}
                                                   if lf else {})}})
         if derived:

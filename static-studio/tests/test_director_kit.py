@@ -314,7 +314,9 @@ class SoundPlan(KitCase):
         so.fx('flip-1', 'flip.mp3', so.W(2, 'that day', rev=True), 11, 'the read-out flips')
         so.fx('flip-2', 'flip.mp3', 6.0, 11, 'it flips again')
         so.fx('flip-3', 'flip.mp3', 7.0, 6, 'and louder', dur=0.5, fade_out=0.1)
+        so.bed('theme', 'theme.wav', 1.0, 2.0, 16, 'the theme under the voice', low_cut=True)
         beds, sfx = so.plan_docs()
+        self.assertEqual([t.get('low_cut') for t in beds['tracks']], [None, True])
         self.assertEqual(beds['narration'], 'narration.mp3')
         self.assertEqual((beds['tracks'][0]['dur'], beds['tracks'][0]['under_speech_db']), (2.9, 20))
         self.assertIn('lift', beds['tracks'][0])
@@ -352,6 +354,8 @@ class SoundLook(unittest.TestCase):
             self.assertLess(a['pitched']['share_of_frames_pitched'], 0.1)
             self.assertGreater(b['pitched']['share_of_frames_pitched'], 0.9)
             self.assertGreater(a['energy_share']['1000-4000 Hz'], b['energy_share']['1000-4000 Hz'])
+            self.assertGreater(a['phone_loss_db'], -1.0)                      # air: a phone plays nearly all of it
+            self.assertLess(b['phone_loss_db'], -6.0)                         # a tone built on 55 and 110 Hz: little
             self.assertAlmostEqual(sum(a['energy_share'].values()), 1.0, places=1)
             (Path(tmp) / 'empty.wav').write_bytes(b'')
             self.assertEqual(dk.sound_look(Path(tmp) / 'empty.wav')['has_sound'], False)
