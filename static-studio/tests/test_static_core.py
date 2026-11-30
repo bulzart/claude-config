@@ -4550,6 +4550,24 @@ class StaticStudioTests(unittest.TestCase):
         rise=float(re.search(r'in its file it plays \+([\d.]+) dB there',said[0]).group(1))
         self.assertGreater(rise,6.0)                                        # a 1.6 s silence: most of the 9 dB at its top
         self.assertLessEqual(rise,9.1)
+        self.assertIn('against the seconds before',said[0])
+        # A bed that enters half a second before the silence (its entrance is the swell) has no seconds before it: it is
+        # read against the seconds after, with the voice back, never reported as a swell missing from its file.
+        enter=tm['silence_from_s']-0.5
+        late=self.home/'late.lift9dB.wav'
+        n=int(48000*(plan['edit_duration_s']-enter+0.5))
+        sf.write(str(late),(0.02*np.sin(2*np.pi*220*np.arange(n)/48000)).astype('float32'),48000,subtype='PCM_16')
+        self.assertEqual(len(ar.bake_lift(late,enter,[(tm['silence_from_s'],tm['silence_to_s'])],9.0)['windows']),1)
+        save(tdir/'timeline.json',{'canvas':'1920x1080','visual_segments':[],
+             'audio_tracks':[{'kind':'narration','file':plan['narration_for_edit']['file'],'start_s':0,
+                              'end_s':plan['edit_duration_s']},
+                             {'kind':'music','file':str(late),'start_s':enter,'end_s':plan['edit_duration_s'],
+                              'beats':['B01']}]})
+        res=cli('timeline-check','--run',self.run,'--video',1,expected=2)
+        said=[w for w in res['warnings'] if 'the bed swells' in w]
+        self.assertTrue(len(said)==1 and 'the swell is not in the file' not in said[0]
+                        and 'the seconds after it, with the voice back' in said[0],said)
+        self.assertGreater(float(re.search(r'plays \+([\d.]+) dB',said[0]).group(1)),6.0)
 
     def test_performance_plan_cues_and_bands(self):
         core=self.load_core()

@@ -247,12 +247,15 @@ def voice_silences(voice, min_s, a=0.0, b=None):
     return out
 
 
-def level_move(track, a, b, lead_s=3.0, q=90):
+def level_move(track, a, b, lead_s=3.0, q=90, basis=False):
     """How far a placed sound's own level moves in [a, b] of the film against the lead_s before it, in dB (positive: it
     comes up there): its level there less its level before, each read at the q-th percentile of its 50 ms frames (90:
     its loud tenth, where a swell shows; 50: its middle, where a dip does). What a swell or a dip decided for a held
     silence looks like in the file itself. The music's own writing moves the level too, so this is a fact to listen
-    beside. None when either stretch lies outside the file."""
+    beside. A sound that starts inside the lead is read from its start when it has a second of it there; one that
+    enters later (on the line before the silence, where its entrance is the swell) is read against the lead_s after
+    the silence instead, with the voice back over it. With basis, (move, 'before' or 'after'). None when no stretch to
+    compare with lies inside the file."""
     np = _np()
     y = load_mono(track['file'])
     off = max(0.0, float(track.get('source_start_s') or 0.0)) - float(track['start_s'])
@@ -262,8 +265,14 @@ def level_move(track, a, b, lead_s=3.0, q=90):
         if i < 0 or j > len(y) or j - i < 2 * int(SR * HOP_S):
             return None
         return float(np.percentile(levels(y[i:j]), q))
-    inside, before = level(float(a), float(b)), level(float(a) - float(lead_s), float(a) - 0.1)
-    return None if inside is None or before is None else round(inside - before, 1)
+    a, b, lead_s = float(a), float(b), float(lead_s)
+    inside, side = level(a, b), 'before'
+    start = max(a - lead_s, float(track['start_s']))
+    base = level(start, a - 0.1) if a - 0.1 - start >= 1.0 else None
+    if base is None:
+        base, side = level(b + 0.1, b + lead_s), 'after'
+    move = None if inside is None or base is None else round(inside - base, 1)
+    return (move, side) if basis and move is not None else move
 
 
 def bake_lift(path, at_s, windows, by_db, ramp_s=LIFT_RAMP_S, guard_s=LIFT_GUARD_S):

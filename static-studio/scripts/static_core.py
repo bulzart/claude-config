@@ -11109,28 +11109,36 @@ def timeline_facts(rd, video):
                 # Several beds can lie under one silence (a room tone under the music): the move is carried by any
                 # one of them, so every covering bed is measured and the largest move in the decided direction
                 # counts. Measuring only the first one read a baked swell as missing when the first was the tone.
-                moves = []
+                # A bed that enters on the line before the silence has no seconds before it: its swell is read
+                # against the seconds after the silence, with the voice back (audio_review.level_move).
+                moves, unread = [], 0
                 for cover in beds:
                     if not (float(cover['start_s']) <= a + 0.05 and float(cover['end_s']) >= b - 0.05):
                         continue
                     try:
                         m_ = _audio_review().level_move({**cover, 'file': _run_file(rd, cover.get('file'))}, a, b,
-                                                        q=90 if bed == 'swells' else 50)
+                                                        q=90 if bed == 'swells' else 50, basis=True)
                     except (ImportError, OSError, ValueError, KeyError, TypeError, RuntimeError):
                         m_ = None
-                    if m_ is not None:
+                    if m_ is None:
+                        unread += 1
+                    else:
                         moves.append(m_)
-                move = (max(moves) if bed == 'swells' else min(moves)) if moves else None
+                move, side = ((max if bed == 'swells' else min)(moves, key=lambda m: m[0])) if moves else (None, None)
+                than = ('the seconds before' if side == 'before' else
+                        'the seconds after it, with the voice back (the bed enters just before this silence)')
                 where = f'{p["after_line"]}: the bed {bed} at {_mmss(a)}-{_mmss(nxt)}'
                 if move is None:
                     warnings.append(where + ': a volume move the read-back does not carry; listen there')
+                elif bed == 'swells' and move < 1.0 and unread:
+                    warnings.append(where + f': a bed under it could not be read there, and the one that could plays '
+                                    f'{move:+g} dB against {than}; listen there')
                 elif bed == 'swells' and move < 1.0:
-                    warnings.append(where + f' by decision, but its file plays {move:+g} dB there against the seconds '
-                                    'before: the swell is not in the file. Bake it with bed-levels and a lift over '
-                                    'this silence (09); listen there')
+                    warnings.append(where + f' by decision, but its file plays {move:+g} dB there against {than}: the '
+                                    'swell is not in the file. Bake it with bed-levels and a lift over this silence '
+                                    '(09); listen there')
                 else:
-                    warnings.append(where + f': in its file it plays {move:+g} dB there against the seconds before; '
-                                    'listen there')
+                    warnings.append(where + f': in its file it plays {move:+g} dB there against {than}; listen there')
     cursor, seen = 0.0, {}
     for i, clip in enumerate(seq, 1):
         try:
