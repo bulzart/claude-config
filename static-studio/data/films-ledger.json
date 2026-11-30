@@ -235,6 +235,71 @@
     "Two pairs of buildings were set side by side without saying what differed between them, and a rule taught in round numbers (a fifth of the grip for each degree) was worked against the source's own sums in front of the viewer; readers wrote that the numbers did not add up.",
     "One named house with the people who lived in it was found only on a second search, after four readers had said the danger never reached a person; it was in the primary paper all along."
    ]
+  },
+  {
+   "run": "20261129-224251-youtube",
+   "video": 1,
+   "title": "The Potato Is Half Tomato",
+   "released_on": "2026-11-30",
+   "length_s": 684.2,
+   "niche": "Where an ordinary thing came from",
+   "subject": "The potato began as a cross about nine million years ago: a plant on the tomato's side and the ancestor of a Chilean look-alike that makes no tubers. Their child got the underground stems (the where) from one parent and a working signal (the when) from the other; DNA from more than a hundred potatoes shows the same two parents in every one, and nobody has managed to make the cross again.",
+   "promise": "You will find out that 'the potato is half tomato' is literally true, what half means, how two plants that cannot make a potato had a child that can, how anyone can know something nine million years old, and why nobody has managed to do it again; and you will have something to go and look for in a potato bed.",
+   "opening": {
+    "kind": "a small true oddity in the viewer's own garden, moving (green berries on a potato plant, beside cherry tomatoes), the gardener's question answered no by the experts and yes by the film ('For this summer. Go back about nine million summers'), the claim checked and dated in one line ('It held.'), then a riddle the viewer cannot answer: neither parent could make a potato, so how did their child?",
+    "first_words": "Most summers, somebody goes out to their potato patch and finds these.",
+    "first_picture": "the viewer looks into a potato row and is drawn toward a bunch of small green berries in its middle"
+   },
+   "ending": {
+    "kind": "back in the patch with three things to look at (the berries: a look-alike, not a cross; the garden-centre graft: not a cross; the potato: the cross), the gardener's question answered again with what the film has shown ('the right answer is still no'), a deadpan button ('Not lately.') and a 3.0 s hold on the moving evening garden",
+    "last_words": "Not lately.",
+    "last_picture": "the whole garden in evening sun, both rows moving in the breeze to the last word",
+    "returns_to_opening_picture": false
+   },
+   "structure": "One year in one potato bed is the film's clock (summer berries, the harvest, frost, the volunteer in spring, back to the patch) and carries a ladder of questions: what 'half' means (the instructions, counted two ways), who the other parent is (the look-alike, named for what it lacks), how a child of two plants that cannot make potatoes makes them (the where and the when, which the viewer is invited to see a beat early), a lab test of that tidy answer (switch off the where), how anyone can know (thousands of small questions put to the DNA; the viewer guesses the prediction before the evidence), the day itself in pencil, why a hybrid that breeds badly lasted (it buries a copy of itself and waits), and whether anyone can do it again (nobody has; a 2026 short cut flowered and made nothing). 11 beats, 7 key moments, 11 chapters.",
+   "look": "natural-history illustration, gouache and watercolour painting, visible brushwork, real light, painted to every edge",
+   "narrator": {
+    "voice": "Alice",
+    "model": "eleven_v4",
+    "wpm": 157
+   },
+   "devices": [
+    "three registers that say how far to trust a picture: the living plant in colour (and, where something happens over time, moving), the winter bench where everything measured is drawn, and grey pencil for what nobody saw (the day of the cross, the predictions)",
+    "the soil-line cutaway as the signature frame, returning changed (the family side by side, the swelling tip, the tip that grows on into a branch, the potato under frost, the shoot coming back)",
+    "the mechanism as two words drawn as a pair: WHERE (an outline round the underground stems) and WHEN (a line of light down the stem), carried to the last test, where a third card stays blank",
+    "the viewer's guess drawn before the evidence: empty pencil frames filled alike, then the coloured strips laid over them and matching",
+    "an honesty label on every stand-in for a parent: WILD TOMATO, TODAY on the first one seen, then LIVING RELATIVE once the words have said what a living relative stands in for",
+    "the seasons heard before they are seen: each part of the year has its own air (breeze, autumn wind, frost, drips, evening), and the tune's two lines split between the parents and join for the answer",
+    "generated moving shots only where something happens over time: the opening drift toward the berries, the pollen between the flowers (with a drawn arc for its direction), the frost, the volunteer coming up, the buds opening, the evening breeze; everything exact is a still with a drawing",
+    "deadpan lines as rewards ('You won't find it with a knife'; 'A plant named after the one thing it hasn't got'; 'Tidy answers make me nervous'; 'Not lately.')"
+   ],
+   "pictures": {
+    "shots": 104,
+    "per_minute": 9.1,
+    "seen_again": 31,
+    "with_drawings": 51,
+    "moving": 18
+   },
+   "sound": {
+    "music_pieces": 12,
+    "music_share": 0.69,
+    "bed_under_voice_db": 18.7,
+    "held_silences": 15,
+    "master_lufs": -14.1
+   },
+   "weakest_stretch": {
+    "where": "08:25-09:10 (the greenhouse study and the three counts, in beat B09); second soft spot 03:59-04:35 (the lab test of the where, beat B05)",
+    "what": "The final watch reviewer of the released file: \"Weakest stretch I sat through: 08:25-09:10, a separate greenhouse study and then a row of counts over still drawings\", and second the lab test at 03:59-04:35. The third reader had named 08:30-09:05 as well (\"a second study told over a still bench picture, then three counts\"), with 05:35-06:50 close behind; the first named 06:20-06:47 (the 'so guess' step over one row of potatoes) and the second 05:34-07:13 (the same bench, chart and row of potatoes while the argument moves on). After the third read the greenhouse test was drawn on the potato as it is told; the fourth reader still saw the setting rather than the experiment, because its shoots and numbers are thin ink.",
+    "source": "the four final watch reviews (final-r1.json to final-r4.json, verdict.why); every one watched to the end and would stop nowhere"
+   },
+   "readers_also_found": [
+    "The shed changes between visits: the summer garden is one picture and its edits (00:12, 10:46, the evening from 11:13), but the autumn garden (04:39) and the winter window (05:32) were made from words and show other sheds; the bench lamp is a lantern in summer, a green-shaded lamp in winter and spring, and an oil lantern in the window shot (final-r4.json F8). The same slip as the Yakutsk film's power station, this time across seasons.",
+    "Drawn marks a final reader could not read or did not see: the greenhouse cycle's shoots and numbers (thin ink), the paler second count on the strip at 01:53, the child's WHEN at 03:48 (0.6 s before its cut, listed as short by timeline-check and let stand), small source tags (final-r4.json F2, F3, F5, F10). Since 2026-11-30 the final packet's shot sheets show each shot late in the shot, with its drawing finished.",
+    "Moving shots judged only from frames: three takes shorter than their shots were slowed (to 0.80, 0.84 and 0.91 of their speed) to fill them; the knife in the cut potato leaves the frame in about a third of a second and was read as vanishing; the lifted plant's take is paler than the stream shot before it; the runner tip swells and the frost arrives in steps (final-r4.json F7, final-r3.json F6). Nobody has seen them play.",
+    "Long pauses: about 1.6 a minute of 0.8 s or more on the released file's transcript (0.8 to 1.0 on the earlier exports of nearly the same narration) against at most 0.73 in the four models; the longest are the 3-second silences after 'says: now' and 'Not lately', decided on purpose and never heard (release sheet, sound-review)."
+   ],
+   "owner_feedback": [],
+   "notes": "The first of our films with generated moving shots (LTX 2.5): 18 of 104 shots move, about 116 s of the screen time (17 %), the first 16 seconds all moving shots (the house asks for the first 10 to 15 to move); three takes shorter than their shots are slowed to fill them instead of stopping short of the cut. The rest are FLUX Klein stills, 51 shots carrying drawings. Four final watch reads by agents (simulated readers), one per export: the first one's thirteen minor points were worked through before the second export, the second one's eleven before the third (the guesses drawn larger in the strips' own colours, the twig's years written large with the seeds that cannot be made crossed out and a breath after them, the study named, the first shot repainted so the film is a painting from its first frame), the third one's ten before the fourth (three takes slowed, breaths after the central question and before 'Both.', the two flowers named, the first stand-in labelled for what it is, the lab's plant tagged, the greenhouse test drawn on the potato as it is told, an empty outline under the bloom that made nothing, the volunteer given potato leaves). The fourth read, of the released file, found eleven minor points and would stop nowhere; they were answered without another export (two of its claims are not what the file shows), and what a fifth cut could change is on the release sheet. Nobody has watched or listened to the finished film on record."
   }
  ]
 }
