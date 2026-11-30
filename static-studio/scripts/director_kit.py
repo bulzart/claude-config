@@ -21,6 +21,7 @@ its own (a different look, another way of moving, another sound), and a film tha
     python director_kit.py motion-pilot --run RUN --video 1 --name fire --image PIC.png --prompt "..." [--seconds 4]
     python director_kit.py animatic --run RUN --video 1 [--seconds 75] [--from 0] [--bed BED.wav]
     python director_kit.py picture-read --run RUN --video 1 [--file FILM.mp4]
+    python director_kit.py shelf --run RUN --video 1 --items SHELF.json [--name shelf]      then:  ... shelf --run RUN --video 1 --collect
     python director_kit.py ledger --run RUN --video 1          then, the row finished:  ... ledger --run RUN --video 1 --add ROW.json
     python director_kit.py margins --run RUN --video 1
     python director_kit.py frames --run RUN --video 1 --file FILM.mp4 --out PREFIX S001:0.5 @12.3 ...
@@ -1566,6 +1567,215 @@ def picture_read(kit, film=None, out_dir=None):
                     "verdict and never a gate; keep a copy of the answers in RUN/workbench/ when you use them."}
 
 
+# ------------------------------------------------------------------------------------------------ the shelf
+SHELF_TILES = {"list": (168, 94), "feed": (336, 189)}   # a phone's suggested-list tile and its home-feed tile, in CSS px
+SHELF_STANCE = ("**Your stance.** You watch YouTube out of general curiosity, and you have never gone looking for any "
+                "of the subjects below.")
+SHELF_BOLD = ("arialbd.ttf", "segoeuib.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "arial.ttf")
+
+
+def _shelf_font(size, bold=False):
+    from PIL import ImageFont
+    for name in (SHELF_BOLD if bold else ("arial.ttf", "segoeui.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf")):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _shelf_thumb(item, base):
+    """One item's thumbnail as a 16:9 picture: its file, cropped to the frame. `words`, when the item gives them, are
+    drawn on it: a mock of our own thumbnail's lettering, so that it meets its neighbours as it would be published (the
+    real thumbnail is made at the end, manual 03)."""
+    from PIL import Image, ImageDraw, ImageOps
+    p = Path(str(item.get("image") or ""))
+    p = p if p.is_absolute() else Path(base) / p
+    if not p.is_file():
+        raise KitError(f"shelf item {item.get('id')}: no picture at {p}")
+    with Image.open(p) as f:
+        im = ImageOps.fit(f.convert("RGB"), (1280, 720), Image.LANCZOS)
+    words = [w.strip() for w in re.split(r"[|\n]", str(item.get("words") or "")) if w.strip()]
+    if words:
+        size = int(720 * float(item.get("words_size") or 0.16))
+        font = _shelf_font(size, bold=True)
+        x, y = (list(item.get("words_at") or []) + [0.04, 0.05])[:2] if item.get("words_at") else (0.04, 0.05)
+        d = ImageDraw.Draw(im)
+        for k, w in enumerate(words):
+            d.text((int(1280 * float(x)), int(720 * float(y)) + int(k * size * 1.08)), w, font=font,
+                   fill=str(item.get("words_color") or "#FFFFFF"), stroke_width=max(2, size // 11),
+                   stroke_fill=str(item.get("words_edge") or "#000000"))
+    return im
+
+
+def _shelf_wrap(text, font, width, lines):
+    rows, cur = [], ""
+    for w in str(text).split():
+        t = (cur + " " + w).strip()
+        if font.getlength(t) <= width or not cur:
+            cur = t
+        else:
+            rows.append(cur)
+            cur = w
+    rows.append(cur)
+    if len(rows) > lines:
+        rows = rows[:lines]
+        while rows[-1] and font.getlength(rows[-1] + "…") > width:
+            rows[-1] = rows[-1][:-1]
+        rows[-1] = rows[-1].rstrip() + "…"
+    return rows
+
+
+def _shelf_sheet(entries, kind, out):
+    """A sheet of thumbnails at the size a phone shows them: `list` (the small tile beside its title, as in a list of
+    suggestions) or `feed` (the tile with its title under it, as on the home page). entries: [(label, title, picture)]."""
+    from PIL import Image, ImageDraw
+    tw, th = SHELF_TILES[kind]
+    bg, ink, dim = (15, 15, 15), (241, 241, 241), (170, 170, 170)
+    if kind == "list":
+        cols, textw, gap, rowh = 2, 250, 14, th + 14
+        cellw = tw + 10 + textw + gap
+        font, lab = _shelf_font(15, bold=True), _shelf_font(13)
+        rows = math.ceil(len(entries) / cols)
+        sheet = Image.new("RGB", (cols * cellw + gap, rows * rowh + gap), bg)
+        d = ImageDraw.Draw(sheet)
+        for j, (label, title, im) in enumerate(entries):
+            x, y = gap + (j % cols) * cellw, gap + (j // cols) * rowh
+            sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y))
+            d.text((x + tw + 10, y), str(label), fill=dim, font=lab)
+            for k, row in enumerate(_shelf_wrap(title, font, textw, 3)):
+                d.text((x + tw + 10, y + 18 + k * 19), row, fill=ink, font=font)
+    else:
+        cols, gap, cap = 3, 16, 76
+        font, lab = _shelf_font(17, bold=True), _shelf_font(13)
+        rows = math.ceil(len(entries) / cols)
+        sheet = Image.new("RGB", (cols * (tw + gap) + gap, rows * (th + cap) + gap), bg)
+        d = ImageDraw.Draw(sheet)
+        for j, (label, title, im) in enumerate(entries):
+            x, y = gap + (j % cols) * (tw + gap), gap + (j // cols) * (th + cap)
+            sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y))
+            d.text((x, y + th + 4), str(label), fill=dim, font=lab)
+            for k, row in enumerate(_shelf_wrap(title, font, tw - 26, 3)):
+                d.text((x + 26, y + th + 4 + k * 21), row, fill=ink, font=font)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, quality=92)
+    return str(out)
+
+
+def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
+    """Titles and thumbnails as a viewer meets them: ours among real neighbours, as pictures, at the sizes a phone shows.
+
+    The items file is the director's: {"items": [{"id", "title", "image", "ours": true|false, "words"?}], "stances":
+    [{"id", "text"}]}. `image` is a real thumbnail on disk (a reference's own, beside its video) or a picture made for
+    this film; `words` are lettering to mock onto ours. The director gets two sheets in the run (RUN/workbench/shelf/
+    NAME): look at them first, because a thumbnail that does not read at this size is known before anyone is asked.
+    Each stance gets a packet of its own outside the run, with the items in an order of its own and no word of which
+    are ours. Readers here are agents, never an audience: what they say is evidence for the director, never a vote."""
+    import random
+    import tempfile
+    import uuid
+    doc = read_json(items_file)
+    items = [dict(x) for x in (doc.get("items") or []) if isinstance(x, dict)]
+    ids = [str(x.get("id") or "").strip() for x in items]
+    if len(items) < 2 or "" in ids or len(set(ids)) != len(ids):
+        raise KitError("a shelf holds two or more items, each with an id of its own")
+    for x in items:
+        if not str(x.get("title") or "").strip():
+            raise KitError(f"shelf item {x.get('id')}: no title")
+    base = Path(items_file).resolve().parent
+    thumbs = {str(x["id"]): _shelf_thumb(x, base) for x in items}
+    home = kit.run / "workbench" / "shelf" / name
+    home.mkdir(parents=True, exist_ok=True)
+    own = [(f"{x['id']}{'  (ours)' if x.get('ours') else ''}", x["title"], thumbs[str(x["id"])]) for x in items]
+    sheets = {k: _shelf_sheet(own, k, home / f"shelf-{k}.jpg") for k in SHELF_TILES}
+    for x in items:
+        if x.get("ours"):
+            thumbs[str(x["id"])].save(home / f"ours-{x['id']}.jpg", quality=92)
+    stances = [s for s in (doc.get("stances") or []) if isinstance(s, dict) and str(s.get("text") or "").strip()] \
+        or [{"id": "viewer", "text": SHELF_STANCE}]
+    root = Path(out_dir) if out_dir else Path(tempfile.gettempdir()) / "static-studio-reads" / uuid.uuid4().hex[:16]
+    brief = (STUDIO / "reference" / "templates" / "shelf-packet.md").read_text(encoding="utf-8")
+    readers = []
+    for k, st in enumerate(stances, 1):
+        order = items[:]
+        random.Random(int(seed) * 1000 + k).shuffle(order)
+        rdir = root / f"reader-{k}"
+        entries = [(f"{n}.", x["title"], thumbs[str(x["id"])]) for n, x in enumerate(order, 1)]
+        small = _shelf_sheet(entries, "list", rdir / "shelf-list.jpg")
+        feed = _shelf_sheet(entries, "feed", rdir / "shelf-feed.jpg")
+        shown = (f"Look first at this sheet, where the pictures have the size they have in a list while you scroll: "
+                 f"`{small}`\nThen at this one, the size they have on a phone's home page: `{feed}`\n\n"
+                 "The titles, by number (the same numbers as on the sheets):\n\n"
+                 + "\n".join(f"{n}. **{x['title']}**" for n, x in enumerate(order, 1)))
+        answer = rdir / "answer.json"
+        packet = rdir / "packet.md"
+        packet.write_text(brief.replace("{{STANCE}}", str(st["text"]).strip()).replace("{{SHELF}}", shown)
+                          .replace("{{OUT}}", str(answer)), encoding="utf-8", newline="")
+        readers.append({"n": k, "stance": str(st.get("id") or k), "order": [str(x["id"]) for x in order],
+                        "packet": str(packet), "answer": str(answer)})
+    write_json(home / "key.json", {"name": name, "items": [{"id": str(x["id"]), "title": x["title"], "ours": bool(x.get("ours")),
+                                                           "image": str(x.get("image")), "words": x.get("words")}
+                                                          for x in items], "readers": readers,
+                                   "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    return {"ok": True, "look_first": sheets, "key": str(home / "key.json"),
+            "readers": [{"stance": r["stance"], "packet": r["packet"]} for r in readers],
+            "neighbours": sum(1 for x in items if not x.get("ours")),
+            "spawn": "for each packet, one fresh agent of type static-cold-reader whose whole prompt is: "
+                     "Read only <packet> and follow it exactly.",
+            "then": f"director_kit.py shelf --run RUN --video {kit.video} --name {name} --collect",
+            "note": "Look at the two sheets yourself before any reader does. The readers are agents, not an audience: "
+                    "what they say is evidence, never a vote, and nothing here says how a real viewer clicks."}
+
+
+def shelf_collect(kit, name="shelf"):
+    """The readers' answers, turned back from each reader's numbers into the items' ids and kept in the run."""
+    home = kit.run / "workbench" / "shelf" / name
+    key = read_json(home / "key.json")
+    rows = {x["id"]: {"title": x["title"], "ours": x["ours"], "clicked": {}, "scrolled_past": [], "strongest_for": [],
+                      "weakest_for": [], "said": {}} for x in key["items"]}
+    missing = []
+    for r in key["readers"]:
+        p = Path(r["answer"])
+        kept = home / f"answer-reader-{r['n']}.json"
+        if p.is_file():
+            kept.write_text(p.read_text(encoding="utf-8"), encoding="utf-8", newline="")
+        if not kept.is_file():
+            missing.append(r["stance"])
+            continue
+        ans, order = read_json(kept), r["order"]
+
+        def item(n):
+            try:
+                return rows[order[int(n) - 1]] if 1 <= int(n) <= len(order) else None
+            except (TypeError, ValueError):
+                return None
+        for rank, n in enumerate(ans.get("would_click") or [], 1):
+            if item(n):
+                item(n)["clicked"][r["stance"]] = rank
+        for n in ans.get("would_scroll_past") or []:
+            if item(n):
+                item(n)["scrolled_past"].append(r["stance"])
+        for field, to in (("strongest_promise", "strongest_for"), ("weakest_promise", "weakest_for")):
+            if item(ans.get(field)):
+                item(ans.get(field))[to].append(r["stance"])
+        for it in ans.get("per_item") or []:
+            if isinstance(it, dict) and item(it.get("n")):
+                item(it.get("n"))["said"][r["stance"]] = {k: it.get(k) for k in ("picture", "expects", "pull", "regret")
+                                                           if it.get(k)}
+        for field, of in (("why", "strongest_promise"), ("why_weakest", "weakest_promise")):
+            if ans.get(field) and item(ans.get(of)):
+                item(ans.get(of))["said"].setdefault(r["stance"], {})[field] = ans[field]
+    out = write_json(home / "result.json", {"name": name, "readers": [r["stance"] for r in key["readers"]],
+                                            "not_answered": missing, "items": rows,
+                                            "what_this_is": "what agents given a stance said; not an audience, not a vote"})
+    return {"ok": True, "result": str(out), "not_answered": missing,
+            "ours": {k: {"title": v["title"], "clicked": v["clicked"], "scrolled_past": v["scrolled_past"],
+                         "strongest_for": v["strongest_for"], "weakest_for": v["weakest_for"]}
+                     for k, v in rows.items() if v["ours"]},
+            "note": "Read what each one expected and what would make them regret the click: that is what the title and "
+                    "the picture must be rewritten from, and what the film must then deliver."}
+
+
 # ------------------------------------------------------------------------------------------------ the films ledger
 LEDGER = STUDIO / "data" / "films-ledger.json"
 LEDGER_YOURS = ("subject", "opening.kind", "ending.kind", "structure", "devices", "weakest_stretch.what")
@@ -1712,6 +1922,13 @@ def main(argv=None):
     p = runp("picture-read", "a packet for one fresh reader who sees only the pictures, in order (manual 06): offered, never required")
     p.add_argument("--file", help="the exported film: the frame it shows in the middle of each shot")
     p.add_argument("--out", help="another folder than a new one outside the run")
+    p = runp("shelf", "titles and thumbnails as a viewer meets them: ours among real neighbours, as pictures at phone "
+                      "size, for the director first and for fresh readers (manual 06): offered, never required")
+    p.add_argument("--items", help="the shelf (a JSON file): items [{id, title, image, ours, words?}], stances [{id, text}]")
+    p.add_argument("--name", default="shelf", help="this shelf's folder under RUN/workbench/shelf/")
+    p.add_argument("--seed", type=int, default=11)
+    p.add_argument("--out", help="another folder for the readers' packets than a new one outside the run")
+    p.add_argument("--collect", action="store_true", help="read the readers' answers back into the run, by item")
     p = runp("ledger", "this film's row for the films ledger, drafted from its run for its director to finish; "
                        "--add ROW.json puts the finished row in")
     p.add_argument("--add", help="the finished row (a JSON file)")
@@ -1807,6 +2024,12 @@ def main(argv=None):
             return emit(animatic(kit, a.seconds, a.out, a.bed, a.bed_under_db, step_s=a.step, start_s=a.start))
         if a.cmd == "picture-read":
             return emit(picture_read(kit, a.file, a.out))
+        if a.cmd == "shelf":
+            if a.collect:
+                return emit(shelf_collect(kit, a.name))
+            if not a.items:
+                raise KitError("shelf: --items FILE (or --collect once the readers have answered)")
+            return emit(shelf(kit, a.items, a.name, a.seed, a.out))
         if a.cmd == "ledger":
             if a.add:
                 return emit({"ok": True, **ledger_add(read_json(a.add), a.ledger)})

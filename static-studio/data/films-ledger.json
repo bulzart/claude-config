@@ -1,5 +1,6 @@
 {
  "what": "What our finished films did (manual 00 §6, 07): read when a film is cast, so that nothing is repeated by habit; a row is added at each release. Facts and readers' findings, never a rule for the next film.",
+ "how_lessons_are_kept": "A finding in one film is a fact about that film and stays in its row (`lessons_from_this_film`). It becomes a method in the manuals only when it would hold for another subject in another niche (manual 06, \"What a film teaches\"). Rows are read for what not to repeat by habit, never as rules for the next film.",
  "across": [
   "Seeded on 2026-11-29 from the three films finished so far. What they share was not chosen three times; it happened three times:",
   "the same narrator each time (George, eleven_v4, 163 to 169 words a minute while speaking) and the same word-by-word highlight captions",
@@ -227,7 +228,13 @@
     "Picture rhythm is about half the models': 7.3 cuts a minute against 12.6 to 16.9, a picture stands 8.2 s at the median against 2.8 to 4.0, single drawings stay on screen 20 to 35 s, several labels are very small and the power station is not drawn the same way twice (yak-baseline.json shot_facts; final-r3.json F6, F7, F8)."
    ],
    "owner_feedback": [],
-   "notes": "Made before a film could hold a shot that moves. The ground tone was made as music and filed as ambience: with it, something tonal plays under 75 % of the film; the plucked figures alone under 38 %. Readers disagreed on the weakest stretch (both are given). Nobody has watched or listened to the finished film on record."
+   "notes": "Made before a film could hold a shot that moves. The ground tone was made as music and filed as ambience: with it, something tonal plays under 75 % of the film; the plucked figures alone under 38 %. Readers disagreed on the weakest stretch (both are given). Nobody has watched or listened to the finished film on record.",
+   "lessons_from_this_film": [
+    "The title spoken aloud, a return to the opening picture and the music resolving came together at 12:55-13:06, nearly three minutes before the real ending; a cold viewer of an earlier export wrote \"the film appears to end at 13:06\" (2026-11-28). The last part was re-recorded; the final reader of the released file still noted it as minor.",
+    "The largest thing the film says late (an institution conceding its method) was said in seventeen seconds of abstract wording and passed two cold viewers as one more citation.",
+    "Two pairs of buildings were set side by side without saying what differed between them, and a rule taught in round numbers (a fifth of the grip for each degree) was worked against the source's own sums in front of the viewer; readers wrote that the numbers did not add up.",
+    "One named house with the people who lived in it was found only on a second search, after four readers had said the danger never reached a person; it was in the primary paper all along."
+   ]
   }
  ]
 }

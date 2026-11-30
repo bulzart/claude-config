@@ -460,6 +460,81 @@ class TheOpeningProved(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in out.iterdir()), ['packet.md', 'pictures-01.jpg'])
 
 
+class TheShelf(KitCase):
+    """director_kit.shelf: titles and thumbnails as pictures at phone size, ours among neighbours, one packet for each
+    stance with an order of its own; shelf_collect turns the readers' numbers back into the items."""
+
+    def setUp(self):
+        super().setUp()
+        from PIL import Image
+        self.pics = Path(self.tmp) / 'pics'
+        self.pics.mkdir()
+        cols = {'A': (200, 60, 40), 'R1': (40, 90, 200), 'R2': (40, 160, 90), 'R3': (220, 200, 60)}
+        for k, c in cols.items():
+            Image.new('RGB', (1920, 1088) if k == 'A' else (1280, 720), c).save(self.pics / f'{k}.png')
+        self.items = self.pics / 'shelf.json'
+        put(self.items, {'items': [
+            {'id': 'A', 'title': 'What is that bird on your street?', 'image': 'A.png', 'ours': True, 'words': 'NOT WILD'},
+            {'id': 'R1', 'title': 'How humans accidentally created dogs', 'image': str(self.pics / 'R1.png')},
+            {'id': 'R2', 'title': 'A much longer title that has to be wrapped over more than one line under its picture',
+             'image': 'R2.png'},
+            {'id': 'R3', 'title': 'What if it rained for a year', 'image': 'R3.png'}],
+            'stances': [{'id': 'new', 'text': '**Your stance: new to all of it.**'},
+                        {'id': 'regular', 'text': '**Your stance: you watch this kind of video every week.**'}]})
+
+    def test_ours_stands_among_its_neighbours_as_pictures_and_each_stance_gets_its_own_order(self):
+        from PIL import Image
+        out = Path(self.tmp) / 'reads'
+        doc = dk.shelf(self.kit, self.items, name='first', out_dir=out)
+        home = self.run / 'workbench' / 'shelf' / 'first'
+        self.assertEqual(doc['neighbours'], 3)
+        with Image.open(doc['look_first']['list']) as im:           # the small tile really is small
+            self.assertLess(im.size[0], 1000)
+        self.assertTrue((home / 'ours-A.jpg').is_file())
+        with Image.open(home / 'ours-A.jpg') as im:                 # cropped to the frame, the lettering drawn on it
+            self.assertEqual(im.size, (1280, 720))
+            self.assertNotEqual(len(im.getcolors(maxcolors=100000)), 1)
+        key = json.loads((home / 'key.json').read_text(encoding='utf-8'))
+        self.assertEqual([r['stance'] for r in key['readers']], ['new', 'regular'])
+        for r in key['readers']:
+            self.assertEqual(sorted(r['order']), ['A', 'R1', 'R2', 'R3'])
+            packet = Path(r['packet']).read_text(encoding='utf-8')
+            self.assertNotIn('{{', packet)
+            self.assertNotIn('ours', packet.lower())                 # nothing tells the reader which is ours
+            self.assertNotIn(str(self.run), packet)                  # and nothing points into the run
+            self.assertIn('shelf-list.jpg', packet)
+            self.assertTrue((Path(r['packet']).parent / 'shelf-feed.jpg').is_file())
+        self.assertNotEqual(key['readers'][0]['order'], key['readers'][1]['order'])
+        # the answers come back by number and are read back by item
+        for r in key['readers']:
+            n = r['order'].index('A') + 1
+            other = 2 if n == 1 else 1
+            put(Path(r['answer']), {'would_click': [n], 'would_scroll_past': [other], 'strongest_promise': n,
+                                    'why': 'a bird I see daily', 'weakest_promise': other, 'why_weakest': 'seen it',
+                                    'per_item': [{'n': n, 'picture': 'a red field with white letters',
+                                                  'expects': 'what the bird is', 'pull': 'mine', 'regret': 'one line'}]})
+        got = dk.shelf_collect(self.kit, 'first')
+        self.assertEqual(got['not_answered'], [])
+        self.assertEqual(got['ours']['A']['clicked'], {'new': 1, 'regular': 1})
+        self.assertEqual(got['ours']['A']['strongest_for'], ['new', 'regular'])
+        res = json.loads(Path(got['result']).read_text(encoding='utf-8'))
+        self.assertEqual(res['items']['A']['said']['new']['picture'], 'a red field with white letters')
+        self.assertEqual(sum(len(v['weakest_for']) for v in res['items'].values()), 2)
+        self.assertTrue((home / 'answer-reader-1.json').is_file())  # the run keeps the evidence
+
+    def test_a_shelf_needs_real_pictures_and_ids(self):
+        put(self.items, {'items': [{'id': 'A', 'title': 'One', 'image': 'missing.png', 'ours': True},
+                                   {'id': 'B', 'title': 'Two', 'image': 'R1.png'}]})
+        with self.assertRaises(dk.KitError) as e:
+            dk.shelf(self.kit, self.items, out_dir=Path(self.tmp) / 'r2')
+        self.assertIn('no picture', str(e.exception))
+        put(self.items, {'items': [{'id': 'A', 'title': 'One', 'image': 'A.png'}]})
+        with self.assertRaises(dk.KitError):
+            dk.shelf(self.kit, self.items, out_dir=Path(self.tmp) / 'r3')
+        with self.assertRaises(dk.KitError):                         # nothing to collect before a shelf was made
+            dk.shelf_collect(self.kit, 'never')
+
+
 class TheFilmsLedger(KitCase):
     def test_a_films_row_is_drafted_from_its_run_and_added_once_its_director_filled_it(self):
         row = dk.ledger_row(self.kit)
