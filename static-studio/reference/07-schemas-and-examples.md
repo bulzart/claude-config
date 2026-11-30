@@ -43,7 +43,7 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" length --run "RUN" -
 # "<their own words>" (the old lock is kept in the new one's history; 03). A length the story set is the director's
 # to re-lock before narration is recorded: length --mode story --minutes N --revise "why".
 # Creative direction FIRST (10): 40-plans/video-01/direction.json (evidence, two or more approaches, strategy,
-# two to four treatments with sample moments), a blind read of the treatments, the decision, the lock.
+# the treatments with sample moments: two to four on record), a blind read of them, the decision, the lock.
 python "$HOME/.claude/static-studio/scripts/static_core.py" review-packet --run "RUN" --video 1 --kind treatment
 #   -> spawn ONE fresh agent: "Read only <packet> and follow it exactly." It writes the findings file.
 python "$HOME/.claude/static-studio/scripts/static_core.py" review-record --run "RUN" --video 1 --kind treatment
@@ -52,7 +52,8 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" review-record --run 
 python "$HOME/.claude/static-studio/scripts/static_core.py" length --run "RUN" --video 1 --mode story
 python "$HOME/.claude/static-studio/scripts/static_core.py" direction-lock --run "RUN" --video 1
 # Agent writes blueprint, beat-map (with each beat's direction), script and editorial-review from the treatment.
-# The opening contest (10 §4): opening.json holds two to four openings; one blind packet per fresh reader.
+# The opening contest (10 §4): opening.json holds the openings that begin somewhere really different (two to four on
+# record, or single_opening_why); one blind packet per fresh reader.
 python "$HOME/.claude/static-studio/scripts/static_core.py" opening-packet --run "RUN" --video 1 --readers 2
 python "$HOME/.claude/static-studio/scripts/static_core.py" opening-read --run "RUN" --video 1      # or one static-cold-reader agent per packet
 python "$HOME/.claude/static-studio/scripts/static_core.py" opening-record --run "RUN" --video 1    # then opening.json -> decision
@@ -707,11 +708,22 @@ entry and keeps the old answer under `superseded`.
               "taken_from_others": "...", "package": "P1"}}
 ```
 
-Two to four `candidates`. Without a `shelf`, the working promise stands among the titles `selection.coverage` found. Our
+Two to four `candidates` (as many as begin somewhere really different). Without a `shelf`, the working promise stands among the titles `selection.coverage` found. Our
 own small pictures are shown to the readers only when a title beside them has its picture described too (`others:
 [{"title", "thumbnail"}]`): a picture only ours have would tell the reader which are ours. Each
 reader's answer is kept as a review record (`reviews/opening-r<N>.json`) and counts only for these exact openings. One
 way in only: `{"single_opening_why": "twelve words or more"}`.
+
+**The shelf and the paper cut** (06; `director_kit.py`, offered, no gate reads them). The shelf's items file is yours and lives where you like in the run (`30-research/video-NN/shelf/` is a good place):
+
+```json
+{"items": [{"id": "ours-a", "title": "Our working title", "image": "ours-a.png", "ours": true, "words": "TWO|WORDS"},
+           {"id": "n1", "title": "A real title of the niche", "image": "C:/.../references/Channel_Title_id.jpg", "ours": false}],
+ "stances": [{"id": "new", "text": "You have never looked this subject up. You are scrolling on your phone in the evening."},
+             {"id": "regular", "text": "You watch a lot of videos of this kind and have seen the usual ones."}]}
+```
+
+`image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost; then how each would tell a friend, the moment they would keep, where they would have left and what they wished for). Both are what simulated readers said, and are reported as that.
 
 `40-plans/video-NN/craft-choices.json` (the director writes it; 10 §1): `{"choices": [{"measure": "seen_again_share",
 "why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. The measures a reason

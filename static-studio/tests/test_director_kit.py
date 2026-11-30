@@ -535,6 +535,67 @@ class TheShelf(KitCase):
             dk.shelf_collect(self.kit, 'never')
 
 
+class ThePaperCut(KitCase):
+    """director_kit.paper_cut: the written draft as a viewer would get it, stretch by stretch, for the director and for
+    readers who trace the experience; paper_cut_collect sets their traces side by side."""
+
+    def setUp(self):
+        super().setUp()
+        put(self.run / '40-plans/video-01/script.json', {'pace_wpm': 120, 'lines': [
+            {'id': 'L001', 'text': '[quietly] The ground is minus four degrees.', 'pause_total_s': 2,
+             'pause_picture': 'the street stays empty'},
+            {'id': 'L002', 'text': 'It read one hundred and nineteen of them that day.'}]})
+        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [
+            {'id': 'B01', 'line_start': 'L001', 'line_end': 'L001', 'visual_intent': 'A frozen street at dawn.',
+             'sound_direction': 'wind, no music', 'key_moment': 'the number', 'viewer_question': 'how cold is it?'},
+            {'id': 'B02', 'line_start': 'L002', 'line_end': 'L002', 'visual_intent': 'A hand on a dial.'}]})
+        put(self.run / '40-plans/video-01/direction.json', {'subject': {'selection': {'promise': {
+            'working_title': 'The street that reads the cold', 'thumbnail_idea': 'a dial under frost'}}}})
+
+    def test_the_draft_is_laid_out_as_the_viewer_gets_it_and_the_traces_come_back_side_by_side(self):
+        doc = dk.paper_cut(self.kit)                                    # the director's copy needs no reader
+        own = Path(doc['paper_cut']).read_text(encoding='utf-8')
+        self.assertEqual((doc['stops'], doc['pace_wpm']), (2, 120.0))
+        self.assertNotIn('readers', doc)
+        self.assertIn('`L001` The ground is minus four degrees.', own)   # the tag is not spoken
+        self.assertIn('KEY: the number', own)
+        self.assertIn('the voice stops for about 2 s; on screen: the street stays empty', own)
+        self.assertAlmostEqual(doc['about_s'], 6 / 120 * 60 + 2 + 10 / 120 * 60, places=1)
+        self.assertEqual(doc['key_moments'], [{'stop': 1, 'at_s': 0.0, 'what': 'the number'}])
+        stances = Path(self.tmp) / 'stances.json'
+        put(stances, {'stances': [{'id': 'new', 'text': '**New to it.**'}, {'id': 'tired', 'text': '**Half attending.**'}]})
+        out = Path(self.tmp) / 'reads'
+        doc = dk.paper_cut(self.kit, stances, name='first', out_dir=out)
+        self.assertEqual([r['stance'] for r in doc['readers']], ['new', 'tired'])
+        for r in doc['readers']:
+            packet = Path(r['packet']).read_text(encoding='utf-8')
+            video = (Path(r['packet']).parent / 'video.md').read_text(encoding='utf-8')
+            self.assertNotIn('{{', packet)
+            self.assertNotIn(str(self.run), packet + video)              # nothing points into the run
+            self.assertNotIn('L001', video)                              # no ids, no plan: what a viewer gets
+            self.assertNotIn('how cold is it', video)
+            self.assertIn('The street that reads the cold', video)
+            self.assertIn('**On screen:** A frozen street at dawn.', video)
+        home = self.run / 'workbench/paper-cut/video-01/first'
+        key = json.loads((home / 'key.json').read_text(encoding='utf-8'))
+        put(Path(key['readers'][0]['answer']), {
+            'stops': [{'stop': 1, 'wondering': 'why minus four', 'got': 'a number'}, {'stop': 2, 'wondering': 'nothing',
+                                                                                     'got': 'nothing new', 'drift': 'It read'}],
+            'to_a_friend': 'a street with a dial', 'left_at': 'stayed', 'wished_for': ['who reads it'],
+            'title_delivered': 'partly'})
+        got = dk.paper_cut_collect(self.kit, 'first')
+        self.assertEqual((got['not_answered'], got['left_at']), (['tired'], {'new': 'stayed'}))
+        trace = Path(got['trace']).read_text(encoding='utf-8')
+        self.assertIn('Stop 2', trace)
+        self.assertIn('*drift:* It read', trace)
+        self.assertIn('who reads it', trace)
+
+    def test_a_paper_cut_needs_a_written_draft(self):
+        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [{'id': 'B01', 'line_start': 'L001', 'line_end': 'L009'}]})
+        with self.assertRaises(dk.KitError):
+            dk.paper_cut(self.kit)
+
+
 class TheFilmsLedger(KitCase):
     def test_a_films_row_is_drafted_from_its_run_and_added_once_its_director_filled_it(self):
         row = dk.ledger_row(self.kit)

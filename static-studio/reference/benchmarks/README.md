@@ -4,11 +4,15 @@ The reference videos a run analyses are the niche's own models: they say what it
 
 ## When to read it
 
-- **Setting the bar** (`strategy.craft`, 10 §1). Before the treatments are written, pick from `works.md` the two or three works whose strength this film depends on (a film built on letters reads the letter sequence; a film that must explain a mechanism reads the animated explainer; a film with an unresolved question reads the one that ends honestly without an answer). Say in the strategy what each one shows that this film will try to match, in one line each. Not a list of everything; the few that matter here.
+- **Setting the bar** (`strategy.craft`, 10 §1). Before the treatments are written, pick from `works.md` the few works whose strength this film depends on (a film built on letters reads the letter sequence; a film that must explain a mechanism reads the animated explainer; a film with an unresolved question reads the one that ends honestly without an answer). Say in the strategy what each one shows that this film will try to match, in one line each. Not a list of everything; the few that matter here.
 - **Choosing the instrument** (04). Each note says what the work puts on screen and what, in it, really moves. Read it before deciding where this film's pictures hold still and where something is seen happening.
 - **The final read** (Part G of a production, 06). Set the finished film beside the same few works on the same points, and write what the comparison shows without softening it.
 
 Nothing here is a rule or a target. A figure in these notes is what one successful work measured, on one passage; two works on this shelf succeed with opposite choices on almost every point. That is the lesson: there are several working patterns, each of them whole, and a film that takes half of two patterns has neither.
+
+## Moves, by the problem each solves
+
+`moves.md` turns the notes around: not work by work but problem by problem (how to start, how to show how anyone knows, how to carry a passage full of dates, what to do when the words end), each with the works that solve it in different ways and when the move fits. A writer or a director with a problem reads the few entries that touch it. They are possibilities seen working, never steps to follow, and the file grows the same way `works.md` does.
 
 ## What "exceptional" means here
 

@@ -274,7 +274,7 @@ Before the treatments, decide and write (`direction.json` → `strategy.craft`, 
 - **Which desks lead this video, and why.** A mechanism explained leans on the Audience and Picture desks; one
   person's story on Story and Voice; a how-to on demonstration and load; a comedy on timing. These are examples, not a
   table: decide from the subject.
-- **What world-class looks like here.** Two to four works that set the bar for this kind of video: the exceptional
+- **What world-class looks like here.** The few works that set the bar for this kind of video: the exceptional
   YouTube work of the niche first, and work from anywhere else whose technique transfers. Name the particular things
   each does that this video must match or beat. Study those few closely: the first minute line by line, where each
   question opens and closes, what the picture does that the words do not, what really moves and what holds still,

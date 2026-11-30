@@ -351,7 +351,7 @@ Before writing complete narration, write the episode-specific creative strategy 
 
 A quiet, reflective video can be exceptional. So can a playful, energetic one. Humour, tension, an emotional beat or a question to the viewer belong where this material offers them, and nowhere because a format expects them.
 
-The strategy then becomes two to four **audiovisual treatments**: narrator, writing voice, pacing, visual language, sound and how picture and voice relate, decided together and tried in sample moments. A blind read compares them, the director decides, and `direction-lock` fixes the choice before the script is written. How is in **10-creative-direction.md**; it is the creative director's manual, and the script stage (03) and the visual and voice stages (04, 05) work from what it locks.
+The strategy then becomes the **audiovisual treatments** (as many as genuinely differ; the record takes two to four): narrator, writing voice, pacing, visual language, sound and how picture and voice relate, decided together and tried in sample moments. A blind read compares them, the director decides, and `direction-lock` fixes the choice before the script is written. How is in **10-creative-direction.md**; it is the creative director's manual, and the script stage (03) and the visual and voice stages (04, 05) work from what it locks.
 
 ## Research that supports creativity without turning into a hard documentary
 

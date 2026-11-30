@@ -94,9 +94,11 @@ what our own finished films did, read at the same moment so a habit is seen as o
 ## 2. From the story approach to an audiovisual treatment
 
 02 finds the *subject* (topic discovery: `subject`, what it offers this audience, its payoff and the value the film must carry) and chooses the *story*: the angle, the approaches (as many genuinely different ones as the subject allows, at least two, with the range explored in `chosen_approach.exploration`) and why one wins. The strategy's `progression` is how the subject's researched progression is told across the film's length, and each treatment shows in its samples how it makes the researched values land. The **treatment** decides how
-that story sounds and looks, as one idea. Write two to four treatments of the chosen approach that genuinely
-differ: different narrators, different relationships between picture and word, different emotional temperatures.
-Not one treatment at three intensities.
+that story sounds and looks, as one idea. Write as many treatments of the chosen approach as genuinely differ:
+different narrators, different relationships between picture and word, different emotional temperatures. Not one
+treatment at three intensities. (The record takes two to four: the blind comparison needs two, so the second is a
+real alternative you could make, never a slot filled. Where the way of telling is plain from the subject, the second
+is the strongest thing that could be said against it.)
 
 To make the range concrete, three ways one subject could be treated (an illustration, not a menu): a dry, amused
 narrator who treats the history as a series of human bad decisions, over bold flat illustrations and quick cuts; a
@@ -299,13 +301,60 @@ it is and why it will matter) and re-anchored in the narration at the moment its
 never rescue a relation the words never make. Calling such a dependency a mystery is right only when the beat
 withholds it on purpose (`depends_on` with `withheld`); plan-check refuses it otherwise (03).
 
+**Staged, not reported.** A moment the film stands on is something that happens to the viewer, not a sentence they
+are told. Its `significance` says what it must do; staging is how. Stagings differ as much as moments do, and using
+the same one each time is how a film starts to tick. Some, as possibilities, with what usually kills each:
+
+- *A reversal is set up.* The viewer is given the ordinary picture and holds it; they learn why it matters; the
+  evidence is shown, a piece at a time; the turn comes in one short plain line; its consequence is seen; then a
+  breath before anything new. (Forty street pigeons, no two alike. Wild animals of one kind look alike. So these are
+  not wild.) Killed by saying the turn before the viewer holds the ordinary picture, or burying it mid-sentence.
+- *A marvel is looked at.* Nothing is withheld: it is shown at once, then closer, then closer again, each look
+  giving something the last did not (the whole watch, the escapement, one tooth catching). The words follow the eye
+  and say less than usual. Killed by explaining before showing, and by hurry.
+- *A process is watched through.* Where it starts, what moves, each step in order with what would go wrong without
+  it, where it ends; the viewer's pleasure is seeing the next step coming. Often the place for a shot that really
+  moves or a drawing that builds. Killed by a skipped step, or by talking over the busiest second.
+- *A demonstration.* The test is done in front of them, the two things set side by side, and the result arrives on
+  screen a breath before the voice names it.
+- *A puzzle the viewer solves a beat early.* The pieces come in an order that lets them get there first; then the
+  film confirms it. (A louse that lives only in clothing; the date it split from the head louse; so, the first
+  clothes.) Killed by a question that contains its answer, or by one piece too many.
+- *A comparison that can be felt.* The number against something of the viewer's own, drawn to scale, held long
+  enough to read.
+- *A scene.* A person, a place, a day, a decision, with what they knew and did not know: for the finds the research
+  took two levels down. Killed by invented thoughts and feelings.
+- *An object examined.* One real thing turned over: what it is, what is odd about it, what the oddness means.
+- *A joke is timed.* The set-up plain, the turn last, in the fewest words, often with the picture carrying it while
+  the voice stays level; then on, without waiting for the laugh.
+- *A quiet fact gets a plain sentence and room.* No build at all: the fact, said simply, on a picture that holds.
+
+For each such moment write its four lines (below), then ask: could the viewer tell a friend what happened here and
+why it mattered; did it happen to them, or were they told about it; and is it staged differently from the moment
+before it? Nothing checks this, and nothing should: a film whose moments all follow one recipe has only one moment.
+
+**What carries the viewer from one moment to the next.** (02's story engine has the kinds of spine.) Whatever this
+film's is, write it on one page before the script, as the viewer lives it and not as the subject is filed: for each
+stretch, what they have just been given, what they now want, what they get next. Where curiosity is the engine the
+page is a ladder of questions, each in the viewer's own words ("so who made them?"), with where it opens and where
+it is answered. Then look at it. A question answered in the sentence that raises it gave nothing to want. One left
+open for six minutes with nothing between has been forgotten. A stretch with no question open is where a film turns
+into a report, unless something else is carrying it there (a process being followed, a place being enjoyed). The
+best answers make the next question better, not merely next. Where the spine is something else, the page shows that
+instead: the steps of the build and what each adds, the stations of the journey and what each shows. Let the viewer
+do some of the work: a guess invited before an answer, the piece that lets them see the next step coming, a small
+thing left unexplained for a minute because it will be paid. And look down the page at the kinds of reward: where
+every stretch pays in the same coin (fact, fact, fact), change some for a picture, a laugh, a thing to try.
+
 **The first minute is chosen, not only written.** The opening carries the click and the first decision to stay, and
-the first one written is rarely the strongest the material allows. From the same material write two to four openings
-that begin somewhere genuinely different (another moment, another person, the question instead of the scene), each as
+the first one written is rarely the strongest the material allows. It is worked on early, before the whole script is
+written to follow it, and looked at again once the draft exists. Unless the way in is plainly right, write openings
+that begin somewhere genuinely different from the same material (another moment, another person, the question
+instead of the scene, the viewer's own street instead of the past), as many as are really different, each as
 about the first minute of narration (50 words or more) and what is on screen, with its `way_in`
 (`40-plans/video-NN/opening.json`, 07). The shelf goes with them: your title and thumbnail ideas among the titles a
 viewer would see beside this film (`shelf`; left out, it is the working promise among the titles `selection.coverage`
-found). `opening-packet --readers N` writes one blind packet per fresh reader (one to three, two by default), each
+found). `opening-packet --readers N` writes one blind packet per fresh reader, each
 with its own order and one viewer's stance: new to the subject, a regular of the genre, or half-attending.
 `opening-read` runs them (or one `static-cold-reader` per packet) and `opening-record` seals what they said: what each
 opening made them want, where attention slipped, what they now think the video is, which they would keep watching,
@@ -325,7 +374,7 @@ moments at most: it is a way of writing, not a form to fill, and nothing checks 
 `sound_direction` are then written from it, and a beat that wants a shot that moves says so there, with what has to be
 seen happening.
 
-**Who and what the viewer is following.** Most films that sag in the middle have stopped following anything: the
+**Who and what the viewer is following.** A film often sags where it has stopped following anything: the
 person, the object or the question that carried the opening goes missing for minutes while facts are delivered. Name
 the film's two to four **through-lines** in the blueprint (`through_lines`: each a short name and the words or names
 the narration uses for it, for example `{"name": "the engineer", "said_as": ["Melnikov", "the engineer", "he"]}`; a
@@ -372,8 +421,35 @@ freer in range), never to move the pace.
 
 ## 5. Narration people enjoy listening to
 
-These are craft principles. Each one says when it applies.
+These are working habits for making a script good, not checks on it, and a writer may break any of them for a
+reason.
 
+- **Talk the first draft.** Before a line is written as narration, tell the film to one person who is no specialist,
+  in your head, start to finish, as you would across a table ("you know the pigeons outside? Look at them properly
+  once. No two the same."). What comes out has the order a listener needs (the thing first, its name after), the
+  sentence a breath allows, and the reactions a person has ("which is odd, because..."). Write that down, then
+  tighten it. A draft written as an article and made conversational afterwards keeps the article's order, and the
+  order is the problem.
+- **The concrete case before the rule.** One bird before "feral populations", one pot before "residue analysis", one
+  failed loaf before "gluten development". The rule lands when the viewer has already seen it happen once.
+- **One new thing at a time: anchored, then named.** Say what it is like or what it does ("a sieve for curds"),
+  then give its name if the film will need it again. A name appears only if it returns: a person met once is "a
+  geneticist in Utah", not a name to hold. A number arrives as a comparison or a picture, once, in its most
+  meaningful form.
+- **Make the hard part the clearest part.** Find the passage a tired listener will lose (the mechanism, the
+  inference, the sum) and spend the most craft there: the best analogy, one step to a sentence, the clearest
+  picture, the slowest pace. The hard part is usually also the part worth the film.
+- **Humour is found, not added.** Go through the story bank for what is true and absurd: what somebody solemnly
+  wrote down, the official name of a silly thing, the distance between the effort and the result, the animal that
+  ignores the theory. Say it plainly and let it be funny; let the picture carry a joke while the voice stays level;
+  bring one back later, changed. Wit that comes from the material lasts the length of the film; wit that comes from
+  the opening's energy is gone by minute three.
+- **After the draft, add before anyone judges.** The pass that only adds (00 §4) is where a correct script becomes
+  a good one: the stranger true detail from the story bank, the sharper verb, the callback, the anchor for the new
+  term, the line the picture can now carry instead. A script doctor can do it through one lens or two
+  (`templates/script-doctor-brief.md`): *delight* (what would make a listener smile, lean in or repeat this) and
+  *clarity* (every new name, term and number in the draft: is it needed, is it anchored, does it return; the hard
+  passage rewritten the clearest way they can). They return material to use, never a list of faults.
 - **Write for the ear.** Spoken rhythm, contractions where the narrator would use them, concrete nouns and verbs. Vary
   sentence length because the thought changes, not to a pattern. One idea per sentence when the idea is hard.
 - **Give the narrator a point of view and a relationship.** Curious, amused, moved, sceptical, fond: sincerely, where
@@ -387,9 +463,8 @@ These are craft principles. Each one says when it applies.
 - **Facts become experience.** Tie a number to a body, a decision, a comparison or a picture. Say each number once,
   in its most meaningful form. When three numbers pile up, keep the one that matters and put the rest on a drawn
   overlay (04).
-- **Humour and warmth come from specifics:** understatement, contrast, the absurd true detail, the human reaction.
-  Never at the expense of victims, never in grief. How much is the treatment's call, never a quota. A subject with no
-  room for jokes still has room for warmth and wit.
+- **Warmth and wit have their limits and no quota.** Never at the expense of victims, never in grief. How much is the
+  treatment's call. A subject with no room for jokes still has room for warmth.
 - **Watch for tics.** A device used once is style; used eight times, the listener hears the template. `plan-check`'s
   `writing_signals` lists repeated phrases, sentence shapes used again and again, runs of fragments, very long
   sentences, number-dense lines and words echoing in neighbouring lines. A refrain can be deliberate; know which yours

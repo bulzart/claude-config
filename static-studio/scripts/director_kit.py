@@ -22,6 +22,7 @@ its own (a different look, another way of moving, another sound), and a film tha
     python director_kit.py animatic --run RUN --video 1 [--seconds 75] [--from 0] [--bed BED.wav]
     python director_kit.py picture-read --run RUN --video 1 [--file FILM.mp4]
     python director_kit.py shelf --run RUN --video 1 --items SHELF.json [--name shelf]      then:  ... shelf --run RUN --video 1 --collect
+    python director_kit.py paper-cut --run RUN --video 1 [--stances STANCES.json] [--name draft]      then:  ... paper-cut ... --collect
     python director_kit.py ledger --run RUN --video 1          then, the row finished:  ... ledger --run RUN --video 1 --add ROW.json
     python director_kit.py margins --run RUN --video 1
     python director_kit.py frames --run RUN --video 1 --file FILM.mp4 --out PREFIX S001:0.5 @12.3 ...
@@ -1776,6 +1777,174 @@ def shelf_collect(kit, name="shelf"):
                     "the picture must be rewritten from, and what the film must then deliver."}
 
 
+# ------------------------------------------------------------------------------------------------ the paper cut
+PAPER_STANCE = ("**Your stance.** You clicked on this video out of curiosity. You know nothing special about its subject, "
+                "you owe it nothing, and you can leave whenever you like.")
+
+
+def _paper_rows(kit):
+    """The draft as a viewer would get it, stretch by stretch: each beat with the clock it starts at (from the words
+    at the script's pace, planned silences added), the words heard, what is on screen and what is heard under them."""
+    script = read_json(kit.plans / "script.json")
+    beats = read_json(kit.plans / "beat-map.json").get("beats") or []
+    lines = [x for x in script.get("lines") or [] if isinstance(x, dict) and x.get("id")]
+    if not lines or not beats:
+        raise KitError("the paper cut is made from a written draft: script.json with its lines and beat-map.json with its beats")
+    wpm = float(script.get("pace_wpm") or 160.0)
+    order = {x["id"]: k for k, x in enumerate(lines)}
+    rows, t = [], 0.0
+    for n, b in enumerate(beats, 1):
+        a, z = order.get(str(b.get("line_start"))), order.get(str(b.get("line_end")))
+        if a is None or z is None or z < a:
+            raise KitError(f"beat {b.get('id')}: its line_start and line_end are not lines of the script")
+        said, words, start = [], 0, t
+        for x in lines[a:z + 1]:
+            spoken = _spoken(x.get("text"))
+            w = len(spoken.split())
+            words += w
+            t += w / wpm * 60.0
+            hold = float(x.get("pause_total_s") or x.get("pause_after_s") or 0)
+            said.append({"id": x["id"], "text": spoken,
+                         **({"silence_s": hold, "silence_shows": str(x.get("pause_picture") or "").strip()} if hold else {})})
+            t += hold
+        rows.append({"stop": n, "beat": str(b.get("id") or n), "start_s": round(start, 1), "seconds": round(t - start, 1),
+                     "words": words, "said": said, "seen": str(b.get("visual_intent") or "").strip(),
+                     "sounds": str(b.get("sound_direction") or "").strip(), "key_moment": b.get("key_moment") or None,
+                     "viewer_question": str(b.get("viewer_question") or "").strip() or None,
+                     "experience": str(b.get("experience") or "").strip() or None})
+    return rows, round(t, 1), wpm
+
+
+def _paper_text(rows, title, picture, total, for_director=False):
+    def mmss(s):
+        s = int(round(s))
+        return f"{s // 60:02d}:{s % 60:02d}"
+    out = [f"# {title}", ""]
+    if picture:
+        out += [f"The small picture you clicked on: {picture}", ""]
+    out += [f"About {max(1, round(total / 60))} minutes. What follows is the whole video as you would get it, stretch by "
+            "stretch: what is on the screen, what is heard under the voice, and the words the narrator says.", ""]
+    for r in rows:
+        head = f"## Stop {r['stop']}  ·  {mmss(r['start_s'])}"
+        if for_director:
+            head += f"  ·  {r['beat']}  ·  {r['seconds']:.0f} s, {r['words']} words" + (f"  ·  KEY: {r['key_moment']}" if r["key_moment"] else "")
+        out += [head, ""]
+        if for_director and (r["viewer_question"] or r["experience"]):
+            out += [f"_planned: the viewer is asking \"{r['viewer_question'] or '-'}\"; by its end: {r['experience'] or '-'}_", ""]
+        out += [f"**On screen:** {r['seen'] or '(not decided yet)'}", ""]
+        if r["sounds"]:
+            out += [f"**Under the voice:** {r['sounds']}", ""]
+        for x in r["said"]:
+            out.append((f"`{x['id']}` " if for_director else "") + x["text"])
+            if x.get("silence_s"):
+                out.append(f"*(the voice stops for about {x['silence_s']:.0f} s"
+                           + (f"; on screen: {x['silence_shows']}" if x.get("silence_shows") else "") + ")*")
+            out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def paper_cut(kit, stances_file=None, name="draft", out_dir=None):
+    """The whole draft laid out as the viewer would get it, while every change is still free: the director's copy in
+    the run (with beats, line ids, seconds and what each stretch was planned to do), and, where fresh eyes would help,
+    a packet outside the run for each stance. A reader stops after each stretch and says what they are wondering and
+    what it gave them; at the end, what they would tell a friend, the moment they would keep, where they would have
+    left and what they wished for. The answers are about the experience, not a list of faults. Readers are agents,
+    never an audience."""
+    import tempfile
+    import uuid
+    rows, total, wpm = _paper_rows(kit)
+    direction = read_json(kit.plans / "direction.json", {})
+    promise = (((direction.get("subject") or {}).get("selection") or {}).get("promise") or {})
+    blueprint = read_json(kit.plans / "blueprint.json", {})
+    title = str(promise.get("working_title") or (blueprint.get("title_options") or [""])[0] or "Untitled").strip()
+    picture = str(promise.get("thumbnail_idea") or "").strip()
+    home = kit.run / "workbench" / "paper-cut" / f"video-{kit.video:02d}" / name
+    home.mkdir(parents=True, exist_ok=True)
+    own = home / "paper-cut.md"
+    own.write_text(_paper_text(rows, title, picture, total, for_director=True), encoding="utf-8", newline="")
+    longest = max(rows, key=lambda r: r["seconds"])
+    doc = {"ok": True, "paper_cut": str(own), "stops": len(rows), "about_s": total, "pace_wpm": wpm,
+           "longest_stretch": {"stop": longest["stop"], "beat": longest["beat"], "seconds": longest["seconds"]},
+           "key_moments": [{"stop": r["stop"], "at_s": r["start_s"], "what": r["key_moment"]} for r in rows if r["key_moment"]],
+           "note": "Read it yourself first, as a stranger who owes the film nothing, and stop where a reader would: what "
+                   "are you wondering here, what did this stretch give, would you miss it? Change the draft before "
+                   "anyone else reads it. A clock made from words and pace is a forecast, never a measurement."}
+    stances = []
+    if stances_file:
+        stances = [s for s in (read_json(stances_file).get("stances") or []) if isinstance(s, dict) and str(s.get("text") or "").strip()]
+        if not stances:
+            raise KitError("the stances file names no stance: {\"stances\": [{\"id\": \"new\", \"text\": \"...\"}]}")
+    if stances:
+        root = Path(out_dir) if out_dir else Path(tempfile.gettempdir()) / "static-studio-reads" / uuid.uuid4().hex[:16]
+        brief = (STUDIO / "reference" / "templates" / "paper-cut-brief.md").read_text(encoding="utf-8")
+        text = _paper_text(rows, title, picture, total)
+        readers = []
+        for k, st in enumerate(stances, 1):
+            rdir = root / f"reader-{k}"
+            rdir.mkdir(parents=True, exist_ok=True)
+            paper, answer, packet = rdir / "video.md", rdir / "answer.json", rdir / "packet.md"
+            paper.write_text(text, encoding="utf-8", newline="")
+            packet.write_text(brief.replace("{{STANCE}}", str(st["text"]).strip()).replace("{{PAPER}}", str(paper))
+                              .replace("{{STOPS}}", str(len(rows))).replace("{{OUT}}", str(answer)),
+                              encoding="utf-8", newline="")
+            readers.append({"n": k, "stance": str(st.get("id") or k), "packet": str(packet), "answer": str(answer)})
+        write_json(home / "key.json", {"name": name, "stops": [{"stop": r["stop"], "beat": r["beat"], "start_s": r["start_s"],
+                                                               "lines": [x["id"] for x in r["said"]]} for r in rows],
+                                       "readers": readers, "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+        doc.update({"readers": [{"stance": r["stance"], "packet": r["packet"]} for r in readers],
+                    "spawn": "for each packet, one fresh agent of type static-cold-reader whose whole prompt is: "
+                             "Read only <packet> and follow it exactly.",
+                    "then": f"director_kit.py paper-cut --run RUN --video {kit.video} --name {name} --collect"})
+    return doc
+
+
+def paper_cut_collect(kit, name="draft"):
+    """The readers' traces brought back into the run and set side by side, stretch by stretch (trace.md)."""
+    home = kit.run / "workbench" / "paper-cut" / f"video-{kit.video:02d}" / name
+    key = read_json(home / "key.json")
+    stops = {int(s["stop"]): {"beat": s["beat"], "start_s": s["start_s"], "lines": s["lines"], "readers": {}} for s in key["stops"]}
+    whole, missing = {}, []
+    for r in key["readers"]:
+        p, kept = Path(r["answer"]), home / f"answer-reader-{r['n']}.json"
+        if p.is_file():
+            kept.write_text(p.read_text(encoding="utf-8"), encoding="utf-8", newline="")
+        if not kept.is_file():
+            missing.append(r["stance"])
+            continue
+        ans = read_json(kept)
+        for s in ans.get("stops") or []:
+            try:
+                n = int(s.get("stop"))
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if n in stops:
+                stops[n]["readers"][r["stance"]] = {k: s.get(k) for k in ("wondering", "got", "drift", "lost") if s.get(k)}
+        whole[r["stance"]] = {k: ans.get(k) for k in ("to_a_friend", "best_moment", "would_skip", "left_at", "why",
+                                                       "wished_for", "title_delivered", "title_why") if ans.get(k) is not None}
+    out = write_json(home / "result.json", {"name": name, "not_answered": missing, "stops": stops, "whole": whole,
+                                            "what_this_is": "what agents given a stance said of a written draft; not an "
+                                                            "audience, and nobody heard or saw anything"})
+    md = [f"# The paper cut, as its readers lived it ({name})", "",
+          "Agents given a stance, reading a written draft: evidence for the director, never an audience and never a vote.", ""]
+    for n in sorted(stops):
+        s = stops[n]
+        md += [f"## Stop {n}  ·  {int(s['start_s']) // 60:02d}:{int(s['start_s']) % 60:02d}  ·  {s['beat']}  ·  "
+               f"{s['lines'][0]}-{s['lines'][-1]}", ""]
+        for stance, v in s["readers"].items():
+            md.append(f"- **{stance}** " + "  ".join(f"*{k}:* {v[k]}" for k in ("wondering", "got", "drift", "lost") if v.get(k)))
+        md.append("")
+    md += ["## The whole", ""]
+    for stance, v in whole.items():
+        md += [f"**{stance}**", ""] + [f"- {k}: {json.dumps(val, ensure_ascii=False) if not isinstance(val, str) else val}"
+                                       for k, val in v.items()] + [""]
+    (home / "trace.md").write_text("\n".join(md), encoding="utf-8", newline="")
+    left = {st: v.get("left_at") for st, v in whole.items()}
+    return {"ok": True, "trace": str(home / "trace.md"), "result": str(out), "not_answered": missing, "left_at": left,
+            "note": "Read the trace down the page: where nobody was wondering anything, where two of them drifted at the "
+                    "same sentence, what they wished for. What they wished for is material to write; cure a sag at its "
+                    "cause (10 §4), and keep what they enjoyed."}
+
+
 # ------------------------------------------------------------------------------------------------ the films ledger
 LEDGER = STUDIO / "data" / "films-ledger.json"
 LEDGER_YOURS = ("subject", "opening.kind", "ending.kind", "structure", "devices", "weakest_stretch.what")
@@ -1929,6 +2098,12 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=11)
     p.add_argument("--out", help="another folder for the readers' packets than a new one outside the run")
     p.add_argument("--collect", action="store_true", help="read the readers' answers back into the run, by item")
+    p = runp("paper-cut", "the whole written draft laid out as a viewer would get it, for the director first and, with "
+                          "--stances, for fresh readers who trace the experience (manual 06): offered, never required")
+    p.add_argument("--stances", help="a JSON file: stances [{id, text}]; without it only the director's copy is made")
+    p.add_argument("--name", default="draft", help="this reading's folder under RUN/workbench/paper-cut/video-NN/")
+    p.add_argument("--out", help="another folder for the readers' packets than a new one outside the run")
+    p.add_argument("--collect", action="store_true", help="bring the readers' traces back into the run, side by side")
     p = runp("ledger", "this film's row for the films ledger, drafted from its run for its director to finish; "
                        "--add ROW.json puts the finished row in")
     p.add_argument("--add", help="the finished row (a JSON file)")
@@ -2030,6 +2205,8 @@ def main(argv=None):
             if not a.items:
                 raise KitError("shelf: --items FILE (or --collect once the readers have answered)")
             return emit(shelf(kit, a.items, a.name, a.seed, a.out))
+        if a.cmd == "paper-cut":
+            return emit(paper_cut_collect(kit, a.name) if a.collect else paper_cut(kit, a.stances, a.name, a.out))
         if a.cmd == "ledger":
             if a.add:
                 return emit({"ok": True, **ledger_add(read_json(a.add), a.ledger)})

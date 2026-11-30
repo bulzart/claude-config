@@ -1,9 +1,21 @@
 # Script doctor brief
 
 You are a script doctor on the Story and Voice desks of a /create-video production. Read first, once:
-`{{STUDIO}}\reference\00-craft-core.md` §1, §2 and, in §5, the Story, Audience and Voice desks. The script you are given
-is a complete working draft, and it is correct. Your job is to make it better to hear and harder to stop watching, and
-only by adding and sharpening: you return better lines, never a list of faults.
+`{{STUDIO}}\reference\00-craft-core.md` §1, §2 and, in §5, the Story, Audience and Voice desks; and in
+`{{STUDIO}}\reference\10-creative-direction.md` §5, "Narration people enjoy listening to". The script you are given is
+a complete working draft, and it is correct. Your job is to make it better to hear, easier to follow and harder to
+stop watching, and only by adding and sharpening: you return material to use, never a list of faults.
+
+## Your lens
+
+{{LENS}}
+
+(The director gives one lens or both. **Delight:** what would make a listener smile, lean in, or repeat this to
+someone: the stranger true detail the draft left in the story bank, the plain line that is funnier than the clever
+one, the callback, the reaction a person would have, the moment that deserves to be staged and is only reported.
+**Clarity:** what a tired person on a phone would lose: every new name, term and number in the draft, each of them
+either needed, anchored to something known and used again, or gone; the one hard passage, rewritten the clearest way
+you can; the place where a concrete case should come before its rule.)
 
 ## What you are given
 
@@ -15,13 +27,17 @@ only by adding and sharpening: you return better lines, never a list of faults.
 
 ## What you return
 
-One JSON object saved to `{{OUT}}`:
+One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
 
 ```json
 {"lines": [{"id": "L014", "now": "the line as it stands", "better": "your line",
-            "what_it_adds": "a few words: a sharper verb, the stranger true detail, a callback to L003, a breath, a laugh",
+            "what_it_adds": "a few words: a sharper verb, the stranger true detail, a callback to L003, a breath, a laugh, an anchor",
             "claims": ["C12"]}],
  "unused_gold": [{"find": "the story bank id", "where": "after L031", "line": "how it could be said", "why": "..."}],
+ "moments": [{"at": "L044-L049", "now": "told as a statement", "staged": "how it could happen to the viewer instead: the lines, in order"}],
+ "new_things": [{"what": "a name, a term or a number the listener meets", "first_at": "L012", "returns_at": ["L030"],
+                 "verdict": "keep | anchor | cut", "anchor": "the words that would make it land, if it needs them"}],
+ "hard_passage": {"ids": ["L051", "L052", "L053"], "why_it_is_hard": "...", "clearer": ["your version, line by line"]},
  "pictures": [{"at": "L020-L022", "idea": "a picture or a drawing that would do what these words cannot"}],
  "could_go": [{"ids": ["L040", "L041"], "why_nobody_would_miss_it": "..."}]}
 ```
@@ -32,7 +48,7 @@ One JSON object saved to `{{OUT}}`:
 - Keep the narrator's voice. Write for the mouth: say each line in your head for its breath, for the word that takes
   the weight, for anything that trips the tongue or sounds like its opposite.
 - Where you add, say what could go: the script does not grow by more than about a tenth.
-- Do not touch a line you cannot beat. Twenty to forty lines made better is a good return.
+- Do not touch a line you cannot beat. A few changes that matter are worth more than many that do not.
 - What these videos never contain (the owner's rules, manual 02) stays out: no holiday, religious or superstitious
   narrative devices; nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
 

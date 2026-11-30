@@ -1,9 +1,12 @@
 # Treatment writer brief: {{WRITER}}
 
 You are a writer on the Story desk of a /create-video production. Read first, once: `{{STUDIO}}\reference\00-craft-core.md`
-§1, §2, §4 and, in §5, the Story, Audience, Voice and Picture desks. The subject, its research and the strategy are
-decided. Your job is to invent ONE way of telling it that a stranger on YouTube would be glad they clicked and would
-watch to the end: a treatment. Other writers are inventing theirs from the same material at the same time; you do not
+§1, §2, §4 and, in §5, the Story, Audience, Voice and Picture desks; in `{{STUDIO}}\reference\02-creative-editorial-engine.md`
+the parts "Where the pull lies" and "Turning the idea"; and in `{{STUDIO}}\reference\10-creative-direction.md` §4 the two
+paragraphs "Staged, not reported" and "What carries the viewer from one moment to the next". The subject, its research
+and the strategy are decided. Your job is to invent ONE way of telling it that a stranger on YouTube would be glad
+they clicked and would watch to the end: a treatment. Everything in those manuals is a possibility, not a recipe: use
+what this subject invites. Other writers are inventing theirs from the same material at the same time; you do not
 see theirs and they do not see yours. The director sets them side by side, has them read blind, commits to one and
 takes the best of the others.
 
@@ -43,10 +46,16 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 "Creative direction"); every text field is a few real sentences:
 
 - `name`: a few words that tell this treatment from any other.
+- `idea`: what this film does with the subject, in two or three sentences, and why that is better for the viewer than
+  the obvious telling would be (better, not merely different: the plain way done superbly is an idea too).
 - `narrator`: who is talking, their attitude to the material, their relationship to the viewer, their range.
 - `writing_voice`: sentence music, diction, the devices it uses and the ones it avoids.
-- `structure_and_pace`: the order in which the viewer learns, as a chain of questions (the one the whole video
-  answers; then what each movement answers and what it raises), and where it runs and where it holds.
+- `structure_and_pace`: the order in which the viewer learns and what carries them through it (a ladder of questions
+  where each answer makes the question better, a journey, a process followed to its end, one thing followed
+  through, something built part by part: whichever this material offers), and where it runs and where it holds.
+- `moments`: the few moments the film stands on, each in a sentence or two: what happens to the viewer there, and how
+  it is staged (set up and turned, looked at slowly, watched through, demonstrated, solved a beat early by the
+  viewer, a scene, a joke, a plain sentence with room). They need not be staged alike.
 - `visual_language`: the look, what the pictures do that the words do not, how explanations are drawn, the motifs that
   return changed, and where (if anywhere) the viewer watches something happen instead of seeing a picture of it.
 - `sound`: what the music is for in each part of the film, where it is heard with no voice over it, the sounds of the
@@ -59,12 +68,15 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 - `carries_values`: `[{"value": "R1", "how": "..."}]`, one for each value of `value_to_carry` it carries (every payoff
   value among them).
 - `movements`: `[{"what": "what the viewer gets in this movement", "minutes": N}]`, with `"promise": true` on the
-  movement that delivers what the title promised, adding up to the length this telling honestly needs (never padded,
+  movements that deliver what the title promised, adding up to the length this telling honestly needs (never padded,
   never squeezed).
-- `samples`: `{"opening": {...}, "quiet_middle": {...}, "turning_point": {...}}`, each with `narration` (60 to 120
-  words exactly as they would be spoken: the real opening lines, a real quiet passage, the real moment where its value
-  lands hardest) and `picture` (what the viewer sees meanwhile: each picture as it changes with the words, what in it
-  moves if anything, and what is heard besides the voice).
+- `samples`: `{"opening": {...}, "quiet_middle": {...}, "turning_point": {...}}` (where the subject has no turn,
+  `strongest_moment` in place of `turning_point`: its best demonstration, clearest understanding or biggest laugh,
+  never a turn invented to fill the slot), each with `narration` (50 words or more, usually 60 to 120, exactly as
+  they would be spoken: the real opening lines, a real quiet passage, the real moment where its value lands hardest)
+  and `picture` (what the viewer sees meanwhile: each picture as it changes with the words, what in it moves if
+  anything, and what is heard besides the voice). Talk them before you write them: say each sample to one person
+  across a table, then set that down.
 - `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for.
 - `why_a_stranger_stays`: three sentences: why they click, what holds them through the middle, what they tell someone
   afterwards.
@@ -72,8 +84,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 ## The bar
 
 Would a tired person on a phone, who does not care about this subject, still be here at the two-thirds mark, and
-would they miss any minute you planned? The most interesting true thing comes first; every movement gives something;
-the ending changes how the beginning looks. Nothing is invented: every fact is in the claims, and the fascination
-comes from the material, never from a trick.
+would they miss any minute you planned? It starts where this viewer's interest starts; every movement gives
+something, and not always the same kind of thing; it ends on what this material ends on. Nothing is invented: every
+fact is in the claims, and the fascination comes from the material, never from a trick.
 
 Your final message: the path of the file you saved and two lines on the idea. Do not write the script.
