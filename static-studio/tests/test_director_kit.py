@@ -233,6 +233,23 @@ class StillJobs(KitCase):
         self.assertEqual(st.todo(), ['S002'])
         self.assertEqual(st.status(), (['S001'], ['S002']))
 
+    def test_a_still_made_from_a_later_shots_still_is_drawn_after_it(self):
+        # a change built from its end: the stem that turns up is drawn whole, and the picture before it is made from
+        # that one by taking the growth away
+        stills = self.kit.vis / 'stills'
+        put(self.kit.vis / 'shot-plan.json', {'shots': [
+            {'id': 'S001', 'composition': 'section', 'frame_prompt': 'The stem stops short.',
+             'refs': [str(stills / 'S002.png')]},
+            {'id': 'S002', 'composition': 'section', 'frame_prompt': 'A stem that turns up.'},
+            {'id': 'S003', 'composition': 'section', 'frame_prompt': 'A potato at its tip.',
+             'refs': [str(stills / 'S001.png')]}]})
+        st = dk.Stills(dk.Kit(self.run, 1), python_cmd='none.cmd', root='none')
+        self.assertEqual(st.todo(), ['S002', 'S001', 'S003'])
+        self.assertEqual(st.todo(1), ['S002'])
+        stills.mkdir(parents=True, exist_ok=True)
+        (stills / 'S002.png').write_bytes(b'x')
+        self.assertEqual(st.todo(), ['S001', 'S003'])
+
     def test_a_still_without_a_job_file_is_refused(self):
         with self.assertRaises(dk.KitError):
             dk.Stills(self.kit, python_cmd='none.cmd', root='none').run_one('S001')
@@ -868,6 +885,30 @@ class WritingByTheWords(KitCase):
         self.assertIn('not inside beat B01', str(e.exception))
         q = dk.ShotPlan(self.run, 1)
         q.shot('again', 'B01', 'never thaws', comp='c', fam='f', new='n', reuses='later')     # only an earlier shot comes back
+        with self.assertRaises(dk.KitError):
+            q.build()
+        # a change built from its end: the earlier shot's picture is made from the later, whole one
+        q = dk.ShotPlan(self.run, 1)
+        q.shot('short', 'B01', 'never thaws', comp='section', fam='f', new='n', prompt='The stem stops short.',
+               refs=['whole'])
+        q.shot('whole', 'B01', ('houses stand', 'on stilts'), comp='section', fam='f', new='n',
+               prompt='A stem that turns up.')
+        self.assertEqual(q.build()[0]['refs'], [str(self.run / '60-visuals/video-01/stills/S002.png')])
+        q = dk.ShotPlan(self.run, 1)                                      # each drawn from the other: neither could be
+        q.shot('a', 'B01', 'never thaws', comp='c', fam='f', new='n', prompt='A.', refs=['b'])
+        q.shot('b', 'B01', ('houses stand', 'on stilts'), comp='c', fam='f', new='n', prompt='B.', refs=['a'])
+        with self.assertRaises(dk.KitError) as e:
+            q.build()
+        self.assertIn('whose picture is drawn from it', str(e.exception))
+        q = dk.ShotPlan(self.run, 1)                                      # a shot that shows another's has none to draw from
+        q.shot('a', 'B01', 'never thaws', comp='c', fam='f', new='n', prompt='A.')
+        q.shot('b', 'B01', ('houses stand', 'on stilts'), comp='c', fam='f', new='n', reuses='a')
+        q.shot('c', 'B02', 'Drive a pile', comp='c', fam='f', new='n', prompt='C.', refs=['b'])
+        with self.assertRaises(dk.KitError) as e:
+            q.build()
+        self.assertIn("another shot's picture", str(e.exception))
+        q = dk.ShotPlan(self.run, 1)                                      # a name no shot has
+        q.shot('a', 'B01', 'never thaws', comp='c', fam='f', new='n', prompt='A.', refs=['nobody'])
         with self.assertRaises(dk.KitError):
             q.build()
         with self.assertRaises(dk.KitError):                              # a picture of its own or another shot's: one of the two

@@ -580,15 +580,16 @@ class Stills:
         return len(self.shots())
 
     def todo(self, n=999):
-        """The next stills with no picture yet whose reference stills exist or come earlier in this list."""
+        """The next stills with no picture yet, in shot order, each after the stills its picture is drawn from. A
+        picture may be drawn from a later shot's (a change built from its end): it then waits for that one."""
+        left = [s for s in self.shots() if not (self.stills / f"{s['id']}.png").exists()]
         ids = []
-        for s in self.shots():
-            if (self.stills / f"{s['id']}.png").exists():
-                continue
-            if all(Path(r).exists() or Path(r).stem in ids for r in s.get("refs") or []):
-                ids.append(s["id"])
-            if len(ids) >= n:
+        while left and len(ids) < n:
+            k = next((k for k, s in enumerate(left)
+                      if all(Path(r).exists() or Path(r).stem in ids for r in s.get("refs") or [])), None)
+            if k is None:
                 break
+            ids.append(left.pop(k)["id"])
         return ids
 
     def status(self):
@@ -2501,11 +2502,16 @@ class ShotPlan:
 
     shot(name, beat, start, end, ...) adds a shot: start is a few words of its first line, or (those words, the
     phrase inside that line the shot starts on); end a few words of its last line (the first, when left out). A shot
-    is given a picture of its own (prompt) or another shot's (reuses=its name); refs name earlier shots whose stills
+    is given a picture of its own (prompt) or another shot's (reuses=its name); refs name the shots whose stills
     the picture is drawn from; clip=take(...) makes it a shot that moves, and a take's end names the shot whose still
     it ends on. write() numbers the shots S001... in order, so one can be added or cut without renumbering, checks
-    that each sits inside its beat and names only earlier shots, and writes shot-plan.json. After the narration is
-    timed, run retime-shots again: a rewritten plan has the script's times until then."""
+    that each sits inside its beat and that a picture comes back only after it was shown, and writes shot-plan.json.
+    After the narration is timed, run retime-shots again: a rewritten plan has the script's times until then.
+
+    A picture is usually drawn from an earlier shot's ("keep the picture; change only this"). It may be drawn from a
+    later shot's when a change is built from its end: a thing that grows is drawn whole first, and the picture before
+    it is made from that one by taking the growth away, because an edit by reference removes well and grows badly.
+    The stills are then drawn in that order (stills run --todo)."""
 
     def __init__(self, run, video=1):
         self.kit, self.lines = Kit(run, video), Lines.of_script(run, video)
@@ -2560,9 +2566,23 @@ class ShotPlan:
                 raise KitError(f'{s["name"]}: lines {a} to {z} are not inside beat {s["beat"]} (lines {lo} to {hi})')
             d.update({"composition": s["comp"], "shot_family": s["fam"], "new_thing": s["new"],
                       "continuity": s["cont"], "diagram_or_overlay": s["overlay"]})
-            for other in [s["reuses"]] if s["reuses"] else s["refs"]:
-                if self.names.get(other, i) >= i:
-                    raise KitError(f'{s["name"]}: {other} is not an earlier shot')
+            if s["reuses"] and self.names.get(s["reuses"], i) >= i:
+                raise KitError(f'{s["name"]}: {s["reuses"]} is not an earlier shot (a picture comes back only after '
+                               "it was shown)")
+            for other in () if s["reuses"] else s["refs"]:
+                j = self.names.get(other)
+                if j is None or j == i:
+                    raise KitError(f'{s["name"]}: no other shot is named {other}')
+                if self.rows[j]["reuses"]:
+                    raise KitError(f'{s["name"]}: {other} shows another shot\'s picture; name the shot whose picture it is')
+                seen, todo = set(), [j]                 # a picture drawn from a picture drawn from it is never drawn
+                while todo:
+                    at = todo.pop()
+                    if at == i:
+                        raise KitError(f'{s["name"]}: its picture is drawn from {other}, whose picture is drawn from it')
+                    if at not in seen and not self.rows[at]["reuses"]:
+                        seen.add(at)
+                        todo += [self.names[r] for r in self.rows[at]["refs"] if r in self.names]
             if s["reuses"]:
                 d["reuses"] = self.sid(s["reuses"])
             else:
