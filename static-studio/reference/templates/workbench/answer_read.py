@@ -20,7 +20,12 @@ def main():
     a = Answers(RUN, VIDEO, KIND, ROUND)
     L, N = a.L, a.N  # noqa: F841
     # a.answer("F1", "revised", [L("words of the line as the reader had it")], "what was changed, and why it answers the finding")
-    # a.answer("F2", "kept", [L("words of the line")], "why it stays as it is", cause="what in the reading led to the finding")
+    # a.answer("F2", "kept", [L("words of the line")], "why it stays as it is", kept_because="subjective")
+    # (a final read: a.answer("F3", "revised", [], "what was changed", where=["S060", "L043", "05:36-05:45"],
+    #                          verified="what the new export shows there, seen on cut-diff's sheet"))
+    # (a final read, a change no finding asked for, measured by cut-diff:
+    #  a.other_change("sound", ["01:14-01:17"], "why it was made", "what the new export shows there"))
+    # (kept_because "marginal": the problem is real, but what a viewer would gain is small beside what another cut risks)
     # a.reconcile("B01", "same", "what the reader took from the beat, beside what was planned")
     # a.notes({"a few words of a changed line as it stands now": "what the change kept, and what it changed"})
     print(a.save())

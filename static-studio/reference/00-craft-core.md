@@ -269,7 +269,13 @@ Owns getting the best out of each tool, and the file in hand.
 - Spend where the viewer feels it: takes for the key lines, more pictures for the key sequences. Never regenerate
   what nobody would notice.
 - Watch the video as the audience gets it: the exported, mastered file, start to end, as a stranger on YouTube. List
-  every moment that is merely adequate. Fix the worst first, at its cause.
+  every moment that is merely adequate. Fix the worst first, at its cause, then look at the new file to see the fix
+  landed. Go on until what is left is insignificant, taste, or beyond what the tools can fix reliably; the owner is
+  asked only about credits, their own locks and what cannot be undone (06, "Own the quality").
+- Mix to the sound standard (05, "The sound standard"), traced from a film the owner held up and adapted with a
+  reason: the narration exactly as recorded, never edited; under the words the voice keeps the bands that carry
+  them while the beds stay full below; music about 20 dB under it and whole; a bed meant to be heard rising where
+  nobody speaks; one master over the whole mix. Judge loudness on the mastered file, not in CapCut.
 - Say what no agent sensed (§8), and offer it to a person.
 
 Bar: *is the file in hand the best version we could make, and do we know that rather than hope it?*

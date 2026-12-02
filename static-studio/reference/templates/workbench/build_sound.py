@@ -58,13 +58,19 @@ def look():
 def cues():
     so = Sound(kit)
     W, S = so.W, so.S       # W(line, "phrase", end=False, rev=False): when a word is spoken; S("S012", end=False): a shot's cut
-    # so.bed("garden", SFX / "breeze.wav", 0.0, W(7) + 2.0, 15, "what the viewer hears and why here", fade_out=2.5,
+    # Levels start at the sound standard (manual 05, "The sound standard"): music about 20 dB under the voice (19 at an
+    # entrance it leads, 22-23 where it thins; closer than 19 only with standard_why), a held tone 21-22, a wind 19-20,
+    # a room 36, any other bed 15 or more; music goes in whole. A bed that is not music steps its top back under the
+    # words where it needs it; a rustle or a scratch under the words asks for it (bands=True), a hit never does. A
+    # harsh top or a rumble is the director's EQ (high_cut= / low_cut=, Hz). A bed meant to be heard rises where nobody
+    # speaks (lift 6-10 dB). The narration itself is never touched.
+    # so.bed("garden", SFX / "breeze.wav", 0.0, W(7) + 2.0, 20, "what the viewer hears and why here", fade_out=2.5,
     #        kind="ambience")
-    # so.bed("theme", MUS / "T1.wav", W(7) - 0.3, W(19, end=True) + 0.3, 16, "what the music does for this stretch",
-    #        low_cut=True,      # music under a voice: keeps what a phone plays (look's phone_loss_db; manual 05)
+    # so.bed("theme", MUS / "T1.wav", W(7) - 0.3, W(19, end=True) + 0.3, 20, "what the music does for this stretch",
     #        lift={"by_db": 8, "why": "nobody speaks and the picture is watched",
     #              "moments": [[kit.pause(39)["silence_from_s"], kit.pause(39)["silence_to_s"]]]})
     # so.fx("knife", "knife.mp3", W(13, "cut one open") - 0.05, 6, "the action the viewer sees, on its word")
+    # so.fx("leaves", "leaves.mp3", W(5, "through the leaves"), 12, "a hand in the leaves, under the words", bands=True)
     # CUES
     return so
 

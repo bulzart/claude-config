@@ -457,7 +457,7 @@ A variant left blank takes the voice lock's voice, model and settings; `tags` is
 
 `70-edit/video-01/captions.json` (from `captions-plan`): `{video, captions: "on"|"off", style: "luckiest-guy"|"montserrat-highlight", box_color?, box_color_why?, language, fps, words: [{w, s, e, line, timing}], timing_evidence: {whisper, shared, between, words, whisper_share}, holds_applied, made_from: {script_sha256, narration_for_edit_sha256, line_times_measured_at, edit_plan_made_at}}`. `w` is the word as the caption shows it (the script's spelling and punctuation), `s`/`e` its time on the edit's timeline; `timing` says where the time came from: `whisper` (its own word time), `shared` (a number written over two words, its time split by length) or `between` (no time from Whisper: placed between its timed neighbours by length). `captions-built.json` beside it records the last build (draft, canvas, size, tracks, texts, the read-back). `state.json` holds the choice: `captions` (`on`/`off`), `caption_style`, `captions_chosen_at`, and `captions_history[]` when the user changed it.
 
-`40-plans/video-01/holds.json` (from `hold-decide`): `{video, decisions: {Lnnn: {...}}, history: [...]}`. Each decision: `line`, `beat`, `stage` (`narration` or `picture`), `total_s` (the whole silence; `null` with `no_hold`), `natural_gap_s` and `gap_basis` (the voice's gap there, from the audio), `added_s`, `resulting_gap_s`, `outcome`, `reason`, `listened` (the user's words, when they heard the previews), `previews` (the files rendered for it), `parts` (the fingerprint of each recorded part it was decided on: re-recorded, it no longer stands), `proposal` (what the script planned), `voice_gaps`, `transition` (`into` and `out_of`: `clean` or `fade`; `bed`: `continues`, `enters`, `stops`, `dips`, `swells` or `none`; `fades_on_narration_clock`), the facts it was decided on (`ending`, `endings_usual`, `inside_silence`), and at the picture stage `picture` (the shot on screen, its still and that still's fingerprint). A replaced decision moves to `history` with `superseded_at`.
+`40-plans/video-01/holds.json` (from `hold-decide`): `{video, decisions: {Lnnn: {...}}, history: [...]}`. Each decision: `line`, `beat`, `stage` (`narration` or `picture`), `total_s` (the whole silence; `null` with `no_hold`), `natural_gap_s` and `gap_basis` (the voice's gap there, from the audio), `added_s`, `resulting_gap_s`, `outcome`, `reason`, `listened` (the user's words, when they heard the previews), `previews` (the files rendered for it), `parts` (the fingerprint of each recorded part it was decided on: re-recorded, it no longer stands), `proposal` (what the script planned), `voice_gaps`, `transition` (`into` and `out_of`: `clean`; a `fade`, possible before 2026-12-02, is refused now, `retime-shots` included, because the narration is never edited; `bed`: `continues`, `enters`, `stops`, `dips`, `swells` or `none`; `fades_on_narration_clock`), the facts it was decided on (`ending`, `endings_usual`, `inside_silence`), and at the picture stage `picture` (the shot on screen, its still and that still's fingerprint). A replaced decision moves to `history` with `superseded_at`.
 
 `50-audio/video-01/listening-confirmations.json` holds the user's listening confirmations (`--confirm`), each tied to the part it was heard in.
 
@@ -591,9 +591,27 @@ wrote), `<kind>-r<N>.json` (sealed: the version it read, its findings and their 
 {"answers": {
   "F1": {"action": "revised", "lines": ["L003-L011"], "note": "Cut the recap to two lines; the question hangs."},
   "F2": {"action": "disputed", "note": "The repetition is the refrain the ending pays off; kept on purpose."},
-  "F3": {"action": "kept", "note": "A minor rhythm note; this line is the breath before the turn."}
+  "F3": {"action": "kept", "kept_because": "subjective", "note": "A rhythm note; this line is the breath before the turn."}
  },
  "revision_notes": {"L045": "Reworded for the ear only: the same fact, the same order, the same hedge."}}
+```
+
+Since 2026-11-30 (answer rules 5) a kept finding says why it is left (`kept_because`: `insignificant`, `subjective`,
+`marginal`, `cannot_fix_reliably`, `fix_risks_worse` or `owner_decision`; 06, "Own the quality"), and a revised finding
+of a final read says what the new export shows where the fix was made, written after looking at it. Since 2026-12-01
+(answer rules 6) it also names where the film changed for it (`where`: shots, lines as the script has them now, or
+mm:ss-mm:ss), and a change no finding asked for goes in `other_changes`. `cut-diff` measures the new export against
+the file the read saw (`reviews/final-r<N>-cut-diff.json`, sealed, its sheets in `reviews/final-r<N>-cut-diff/`), and
+release-check finds each correction there (06, "A correction is checked in the file it went into"):
+
+```json
+{"answers": {
+  "F4": {"action": "revised", "note": "The count is drawn twice as thick and held to the end of the shot.",
+         "where": ["S081", "08:38-08:44"],
+         "verified": "In the new export at 08:41 the three counts and their arrows read at the shot sheet's size."}},
+ "other_changes": [{"what": "sound", "where": ["01:14-01:17", "04:49-04:52"],
+                    "why": "the knife and the fork were baked again further under the voice's hits",
+                    "verified": "cut-diff: quieter by 1.6 to 2.1 dB there, on those two sounds only"}]}
 ```
 
 In a round after the first, a major finding's answer also carries its recurrence (06, "A problem that comes back"):
@@ -778,9 +796,20 @@ ask for together, `project_asks_db`, and `differs_db`), `beds` (`music` and `amb
 `none_for_long`, `share_of_runtime`), `turns` (`ordinary_gap_s` and, for each chapter's first line and each
 key moment, `gap_s`), `pace`, `names` (each name with a use the transcript did not recognise: `uses`, `recognised`,
 `line`, `nearest_heard`, `say`), `holds_not_listened`, `listening_items`, `between_words` (what the whole mix plays
-in the voice's pauses, read as the references' gap level is: `pauses`, `gap_level_rel_speech_db`) and `music_alone`
+in the voice's pauses, read as the references' gap level is: `pauses`, `gap_level_rel_speech_db`), `beds_together`
+(all the beds, music and ambience, summed and read against the voice as a loudness meter reads both: `under_words_db`
+and `between_words_db`, each `p10`, `median` and `seconds`, and `bands_under_words_db`, per band `p10` and
+`median`; the answer sets the sound standard's figures beside them as `sound_standard`, 05) and `music_alone`
 (`seconds`, `longest`, `under_voice_db_there`, `rises_when_alone_db`). All of it is levels, times and
-counts: no model listened and nothing in it says how the film sounds. The listening sheet beside the deliverable
+counts: no model listened and nothing in it says how the film sounds.
+
+`bed-levels` answers a row per track. Beside its gain, `hits`, `bands` and `under_words`, the sound standard (05)
+adds: `step_back` (the speech-band step-back: `targets_db` and `under_voice_db` per band, `short_db`, `asked`,
+`applies`, `plans_db` or a `note` saying why it is left; once baked, `baked`: `before`, `after`, `depth_db`,
+`split_hz`, `cut` (each `[from_s, to_s]` on the film's clock), `cut_s` and what is still `short_db`), `eq`
+(`low_cut_hz`, `high_cut_hz`) and `departs_from_the_standard` (`how`: each departure; `why`: the plan's
+`standard_why`). A recorded bed's baked copy carries the EQ and the step-back in its `derivation` (`eq`,
+`top_stepped_back`: `db`, `above_hz`, `at_s`, `cut`). The listening sheet beside the deliverable
 (`80-deliverables/video-NN/listening-sheet.md` and `.json`) is what the user answers; `human-review --answers` keeps
 their answers.
 
@@ -850,12 +879,16 @@ changes.
 "returns_to_opening_picture"}, "structure", "look", "narrator": {"voice", "model", "wpm", "character"}, "devices":
 [...], "pictures": {"shots", "per_minute", "seen_again", "with_drawings", "moving"}, "sound": {"music_pieces",
 "music_share", "bed_under_voice_db", "held_silences", "master_lufs"}, "weakest_stretch": {"where", "what",
-"source"}, "readers_also_found": [...], "owner_feedback": [{"words", "about"}], "notes"}]}`. Facts and the readers'
-own findings, short; `owner_feedback` holds the owner's words about the finished film exactly, or is empty.
+"source"}, "readers_also_found": [...], "owner_feedback": [{"on", "file", "kind", "words", "answers", "found",
+"done"}], "notes"}]}`. Facts and the readers' own findings, short; `owner_feedback` holds the owner's words exactly as
+`human-review` recorded them against the file they heard or watched (with their listening-sheet answers when there
+are any; the kit drafts them), and what its director found there and did for them (`found`, `done`); it is empty when
+nothing is on record.
 `director_kit.py ledger --run "RUN" --video NN` drafts a film's row from its run into
 `RUN/workbench/films-ledger-row-video-NN.json`, with the fields only its director can write named in `yours`
-(`subject`, `opening.kind`, `ending.kind`, `structure`, `devices`, `weakest_stretch.what`); `... ledger --run "RUN"
---video NN --add ROW.json` puts the finished row in and refuses one whose director's part is empty. `across` is
+(`subject`, `opening.kind`, `ending.kind`, `structure`, `devices`, `weakest_stretch.what`, and `found` and `done`
+for each of the owner's words); `... ledger --run "RUN" --video NN --add ROW.json` puts the finished row in and
+refuses one whose director's part is empty. `across` is
 prose a director keeps by hand when a new row shows a habit forming or breaking; nothing computes it and nothing
 checks a film against it.
 
