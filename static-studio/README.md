@@ -12,7 +12,7 @@ measured on the PC it was built on.
 | `reference/00` to `10` | The manuals the director reads, stage by stage (00 craft core, 02 subject and idea, 03 length and script, 04 pictures and shots that move, 05 voice and edit, 06 quality controls, 07 file formats, 08 install, 09 CapCut toolkit, 10 creative direction) |
 | `reference/templates/` | Briefs for the helper agents (scouts, research hunters, treatment writers, script doctor, readers) |
 | `reference/benchmarks/` | Notes on studied videos, and moves sorted by the problem each solves |
-| `scripts/` | The code: `static_core.py` (the run, its checks and gates), `director_kit.py` (the director's tools), the workers (`image_worker.py`, `video_worker.py`, `music_worker.py`), the CapCut tools, the drawing tool |
+| `scripts/` | The code: `static_core.py` (the run, its checks and gates), `director_kit.py` (the director's tools), the workers (`image_worker.py`, `video_worker.py`, `music_worker.py`), the CapCut tools, the drawing tool, and `capcut_clean.py` (behind `/clear-capcut`: it clears CapCut's projects off the disk, keeping the template every project is cloned from and every export) |
 | `tests/` | The test suite (`python -m unittest discover -s tests`, about half an hour; one test takes a real GPU lease, so run it with the GPU idle) |
 | `data/` | The films ledger (what each finished film did, measured), the CapCut catalogue, the audio tags |
 | `machine/` | Copies of this PC's launchers and memory guard, for reference on another PC (below) |
