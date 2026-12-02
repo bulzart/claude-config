@@ -240,8 +240,8 @@
    "run": "20261129-224251-youtube",
    "video": 1,
    "title": "The Potato Is Half Tomato",
-   "released_on": "2026-11-30",
-   "length_s": 684.2,
+   "released_on": "2026-12-02",
+   "length_s": 686.2,
    "niche": "Where an ordinary thing came from",
    "subject": "The potato began as a cross about nine million years ago: a plant on the tomato's side and the ancestor of a Chilean look-alike that makes no tubers. Their child got the underground stems (the where) from one parent and a working signal (the when) from the other; DNA from more than a hundred potatoes shows the same two parents in every one, and nobody has managed to make the cross again.",
    "promise": "You will find out that 'the potato is half tomato' is literally true, what half means, how two plants that cannot make a potato had a child that can, how anyone can know something nine million years old, and why nobody has managed to do it again; and you will have something to go and look for in a potato bed.",
@@ -277,29 +277,62 @@
     "shots": 104,
     "per_minute": 9.1,
     "seen_again": 31,
-    "with_drawings": 51,
+    "with_drawings": 52,
     "moving": 18
    },
    "sound": {
     "music_pieces": 12,
     "music_share": 0.69,
-    "bed_under_voice_db": 18.7,
-    "held_silences": 15,
+    "bed_under_voice_db": 24.3,
+    "held_silences": 19,
     "master_lufs": -14.1
    },
    "weakest_stretch": {
-    "where": "08:25-09:10 (the greenhouse study and the three counts, in beat B09); second soft spot 03:59-04:35 (the lab test of the where, beat B05)",
-    "what": "The final watch reviewer of the released file: \"Weakest stretch I sat through: 08:25-09:10, a separate greenhouse study and then a row of counts over still drawings\", and second the lab test at 03:59-04:35. The third reader had named 08:30-09:05 as well (\"a second study told over a still bench picture, then three counts\"), with 05:35-06:50 close behind; the first named 06:20-06:47 (the 'so guess' step over one row of potatoes) and the second 05:34-07:13 (the same bench, chart and row of potatoes while the argument moves on). After the third read the greenhouse test was drawn on the potato as it is told; the fourth reader still saw the setting rather than the experiment, because its shoots and numbers are thin ink.",
-    "source": "the four final watch reviews (final-r1.json to final-r4.json, verdict.why); every one watched to the end and would stop nowhere"
+    "where": "06:30-07:15 (the row of seven potatoes coming back, beat B07), named by the read the release rests on; the fifth read named 09:12-09:50 (redoing the cross, mostly on stills, beat B10), the fourth 08:25-09:10 (the greenhouse study and the counts, beat B09)",
+    "what": "The sixth reader: \"The weakest stretch I sat through is 06:30-07:15, where the same row of seven potatoes comes back again and again\"; its strips were then moved above the potatoes, taller and bolder, so that the comparison reads at a glance. The fifth: \"09:12-09:50: the setup for redoing the cross, the graft aside and the dying seeds, mostly on stills\". The fourth: \"08:25-09:10, a separate greenhouse study and then a row of counts over still drawings\"; the earlier readers named 08:30-09:05, 06:20-06:47 and 05:34-07:13. Every reader's weakest stretch lies between 05:34 and 09:50, where the evidence is argued mostly over stills on the bench; none would have stopped there.",
+    "source": "the six final watch reviews (final-r1.json to final-r6.json, verdict.why); every one watched to the end and would stop nowhere"
    },
    "readers_also_found": [
     "The shed changes between visits: the summer garden is one picture and its edits (00:12, 10:46, the evening from 11:13), but the autumn garden (04:39) and the winter window (05:32) were made from words and show other sheds; the bench lamp is a lantern in summer, a green-shaded lamp in winter and spring, and an oil lantern in the window shot (final-r4.json F8). The same slip as the Yakutsk film's power station, this time across seasons.",
     "Drawn marks a final reader could not read or did not see: the greenhouse cycle's shoots and numbers (thin ink), the paler second count on the strip at 01:53, the child's WHEN at 03:48 (0.6 s before its cut, listed as short by timeline-check and let stand), small source tags (final-r4.json F2, F3, F5, F10). Since 2026-11-30 the final packet's shot sheets show each shot late in the shot, with its drawing finished.",
-    "Moving shots judged only from frames: three takes shorter than their shots were slowed (to 0.80, 0.84 and 0.91 of their speed) to fill them; the knife in the cut potato leaves the frame in about a third of a second and was read as vanishing; the lifted plant's take is paler than the stream shot before it; the runner tip swells and the frost arrives in steps (final-r4.json F7, final-r3.json F6). Nobody has seen them play.",
+    "Moving shots judged only from frames: takes shorter than their shots were slowed to fill them (three to 0.80, 0.84 and 0.91 of their speed; the hand with the berries to 0.89 at the ninth export); the knife in the cut potato leaves the frame in about a third of a second and was read as vanishing; the lifted plant's take is paler than the stream shot before it; the runner tip swells and the frost arrives in steps (final-r4.json F7, final-r3.json F6). Nobody has seen them play.",
     "Long pauses: about 1.6 a minute of 0.8 s or more on the released file's transcript (0.8 to 1.0 on the earlier exports of nearly the same narration) against at most 0.73 in the four models; the longest are the 3-second silences after 'says: now' and 'Not lately', decided on purpose and never heard (release sheet, sound-review)."
    ],
-   "owner_feedback": [],
-   "notes": "The first of our films with generated moving shots (LTX 2.5): 18 of 104 shots move, about 116 s of the screen time (17 %), the first 16 seconds all moving shots (the house asks for the first 10 to 15 to move); three takes shorter than their shots are slowed to fill them instead of stopping short of the cut. The rest are FLUX Klein stills, 51 shots carrying drawings. Four final watch reads by agents (simulated readers), one per export: the first one's thirteen minor points were worked through before the second export, the second one's eleven before the third (the guesses drawn larger in the strips' own colours, the twig's years written large with the seeds that cannot be made crossed out and a breath after them, the study named, the first shot repainted so the film is a painting from its first frame), the third one's ten before the fourth (three takes slowed, breaths after the central question and before 'Both.', the two flowers named, the first stand-in labelled for what it is, the lab's plant tagged, the greenhouse test drawn on the potato as it is told, an empty outline under the bloom that made nothing, the volunteer given potato leaves). The fourth read, of the released file, found eleven minor points and would stop nowhere; they were answered without another export (two of its claims are not what the file shows), and what a fifth cut could change is on the release sheet. Nobody has watched or listened to the finished film on record."
+   "owner_feedback": [
+    {
+     "on": "2026-11-30",
+     "file": "most likely the fourth export, the newest file when the owner wrote",
+     "kind": "listened",
+     "words": "some sound effects and VFX audio in the finished video play too loudly alongside the narration, competing with the narrator and making the overall listening experience less comfortable",
+     "found": "Every sound's level was set and held on a 400 ms loudness window, which averages short hits away: the fork struck 1.7 dB under the voice's own 50 ms hits where its plan held it 6 under, the knife 5.3 (plan 8), the drips 4.6 (measured on the seventh export).",
+     "done": "From the eighth export every sound is also levelled on its 50 ms hits against the voice's own (bed-levels, sound-review, manual 05): the fork, the knife and the drips came down most; a planned lift stays as declared."
+    },
+    {
+     "on": "2026-12-01",
+     "file": "potato-half-tomato.master.before-opening-hold.mp4 (the eighth export)",
+     "kind": "listened",
+     "words": "the wind sound at the beginning is still too high too and i can barely hear the narration, and all similar sounds to it too(not the music though it okay)",
+     "found": "By loudness the breezes and the music sat about equally far under the voice. Where the voice carries the words, the breezes, the winds and the stream sat 10 to 14 dB under it at 1-4 kHz and 6 to 16 at 4-8 kHz, the music 20 to 55: a noise spends its loudness where the words are, so loudness alone could not tell them apart.",
+     "done": "From the ninth export every sound also keeps its planned distance in 1-4 and 4-8 kHz where the words are carried (bed-levels, sound-review, manual 05): the winds, the breezes and the stream came down 6.6 to 11.7 dB, the leaves 8.1, the pencils 7.0 and 1.2; no music moved. From the tenth export the levels follow the sound standard, and from the eleventh the tops of these sounds step back under the words instead of the whole sound coming down (the entries of 2026-12-02)."
+    },
+    {
+     "on": "2026-12-02",
+     "file": "the ninth export as released, or its CapCut project rebuilt that morning (01_Dec_2026_v01-8): the newest when the owner wrote, set beside another of our films",
+     "kind": "listened",
+     "words": "btw as for the narration voiceover volume, do not edit anything about it, nor the volume,nor master, not anything at all because it looks so bad, and now build the project once again with  the narration's original volume and other specs and not ever change it in the future too, just take a look into \"\nThe Coldest City on Earth Is Afraid of Heat\" the voice is so clean and its volume is on point, meanwhile ours look faded, what did we do though",
+     "found": "Nothing had edited the narration. In this film and in the other one the ElevenLabs parts went into CapCut at 100 % as they were made (holds only between lines; about -23.6 LUFS in CapCut's export), and both masters raised the whole mix by one gain of about 10 dB with a peak limiter: the same chain. What differs is the voices and what played around them: the other film's narrator is warm (32 % of the voice's energy under 200 Hz, an 8 LU swing), this one light (6.5 %, 5 LU), and here bright airs, a stream and noisy effects sat in the bands that carry the words.",
+     "done": "From the tenth export the narration is locked as it was made: timeline-check refuses a narration clip that is not at 100 % or carries any processing in CapCut, and no fade touches the voice around a held silence. The master stays one gain and a peak limiter, the other film's chain, because without it the film plays about 10 dB quieter than YouTube's long-form level: the one place the words \"nor master\" were not followed to the letter, said so to the owner in the eleventh export's report. The CapCut project was rebuilt with the narration at its original volume."
+    },
+    {
+     "on": "2026-12-02",
+     "file": "the run of the film the owner held up (its narration, music, beds, mix and master), set beside this film's ninth and tenth exports",
+     "kind": "asked",
+     "words": "as for the narration,music and bed audio,mixing,mastering take\"The Coldest City on Earth Is Afraid of Heat\" as an successfull example and lets adjust our current and future runs like that run that produced that film did, and update the /create-video workflow too / no need to tell names though such as \"A finished film the owner names as the example is a standard of the same kind: measure what it did from its own run and match it (2026-12-02: \"The Coldest City on Earth Is Afraid of Heat\" for the narration, the music, the beds, the mix and the master; 05, \"The reference mix\").\" we should find out and trace the films mixing,mastering,audio levels and make them a standard and not use names",
+     "found": "Traced from that film's own run and measured the same way in both films: under the words its voice owned 1-8 kHz while its beds stayed full beneath (its wind 95 % at 200-1000 Hz, its room tone and held tone under 1 kHz); where nobody spoke its beds and effects were heard plainly; its music sat about 20 dB under the voice by body, whole, with no duck; its narration untouched with one master. This film's music already matched. Its bright airs and its stream sat 20 to 27 dB under the voice at 1-4 kHz where the words are carried, where that film's ambience never came closer than 29; the leaves and the pencils, continuous noises under the words, sat 12 to 14 dB under it at 4-8 kHz. The ninth and tenth cuts kept them off the words by lowering them everywhere, which left the pauses thinner (all the beds about 25 dB under the voice between the words against that film's 22).",
+     "done": "The workflow's sound standard (manual 05, never named after the film): its figures are starting points a film departs from with a reason, music goes in whole, an EQ is the director's tool, and a sound's top above about 800 Hz steps back under the words by one steady depth (at most 8 dB, held through the ordinary pauses, nothing lowered). The eleventh export: the same pictures, timing and levels as the tenth; the airs, the winds, the stream, the leaves and the pencils have their tops stepped back under the words (3 to 8 dB), the knife and the fork left as hits in their pauses, the music and its duck as they were. Nobody has listened to the eleventh export yet."
+    }
+   ],
+   "notes": "The first of our films with generated moving shots (LTX 2.5): 18 of 104 shots move, about 115 s of the screen time (17 %), the first 16 seconds all moving shots (the house asks for the first 10 to 15 to move). Four takes shorter than their shots are slowed to fill them instead of stopping short of the cut; the hand with the berries at 0:05 joined them at the ninth export, after a held first frame broke the opening's rule and, moved to the end, froze the hand mid-move. The rest are FLUX Klein stills, 52 shots carrying drawings. Six final watch reads by agents (simulated readers), one for each of the first six exports, each answered before the next export; the sixth stands for the released eleventh export, every change measured between the two files being named (cut-diff), so no seventh read was made. Eleven exports in all: the seventh carried the sixth read's fixes; the eighth and the ninth answered the owner's own listening; the tenth locked the narration and set the levels to the sound standard traced from another of our films, and the eleventh stepped back the bright sounds' tops under the words (audio only, the same pictures and timing; the tenth was never released) (owner_feedback). The owner listened to the eighth export and compared the ninth's narration with the other film; nobody has listened to or watched the released eleventh on record."
   }
  ]
 }
