@@ -129,6 +129,33 @@ class PhotoDurationTests(unittest.TestCase):
             self.assertEqual(ct._photo_durations(d)['fixed'], 0)       # a second pass finds nothing to do
 
 
+class StoreIndexTests(unittest.TestCase):
+    """capcut-repair's store-index step: one line per project in CapCut's project list. CapCut, open while a clone
+    appeared, listed it under the template's identity; register then added the project's own line (2026-12-02)."""
+
+    def test_a_second_line_for_the_same_folder_goes_and_the_projects_own_stays(self):
+        ct = load_module()
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / 'com.lveditor.draft'
+            d = store / '01_Dec_2026_v01-8'
+            d.mkdir(parents=True)
+            (d / 'draft_content.json').write_text('{}', encoding='utf-8')
+            (d / 'draft_meta_info.json').write_text(json.dumps({'draft_id': 'OWN-ID'}), encoding='utf-8')
+            rows = [{'draft_id': 'TEMPLATE-ID', 'draft_fold_path': (store / '_analyze-stack-template').as_posix()},
+                    {'draft_id': 'CAPCUT-ID', 'draft_fold_path': d.as_posix()},            # CapCut's, in its slashes
+                    {'draft_id': 'OWN-ID', 'draft_fold_path': str(d)},                     # register's
+                    {'draft_id': 'OTHER-ID', 'draft_fold_path': (store / 'other').as_posix()}]
+            index = store / 'root_meta_info.json'
+            index.write_text(json.dumps({'all_draft_store': rows, 'draft_ids': 6, 'root_path': store.as_posix()}),
+                             encoding='utf-8')
+            res = ct._store_index_duplicates(d)
+            self.assertEqual(res, {'kept': 'OWN-ID', 'dropped': ['CAPCUT-ID']})
+            back = json.loads(index.read_text(encoding='utf-8'))
+            self.assertEqual([r['draft_id'] for r in back['all_draft_store']], ['TEMPLATE-ID', 'OWN-ID', 'OTHER-ID'])
+            self.assertEqual((back['draft_ids'], back['root_path']), (6, store.as_posix()))
+            self.assertEqual(ct._store_index_duplicates(d), {'kept': 'OWN-ID', 'dropped': []})   # nothing more to do
+
+
 
 class AudioMaterialTests(unittest.TestCase):
     """capcut-repair's audio-materials step: an audio clip in CapCut's own form, or CapCut shows the track empty (2026-11-22)."""

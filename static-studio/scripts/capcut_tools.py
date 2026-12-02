@@ -505,10 +505,45 @@ def _audio_materials(d: Path) -> dict:
     return {"fixed": total, "files": files}
 
 
+def _store_index_duplicates(d: Path) -> dict:
+    """One line for this project in CapCut's project list (root_meta_info.json beside it): the one with the project's
+    own draft id. CapCut lists a folder that appears while it is open from the identity file it holds at that moment (a
+    fresh clone still holds the template's: its dates, under an id CapCut makes up), and register then adds the
+    project's own line, so CapCut showed two tiles for one project (2026-12-02, a clone made while the owner had CapCut
+    open). Other lines stay as they are."""
+    index = d.parent / "root_meta_info.json"
+    if not index.is_file():
+        return {"kept": None, "dropped": [], "note": "no project list beside the project"}
+    raw = index.read_bytes()
+    data = json.loads(raw.decode("utf-8-sig"))
+    store = data.get("all_draft_store") if isinstance(data, dict) else None
+    if not isinstance(store, list):
+        return {"kept": None, "dropped": [], "note": "the project list has no all_draft_store"}
+    meta = d / "draft_meta_info.json"
+    own = json.loads(meta.read_text(encoding="utf-8-sig")).get("draft_id") if meta.is_file() else None
+    here = os.path.normcase(os.path.abspath(str(d)))
+
+    def is_here(e):
+        fp = str(e.get("draft_fold_path") or "") if isinstance(e, dict) else ""
+        return bool(fp) and os.path.normcase(os.path.abspath(fp)) == here
+
+    mine = [e for e in store if is_here(e)]
+    if len(mine) < 2:
+        return {"kept": mine[0].get("draft_id") if mine else None, "dropped": []}
+    keep = next((e for e in mine if own and e.get("draft_id") == own), mine[-1])
+    data["all_draft_store"] = [e for e in store if e is keep or not is_here(e)]
+    tmp = index.with_name(index.name + ".dedupe.tmp")
+    tmp.write_bytes((b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b"")
+                    + json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    os.replace(tmp, index)
+    return {"kept": keep.get("draft_id"), "dropped": [e.get("draft_id") for e in mine if e is not keep]}
+
+
 def cmd_capcut_repair(a):
     """After every capcut_save: the house text style on every text layer (capcut-text-style), then
     `capcut register --apply --materials` (identity from draft_content.json,
-    the media list CapCut needs, the store index), CapCut's own form for every audio material (_audio_materials, before
+    the media list CapCut needs, the store index) and one line per project in that index (_store_index_duplicates),
+    CapCut's own form for every audio material (_audio_materials, before
     register), CapCut's duration on every still added without one (_photo_durations), the media
     links CapCut 9.3+ opens clips by (_link_local_materials),
     `capcut sync-timelines --nested --apply` (the nested
@@ -530,13 +565,15 @@ def cmd_capcut_repair(a):
     with FileLock(lock, timeout=900):
         for name, args in (("audio-materials", None),
                            ("register", ["register", str(d), "--apply", "--materials"]),
+                           ("store-index", None),
                            ("photo-durations", None),
                            ("link", None),
                            ("sync-timelines", ["sync-timelines", str(d), "--nested", "--apply"]),
                            ("lint", ["lint", str(d)])):
             if args is None:   # still durations, then the media links CapCut 9.3+ opens a clip by, from the entries register just wrote
                 try:
-                    fix = {"audio-materials": _audio_materials, "photo-durations": _photo_durations}.get(name, _link_local_materials)
+                    fix = {"audio-materials": _audio_materials, "store-index": _store_index_duplicates,
+                           "photo-durations": _photo_durations}.get(name, _link_local_materials)
                     steps.append({"step": name, "exit": 0, "result": fix(d)})
                 except (OSError, ValueError) as e:
                     steps.append({"step": name, "exit": 1, "result": f"{type(e).__name__}: {e}"})
@@ -549,7 +586,8 @@ def cmd_capcut_repair(a):
             if name != "lint" and cp.returncode != 0:
                 break
     codes = {s["step"]: s["exit"] for s in steps}
-    ok = (codes.get("audio-materials") == 0 and codes.get("register") == 0 and codes.get("photo-durations") == 0
+    ok = (codes.get("audio-materials") == 0 and codes.get("register") == 0 and codes.get("store-index") == 0
+          and codes.get("photo-durations") == 0
           and codes.get("link") == 0
           and codes.get("sync-timelines") == 0 and codes.get("lint") in (0, 1))
     res = {"ok": ok, "draft": str(d), "steps": steps}
