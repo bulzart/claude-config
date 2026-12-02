@@ -194,6 +194,41 @@ def quick_fingerprint(path):
     return h.hexdigest()[:20] + ':' + str(size)
 
 
+def sound_fingerprint(path):
+    """A sound file's own samples, apart from its header: for a WAV the whole of its data chunk with its length, so a
+    file written again with the same sound gets the same print and any change to a sample anywhere gets another (a
+    float WAV's PEAK chunk carries the time it was written: a re-bake of an unchanged music piece looked like other
+    content to cut-diff, seen 2026-12-02). Anything else, or a WAV whose data chunk is not found, by its whole file."""
+    path = Path(path)
+
+    def whole(f, h, n):
+        while n > 0:
+            b = f.read(min(n, 1 << 20))
+            if not b:
+                break
+            h.update(b)
+            n -= len(b)
+        return h.hexdigest()[:20]
+    try:
+        with path.open('rb') as f:
+            head = f.read(12)
+            if len(head) == 12 and head[:4] == b'RIFF' and head[8:12] == b'WAVE':
+                while True:
+                    ch = f.read(8)
+                    if len(ch) < 8:
+                        break
+                    cid, n = ch[:4], int.from_bytes(ch[4:], 'little')
+                    if cid == b'data':
+                        n = min(n, path.stat().st_size - f.tell())
+                        return 'data:' + whole(f, hashlib.sha256(b'data'), n) + ':' + str(n)
+                    f.seek(n + (n & 1), 1)
+            f.seek(0)
+            size = path.stat().st_size
+            return 'file:' + whole(f, hashlib.sha256(), size) + ':' + str(size)
+    except OSError:
+        return None
+
+
 def file_sha256(path):
     """The whole file's content hash: what ties a cut to the exact approved narration (a quick fingerprint reads only
     the ends of a file)."""
@@ -2048,12 +2083,16 @@ HOLD_STAGES = ('narration', 'picture')
 HOLD_VERIFY_TOL_S = 0.06       # an inserted silence measured in the edit's narration lands this close to the decision
 # The transition into and out of a held silence, decided with it, never applied by default. 'clean' keeps the voice
 # exactly as recorded: its own ending, its own breath, an immediate stop (often the right one for a joke or a reveal).
-# 'fade' works ONLY on the voice's own quiet inside the silence (its room tone), never on a syllable, a release or a
-# breath, and only when that quiet is audible and long enough: it smooths room tone into and out of the added silence.
-# The bed (music, ambience) is the bigger lever and is carried to the edit with exact times: it goes on, enters,
-# stops, dips or swells around the silence, or there is none.
+# 'fade' worked ONLY on the voice's own quiet inside the silence (its room tone); since 2026-12-02 it is refused: the
+# narration is never edited (the owner: "do not edit anything about it, nor the volume, nor master, not anything at
+# all"), and the two are still parsed so a request for one is answered with that reason (NARRATION_NEVER_FADED).
+# The bed (music, ambience) is the lever and is carried to the edit with exact times: it goes on, enters, stops, dips
+# or swells around the silence, or there is none.
 TRANSITION_INTO = ('clean', 'fade')
 TRANSITION_OUT = ('clean', 'fade')
+NARRATION_NEVER_FADED = ('the narration is never edited, a fade on its own quiet included (the owner, 2026-12-02: "do '
+                         'not edit anything about it, nor the volume, nor master, not anything at all"): keep the '
+                         'transition clean and let the bed carry the silence')
 BED_MOVES = ('continues', 'enters', 'stops', 'dips', 'swells', 'none')
 BED_KINDS = ('music', 'ambience', 'bed')        # timeline.json audio_tracks kinds that make the bed
 FADE_MIN_S, FADE_MAX_S, FADE_MARGIN_S = 0.08, 0.3, 0.02
@@ -6159,6 +6198,8 @@ def review_records(vd, kind):
         ans = doc.get('answers') or {}
         rec['_reconcile'] = doc.get('reconcile') if isinstance(doc.get('reconcile'), dict) else {}
         rec['_revision_notes'] = doc.get('revision_notes') if isinstance(doc.get('revision_notes'), dict) else {}
+        # what changed in a new export that no finding asked for, each with where, why and what the file showed
+        rec['_other_changes'] = doc.get('other_changes') if isinstance(doc.get('other_changes'), list) else []
         out.append((rec, ans if isinstance(ans, dict) else {}))
     return sorted(out, key=lambda x: x[0]['_round'])
 
@@ -6179,10 +6220,21 @@ def expand_lines(spec, order):
     return out
 
 
-ANSWER_RULES = 4       # 2 (2026-11-24): a revised significance finding names its cause; 3 (2026-11-24, storytelling
+ANSWER_RULES = 6       # 2 (2026-11-24): a revised significance finding names its cause; 3 (2026-11-24, storytelling
                        # brief): a major finding of a later round says whether it recurs and, if so, its root cause;
                        # 4 (2026-11-26): a recurring major that is disputed carries the decision that closes it;
-                       # rounds recorded before keep their rules
+                       # 5 (2026-11-30, the owner: the workflow owns the quality and fixes without asking): a kept
+                       # finding says why it is left (KEPT_REASONS), and a revised finding of a final read says what the
+                       # new export showed when the director looked (verified); 6 (2026-12-01, the owner: corrections are
+                       # verified against the actual exported file): a revised finding of a final read names where the
+                       # film changed for it (where), so cut-diff shows the change is in the file; rounds recorded
+                       # before keep their rules
+# Why a finding is left as it is. An important problem is revised whatever its severity label and however many cuts
+# the film has had; what is left is left for one of these reasons, said in the note. marginal: the problem is real,
+# but what a viewer would gain is small beside what another cut risks (2026-12-01, the owner: know when to stop).
+# owner_decision is only for what the owner must decide: paid credits beyond what is authorized, a change to something
+# the owner locked, an irreversible step.
+KEPT_REASONS = ('insignificant', 'subjective', 'marginal', 'cannot_fix_reliably', 'fix_risks_worse', 'owner_decision')
 RECURRENCE_SCOPES = ('wording', 'order', 'structure', 'treatment', 'material', 'duration', 'dispute')
 # What can stand in the way of the strongest cure of a recurring major. The last three are locks only the user can
 # lift: the approved length, narration already recorded and paid for, the budget. A cure they block is the user's
@@ -6452,6 +6504,15 @@ def answer_problem(kind, finding, ans, rules=ANSWER_RULES):
         return 'revised needs the lines that changed'
     if act == 'revised' and kind != 'script' and n_words(ans.get('note')) < MIN_NOTE_WORDS:
         return 'revised needs a note saying what changed'
+    if act == 'kept' and int(rules or 1) >= 5 and kept_reason(ans) not in KEPT_REASONS:
+        return ('kept says why it is left (kept_because: ' + ' | '.join(KEPT_REASONS) + '): an important problem is '
+                'revised whatever its severity label')
+    if act == 'revised' and kind == 'final' and int(rules or 1) >= 5 and n_words(ans.get('verified')) < MIN_NOTE_WORDS:
+        return ('revised needs verified: what you looked at in the new exported file and what it shows there (cut-diff '
+                'measures the two files and draws a sheet of each change: the fix is checked in the film itself)')
+    if act == 'revised' and kind == 'final' and int(rules or 1) >= 6 and not where_items(ans.get('where')):
+        return ('revised needs where: the shots, lines or mm:ss-mm:ss where the film changed for it, so cut-diff can '
+                'show the change is in the new file')
     if act == 'revised' and int(rules or 1) >= 2 and _significance_finding(finding):
         cause = str(ans.get('cause') or '').strip().lower()
         if cause.split(':')[0].strip() not in SIGNIFICANCE_CAUSES:
@@ -6478,6 +6539,11 @@ def answer_problem(kind, finding, ans, rules=ANSWER_RULES):
             if int(rules or 1) >= 4 and (act == 'disputed' or scope == 'dispute'):
                 return decision_problem(ans.get('decision'))
     return None
+
+
+def kept_reason(ans):
+    """The reason a kept answer gives for leaving its finding (the head of kept_because, before any ':')."""
+    return str((ans if isinstance(ans, dict) else {}).get('kept_because') or '').strip().lower().split(':')[0].strip()
 
 
 def _significance_finding(finding):
@@ -6679,11 +6745,160 @@ def key_moment_lines(vd, line_ids):
     return out
 
 
-def review_state(vd, kind, current_sha, snapshot=None, holds=None):
+# ------------------------------------------------------------- a final read's corrections, checked in the new file
+# The owner, 2026-12-01: corrections are verified against the actual exported file, nothing unrelated or unverified
+# slips through, and a recorded fingerprint or a completed checklist never stands in for that check; a reader's new
+# minor findings must not start another full revision cycle, and an important problem is never ignored because of its
+# label or the number of cuts. So a final read stands for a new export of the same film only when cut-diff measured
+# what changed between the file the read saw and the new one, and every change it measured is named by a correction.
+CUT_DIFF_TOLERANCE_S = 0.5     # a correction's place and a measured change meet within this
+CUT_DIFF_BROAD_SHARE = 0.25    # the picture changed over more than this share of the runtime: the film needs a read
+CUT_DIFF_KINDS = ('sound', 'picture', 'timing')
+
+
+def cut_diff_path(vd, rnd):
+    return vd / 'reviews' / f'final-r{int(rnd)}-cut-diff.json'
+
+
+def where_items(where):
+    """The places an answer names (where): a list, or one string of them separated by commas or semicolons."""
+    items = where if isinstance(where, (list, tuple)) else re.split(r'[;,]', str(where or ''))
+    return [str(x).strip() for x in items if str(x).strip()]
+
+
+def _clock_s(s):
+    m = re.fullmatch(r'(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)', str(s).strip())
+    return None if not m else int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+
+def where_spans(where, shots, marks):
+    """[(item, (t0, t1) or None)] on the edit's clock for each place an answer names: a shot (S060, S097-S098), a line
+    with the silence after it (L043, L070-L075), or a time (05:36-05:45; 05:36 is the second around it). None: a place
+    this edit does not have."""
+    out = []
+    for item in where_items(where):
+        s = item.upper().replace('–', '-')
+        span = None
+        m = re.fullmatch(r'(S\d+)\s*(?:-\s*(S\d+))?', s)
+        if m:
+            a, b = shots.get(m.group(1)), shots.get(m.group(2) or m.group(1))
+            span = (a[0], b[1]) if a and b else None
+        m = re.fullmatch(r'(L\d+)\s*(?:-\s*(L\d+))?', s)
+        if m:
+            a, b = marks.get(m.group(1)) or {}, marks.get(m.group(2) or m.group(1)) or {}
+            t0, t1 = a.get('start'), b.get('silence_end', b.get('end'))
+            span = (float(t0), float(t1)) if t0 is not None and t1 is not None else None
+        if not re.match(r'[SL]\d', s):
+            ts = [_clock_s(p) for p in re.split(r'\s*-\s*', item.replace('–', '-').strip()) if p]
+            if ts and None not in ts and len(ts) <= 2:
+                span = (min(ts), max(ts)) if len(ts) == 2 else (ts[0] - 0.5, ts[0] + 0.5)
+        out.append((item, span))
+    return out
+
+
+def cut_diff_route(vd, rec, ans, current_sha, file_sha=None):
+    """Whether the last final read stands for this file, a later export of the film it saw: cut-diff measured the two
+    files (final-rN-cut-diff.json, sealed), each revised answer's where meets a change measured there, and every
+    measured change is named by a revised answer or by an entry of other_changes (what, where, why, verified: what
+    says which kind of change it explains, so a sound correction never stands for a picture change). A broad change
+    (the narration, or the picture over a quarter of the runtime) needs a read of its own. None when no cut-diff was
+    measured for this read: the new file needs its own read, as before."""
+    rnd = rec['_round']
+    cd = read_json(cut_diff_path(vd, rnd))
+    if not cd:
+        return None
+    out = {'issues': [], 'warnings': []}
+    if canonical_sha({k: v for k, v in cd.items() if k != 'seal'}) != cd.get('seal'):
+        out['issues'].append('final_review_outdated:its_cut-diff_record_was_altered:measure_again_with_cut-diff')
+        return out
+    new = cd.get('new') or {}
+    if (cd.get('old') or {}).get('fingerprint') != rec.get('subject_sha256'):
+        out['issues'].append(f'final_review_outdated:the_cut-diff_was_not_measured_against_the_file_read_r{rnd}_saw')
+        return out
+    if new.get('fingerprint') != current_sha or (file_sha and new.get('sha256') != file_sha):
+        out['issues'].append('final_review_outdated:the_cut-diff_was_measured_for_another_file:run_cut-diff_on_this_one')
+        return out
+    if cd.get('broad'):
+        out['issues'].append(f'final_review_outdated:the_film_changed_broadly_since_read_r{rnd}:'
+                             + '; '.join(str(x) for x in cd['broad']))
+        return out
+    rd = vd.parent.parent
+    try:
+        n = int(re.sub(r'\D', '', vd.name) or 1)
+    except ValueError:
+        n = 1
+    shots = {}
+    for s in read_json(rd / '70-edit' / f'video-{n:02d}' / 'edit-plan.json').get('shots') or []:
+        try:
+            shots[str(s['id'])] = (float(s['start_s']), float(s['end_s']))
+        except (KeyError, TypeError, ValueError):
+            continue
+    marks = edit_landmarks(rd, n)
+    regions = [r for r in cd.get('regions') or [] if isinstance(r, dict) and len(r.get('new') or []) == 2]
+
+    def meets(span, r):
+        return span[0] - CUT_DIFF_TOLERANCE_S <= float(r['new'][1]) and float(r['new'][0]) <= span[1] + CUT_DIFF_TOLERANCE_S
+    named = []                                  # (who, span, kinds the entry explains: None for every kind)
+    for fid, a in sorted(ans.items()):
+        if not isinstance(a, dict) or str(a.get('action')).strip().lower() != 'revised':
+            continue
+        spans = where_spans(a.get('where'), shots, marks)
+        if not spans:
+            out['issues'].append(f'final_review_r{rnd}_{fid}_revised_names_no_where:'
+                                 'cut-diff_checks_each_correction_where_it_was_made')
+        for item, span in spans:
+            if span is None:
+                out['issues'].append(f'final_review_r{rnd}_{fid}_where_not_in_this_edit:{item}')
+            elif not any(meets(span, r) for r in regions):
+                out['issues'].append(f'final_review_r{rnd}_{fid}_revised_but_the_file_shows_no_change_there:{item}')
+            else:
+                named.append((fid, span, None))
+    for k, oc in enumerate(rec.get('_other_changes') or []):
+        oc, who = (oc if isinstance(oc, dict) else {}), f'other_changes[{k + 1}]'
+        if n_words(oc.get('why')) < MIN_NOTE_WORDS or n_words(oc.get('verified')) < MIN_NOTE_WORDS:
+            out['issues'].append(f'final_review_r{rnd}_{who}_needs_why_and_verified:what_changed_and_why,_and_what_'
+                                 'the_new_file_shows_there')
+        # what it explains: a sound correction never stands for a picture change measured in the same stretch
+        kinds = {str(x).strip().lower() for x in (oc.get('what') if isinstance(oc.get('what'), list)
+                                                   else [oc.get('what')]) if str(x or '').strip()}
+        if not kinds or not kinds <= set(CUT_DIFF_KINDS):
+            out['issues'].append(f'final_review_r{rnd}_{who}_says_what_changed:' + '|'.join(CUT_DIFF_KINDS))
+            kinds = set()
+        spans = where_spans(oc.get('where'), shots, marks)
+        if not spans:
+            out['issues'].append(f'final_review_r{rnd}_{who}_names_no_where')
+        for item, span in spans:
+            if span is None:
+                out['issues'].append(f'final_review_r{rnd}_{who}_where_not_in_this_edit:{item}')
+            elif not any(meets(span, r) and r.get('what') in kinds for r in regions):
+                out['issues'].append(f'final_review_r{rnd}_{who}_the_file_shows_no_such_change_there:{item}')
+            else:
+                named.append((who, span, kinds))
+
+    def covered(r):
+        return any(meets(sp, r) and (k is None or r.get('what') in k) for _, sp, k in named)
+    # a bed that ran on across a changed hold differs after it because of the step: named with the step
+    steps = {r.get('step') for r in regions if r.get('what') == 'timing' and covered(r)}
+    loose = [f"{r.get('id')}({r.get('what')} {r.get('mmss') or ''})".replace(' )', ')') for r in regions
+             if not covered(r) and not (r.get('follows_step') and r['follows_step'] in steps)]
+    if loose:
+        out['issues'].append('final_cut_changed_where_no_correction_says:' + ','.join(loose[:12])
+                             + ('...' if len(loose) > 12 else '')
+                             + ":name_it_in_a_revised_answer's_where_or_in_other_changes,_or_undo_it")
+    if not out['issues']:
+        who = sorted({w for w, _, _ in named})
+        out['warnings'].append(f'final read r{rnd} stands for this file: cut-diff measured {len(regions)} change(s) '
+                               'between the file that read saw and this one, each named by a correction '
+                               f'({", ".join(who) or "none"}); this file was not read again')
+    return out
+
+
+def review_state(vd, kind, current_sha, snapshot=None, holds=None, file_sha=None):
     """Where one review kind stands for the current version: every round's findings sealed and answered,
     'revised' answers backed by real changes, a fresh read after major findings (until the round cap), and the
-    last read still describing what exists now (for a script, its held silences too). Issues block; warnings are
-    shown and kept for the release sheet."""
+    last read still describing what exists now (for a script, its held silences too; for a final read, a later
+    export measured against the file it saw: cut_diff_route, file_sha the export's full sha256). Issues block;
+    warnings are shown and kept for the release sheet."""
     recs = review_records(vd, kind)
     st = {'kind': kind, 'rounds': len(recs), 'issues': [], 'warnings': [], 'majors_closed_by_decision': [],
           'answers_needed': {}}
@@ -6764,6 +6979,11 @@ def review_state(vd, kind, current_sha, snapshot=None, holds=None):
                     st['issues'].append(f'{kind}_review_r{rnd}_{fid}_waits_for_the_users_decision:'
                                         f'its_cure_is_blocked_by_{lock}')
                 continue
+            if (int(rec.get('answer_rules') or 1) >= 5 and str(a.get('action')).strip().lower() == 'kept'
+                    and kept_reason(a) == 'owner_decision'):
+                # left for the owner: credits, a locked requirement or an irreversible step; said to them, not buried
+                st['warnings'].append(f'{kind} review r{rnd}: {fid} is left for the owner\'s decision; put it to them '
+                                      'with the options when the run is wrapped up')
             if kind == 'script' and str(a.get('action')).strip().lower() == 'revised' and later is not None:
                 ls = expand_lines(a.get('lines'), list(dict.fromkeys(list(old) + list(later))))
                 if not ls:
@@ -6861,9 +7081,13 @@ def review_state(vd, kind, current_sha, snapshot=None, holds=None):
                 else:
                     st['issues'].append('script_changed_after_review:' + ','.join(k for k, _ in loose[:15])
                                         + ('...' if len(loose) > 15 else ''))
+        elif kind == 'final' and (route := cut_diff_route(vd, rec, ans, current_sha, file_sha)) is not None:
+            # a later export of the film that read saw: its changes measured in the two files and each one named
+            st['issues'] += route['issues']
+            st['warnings'] += route['warnings']
         else:
-            # a new file gets its own read, whatever the round (command step F): after the round cap only majors are
-            # closed by decision, never a file no reader has seen (audit 2026-11-23)
+            # a file no reader saw and no cut-diff measured against the file the read saw needs a read of its own
+            # (command step F): after the round cap only majors are closed by decision (audit 2026-11-23)
             st['issues'].append(f'{kind}_review_outdated')
     return st
 
@@ -11629,6 +11853,11 @@ def capcut_audio_segments(draft):
         raise OSError(f'no readable timeline document in {d}')
     mats = {m.get('id'): m for m in (content.get('materials') or {}).get('audios') or []}
     speeds = {m.get('id'): m for m in (content.get('materials') or {}).get('speeds') or []}
+    # what CapCut can do to a clip's sound besides its volume: an effect, a fade, its loudness normalising, noise
+    # reduction, voice enhancing, a pitch shift (each a material the segment points to)
+    worked = {m.get('id'): name for name in AUDIO_PROCESSING_LISTS
+              for m in (content.get('materials') or {}).get(name) or [] if isinstance(m, dict) and m.get('id')
+              and _processing_on(name, m)}
     out = []
     for tr in content.get('tracks') or []:
         if tr.get('type') != 'audio':
@@ -11642,18 +11871,37 @@ def capcut_audio_segments(draft):
             a, la = int(tg.get('start') or 0) / 1e6, int(tg.get('duration') or 0) / 1e6
             sa, ls = int(src.get('start') or 0) / 1e6, int(src.get('duration') or 0) / 1e6
             speed = s.get('speed') if s.get('speed') is not None else sp.get('speed', 1)
+            keyed = bool(s.get('keyframe_refs')) or any(isinstance(g, dict) and g.get('keyframe_list')
+                                                         for g in s.get('common_keyframes') or [])
+            processing = sorted({worked[r] for r in s.get('extra_material_refs') or [] if r in worked}
+                                | ({'keyframes'} if keyed else set()))
             out.append({'file': m.get('path'), 'start_s': round(a, 3), 'end_s': round(a + la, 3),
                         'source_start_s': round(sa, 3), 'source_end_s': round(sa + ls, 3), 'speed': float(speed or 1),
                         'curve_speed': bool(sp.get('curve_speed')) or bool(sp.get('mode')), 'volume': s.get('volume'),
-                        'track': tr.get('name') or tr.get('id'), 'read_from': str(doc)})
+                        'processing': processing, 'track': tr.get('name') or tr.get('id'), 'read_from': str(doc)})
     return out
+
+
+# CapCut's material lists that change how a clip sounds (a segment points to one when it is used)
+AUDIO_PROCESSING_LISTS = ('audio_effects', 'audio_fades', 'loudnesses', 'realtime_denoises', 'vocal_beautifys',
+                          'audio_pitch_shifts')
+
+
+def _processing_on(name, m):
+    """Whether a referenced sound material does anything: a fade of no length, or one that says it is off, does not."""
+    if name == 'audio_fades':
+        return bool(m.get('fade_in_duration') or m.get('fade_out_duration'))
+    return not any(m.get(k) is False for k in ('enable', 'enabled', 'is_enable'))
 
 
 def narration_track_issues(rd, segs, expect):
     """The approved narration in the cut, whole: every narration segment plays the edit plan's file (unchanged since
     retime-shots) at speed 1, each where it belongs, and together they cover the file from 0 to its end exactly once.
     A narration sped up, slowed, trimmed, cut or replaced is refused here, even when the export still has the right
-    length."""
+    length. And untouched (the owner, 2026-12-02: "do not edit anything about it, nor the volume, nor master, not
+    anything at all"): at volume 1, exactly as ElevenLabs made it, with nothing CapCut can do to its sound (an effect,
+    a fade, loudness normalising, noise reduction, voice enhancing, a pitch shift, volume keyframes). The master's one
+    gain over the whole finished mix is the only level change it gets (the sound standard, manual 05)."""
     if not expect:
         return []                    # no edit plan yet: edit_plan_missing_run_retime_shots says so
     out = []
@@ -11685,6 +11933,11 @@ def narration_track_issues(rd, segs, expect):
             out.append(f'narration_track_{j}_speed_not_recorded')
         elif abs(float(sp) - 1.0) > 1e-3 or s.get('curve_speed'):
             out.append(f'narration_track_{j}_speed_{float(sp):g}_not_1')
+        vol = s.get('volume')
+        if vol is not None and abs(float(vol) - 1.0) > 1e-3:
+            out.append(f'narration_track_{j}_volume_{float(vol):g}_not_1_the_narration_is_never_turned')
+        if s.get('processing'):
+            out.append(f'narration_track_{j}_sound_changed_in_capcut:' + ','.join(s['processing']))
         if abs((b - a) - (sb - sa)) > 0.05:
             out.append(f'narration_track_{j}_length_differs_from_its_source')
         if abs(a - sa) > 0.05:
@@ -11832,11 +12085,12 @@ def planned_blanks_path(rd, video):
     return rd / '70-edit' / f'video-{int(video):02d}' / 'planned-blanks.json'
 
 
-def project_snapshot(rd, video, draft):
+def project_snapshot(rd, video, draft, sound_prints=False):
     """What a saved CapCut project shows and plays, read from the project itself (capcut_project_timeline, plus its
     texts): every picture clip with its shot and file, every overlay, every sound with its speed and volume, every text
     with a fingerprint of its words, the canvas and frame rate, and a fingerprint of each media file. What an export of
-    it must carry. Compared with project_changes, never byte for byte: CapCut's own re-save moves a clip by a frame."""
+    it must carry. Compared with project_changes, never byte for byte: CapCut's own re-save moves a clip by a frame.
+    sound_prints (export-check, the snapshot cut-diff reads): also each sound file's own samples (sound_fingerprint)."""
     tl = capcut_project_timeline(rd, video, draft)
     content = json.loads((Path(str(draft)).expanduser() / 'draft_content.json').read_text(encoding='utf-8'))
     mats = {}
@@ -11878,9 +12132,14 @@ def project_snapshot(rd, video, draft):
     files = sorted({r[1] for r in visual} | {r[1] for r in overlays} | {r[1] for r in audio})
     media = {f: (quick_fingerprint(Path(f)) if Path(f).is_file() else None) for f in files}
     ends = [r[3] for r in visual + overlays + audio] + [r[1] for r in texts]
-    return {'draft': str(draft), 'canvas': tl['canvas'], 'fps': tl['fps'], 'end_s': round(max(ends or [0.0]), 3),
-            'visual': visual, 'overlays': overlays, 'audio': audio, 'texts': texts, 'media': media,
-            'problems': tl['problems']}
+    out = {'draft': str(draft), 'canvas': tl['canvas'], 'fps': tl['fps'], 'end_s': round(max(ends or [0.0]), 3),
+           'visual': visual, 'overlays': overlays, 'audio': audio, 'texts': texts, 'media': media,
+           'problems': tl['problems']}
+    if sound_prints:
+        # each sound's own samples apart from its file's header, so cut-diff can tell a sound written again unchanged
+        # from one made again with other content; `media` stays the quick print of the whole file
+        out['media_sound'] = {f: sound_fingerprint(Path(f)) for f in sorted({r[1] for r in audio}) if Path(f).is_file()}
+    return out
 
 
 def project_changes(a, b, tol=0.05):
@@ -11950,85 +12209,400 @@ def cmd_timeline_write(args):
           'next': 'timeline-check --run RUN --video N'}, 0 if not tl['problems'] else 2)
 
 
-# A music bed under a voice keeps what a phone plays of it. A phone or a laptop gives almost nothing under 200 Hz, where a
-# voice has little of its energy and music often most of it (measured 2026-11-30: the narration 5 %, four pieces from
-# the local music maker 57 to 84 %, so a phone played the voice 0.2 dB quieter than its level and the music 3.6 to
-# 7.9 dB quieter). A bed that says "low_cut" is high-passed and loses a few dB under 200 Hz before its level is set:
-# the same loudness then carries more of what a phone plays (2.9 to 5.3 dB more on those four pieces), and a large
-# speaker still has the bass. The director's choice, bed by bed (manual 05).
-LOW_CUT = {'highpass_hz': 70.0, 'shelf_hz': 200.0, 'shelf_db': -4.0}
+# The sound standard (2026-12-02). The owner held up a finished film of this pipeline as the example of a clean mix (its
+# voice "so clean and its volume is on point"), beside a film whose voice sounded "faded", and asked for its techniques
+# and level relationships to become the standard for every film: traced from that film's own files, never named. Both
+# narrations went in exactly as ElevenLabs made them (about -23.5 LUFS, 100 % in CapCut) and got the same master (one
+# gain and a 4x oversampled true-peak limiter at -2 dBTP; no compressor, no EQ). What made the example work:
+#  1. Under the words the voice owned the bands that carry them (1-8 kHz). Its beds kept their energy below them (a
+#     wind 95 % at 200-1000 Hz, a room tone and a held tone under 1 kHz, a fire two thirds under 1 kHz): its ambience
+#     sat 29 dB or more under the voice at 1-4 kHz and 23 or more at 4-8 kHz where words were said over it (one
+#     featured steam hiss closer, on purpose), while by loudness its wind came as close as 15 LU. Full beds, below the
+#     words. The other film's airs, stream, rustle and pencil sat 12 to 20 dB under the voice there.
+#  2. Music about 20 LU under the voice by its body (19 to 23), whole (no low cut, nothing compressed), almost all of
+#     it under 1 kHz; the other beds 15 or more; effects in the voice's pauses about 7 dB under its hits.
+#  3. Steady beds, carried by a warm narrator (a third of the voice under 200 Hz, an 8 LU swing) with no ducking at
+#     all; movement from entrances, stops and lifts where nobody speaks. A lighter narrator keeps the duck.
+#  4. One master for the whole mix, judged on the mastered file.
+# The figures are starting points, read from one film that worked and from the owner's ears on another, never a cage:
+# a plan departs from them with its reason (standard_why), which its row carries. Manual 05, "The sound standard".
+SOUND_STANDARD = {
+    'bed_floor_under_speech_db': {'music': 19.0, 'other': 15.0},
+    # a sound that is not music, under the words, where the voice carries each band (audio_review.SPEECH_BANDS)
+    'bands_under_words_db': (29.0, 23.0),
+    # all the beds together (audio_review.beds_together), as the example's own files read: under the words and between
+    # them by loudness, and in the bands where any bed sounds there (music included: their closest tenth is mostly the
+    # music's, which was fine in both films; a bright air shows in its own row, band_gaps per placement)
+    'beds_together_under_words_db': {'p10': 17.9, 'median': 22.4},
+    'beds_together_between_words_db': {'p10': 17.1, 'median': 22.2},
+    'beds_together_bands_under_words_db': {'1-4 kHz': {'p10': 15.6, 'median': 30.3},
+                                           '4-8 kHz': {'p10': 19.0, 'median': 45.0}},
+}
+BED_FLOOR_UNDER_SPEECH_DB = SOUND_STANDARD['bed_floor_under_speech_db']
 
 
-def low_cut_of(value):
-    """A track's "low_cut" as its settings, or None when it has none: true for LOW_CUT, or an object that changes any of
-    its three numbers. Raises ValueError for anything else."""
-    if value is None or value is False:
-        return None
-    if value is True:
-        return dict(LOW_CUT)
-    if isinstance(value, dict) and set(value) <= set(LOW_CUT):
+def bed_kind(track):
+    """A bed's kind as the plan gives it ("music", "ambience", ...); a file kept in a folder named music is music. None
+    for a track that says nothing and is no music file (a single sound, a hand-written row)."""
+    k = track.get('kind')
+    if isinstance(k, str) and k.strip():
+        return k.strip().lower()
+    return 'music' if Path(str(track.get('file') or '')).parent.name.lower() == 'music' else None
+
+
+def band_targets_of(track):
+    """(the step-back's targets a track asks for, one per speech band, or None when it asks for none; problem or None).
+    bands: true (the sound standard's figures), a number of dB under the voice (both bands), [1-4 kHz, 4-8 kHz], or
+    false (no step-back)."""
+    v = track.get('bands')
+    if v is None or v is False:
+        return None, None
+    if v is True:
+        return list(SOUND_STANDARD['bands_under_words_db']), None
+    try:
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return [abs(float(v))] * len(SOUND_STANDARD['bands_under_words_db']), None
+        if isinstance(v, (list, tuple)) and len(v) == len(SOUND_STANDARD['bands_under_words_db']) \
+                and not any(isinstance(x, bool) for x in v):
+            out = [None if x is None else abs(float(x)) for x in v]
+            if any(x is not None for x in out):
+                return out, None
+    except (TypeError, ValueError):
+        pass
+    return None, ('bands is true (the sound standard\'s figures), a number of dB under the voice, [1-4 kHz, 4-8 kHz], '
+                  'or false')
+
+
+def bed_eq(track):
+    """The filter a plan's EQ asks for, as an ffmpeg -af chain (None for none), and a tag for the copy's name: a low cut
+    (low_cut_hz) and a high cut (high_cut_hz), each 24 dB an octave (two Butterworth stages, -6 dB at the frequency).
+    A bed is read and baked through the same filter, so it is levelled as it will play. A director's tool, never put
+    in by the tools themselves."""
+    parts, tag = [], ''
+    if track.get('low_cut_hz') is not None:
+        f = float(track['low_cut_hz'])
+        parts += [f'highpass=f={f:g}:p=2'] * 2
+        tag += f'.lc{f:g}'
+    if track.get('high_cut_hz') is not None:
+        f = float(track['high_cut_hz'])
+        parts += [f'lowpass=f={f:g}:p=2'] * 2
+        tag += f'.hc{f:g}'
+    return (','.join(parts) or None), tag
+
+
+def sound_standard_problem(track, basis):
+    """(why a track cannot be levelled as written, or None; the ways it departs from the sound standard). A departure
+    stands with its reason (standard_why, a few words): a bed planned closer to the voice than the standard's floor for
+    its kind, a low cut on music, step-back targets closer than the standard's, or the step-back turned off on a bed
+    that is not music."""
+    if track.get('low_cut') not in (None, False):
+        return ('low_cut is now low_cut_hz, a frequency in Hz (on music it departs from the sound standard, manual 05, '
+                'and says why in standard_why)'), []
+    for key in ('high_cut_hz', 'low_cut_hz'):
+        v = track.get(key)
+        if v is None:
+            continue
         try:
-            lc = {**LOW_CUT, **{k: float(v) for k, v in value.items()}}
+            hz = float(v)
         except (TypeError, ValueError):
-            raise ValueError('low_cut: its numbers are numbers (' + ', '.join(LOW_CUT) + ')') from None
-        if lc['highpass_hz'] < 0 or lc['shelf_hz'] <= 0 or lc['shelf_db'] > 0:
-            raise ValueError('low_cut cuts: highpass_hz 0 or more, shelf_hz above 0, shelf_db 0 or less')
-        return lc
-    raise ValueError('low_cut is true, false or an object of ' + ', '.join(LOW_CUT))
+            hz = None
+        if isinstance(v, bool) or hz is None or not 20.0 <= hz <= 20000.0:
+            return f'{key} is a frequency in Hz (20 to 20000)', []
+    if track.get('high_cut_hz') is not None and track.get('low_cut_hz') is not None \
+            and float(track['high_cut_hz']) <= float(track['low_cut_hz']):
+        return 'high_cut_hz lies above low_cut_hz', []
+    targets, prob = band_targets_of(track)
+    if prob:
+        return prob, []
+    kind = bed_kind(track)
+    if kind == 'music' and targets is not None:
+        return 'the step-back (bands) is for sounds that are not music: music keeps its distance whole', []
+    out = []
+    if kind == 'music' and track.get('low_cut_hz') is not None:
+        out.append(f'a low cut on music ({float(track["low_cut_hz"]):g} Hz), which goes in whole')
+    if basis == 'body' and kind is not None:
+        floor = SOUND_STANDARD['bed_floor_under_speech_db']['music' if kind == 'music' else 'other']
+        try:
+            want = abs(float(track['under_speech_db']))
+        except (KeyError, TypeError, ValueError):
+            want = None                 # bed_levels says what is wrong with the number itself
+        if want is not None and want < floor:
+            out.append(f'{kind} planned {want:g} dB under the voice, closer than the {floor:g} the standard starts at')
+    if targets is not None:
+        std = SOUND_STANDARD['bands_under_words_db']
+        closer = [f'{x:g} at {nm} (the standard starts at {s:g})'
+                  for x, s, nm in zip(targets, std, ('1-4 kHz', '4-8 kHz')) if x is not None and x < s]
+        if closer:
+            out.append('step-back targets closer to the voice: ' + ', '.join(closer))
+    if track.get('bands') is False and basis == 'body' and kind not in (None, 'music'):
+        out.append('the step-back turned off on a bed that is not music')
+    if out and n_words(track.get('standard_why')) < MIN_NOTE_WORDS:
+        return ('departs from the sound standard (manual 05): ' + '; '.join(out) + '. Keep to it, or say why in '
+                'standard_why (a few words)'), out
+    return None, out
 
 
-def low_cut_filter(lc):
-    """The ffmpeg filter that makes a low cut of these settings."""
-    parts = [f"highpass=f={lc['highpass_hz']:g}:p=2"] if lc['highpass_hz'] > 0 else []
-    if lc['shelf_db']:
-        parts.append(f"lowshelf=f={lc['shelf_hz']:g}:g={lc['shelf_db']:g}:t=q:w=0.7")
-    return ','.join(parts) or 'anull'
+# How a sound's level is read when it is set (the owner, 2026-11-30: sound effects played too loud beside the voice).
+# "body": its integrated loudness over the stretch it plays, the way a bed is heard; "loudest": its loudest moment
+# (400 ms), the way a single sound is heard. Levelled by its body, a fork in soil asked 5 dB under the voice rose 3 LU
+# over it on the last words of a line, and a knife asked 6 under came within 4 LU of the words it was cut on: a short,
+# sharp sound's hit lies far above its overall loudness.
+BED_BASES = ('body', 'loudest')
 
 
-def bed_levels(narration, tracks):
-    """The clip volume that puts each bed (or sound) a chosen number of dB under the voice, from measurements: the
-    integrated loudness (EBU R128, the same meter as loudness_stats) of the narration and of each file, never a slider
-    guessed by ear. tracks: [{"id", "file", "under_speech_db", "low_cut" (optional)}]; a bed with a low cut is measured
-    as it will play, through it. A volume above 1 would need gain CapCut cannot add here: it is capped at 1 and
-    reported."""
-    speech = loudness_stats(narration).get('integrated_lufs')
+def under_words_of(track):
+    """(how far under the words said over it a track asks to stay, at the closest, or None when it does not say;
+    problem or None). A number of LU; or false with "under_words_why", for a sound meant to lead over the words."""
+    v = track.get('under_words_db')
+    if v is None:
+        return None, None
+    if v is False:
+        if n_words(track.get('under_words_why')) < MIN_NOTE_WORDS:
+            return None, ('under_words_db false lets the sound lead over the words: under_words_why says why (a few '
+                          'words at least)')
+        return False, None
+    if isinstance(v, bool):
+        return None, 'under_words_db is a number of LU under the voice, or false with under_words_why'
+    try:
+        return abs(float(v)), None
+    except (TypeError, ValueError):
+        return None, 'under_words_db is a number of LU under the voice, or false with under_words_why'
+
+
+def step_back_plan(track, basis, now):
+    """What the speech-band step-back does for one track (bed_levels), from where a typical moment of it under the
+    words sits under the voice in each band once it is levelled (now: one per audio_review.SPEECH_BANDS, None where it
+    cannot be read). {} when it needs nothing and asks for nothing; otherwise its targets, where it sits, how far short
+    it is, whether it applies, and the depth it plans (never beyond BAND_STEP_MAX_DB) or why it is left."""
+    ar = _audio_review()
+    kind = bed_kind(track)
+    if kind == 'music' or track.get('bands') is False or track.get('under_words_db') is False:
+        return {}
+    asked, _ = band_targets_of(track)
+    targets = asked or list(SOUND_STANDARD['bands_under_words_db'])
+    shorts = [tt - x for tt, x in zip(targets, now) if tt is not None and x is not None]
+    if not shorts:
+        return {}
+    short = max(shorts)
+    applies = asked is not None or (basis == 'body' and kind is not None and short > ar.BAND_STEP_SHORT_DB)
+    if not applies and short <= ar.BAND_STEP_SHORT_DB:
+        return {}
+    names = ar.SPEECH_BAND_NAMES
+    out = {'targets_db': dict(zip(names, targets)),
+           'under_voice_db': {nm: (None if x is None else round(x, 1)) for nm, x in zip(names, now)},
+           'short_db': round(max(0.0, short), 1), 'asked': asked is not None, 'applies': False}
+    if not applies:
+        out['note'] = ('a single sound steps its top back under the words only when its plan asks (bands): a rustle or a '
+                       'scratch under the words, never a hit, whose transient stays as it is' if basis != 'body' else
+                       'a bed says what it is (kind) to get the step-back where it needs it, or asks for it (bands)')
+        return out
+    if track.get('at') is None:
+        out['note'] = 'not stepped back: the track does not say where its copy starts in the film ("at")'
+        return out
+    if short < ar.DUCK_MIN_DB:
+        out['note'] = 'already where its targets ask: nothing to step back'
+        return out
+    out.update({'applies': True, 'plans_db': round(min(ar.BAND_STEP_MAX_DB, short), 1)})
+    if short > ar.BAND_STEP_MAX_DB + 0.5:
+        out['note'] = (f'its targets ask {short:.1f} dB and the step-back gives {ar.BAND_STEP_MAX_DB:g} at most: the rest '
+                       'is left as it is, never forced. A high cut (high_cut_hz), a lower plan, or its own targets '
+                       '(bands, with standard_why) would close it')
+    return out
+
+
+def bed_levels(narration, tracks, voice=None):
+    """The level that puts each bed or sound where the director asked, from measurements on one meter (ITU-R BS.1770
+    as a stereo film plays it: audio_review.heard_frames; a mono file plays on both channels), never a slider guessed
+    by ear. tracks: [{"id", "file", "under_speech_db", and optionally "kind", "basis", "under_words_db",
+    "under_words_why", "src_start", "dur", "fade_in", "fade_out", "at", "high_cut_hz", "low_cut_hz", "bands",
+    "standard_why"}]. Everything is read over the stretch that plays, through the track's own EQ when it asks for one
+    (bed_eq). voice: the narration's audio_review.voice_profile, when the caller has one. A plan that departs from the
+    sound standard without saying why is refused (sound_standard_problem); with its reason, the row carries both.
+
+    under_speech_db N is read by the track's basis: "body" (a bed; the default) puts its integrated loudness N LU under
+    the voice's; "loudest" (a single sound) puts its loudest moment, through its fades, N LU under it.
+
+    And on the 50 ms window, against the voice's own hits (2026-12-01, the owner: effects played too loud beside the
+    narrator, every one of them at its planned distance by the 400 ms meter; a fork in soil came 1.6 dB under the
+    voice's hits in a pause where 6 were planned). A single sound placed in the film ("at") keeps its closest hit in
+    the voice's pauses N dB under the hits of the nearest words; with no place yet, its loudest hit N under the
+    voice's hits over the whole narration. A bed whose recurring hits stand further over its body than the voice's
+    stressed syllables over the voice's level is lowered by the difference, so its hits keep the distance its body
+    keeps. Under the words both windows are held when it is baked (audio_review.bake_duck). The gain is the lower of
+    the readings; each row says what its hits asked (hits).
+
+    And where the words are carried (2026-12-01, the owner, of a cut whose breezes and music sat equally far under the
+    voice on both windows: "the wind sound at the beginning is still too high too and i can barely hear the narration,
+    and all similar sounds to it too(not the music though it okay)"): over the frames where words are said over it, a typical moment of it in
+    1-4 kHz and in 4-8 kHz (audio_review.band_gaps) sits N dB under the voice where the voice carries that band. A noise
+    (wind, water, a rustle, a pencil) spends its loudness there and comes down; music spends it low and almost never
+    does. A sound meant to lead over the words is not read there. Each row says what the bands asked (bands) and, when
+    its hits or its bands lowered it, where it then sits by loudness (under_speech_db_as_set).
+
+    under_words: how close to the words said over it the sound may come, as heard against the voice there; baked with
+    an "at", the copy is held down there and nowhere else (audio_review.bake_duck). A number the track gives; false
+    (with under_words_why) for a sound meant to lead over the words; otherwise set from its own level: "loudest", N;
+    "body", N less the stretch's own swing (its loud tenth over its body), so a bed keeps its life and only what rises
+    beyond its usual loud moments, or meets a softer passage of the voice, is held down; never over the voice. A volume
+    above 1 would need gain CapCut cannot add here: it is capped at 1 and reported.
+
+    step_back (the sound standard, 2026-12-02): under the words, a sound that is not music and spends its loudness where
+    the words are carried can step its top back (audio_review.bake_band_duck), so the voice keeps 1-8 kHz while the
+    sound keeps its body, and plays whole where nobody speaks. Only where it is needed: a bed that says what it is
+    (kind) gets it where, at its level, a typical moment of it under the words sits more than BAND_STEP_SHORT_DB closer
+    to the voice than the standard's figures; a single sound only when its plan asks (bands: a rustle or a scratch
+    under the words, never a hit, whose transient stays); music never; a sound meant to lead never; bands false (with
+    standard_why) keeps a bed whose brightness is the point. The row says what it plans and what is left beyond
+    BAND_STEP_MAX_DB, which is reported and never forced."""
+    import numpy as np
+    ar = _audio_review()
+    voice = voice if voice is not None else ar.voice_profile(narration)
+    speech = ar.integrated(ar.voice_heard(voice))
     if speech is None:
         raise ValueError(f'no loudness for the narration {narration}')
+    # the voice's own hits: its stressed syllables over its level (a bed's hits are held to the same), and its hits
+    # over the whole narration (a single sound with no place in the film yet is read against those)
+    voice_crest = ar.hits_over_body(voice['heard'], voice['active'])
+    whole_hits = ar.voice_hits_whole(voice)
     out = []
     for t in tracks:
-        try:
-            lc = low_cut_of(t.get('low_cut'))
-        except ValueError as exc:
-            out.append({'id': t.get('id'), 'file': t['file'], 'error': str(exc)})
+        basis = str(t.get('basis') or 'body')
+        words, prob = under_words_of(t)
+        if basis not in BED_BASES:
+            prob = 'basis is "body" (its level over the stretch it plays) or "loudest" (its loudest moment)'
+        sp, departs = sound_standard_problem(t, basis)
+        prob = prob or sp
+        if prob:
+            out.append({'id': t.get('id'), 'file': t['file'], 'error': prob})
             continue
-        lv = loudness_stats(t['file'], low_cut_filter(lc) if lc else None).get('integrated_lufs')
+        eq, _ = bed_eq(t)
+        start = max(0.0, float(t.get('src_start') or 0.0))
+        p = ar.heard_frames(t['file'], start, float(t['dur']) if t.get('dur') else None, af=eq)
+        body = ar.integrated(p)
+        # its fades as they will be baked, on the frames (afade's default curve is a straight line in amplitude)
+        c = (np.arange(len(p)) + 0.5) * ar.HOP_S
+        g = np.ones(len(p))
+        if float(t.get('fade_in') or 0) > 0:
+            g *= np.clip(c / float(t['fade_in']), 0.0, 1.0)
+        if float(t.get('fade_out') or 0) > 0:
+            g *= np.clip((len(p) * ar.HOP_S - c) / float(t['fade_out']), 0.0, 1.0)
+        lm = ar.loudest_moment(p * g ** 2)
+        lv = body if basis == 'body' else (lm[0] if lm else None)
         if lv is None:
             out.append({'id': t.get('id'), 'file': t['file'], 'error': 'no loudness measured'})
             continue
+        mom = ar.lufs(ar.momentary(p))
+        loud_tenth = float(np.percentile(mom[mom > -70], 90)) if (mom > -70).any() else None
+        swing = round(max(0.0, loud_tenth - body), 1) if body is not None and loud_tenth is not None else 0.0
         want = abs(float(t['under_speech_db']))                 # how far UNDER the voice: 18 means 18 dB quieter than speech
         gain = (speech - want) - lv
+        by_level, hits = gain, {}
+        if basis == 'body':
+            crest = ar.hits_over_body(p)
+            if crest is not None and voice_crest is not None:
+                over = round(max(0.0, crest - voice_crest), 2)
+                hits = {'recurring_over_body_db': crest, 'voice_syllables_over_its_level_db': voice_crest,
+                        'lowered_db': over}
+                if over > 0:
+                    gain -= over
+                    hits['why'] = (f'its recurring hits stand {crest:g} dB over its body, the voice\'s stressed syllables '
+                                   f'{voice_crest:g} dB over its level: lowered {over:g} dB, so its hits keep the distance '
+                                   'from the voice that its body keeps')
+        else:
+            pw = p * g ** 2
+            if t.get('at') is not None:
+                i0 = int(round(float(t['at']) / ar.HOP_S))
+                idx, d, w = ar.hit_gaps(pw, i0, voice)
+                if (~w).any():
+                    j = int(np.argmin(np.where(~w, d, np.inf)))
+                    room = float(d[j]) - want                   # the most gain its closest hit in a pause allows
+                    hits = {'against': 'the voice\'s hits at the nearest words', 'lowered_db': round(max(0.0, gain - room), 2),
+                            'at_s': round((i0 + int(idx[j]) + 0.5) * ar.HOP_S, 2),
+                            'by_its_loudest_moment_alone_db': round(float(d[j]) - by_level, 1)}
+                    gain = min(gain, room)
+                    hits['closest_in_a_pause_db'] = round(float(d[j]) - gain, 1)
+                else:
+                    hits = {'against': 'words are said over all of it: its hits are held under them when it is baked',
+                            'lowered_db': 0.0}
+            elif whole_hits is not None and len(pw):
+                own = float(ar.lufs(pw).max())
+                room = (whole_hits - own) - want
+                hits = {'against': 'the voice\'s hits over the whole narration (no place in the film given: "at")',
+                        'lowered_db': round(max(0.0, gain - room), 2),
+                        'by_its_loudest_moment_alone_db': round(whole_hits - own - by_level, 1)}
+                gain = min(gain, room)
+            if hits.get('lowered_db'):
+                hits['why'] = (f'by its loudest moment alone its hit would come {hits["by_its_loudest_moment_alone_db"]:g} '
+                               f'dB under the voice\'s hits, where {want:g} are asked: lowered {hits["lowered_db"]:g} dB')
+        # where the words are carried: its planned distance holds in the bands that carry them too (2026-12-01)
+        bands, step = {}, {}
+        if words is not False:
+            bf = ar.band_frames(t['file'], start, float(t['dur']) if t.get('dur') else None, af=eq)
+            m = min(len(bf), len(g))
+            gaps = ar.band_gaps(bf[:m] * (g[:m] ** 2)[:, None],
+                                int(round(float(t['at']) / ar.HOP_S)) if t.get('at') is not None else None, voice)
+            known = [(x, nm) for x, nm in zip(gaps, ar.SPEECH_BAND_NAMES) if x is not None]
+            if known:
+                low, band = min(known)
+                room = low - want                          # the most gain the bands that carry the words allow
+                bands = {'against': ('the voice where it carries each band, under the words said over it'
+                                     if t.get('at') is not None else
+                                     'the voice over the whole narration (no place in the film given: "at")'),
+                         'lowered_db': round(max(0.0, gain - room), 2)}
+                if bands['lowered_db']:
+                    bands['why'] = (f'where the voice carries {band}, a typical moment of it under the words sat '
+                                    f'{round(low - gain, 1):g} dB under the voice, where {want:g} are asked: lowered '
+                                    f'{bands["lowered_db"]:g} dB')
+                gain = min(gain, room)
+                bands['under_voice_db'] = {nm: (round(x - gain, 1) if x is not None else None)
+                                           for x, nm in zip(gaps, ar.SPEECH_BAND_NAMES)}
+                step = step_back_plan(t, basis, [None if x is None else x - gain for x in gaps])
         vol = 10 ** (gain / 20)
-        row = {'id': t.get('id'), 'file': t['file'], 'file_lufs': lv, 'target_under_speech_db': want,
+        row = {'id': t.get('id'), 'file': t['file'], 'file_lufs': body, 'basis': basis,
+               'loudest_lufs': lm[0] if lm else None, 'swing_db': swing, 'target_under_speech_db': want,
                'gain_db': round(gain, 2), 'volume': round(min(1.0, vol), 3)}
+        if hits:
+            row.update({'gain_by_loudness_db': round(by_level, 2), 'hits': hits})
+        if bands:
+            row.update({'gain_by_loudness_db': round(by_level, 2), 'bands': bands})
+        if abs(gain - by_level) > 0.05:
+            # where it sits by loudness once its hits and the bands that carry the words are held: a lift rises from here
+            row['under_speech_db_as_set'] = round(speech - (lv + gain), 1)
+        if words is False:
+            row['under_words'] = {'db': False, 'why': str(t['under_words_why']).strip()}
+        elif words is not None:
+            row['under_words'] = {'db': words, 'how': 'asked'}
+        else:
+            row['under_words'] = {'db': want if basis == 'loudest' else round(max(0.0, want - swing), 1),
+                                  'how': 'from its level' + ('' if basis == 'loudest' else
+                                                             f' ({want:g} under by its body, less its swing of {swing:g})')}
         if vol > 1.0:
             row['note'] = f'needs {gain:+.1f} dB, more than the file holds: it plays at full volume, {gain:+.1f} dB short'
-        if lc:
-            row['low_cut'] = lc
+        if step:
+            row['step_back'] = step
+        if eq:
+            row['eq'] = {k: float(t[k]) for k in ('low_cut_hz', 'high_cut_hz') if t.get(k) is not None}
+        if departs:
+            row['departs_from_the_standard'] = {'how': departs, 'why': str(t.get('standard_why') or '').strip()}
+        if bed_kind(t):
+            row['kind'] = bed_kind(t)
         if t.get('why'):
             row['why'] = t['why']
         out.append(row)
-    return {'speech_lufs': speech, 'tracks': out}
+    return {'speech_lufs': speech, 'meter': 'ITU-R BS.1770 as a stereo film plays it (a mono file on both channels)',
+            'tracks': out}
 
 
-def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0, low_cut=None):
-    """The bed as it must play, in the file itself: the stretch [src_start, src_start + dur] of `src`, its gain and its
-    fades, written to `out` (same codec, rate and channels). A CapCut project then places it at volume 1, from 0, with no
-    fades of its own: CapCut's export was measured playing a clip whose volume was set to 0 at full level (2026-11-22,
-    video clips; lower volumes on audio clips are not verified), so the level a bed must have lives in its media."""
+def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0, eq=None):
+    """The bed as it must play, in the file itself: the stretch [src_start, src_start + dur] of `src`, its EQ (eq: the
+    plan's filter, bed_eq), its gain and its fades, written to `out` (same codec, rate and channels). A CapCut project
+    then places it at volume 1, from 0, with no fades of its own: CapCut's export was measured playing a clip whose
+    volume was set to 0 at full level (2026-11-22, video clips; lower volumes on audio clips are not verified), so the
+    level a bed must have lives in its media."""
     info = probe(src)
     codec = {'pcm_f32le': 'pcm_f32le', 'pcm_s24le': 'pcm_s24le'}.get(str(info.get('audio_codec') or ''), 'pcm_s16le')
     length = float(dur) if dur else max(0.0, float(info['duration_s']) - float(src_start))
-    af = ([low_cut_filter(low_cut)] if low_cut else []) + [f'volume={float(gain_db):.2f}dB']
+    af = ([str(eq)] if eq else []) + [f'volume={float(gain_db):.2f}dB']
     if fade_in:
         af.append(f'afade=t=in:st=0:d={float(fade_in):.3f}')
     if fade_out:
@@ -12040,8 +12614,7 @@ def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0
     if cp.returncode != 0:
         raise ValueError(f'ffmpeg could not bake {src}: {cp.stderr[-300:]}')
     return {'file': str(out), 'src_start_s': float(src_start), 'dur_s': round(length, 3), 'gain_db': round(float(gain_db), 2),
-            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0),
-            **({'low_cut': dict(low_cut)} if low_cut else {})}
+            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0), **({'eq': str(eq)} if eq else {})}
 
 
 BED_LEVEL_STUDY = ('One listening study on television documentaries (Torcoli and others, 2019; 22 listeners) '
@@ -12101,7 +12674,9 @@ def bed_level_context(rd, video):
 def cmd_bed_levels(args):
     plan = read_json(Path(args.plan), required=True)
     try:
-        res = bed_levels(plan['narration'], plan['tracks'])
+        # one reading of the voice for the levels, the lifts and the ducks: its hits are read once and kept
+        voice = _audio_review().voice_profile(plan['narration'])
+        res = bed_levels(plan['narration'], plan['tracks'], voice=voice)
     except (KeyError, TypeError, ValueError) as exc:
         emit({'ok': False, 'error': str(exc)}, 2)
     lifted = [t for t in plan['tracks'] if isinstance(t, dict) and t.get('lift') not in (None, {}, False)]
@@ -12111,15 +12686,13 @@ def cmd_bed_levels(args):
             emit({'ok': False, 'error': f'track {t.get("id") or t.get("file")}: {prob}'}, 2)
     if lifted and not args.bake:
         emit({'ok': False, 'error': 'a lift lives in the baked file (CapCut ignores a clip\'s volume): run with --bake'}, 2)
-    voice = None
     if args.bake:
         # each track baked: its stretch, its gain and its fades in the file; a recorded bed's copy carries the bed's record
         rd = Path(args.run).expanduser().resolve() if args.run else None
         prov = read_json(artifact_path(rd, args.video, 'music')).get('tracks') or {} if rd and args.video else {}
         derived = []
-        for t, row in zip(plan['tracks'], res['tracks']):
-            if 'error' in row:
-                continue
+
+        def copy_name(t, row):
             src = Path(t['file'])
             tag = f'{row["gain_db"]:+.1f}dB'.replace('+', 'p').replace('-', 'm')
             # An excerpt carries its stretch in its name: two stretches of one bed at one level stay two files (a later
@@ -12130,13 +12703,26 @@ def cmd_bed_levels(args):
             # the copy is written as PCM: a source in another container (an .mp3 sound effect) is baked to .wav
             suffix = src.suffix if src.suffix.lower() == '.wav' else '.wav'
             lf = t.get('lift') if t in lifted else None
-            # a lifted copy is another file than the same stretch left even
+            # a lifted copy is another file than the same stretch left even; an EQ'd one than the same stretch whole;
+            # one with its top stepped back under the words than the same stretch played whole (named for the depth it
+            # plans), so an earlier cut's project keeps playing its own copies
             ltag = f'.lift{float(lf["by_db"]):g}dB' if lf else ''
-            ctag = '.lowcut' if row.get('low_cut') else ''            # and a low-cut copy another than the same uncut
-            out = Path(args.bake) / f'{src.stem}.bed-{tag}{ctag}{ltag}{span}{suffix}'
+            sb = row.get('step_back') or {}
+            stag = f'.topback{float(sb["plans_db"]):g}dB' if sb.get('applies') else ''
+            return src, f'{src.stem}.bed-{tag}{bed_eq(t)[1]}{ltag}{stag}{span}', suffix
+        # A copy held down under the words is made for one placement: one sound placed twice at one level is two
+        # copies, each named for where it starts in the film.
+        names = [copy_name(t, row)[1] if 'error' not in row else None for t, row in zip(plan['tracks'], res['tracks'])]
+        for t, row, base in zip(plan['tracks'], res['tracks'], names):
+            if 'error' in row:
+                continue
+            src, _, suffix = copy_name(t, row)
+            lf = t.get('lift') if t in lifted else None
+            atag = f'.at{float(t["at"]):g}s' if t.get('at') is not None and names.count(base) > 1 else ''
+            out = Path(args.bake) / f'{base}{atag}{suffix}'
             try:
                 b = bake_bed(src, out, row['gain_db'], t.get('src_start') or 0.0, t.get('dur'), t.get('fade_in') or 0.0,
-                             t.get('fade_out') or 0.0, low_cut=row.get('low_cut'))
+                             t.get('fade_out') or 0.0, eq=bed_eq(t)[0])
             except (OSError, ValueError, KeyError) as exc:
                 row['error'] = f'bake: {exc}'
                 continue
@@ -12154,7 +12740,9 @@ def cmd_bed_levels(args):
                     row['lift'] = {**ar.bake_lift(out, at, wins, float(lf['by_db']),
                                                   float(lf.get('ramp_s') or ar.LIFT_RAMP_S)),
                                    'by_db': float(lf['by_db']), 'at_s': at, 'why': str(lf['why']).strip(),
-                                   'under_speech_db_at_its_peak': round(row['target_under_speech_db'] - float(lf['by_db']), 1)}
+                                   'under_speech_db_at_its_peak': round(row.get('under_speech_db_as_set',
+                                                                                row['target_under_speech_db'])
+                                                                        - float(lf['by_db']), 1)}
                     # how much room the voice left: a rise and its way back need a silence of twice the ramp and
                     # the guards (measured on the film of 2026-11-24: 64 s of opening music held two pauses of 0.8 s,
                     # half a second each once the guards are off, and the bed came up by 4 dB of the 9 asked)
@@ -12174,13 +12762,48 @@ def cmd_bed_levels(args):
                 except (OSError, ValueError, KeyError, TypeError, ImportError, RuntimeError) as exc:
                     row['error'] = f'lift: {exc}'
                     continue
+            # Its top stepped back under the words where it needs it (the sound standard, 2026-12-02): after any lift and
+            # before the duck, which then holds only what still comes too close (audio_review.bake_band_duck).
+            sb = row.get('step_back') or {}
+            if sb.get('applies'):
+                try:
+                    ar = _audio_review()
+                    voice = voice or ar.voice_profile(plan['narration'])
+                    sb['baked'] = ar.bake_band_duck(out, float(t['at']), voice,
+                                                    [sb['targets_db'].get(nm) for nm in ar.SPEECH_BAND_NAMES])
+                except (OSError, ValueError, KeyError, TypeError, ImportError, RuntimeError) as exc:
+                    row['error'] = f'step-back: {exc}'
+                    continue
+            # Held down under the words, after any lift: wherever words are said over it and it would come closer to
+            # the voice than its under_words, by just enough, there only (audio_review.bake_duck). A sound meant to
+            # lead over the words says so (under_words_db false, with its why) and is left as it is.
+            uw = row.get('under_words') or {}
+            if uw.get('db') is False:
+                pass
+            elif t.get('at') is None:
+                uw['note'] = 'not held under the words: the track does not say where its copy starts in the film ("at")'
+            else:
+                try:
+                    ar = _audio_review()
+                    voice = voice or ar.voice_profile(plan['narration'])
+                    row['duck'] = ar.bake_duck(out, float(t['at']), voice, float(uw['db']))
+                except (OSError, ValueError, KeyError, TypeError, ImportError, RuntimeError) as exc:
+                    row['error'] = f'duck: {exc}'
+                    continue
             rec = prov.get(_pkey(src))
             if rec:
+                duck = row.get('duck') or {}
+                stepped = (row.get('step_back') or {}).get('baked') or {}
                 derived.append({**{k: v for k, v in rec.items() if k != 'made_at'}, 'out': str(out), 'derived_from': str(src),
                                 'derivation': {**{k: b[k] for k in ('src_start_s', 'dur_s', 'gain_db', 'fade_in_s', 'fade_out_s')},
-                                               **({'low_cut': b['low_cut']} if b.get('low_cut') else {}),
+                                               **({'eq': b['eq']} if b.get('eq') else {}),
                                                **({'lift': {k: row['lift'][k] for k in ('by_db', 'at_s', 'windows', 'ramp_s')}}
-                                                  if lf else {})}})
+                                                  if lf else {}),
+                                               **({'top_stepped_back': {'db': stepped['depth_db'], 'above_hz': stepped['split_hz'],
+                                                                        'at_s': float(t['at']), 'cut': stepped['cut']}}
+                                                  if stepped.get('cut') else {}),
+                                               **({'under_words': {'db': duck['under_words_db'], 'at_s': float(t['at']),
+                                                                   'cut': duck['cut']}} if duck.get('cut') else {})}})
         if derived:
             res['recorded_in'] = record_media(rd, args.video, 'music', derived)
     res['context'] = bed_level_context(Path(args.run).expanduser().resolve() if args.run else None, args.video)
@@ -13782,6 +14405,9 @@ def hold_previews(rd, video, lines, lid, totals, intos='clean', outs='clean'):
                                if x in allowed] or ['clean']
     intos, outs = pick(intos, TRANSITION_INTO), pick(outs, TRANSITION_OUT)
     variants, refused = [('voice-gap', natural, 0.0, 'clean', 'clean')], []
+    if 'fade' in intos + outs:            # never rendered: the narration is never faded (NARRATION_NEVER_FADED)
+        refused.append({'variant': 'every fade into or out of the silence', 'why': [NARRATION_NEVER_FADED]})
+        intos, outs = ['clean'], ['clean']
     for x in wanted:
         add = round(max(0.0, x - natural), 3)
         for ti in intos:
@@ -13945,9 +14571,12 @@ def cmd_hold_decide(args):
     natural = float(g['natural_gap_s'])
     total = None if args.no_hold else round(float(args.total), 3)
     added = 0.0 if total is None else round(max(0.0, total - natural), 3)
-    # The transition: kept clean unless this moment asks otherwise, and a fade only where it can work on the voice's
-    # own quiet without touching the voice (fade_windows), and only into or out of silence that is really added.
+    # The transition: always clean since 2026-12-02 (NARRATION_NEVER_FADED): the voice keeps its own ending and its
+    # own return, and the bed carries the silence. The fade checks below stay for records written before then.
     into, out_of, bed = args.into, args.out_of, (args.bed or None)
+    if 'fade' in (into, out_of):
+        error('That transition is not made. ' + NARRATION_NEVER_FADED[0].upper() + NARRATION_NEVER_FADED[1:] + '.',
+              {'line': lid, 'into': into, 'out_of': out_of})
     if args.stage == 'picture' and not bed:
         error('With the picture, say what the bed does around this silence (--bed continues|enters|stops|dips|swells|'
               'none): the transition is the picture, the voice and the sound together.')
@@ -14101,6 +14730,9 @@ def cmd_retime_shots(args):
                          f'decision read ({float(d["natural_gap_s"]):.2f} s); the decided whole silence is kept')
         tr = d.get('transition') or {}
         into, out_of = tr.get('into') or 'clean', tr.get('out_of') or 'clean'
+        if 'fade' in (into, out_of):
+            error(f'{h["line"]}: its decision fades the narration, and {NARRATION_NEVER_FADED}: decide it again, clean '
+                  '(hold-decide).', {'into': into, 'out_of': out_of})
         fades, problems = fade_windows({**g, 'insert_at_s': at}, into, out_of, last_line=(i == len(lines)))
         if problems or ((into == 'fade' or out_of == 'fade') and added <= 0):
             error(f'{h["line"]}: the decided transition no longer fits the narration as measured now: decide it again '
@@ -15202,9 +15834,11 @@ def cmd_review_packet(args):
         # file names and nothing of what a sound is meant to do: the reviewer judges what it does, fresh.
         srv = read_json(sound_review_path(rd, n))
         if srv and srv.get('tracks_digest') == sound_tracks_digest(rd, n):
-            basis = ('levels by the project\'s own sound files, checked in this file where no voice covers them'
+            basis = ('levels by the project\'s own sound files as a loudness meter reads them, checked in this file '
+                     'where no voice covers them'
                      if (srv.get('export') or {}).get('fingerprint') == fp else
-                     'levels by the project\'s own sound files; this file itself was not measured')
+                     'levels by the project\'s own sound files as a loudness meter reads them; this file itself was '
+                     'not measured')
             text += f'\n## Sound in this cut ({basis}; you cannot hear it)\n' + '\n'.join(sound_rows(srv)) + '\n'
         else:
             text += '\n## Sound in this cut\n- not measured for this cut\n'
@@ -16464,17 +17098,31 @@ def cmd_review_record(args):
     ans_path = folder / f'{kind}-r{rnd}-answers.json'
     if not ans_path.exists():
         def blank(f):
-            a = {'action': '', 'lines': [], 'note': ''}
+            a = {'action': '', 'lines': [], 'note': '', 'kept_because': ''}
+            if kind == 'final':
+                a['verified'], a['where'] = '', []
             if _significance_finding(f):
                 a['cause'] = ''
             if f.get('needs_recurrence'):
                 a['recurrence'] = {'recurs_of': '', 'root_cause': '', 'scope': ''}
             return a
         doc = {'answers': {str(f['id']): blank(f) for f in findings},
-               'how': 'action: revised (script: list the lines changed, by the numbers the reader saw or by their '
-                      'numbers in the script as it now stands: both are read; a passage that was cut is named by the '
-                      'numbers the reader saw, and a line that is new by its number now) | kept (minor only) | disputed; '
-                      'kept and disputed need a reason in note. A major finding is revised or disputed. A revised '
+               'how': 'Answer as the one who owns the film: look at the thing itself first (the film, the script, '
+                      'the plan) and find what causes the finding. action: revised, the default for anything that '
+                      'meaningfully affects the viewing whatever its severity: the strongest correction at its cause, '
+                      'with no new defect for an old one (script: list the lines changed, by the numbers the reader saw '
+                      'or by their numbers in the script as it now stands: both are read; a passage that was cut is '
+                      'named by the numbers the reader saw, and a line that is new by its number now; final: once the '
+                      'new export is made, cut-diff measures it against the file this read saw; where names the shots, '
+                      'lines or mm:ss-mm:ss where the film changed for the finding, and verified says what you looked '
+                      'at in the new export (the sheets cut-diff drew) and what it shows there; a change no finding asked for '
+                      'goes in other_changes, a list of {what: sound | picture | timing, where, why, verified}) | kept, '
+                      'left as it is for a reason (kept_because: ' + ' | '.join(KEPT_REASONS) + '; owner_decision only '
+                      'for paid credits beyond what is authorized, a change to something the owner locked or an '
+                      'irreversible step, and it is put to the owner with the options) | disputed, the reader is wrong '
+                      'about what is there (note: what it shows, and where). kept and disputed say why in note. A '
+                      'major finding is revised or disputed. Stop when what is left is insignificant, taste, or beyond '
+                      'what the tools can fix reliably: a read with nothing revised ends the loop. A revised '
                       'finding about what a development means or pays (S, K) names its cause: '
                       + ' | '.join(SIGNIFICANCE_CAUSES) + ' (other: say which). A major finding of a later round says '
                       'whether it recurs (recurrence.recurs_of: "none", or an earlier finding such as "r1:F1": see the '
@@ -16638,7 +17286,7 @@ def export_facts(rd, video, file, deep=False, sha=None):
             issues.append('project_not_checked_before_export:run_timeline-check')
         else:
             try:
-                live = project_snapshot(rd, video, draft)
+                live = project_snapshot(rd, video, draft, sound_prints=True)    # kept for cut-diff's placed sounds
                 ch = project_changes(tcrec.get('snapshot') or {}, live)
                 if ch:
                     issues.append('project_changed_since_its_timeline_check:' + '; '.join(ch[:3]))
@@ -16713,6 +17361,129 @@ def export_facts(rd, video, file, deep=False, sha=None):
             'narration_in_export': {k: v for k, v in (narration_match or {}).items() if k != 'windows'} or None}
 
 
+def _cut_diff():
+    """The two-file comparison (cut_diff.py, next to this file), loaded only when cut-diff runs."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import cut_diff
+    return cut_diff
+
+
+def _mmss_tenths(t):
+    """mm:ss.t, for measured changes and hits that last a fraction of a second (the whole-second `_mmss` above serves every other message)."""
+    t = max(0.0, float(t))
+    return f'{int(t // 60):02d}:{t % 60:04.1f}'
+
+
+def cut_diff_names(rd, n, regions):
+    """Each measured region named by its place (mm:ss-mm:ss on the new file's clock), the shots it falls on (the edit
+    plan) and the lines it touches, each line with the silence after it (edit_landmarks)."""
+    shots = []
+    for s in read_json(rd / '70-edit' / f'video-{n:02d}' / 'edit-plan.json').get('shots') or []:
+        try:
+            shots.append((str(s['id']), float(s['start_s']), float(s['end_s'])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    marks = edit_landmarks(rd, n)
+    for r in regions:
+        a, b = float(r['new'][0]), float(r['new'][1])
+        r['mmss'] = f'{_mmss_tenths(a)}-{_mmss_tenths(b)}'
+        r['shots'] = [sid for sid, s0, s1 in shots if s0 < b and a < s1]
+        r['lines'] = [lid for lid, m in marks.items() if m.get('start') is not None
+                      and float(m['start']) < b and a < float(m.get('silence_end', m.get('end', m['start'])))]
+    return regions
+
+
+def cmd_cut_diff(args):
+    """What changed between the file the last final read saw and a later export of the same film, measured in the two
+    files (cut_diff.py): timing steps, picture and sound regions, each named by its place, shots and lines, with a sheet
+    of old and new frames for each picture region and timing step, and with each sound region the placed sounds under
+    it and what changed in them between the two exports' projects (as export-check recorded each export in
+    export-provenance.json). The record is sealed. review_state lets that read
+    stand for the new file only when every measured change is named by a correction and every correction is found in
+    the file (manual 06, "Know when to stop"). It measures and draws; it never judges."""
+    rd, st = run_folder(args)
+    n = int(args.video)
+    vd = video_dir(rd, n)
+    old, new = Path(args.old).expanduser().resolve(), Path(args.file).expanduser().resolve()
+    for p in (old, new):
+        if not p.is_file():
+            error(f'No file at {p}.')
+    fp_old, fp_new = quick_fingerprint(old), quick_fingerprint(new)
+    if old == new or fp_old == fp_new:
+        error('--old and --file are the same export: the read stands for it as it is.')
+    recs = [rec for rec, _ in review_records(vd, 'final')]
+    seen = [rec for rec in recs if rec.get('subject_sha256') == fp_old]
+    if not seen:
+        error('--old is not a file a final read saw: give the export the last final read was made of (kept as a '
+              'superseded copy when the next cut replaced it).',
+              {'reads': {f"r{rec['_round']}": rec.get('subject_sha256') for rec in recs}, 'old': fp_old})
+    rnd = seen[-1]['_round']
+    if rnd != recs[-1]['_round']:
+        error(f'--old is the file read r{rnd} saw, but read r{recs[-1]["_round"]} came after it: measure against the '
+              'file the last read saw.')
+    narr = Path(str((read_json(rd / '70-edit' / f'video-{n:02d}' / 'edit-plan.json').get('narration_for_edit') or {})
+                    .get('file') or rd / '50-audio' / f'video-{n:02d}' / 'narration-edit.wav'))
+    if not narr.is_file():
+        error(f'No narration for this edit at {narr}: cut-diff finds the two files on the narration\'s clock.')
+    cd = _cut_diff()
+    sheets = vd / 'reviews' / f'final-r{rnd}-cut-diff'
+    for drawn in sheets.glob('C*.jpg'):            # the sheets belong to this measurement only
+        drawn.unlink()
+    try:
+        res = cd.measure(new, old, narr, sheets)
+    except ValueError as e:
+        error(f'cut-diff could not compare the two files: {e}.')
+    regions = cut_diff_names(rd, n, res['regions'])
+    sha_old, sha_new = file_sha256(old), file_sha256(new)
+    exports = read_json(export_provenance_path(rd, n)).get('exports') or {}
+    cd.placed_sounds(regions, ((exports.get(sha_new) or {}).get('project') or {}).get('snapshot'),
+                     ((exports.get(sha_old) or {}).get('project') or {}).get('snapshot'), res['timing'])
+    dur = float(res['duration_s']['new'] or 0.0)
+    broad = []
+    if res['narration']['unmatched_s'] >= cd.NARRATION_CHANGED_S:
+        broad.append(f"the narration changed: {res['narration']['unmatched_s']:g} s of the new file's speech is "
+                     'found nowhere in the old one')
+    if dur and res['picture']['changed_s'] > CUT_DIFF_BROAD_SHARE * dur:
+        broad.append(f"the picture changed over {res['picture']['changed_s']:g} s of {dur:g} s")
+    rec = {'kind': 'final-cut-diff', 'read_round': rnd, 'video': n,
+           'old': {'file': str(old), 'fingerprint': fp_old, 'sha256': sha_old},
+           'new': {'file': str(new), 'fingerprint': fp_new, 'sha256': sha_new},
+           'narration_file': str(narr), 'measured_at': now(), 'method': res['method'],
+           'duration_s': res['duration_s'], 'narration': res['narration'], 'timing': res['timing'],
+           'picture': res['picture'], 'sound': res['sound'], 'regions': regions, 'broad': broad}
+    rec['seal'] = canonical_sha(rec)
+    out = cut_diff_path(vd, rnd)
+    write_json(out, rec)
+    kinds = {k: sum(1 for r in regions if r['what'] == k) for k in CUT_DIFF_KINDS}
+
+    def line(r):
+        d = r.get('detail') or {}
+        said = d.get('said') or (f"{d.get('where_on_screen')}, {d.get('changed_s')} s" if r['what'] == 'picture' else '')
+        bands = ', '.join(f'{k} {v:+g}' for k, v in (d.get('by_band_db') or {}).items())
+        s = r.get('sounds') or {}
+        placed = '; '.join(x for x in (
+            ('changed: ' + ', '.join(c['sound'] for c in s['changed'])) if s.get('changed') else '',
+            ('unchanged: ' + ', '.join(s['same'])) if s.get('same') else '',
+            ('gone: ' + ', '.join(g['sound'] for g in s['gone'])) if s.get('gone') else '',
+            s.get('note') or '') if x)
+        return (f"{r['id']} {r['what']} {r['mmss']}" + (f" [{','.join(r['shots'][:3])}]" if r.get('shots') else '')
+                + (f" {said}" if said else '') + (f' ({bands} dB)' if bands else '')
+                + (f" follows {r['follows_step']}" if r.get('follows_step') else '')
+                + (f' | sounds placed here, {placed}' if placed else ''))
+    emit({'ok': True, 'record': str(out), 'read': f'final r{rnd}', 'changes': kinds, 'broad': broad,
+          'timing': res['timing'], 'picture': res['picture'], 'sound': res['sound'],
+          'regions': [line(r) for r in regions[:60]] + ([f'... {len(regions) - 60} more in the record']
+                                                       if len(regions) > 60 else []),
+          'sheets': str(sheets) if any(r.get('sheet') for r in regions) else None,
+          'next': ('a read of its own: the film changed broadly' if broad else
+                   'look at every sheet and find each sound change\'s cause (the placed sounds there and what changed '
+                   'in them are in its region of the record); then name each change in the answers of read r' + str(rnd)
+                   + ': a revised finding\'s where, or other_changes (what, where, why, verified). release-check lets '
+                   'that read stand for this file only when every change is named and every correction is found here')})
+
+
 def cmd_release_check(args):
     """Every recorded gate for one export: plan (direction, reviews, length), narration, shot plan, the export
     itself, and the final watch review of THIS file with every finding answered. 'ready' means the process was
@@ -16725,7 +17496,7 @@ def cmd_release_check(args):
     shots = shot_facts(rd, n)
     edit = timeline_facts(rd, n)
     exp = export_facts(rd, n, args.file, deep=False)
-    fin = review_state(vd, 'final', quick_fingerprint(Path(args.file).expanduser().resolve()))
+    fin = review_state(vd, 'final', quick_fingerprint(Path(args.file).expanduser().resolve()), file_sha=exp.get('sha256'))
     older_plan_advisory(rd, n, fin['issues'], fin.setdefault('warnings', []))
     issues = ([f'plan:{x}' for x in plan['issues']] + [f'audio:{x}' for x in audio['issues']] +
               [f'shots:{x}' for x in shots['issues']] + [f'edit:{x}' for x in edit['issues']] +
@@ -17196,11 +17967,11 @@ def sound_review_facts(rd, video, export_file=None):
         exp.update({'speech_db': export['speech_db'], 'duration_s': export['duration_s'],
                     'lag_s': export.get('lag_s')} if export else {'unreadable': True})
     total = max([float(t.get('end_s') or 0) for t in tracks] + [voice['duration_s']])
-    between = {}
+    between, together = {}, {}
     placements = ar.placements_review(
         [{**t, 'file': _run_file(rd, t.get('file'))} for t in tracks
          if t.get('kind') != 'narration' and t.get('start_s') is not None and t.get('end_s') is not None],
-        voice, export, total, between=between)
+        voice, export, total, between=between, together=together)
     vd = video_dir(rd, n)
     lines = read_json(vd / 'script.json').get('lines') or []
     order = [str((l or {}).get('id') or f'L{i + 1:03d}') for i, l in enumerate(lines)]
@@ -17233,23 +18004,26 @@ def sound_review_facts(rd, video, export_file=None):
                                  'total_s': dc.get('total_s')})
     return ({'duration_s': round(total, 2), 'narration': nfile.name, 'speech_db': voice['speech_db'], 'export': exp,
              'placements': placements, 'beds': ar.beds_by_kind(placements, total),
-             'between_words': between or None, 'music_alone': ar.music_alone(placements),
+             'between_words': between or None, 'beds_together': together or None,
+             'music_alone': ar.music_alone(placements),
              'turns': ar.turn_facts(ar.line_gaps(marks, order), first_lines), 'pace': ar.pace_facts(marks, order, words),
              'names': names, 'holds_not_listened': not_listened, 'line_marks': marks}, texts, key_lines)
 
 
 def sound_rows(sr):
     """A sound review as plain rows for a reviewer who cannot hear: where music and ambience play and how far under
-    the voice (by the project's own files; said where the finished file plays a passage far from that), the long
-    stretches with no music, where effects fall, a sound cut off between lines. Times and levels only: no file names
-    and nothing of what any sound is meant to do."""
+    the voice (by the project's own files, as a loudness meter reads both; said where the finished file plays a
+    passage far from that), the long stretches with no music, where effects fall, a sound cut off between lines.
+    Times and levels only: no file names and nothing of what any sound is meant to do. A level is read as a loudness
+    meter reads it: by the median of short frames a dry pulse set 19 dB under the voice read 26.6, and a final reader
+    took a tune handing over to it for the film ending (2026-12-01)."""
     ar = _audio_review()
     ps = [p for p in sr.get('placements') or [] if isinstance(p, dict) and not p.get('unreadable')]
 
     def row(p):
         gap = ar.export_gap_words(p)
-        return (f'- {ar.mmss(p["start_s"])}-{ar.mmss(p["end_s"])}: {p.get("kind")}, {p["under_voice_db"]:g} dB under '
-                'the voice' + (f' ({gap})' if gap else ''))
+        return (f'- {ar.mmss(p["start_s"])}-{ar.mmss(p["end_s"])}: {p.get("kind")}, {ar.level_under_voice(p):g} dB '
+                'under the voice' + (f' ({gap})' if gap else ''))
     rows = [row(p) for p in sorted(ps, key=lambda p: p['start_s']) if p.get('kind') in ('music', 'ambience')]
     if len(rows) > 40:
         rows = rows[:40] + [f'- and {len(rows) - 40} more stretches of music or ambience']
@@ -17265,6 +18039,38 @@ def sound_rows(sr):
     return rows or ['- no music, ambience or effects in this cut: the voice alone']
 
 
+def sound_plan_rows(rd, n):
+    """What the sound plans asked of each baked copy, by the copy's file name in lower case (bed-levels.json and
+    sfx-levels.json): a bed's distance under the voice (asked: body basis), a single sound's (asked_loudest), its
+    distance under the words (words_asked; False for a sound meant to lead), where a bed was lifted (lifts), and what
+    the speech-band step-back did or left (step_back; the sound standard)."""
+    out = {'asked': {}, 'asked_loudest': {}, 'words_asked': {}, 'lifts': {}, 'step_back': {}}
+    for plan_out in ('bed-levels.json', 'sfx-levels.json'):
+        for t in read_json(rd / '70-edit' / f'video-{int(n):02d}' / plan_out).get('tracks') or []:
+            baked = (t.get('baked') or {}).get('file') if isinstance(t, dict) else None
+            if not baked:
+                continue
+            key = Path(str(baked).replace('\\', '/')).name.lower()
+            if t.get('target_under_speech_db') is not None:
+                group = 'asked' if (t.get('basis') or 'body') == 'body' else 'asked_loudest'
+                out[group][key] = float(t['target_under_speech_db'])
+            if isinstance(t.get('under_words'), dict) and 'db' in t['under_words']:
+                out['words_asked'][key] = t['under_words']['db']
+            wins = (t.get('lift') or {}).get('windows') if isinstance(t.get('lift'), dict) else None
+            if wins:
+                out['lifts'][key] = [[float(x[0]), float(x[1])] for x in wins]
+            if isinstance(t.get('step_back'), dict) and t['step_back']:
+                sb = t['step_back']
+                out['step_back'][key] = {'applies': bool(sb.get('applies')), 'asked': bool(sb.get('asked')),
+                                         'depth_db': (sb.get('baked') or {}).get('depth_db'),
+                                         'short_db': (sb.get('baked') or {}).get('short_db', sb.get('short_db')),
+                                         'standard_why': ((t.get('departs_from_the_standard') or {}).get('why') or None)}
+            elif t.get('departs_from_the_standard'):
+                out['step_back'][key] = {'applies': False, 'asked': False,
+                                         'standard_why': t['departs_from_the_standard'].get('why') or None}
+    return out
+
+
 def cmd_sound_review(args):
     """The sound of the checked project, measured from the run's own files, and the listening sheet: the few passages
     where only a person's ears can decide, each with its time in the film and one question. Run it after
@@ -17277,6 +18083,11 @@ def cmd_sound_review(args):
     if f and not f.is_file():
         error('That file is not there.', {'file': str(f)})
     facts, texts, key_lines = sound_review_facts(rd, n, f)
+    plans = sound_plan_rows(rd, n)
+    for p in facts['placements']:
+        lifts = plans['lifts'].get(Path(str(p.get('file') or '').replace('\\', '/')).name.lower())
+        if lifts:
+            p['planned_lifts'] = lifts                    # a hit there leads on purpose: not listed as the closest
     items = ar.listening_items(facts, texts, key_lines)
     vd = video_dir(rd, n)
     title = read_json(vd / 'blueprint.json').get('title') or \
@@ -17335,11 +18146,7 @@ def cmd_sound_review(args):
     # file's integrated loudness, which reads a noise or a sparse sound (steam, wind, a crackle) wrong: a hiss asked
     # for 17 dB under the voice played 5 dB under it across 21 s of narration, and only a reviewer's question about
     # the sound list found it (2026-11-28).
-    asked = {}
-    for t in read_json(rd / '70-edit' / f'video-{n:02d}' / 'bed-levels.json').get('tracks') or []:
-        baked = (t.get('baked') or {}).get('file') if isinstance(t, dict) else None
-        if baked and t.get('target_under_speech_db') is not None:
-            asked[Path(str(baked).replace('\\', '/')).name.lower()] = float(t['target_under_speech_db'])
+    asked, words_asked, asked_loudest = plans['asked'], plans['words_asked'], plans['asked_loudest']
     for p in ps:
         if p.get('unreadable') or p.get('under_voice_db') is None or not (p.get('voice_over_it_share') or 0):
             continue
@@ -17349,6 +18156,102 @@ def cmd_sound_review(args):
                         f'{p["under_voice_db"]:g} dB under it at {_mmss(p["start_s"])}-{_mmss(p["end_s"])}, with the '
                         'voice over it: the gain was set from the file\'s overall loudness, which misreads a noise or '
                         'a sparse sound. Bake it again lower by the difference (bed-levels), then measure again')
+    # A sound that comes closer to the words than its plan holds it, or, with no plan for the words, louder than the
+    # voice under them: as a listener's meter reads both, where words are said over it (2026-11-30, the owner: sound
+    # effects played too loud beside the narration; a fork in soil had risen 3 LU over the last words of a line).
+    for p in ps:
+        w = (p.get('heard') or {}).get('words') or {}
+        if w.get('closest_db') is None:
+            continue
+        name = Path(str(p.get('file') or '').replace('\\', '/')).name
+        margin = words_asked.get(name.lower())
+        if margin is False:
+            continue
+        if margin is not None and float(margin) - w['closest_db'] > ar.WORDS_SHORT_LU:
+            look.append(f'{name} comes within {w["closest_db"]:g} LU of the words at {_mmss_tenths(w["closest_at_s"])}, '
+                        f'{float(margin) - w["closest_db"]:.1f} LU closer than its plan holds it ({float(margin):g} under '
+                        'the words): the plan moved since it was baked, or another sound shares its file name. Bake it '
+                        'again (bed-levels --bake), then measure again')
+        elif margin is None and w['closest_db'] < 0:
+            look.append(f'{name} plays {abs(w["closest_db"]):g} LU over the voice under the words at '
+                        f'{_mmss_tenths(w["closest_at_s"])}: is it meant to lead over them? If not, bake it with bed-levels, '
+                        'which holds a sound down under the words said over it (under_words_db; a single sound by its '
+                        'loudest moment: basis "loudest"), or move its loud moment into a pause')
+    # Its hits against the voice's own, on 50 ms frames (2026-12-01, the owner: effects played too loud beside the
+    # narrator; a fork's thud came 1.6 dB under the voice's hits in a pause where its plan held it 6 under).
+    hit_rows = []
+    for p in ps:
+        h = (p.get('heard') or {}).get('hits') or {}
+        name = Path(str(p.get('file') or '').replace('\\', '/')).name
+        lifts = p.get('planned_lifts') or []
+        for where, v in h.items():
+            hit_rows.append({'file': name, 'kind': p.get('kind'), 'at': _mmss_tenths(v['at_s']),
+                             'where': 'under the words' if where == 'words' else 'in a pause',
+                             'db_under_the_voice_hits': v['closest_db'],
+                             **({'planned_lift': True} if any(a <= v['at_s'] <= b for a, b in lifts) else {})})
+        w, margin = h.get('words'), words_asked.get(name.lower())
+        if (w and isinstance(margin, (int, float)) and not isinstance(margin, bool)
+                and float(margin) - w['closest_db'] > ar.WORDS_SHORT_LU):
+            look.append(f'{name}: its hits come within {w["closest_db"]:g} dB of the voice\'s own under the words at '
+                        f'{_mmss_tenths(w["at_s"])}, {float(margin) - w["closest_db"]:.1f} dB closer than its plan holds it '
+                        f'({float(margin):g} under the words): bake it again (bed-levels --bake holds both windows), '
+                        'then measure again')
+        pz = h.get('pauses')
+        if not pz or any(a <= pz['at_s'] <= b for a, b in lifts):
+            continue
+        single = asked_loudest.get(name.lower())
+        if single is not None and single - pz['closest_db'] > ar.WORDS_SHORT_LU:
+            look.append(f'{name}: in the voice\'s pause at {_mmss_tenths(pz["at_s"])} its hit comes within {pz["closest_db"]:g} '
+                        f'dB of the voice\'s own hits there, {single - pz["closest_db"]:.1f} dB closer than its plan\'s '
+                        f'{single:g}: bake it again (bed-levels --bake reads its hits), then measure again')
+        elif single is None and pz['closest_db'] < 0:
+            look.append(f'{name} strikes {abs(pz["closest_db"]):g} dB over the voice\'s own hits in the pause at '
+                        f'{_mmss_tenths(pz["at_s"])}: is it meant to lead there? If not, bake it with bed-levels (a single '
+                        'sound by its loudest moment: basis "loudest"), which holds its hits under the voice\'s')
+    # Where the words are carried (2026-12-01, the owner: the wind too high and the narration barely heard, the music
+    # fine, though both sat at their planned loudness): a sound whose typical moment under the words sits closer to the
+    # voice in 1-4 or 4-8 kHz than its plan holds it, where the voice carries that band.
+    band_rows = []
+    for p in ps:
+        bx = (p.get('heard') or {}).get('bands')
+        if not bx:
+            continue
+        name = Path(str(p.get('file') or '').replace('\\', '/')).name
+        band_rows.append({'file': name, 'kind': p.get('kind'), 'db_under_the_voice': bx['under_voice_db'],
+                          'closest_db': bx['closest_db'], 'closest_band': bx['closest_band']})
+        want = asked.get(name.lower(), asked_loudest.get(name.lower()))
+        if want is None or words_asked.get(name.lower()) is False:
+            continue
+        if want - bx['closest_db'] > ar.WORDS_SHORT_LU:
+            look.append(f'{name}: where the voice carries {bx["closest_band"]}, a typical moment of it under the words '
+                        f'sits {bx["closest_db"]:g} dB under the voice, {want - bx["closest_db"]:.1f} dB closer than its '
+                        f'plan\'s {want:g}: bake it again (bed-levels --bake reads the bands that carry the words), then '
+                        'measure again')
+    # Against the sound standard (2026-12-02): a sound that is not music whose typical moment under the words sits more
+    # than BAND_STEP_SHORT_DB closer to the voice where it carries 1-4 or 4-8 kHz than the standard starts at. A signal,
+    # never a fault: a hit, or a sound meant to be bright, may keep it (manual 05, "The sound standard").
+    for p in ps:
+        bx = (p.get('heard') or {}).get('bands')
+        name = Path(str(p.get('file') or '').replace('\\', '/')).name
+        if not bx or p.get('kind') == 'music' or words_asked.get(name.lower()) is False:
+            continue
+        worst = max(((s - g, nm, g, s) for nm, s in zip(ar.SPEECH_BAND_NAMES, SOUND_STANDARD['bands_under_words_db'])
+                     for g in [bx['under_voice_db'].get(nm)] if g is not None), default=None)
+        if not worst or worst[0] <= ar.BAND_STEP_SHORT_DB:
+            continue
+        sb = plans['step_back'].get(name.lower()) or {}
+        if sb.get('depth_db'):
+            did = f'its top was stepped back {sb["depth_db"]:g} dB under the words'
+            if sb.get('short_db'):
+                did += f', {sb["short_db"]:g} dB short of its targets (the step-back stops at {ar.BAND_STEP_MAX_DB:g})'
+        elif sb.get('standard_why'):
+            did = f'kept as it is: {sb["standard_why"]}'
+        else:
+            did = 'not stepped back'
+        look.append(f'{name} ({p.get("kind")}): where the voice carries {worst[1]}, a typical moment of it under the '
+                    f'words sits {worst[2]:g} dB under the voice, where the sound standard starts at {worst[3]:g}; {did}. '
+                    'A hit, or a sound meant to be bright, may keep it; a continuous noise under the words can step its '
+                    'top back (bands) or take a high cut (manual 05)')
     # A placed sound that a small speaker cannot play: nearly all of its energy lies under 200 Hz. It measures as a
     # bed and is silence on a phone, so a part it carries alone, or a held silence it fills, is bare voice there.
     seen = set()
@@ -17373,12 +18276,31 @@ def cmd_sound_review(args):
           'measured_in': f.name if f else 'the project\'s own files only (no finished file given: --file)',
           'listening_items': len(items), 'listening_minutes': round(sum(i['to_s'] - i['from_s'] for i in items) / 60, 1),
           'voice_speech_db': facts['speech_db'], 'sounds_placed': len(facts['placements']),
-          'music_under_voice_db': ({'quietest': max(p['under_voice_db'] for p in music),
-                                    'least_quiet': min(p['under_voice_db'] for p in music)} if music else None),
+          'music_under_voice_db': ({'quietest': max(ar.level_under_voice(p) for p in music),
+                                    'least_quiet': min(ar.level_under_voice(p) for p in music)} if music else None),
           'music_share_of_runtime': facts['beds']['music']['share_of_runtime'],
           'no_music_for_long': facts['beds']['music']['none_for_long'],
           'ambience_share_of_runtime': facts['beds']['ambience']['share_of_runtime'],
           'music_heard_alone': alone, 'sound_between_the_words': facts.get('between_words'),
+          # all the beds together against the voice, under the words and between them, beside the sound standard's
+          # starting figures (manual 05): signals, never a gate
+          'beds_together': ({**facts['beds_together'], 'sound_standard': {
+              'under_words_db': SOUND_STANDARD['beds_together_under_words_db'],
+              'between_words_db': SOUND_STANDARD['beds_together_between_words_db'],
+              'bands_under_words_db': SOUND_STANDARD['beds_together_bands_under_words_db'],
+              'how': 'figures from the film the standard was traced from, read the same way: a starting point to '
+                     'compare against, never a target to hit'}} if facts.get('beds_together') else None),
+          # the sounds that come closest to the words, as heard, with what their plans hold them to (None: no plan)
+          'closest_to_the_words': [
+              {'file': Path(str(p['file'])).name, 'kind': p.get('kind'), 'at': _mmss_tenths(p['heard']['words']['closest_at_s']),
+               'lu_under_the_voice': p['heard']['words']['closest_db'],
+               'plan_holds_it': words_asked.get(Path(str(p['file']).replace('\\', '/')).name.lower())}
+              for p in sorted((p for p in ps if ((p.get('heard') or {}).get('words') or {}).get('closest_db') is not None),
+                              key=lambda p: p['heard']['words']['closest_db'])[:5]],
+          # the hits that come closest to the voice's own (50 ms frames), under the words and in its pauses
+          'hits_closest_to_the_voice': sorted(hit_rows, key=lambda r: r['db_under_the_voice_hits'])[:6],
+          # the sounds that sit closest to the voice where the words are carried (1-4 and 4-8 kHz), a typical moment
+          'closest_where_the_words_are_carried': sorted(band_rows, key=lambda r: r['closest_db'])[:6],
           'beside_the_models': {'models': beside['models'], 'rows': heard, 'notes': beside['notes']},
           'craft_choices_asked': [dp['issue'] for dp in beside['departures'] if dp['issue']
                                   and dp['measure'] not in PICTURE_MEASURES],
@@ -17732,6 +18654,13 @@ def main():
     p.add_argument('--thumbnail', default='', help='The thumbnail file: it must be looked at clean like every picture')
     p.add_argument('--record', action='store_true', help='When every gate passes, write the release record for this '
                    'exact file (80-deliverables/video-NN/release.json). Without it the check writes nothing')
+    p = sub.add_parser('cut-diff', help='What changed between the file the last final read saw and a later export of '
+                       'the same film, measured in the two files: timing, picture and sound regions named by shots and '
+                       'lines, with sheets. Sealed record for release-check')
+    p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
+    p.add_argument('--old', required=True, help='The export the last final read saw (its superseded copy)')
+    p.add_argument('--file', required=True, help='The new export (the master to release)')
+    p.set_defaults(func=cmd_cut_diff)
     p = sub.add_parser('deliverable', help='Which file is the deliverable and what stands before it, from the records; '
                        '--file says what a given file is (master, raw export, earlier build, unknown). Reads only')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True); p.add_argument('--file')
@@ -17769,8 +18698,10 @@ def main():
     p.add_argument('--preview', default='', help='A line whose held silence to preview (Lnnn)')
     p.add_argument('--totals', default='', help='Whole silences to preview, in seconds (the voice\'s own gap is always '
                    'one of the previews): 1.2,2.0')
-    p.add_argument('--into', default='clean', help='Transitions into the silence to compare: clean,fade')
-    p.add_argument('--out-of', dest='out_of', default='clean', help='Transitions out of the silence to compare: clean,fade')
+    p.add_argument('--into', default='clean', help='Transitions into the silence to compare: clean (a fade is listed '
+                   'as not made: the narration is never edited)')
+    p.add_argument('--out-of', dest='out_of', default='clean', help='Transitions out of the silence to compare: clean '
+                   '(the same)')
     p.set_defaults(func=cmd_holds)
     p = sub.add_parser('hold-decide', help='Decide one held silence on evidence: the whole silence after a line, or none')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
@@ -17780,11 +18711,11 @@ def main():
     p.add_argument('--no-hold', action='store_true', help='No added silence: the voice\'s own gap stays as recorded')
     p.add_argument('--reason', required=True, help='Why this length serves this moment')
     p.add_argument('--listened', default='', help='The user\'s own words, when they listened to the previews')
-    p.add_argument('--into', default='clean', choices=TRANSITION_INTO, help='Into the silence: clean (the voice as '
-                   'recorded, the default) or fade (the voice\'s own room tone fades into the added silence; refused '
-                   'where it would touch the voice or where that quiet is inaudible)')
+    p.add_argument('--into', default='clean', choices=TRANSITION_INTO, help='Into the silence: clean, the voice as '
+                   'recorded (fade is refused since 2026-12-02: the narration is never edited; the bed carries the '
+                   'silence)')
     p.add_argument('--out-of', dest='out_of', default='clean', choices=TRANSITION_OUT, help='Out of the silence: clean '
-                   '(the default) or fade (the room tone fades back in before the next line; same limits)')
+                   '(fade is refused, the same)')
     p.add_argument('--bed', default='', choices=('',) + BED_MOVES, help='What the music or ambience does around the '
                    'silence (required with --stage picture)')
     p.set_defaults(func=cmd_hold_decide)
@@ -17817,13 +18748,18 @@ def main():
     p.add_argument('--out', required=True); p.add_argument('--canvas', default='1920x1080')
     p.add_argument('--background', default=''); p.add_argument('--start', type=float, default=None)
     p.add_argument('--frames', type=int, default=8); p.set_defaults(func=cmd_captions_preview)
-    p = sub.add_parser('bed-levels', help='the clip volume that puts each music bed or sound a chosen number of dB under '
-                       'the voice, from measured loudness (EBU R128)')
-    p.add_argument('--plan', required=True, help='JSON {narration, tracks: [{id, file, under_speech_db, why, and for a '
-                   'bed that rises where it is meant to be heard: at, lift{by_db, why, where_voice_is_silent_s, moments, '
-                   'ramp_s}}]}')
+    p = sub.add_parser('bed-levels', help='the level that puts each music bed or sound a chosen number of LU under the '
+                       'voice, from measured loudness (ITU-R BS.1770), and with --bake each copy as it must play, held '
+                       'down under the words where it would come too close to them')
+    p.add_argument('--plan', required=True, help='JSON {narration, tracks: [{id, file, under_speech_db, why, basis ("body" '
+                   'or "loudest"), at (where its copy starts in the film), under_words_db (a number, or false with '
+                   'under_words_why), src_start, dur, fade_in, fade_out, kind ("music", "ambience"), high_cut_hz and '
+                   'low_cut_hz (an EQ the copy is read and baked through), bands (the speech-band step-back: true, a '
+                   'number, [1-4 kHz, 4-8 kHz] or false), standard_why (why it departs from the sound standard: music '
+                   'at least 19 dB under the voice and whole, any other bed at least 15, manual 05), and for a bed that '
+                   'rises where it is meant to be heard: lift{by_db, why, where_voice_is_silent_s, moments, ramp_s}}]}')
     p.add_argument('--out', help='also write the answer here (the build reads its volumes)')
-    p.add_argument('--bake', help='a folder: write each track as it must play (its stretch src_start/dur, its gain, its fade_in/fade_out) to be placed at volume 1 with no CapCut fades')
+    p.add_argument('--bake', help='a folder: write each track as it must play (its stretch src_start/dur, its EQ, its gain, its fade_in/fade_out, its top stepped back under the words where it needs it) to be placed at volume 1 with no CapCut fades')
     p.add_argument('--run', help='with --bake: record each baked copy of a recorded music bed in music-provenance.json')
     p.add_argument('--video', type=int)
     p.set_defaults(func=cmd_bed_levels)

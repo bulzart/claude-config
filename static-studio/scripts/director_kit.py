@@ -39,6 +39,7 @@ import ctypes
 import hashlib
 import json
 import math
+import ntpath
 import os
 import re
 import shutil
@@ -682,9 +683,10 @@ class Stills:
         waiting = {s["id"] for s in left}
         ids = []
         while left and len(ids) < n:
+            # a still touched up from its own picture (kept under still-bases/) waits for nothing but that copy
             k = next((k for k, s in enumerate(left)
-                      if all((Path(r).exists() and Path(r).stem not in waiting) or Path(r).stem in ids
-                             for r in s.get("refs") or [])), None)
+                      if all((Path(r).exists() and (Path(r).stem not in waiting or Path(r).stem == s["id"]))
+                             or Path(r).stem in ids for r in s.get("refs") or [])), None)
             if k is None:
                 break
             ids.append(left.pop(k)["id"])
@@ -1194,9 +1196,10 @@ def room_tone(out, seconds, volume=0.5):
 def air(out, seconds, low_hz=400, high_hz=5000, gusts=((0.13, 0.6), (0.31, 0.4)), color="pink", volume=0.4, seed=3,
         fade_s=1.5):
     """A synthesised moving air: a breeze in leaves (the default), or with low_hz=700, high_hz=3000 a thin wind
-    outside a window. Noise between two frequencies, rising and falling with slow gusts (Hz, depth) that never line
-    up, so no loop is heard. Say in the sound's record that it is synthesised; a real recording of the place is
-    better where there is one."""
+    outside a window, or with low_hz=150, high_hz=1000 a low wind, weather that leaves the words their bands (manual 05,
+    "The sound standard": a bright air under the words has its top stepped back there). Noise between two frequencies,
+    rising and falling with slow gusts (Hz, depth) that never line up, so no loop is heard. Say in the sound's record
+    that it is synthesised; a real recording of the place is better where there is one."""
     seconds = float(seconds)
     af = [f"highpass=f={low_hz:g}", f"lowpass=f={high_hz:g}"]
     af += [f"tremolo=f={hz:g}:d={depth:g}" for hz, depth in gusts]
@@ -1264,9 +1267,19 @@ class Sound:
         so.fx("winch", "winch.mp3", kit.pause(31)["silence_from_s"] - 3.4, 9, "the windlass lowering the bucket")
         so.plans(); so.bake()
 
-    under: dB under the voice it is baked to sit at; lift: bed-levels' own (rises where nobody speaks); low_cut: True
-    (or bed-levels' settings) for music under a voice that should keep what a phone plays of it (manual 05). A bought or
-    generated sound is looked at before it is placed, and sound-review then measures what really plays."""
+    under: dB under the voice it is baked to sit at, read by its basis: a bed by its body (its loudness over the stretch
+    it plays), a single sound by its loudest moment (fx: basis "loudest"), so a sharp hit lands where it is asked.
+    words: how far under the words said over it the sound may come at the closest (bed-levels holds the copy down there
+    and nowhere else); False, with words_why, for a sound meant to lead over the words; left out, it follows from
+    under (manual 05). lift: bed-levels' own (rises where nobody speaks). kind: "music" (the default) or what else the
+    bed is ("ambience": an air, a held tone, a room); it goes into the plan, and the sound standard (manual 05) starts
+    music at least 19 dB under the voice and whole, any other bed at least 15. high_cut / low_cut: an EQ in Hz the copy
+    is read and baked through (a director's choice: a harsh top, a rumble; music goes in whole). bands: the speech-band
+    step-back under the words. A bed that is not music gets it where it needs it; True asks for it on a single sound
+    that is a continuous noise under the words (a rustle, a scratch; never a hit); False keeps a bed whose brightness is
+    the point; a number or [1-4 kHz, 4-8 kHz] sets its own targets. standard_why: why a plan departs from the standard.
+    Each placement of a single sound is its own copy, held down under its own words. A bought or generated sound is
+    looked at before it is placed, and sound-review then measures what really plays."""
 
     def __init__(self, kit, music_dir=None, sfx_dir=None):
         self.kit, self.beds, self.sounds = kit, [], []
@@ -1279,15 +1292,35 @@ class Sound:
         return self.kit.shots[sid]["end_s" if end else "start_s"]
 
     def bed(self, i, file, at, end, under, why, src=0.0, fade_in=0.6, fade_out=1.2, kind="music", lift=None,
-            low_cut=False):
+            words=None, words_why=None, basis=None, high_cut=None, low_cut=None, bands=None, standard_why=None):
         self.beds.append({"id": i, "file": str(file), "at": round(at, 2), "end": round(end, 2), "under": under,
                           "why": why, "src": src, "fade_in": fade_in, "fade_out": fade_out, "kind": kind,
-                          "lift": lift, "low_cut": low_cut})
+                          "lift": lift, "words": words, "words_why": words_why, "basis": basis, "high_cut": high_cut,
+                          "low_cut": low_cut, "bands": bands, "standard_why": standard_why})
 
-    def fx(self, i, name, at, under, purpose, dur=None, fade_out=0.0):
+    def fx(self, i, name, at, under, purpose, dur=None, fade_out=0.0, words=None, words_why=None, basis="loudest",
+           high_cut=None, low_cut=None, bands=None, standard_why=None):
         f = Path(name)
         self.sounds.append({"id": i, "file": str(f if f.is_absolute() else self.sfx / name), "at": round(at, 2),
-                            "under": under, "purpose": purpose, "dur": dur, "fade_out": fade_out})
+                            "under": under, "purpose": purpose, "dur": dur, "fade_out": fade_out, "words": words,
+                            "words_why": words_why, "basis": basis, "high_cut": high_cut, "low_cut": low_cut,
+                            "bands": bands, "standard_why": standard_why})
+
+    @staticmethod
+    def _levels_of(x, tr):
+        """A placement's basis, how it sits under the words, its EQ, its step-back and any departure from the sound
+        standard, as bed-levels reads them."""
+        if x.get("basis"):
+            tr["basis"] = x["basis"]
+        if x.get("words") is False:
+            tr["under_words_db"], tr["under_words_why"] = False, x.get("words_why")
+        elif x.get("words") is not None:
+            tr["under_words_db"] = x["words"]
+        for key, field in (("high_cut", "high_cut_hz"), ("low_cut", "low_cut_hz"), ("bands", "bands"),
+                           ("standard_why", "standard_why")):
+            if x.get(key) is not None:
+                tr[field] = x[key]
+        return tr
 
     def plan_docs(self):
         narr = (self.kit.edit_plan.get("narration_for_edit") or {}).get("file")
@@ -1295,22 +1328,19 @@ class Sound:
         for b in self.beds:
             tr = {"id": b["id"], "file": b["file"], "under_speech_db": b["under"], "why": b["why"],
                   "src_start": b["src"], "dur": round(b["end"] - b["at"], 2), "fade_in": b["fade_in"],
-                  "fade_out": b["fade_out"], "at": b["at"]}
+                  "fade_out": b["fade_out"], "at": b["at"], "kind": b["kind"]}
             if b["lift"]:
                 tr["lift"] = b["lift"]
-            if b.get("low_cut"):
-                tr["low_cut"] = b["low_cut"]
-            beds["tracks"].append(tr)
-        sfx, seen = {"narration": narr, "tracks": []}, {}
+            beds["tracks"].append(self._levels_of(b, tr))
+        # One copy per placement: a copy is held down under the words said over it, and those are another placement's
+        # words wherever else the same sound is placed (2026-11-30).
+        sfx = {"narration": narr, "tracks": []}
         for f in self.sounds:
-            key = (f["file"], f["under"])
-            if key not in seen:                       # one baked copy per file and level
-                seen[key] = f["id"]
-                tr = {"id": f["id"], "file": f["file"], "under_speech_db": f["under"], "why": f["purpose"]}
-                if f["dur"]:
-                    tr.update(src_start=0.0, dur=f["dur"], fade_out=f["fade_out"])
-                sfx["tracks"].append(tr)
-            f["baked_as"] = seen[key]
+            tr = {"id": f["id"], "file": f["file"], "under_speech_db": f["under"], "why": f["purpose"], "at": f["at"]}
+            if f["dur"]:
+                tr.update(src_start=0.0, dur=f["dur"], fade_out=f["fade_out"])
+            sfx["tracks"].append(self._levels_of(f, tr))
+            f["baked_as"] = f["id"]
         return beds, sfx
 
     def plans(self):
@@ -2353,8 +2383,10 @@ def _spoken(text):
 def ledger_row(kit):
     """A finished film's row for the films ledger (manual 07), as far as its run's files give it: the title, the length,
     the first and last words and pictures, the look, the narrator, how many pictures and how many of them move, the
-    sound. What only its director can say is left empty and named in `yours`: what the film is about, what kind of
-    opening and ending these are, the film's shape, its devices, and the stretch its readers found weakest."""
+    sound, and the owner's own words about the film as human-review recorded them (which file, whether they listened
+    or watched, what they said). What only its director can say is left empty and named in `yours`: what the film is
+    about, what kind of opening and ending these are, the film's shape, its devices, the stretch its readers found
+    weakest, and for each of the owner's words what was found and what was done."""
     v = f"video-{kit.video:02d}"
     lines = read_json(kit.plans / "script.json", {}).get("lines") or []
     plan = read_json(kit.vis / "shot-plan.json", {}).get("shots") or []
@@ -2382,6 +2414,11 @@ def ledger_row(kit):
     drawn = len(tl.get("overlays") or []) if tl else sum(
         1 for s in plan if str(s.get("diagram_or_overlay") or "").strip() and
         not str(s.get("diagram_or_overlay")).strip().lower().startswith("none"))
+    owner = [{"on": str(x.get("at") or "")[:10], "file": ntpath.basename(str(x.get("file") or "")),
+              "kind": x.get("kind"), "words": str(x.get("user_words")).strip(),
+              **({"answers": x["answers"]} if x.get("answers") else {}), "found": "", "done": ""}
+             for x in read_json(out / "human-review.json", {}).get("reviews") or []
+             if isinstance(x, dict) and str(x.get("user_words") or "").strip()]
     return {
         "run": kit.run.name, "video": kit.video, "title": title,
         "released_on": str(rel.get("released_at") or "")[:10] or None, "length_s": round(length, 1) or None,
@@ -2403,8 +2440,8 @@ def ledger_row(kit):
                   "music_share": ((sr.get("beds") or {}).get("music") or {}).get("share_of_runtime"),
                   "bed_under_voice_db": bed_db, "held_silences": len(ep.get("pauses") or ep.get("holds") or []),
                   "master_lufs": (master.get("mastered") or {}).get("integrated_lufs")},
-        "weakest_stretch": {"where": "", "what": "", "source": ""}, "readers_also_found": [], "owner_feedback": [],
-        "notes": "", "yours": list(LEDGER_YOURS)}
+        "weakest_stretch": {"where": "", "what": "", "source": ""}, "readers_also_found": [], "owner_feedback": owner,
+        "notes": "", "yours": list(LEDGER_YOURS) + (["owner_feedback.found", "owner_feedback.done"] if owner else [])}
 
 
 def ledger_add(row, path=None):
@@ -2418,6 +2455,9 @@ def ledger_add(row, path=None):
             cur = cur.get(k) if isinstance(cur, dict) else None
         return cur
     empty = [k for k in LEDGER_YOURS if not get(k)]
+    empty += [f"owner_feedback[{i}].{k}" for i, x in enumerate(row.get("owner_feedback") or [])     # their words, answered
+              if isinstance(x, dict) and str(x.get("words") or "").strip()
+              for k in ("found", "done") if not str(x.get(k) or "").strip()]
     if not row.get("run") or empty:
         raise KitError("the row is not finished: " + ", ".join((["run"] if not row.get("run") else []) + empty))
     doc = read_json(path, {}) or {}
@@ -2704,16 +2744,23 @@ class Answers:
 
     L("a few words") is a line's id as the reader had it (their findings use those numbers); N("a few words") is
     its id in the script now. answer() and reconcile() fill the entries review-record laid out; notes() says, for
-    each line changed since the read, what the change kept; save() writes the file."""
+    each line changed since the read, what the change kept; other_change() names a change of a new export that no
+    finding asked for (a final read: cut-diff measured it), and other_changes_afresh() first clears those of an earlier
+    export; save() writes the file."""
 
     def __init__(self, run, video=1, kind="script", round=None):
         folder = Kit(run, video).plans / "reviews"
         self.round = latest_round(folder, kind, round)
         self.path = folder / f"{kind}-r{self.round}-answers.json"
         self.doc = read_json(self.path)
-        self.read, self.now = Lines.as_read(run, video, kind, self.round), Lines.of_script(run, video)
+        # a final read watched an export, not lines: its places are named with where= instead
+        self.read = Lines.as_read(run, video, kind, self.round) if kind != "final" else None
+        self.now = Lines.of_script(run, video)
 
     def L(self, fragment):
+        if self.read is None:
+            raise KitError("a final read kept no lines of its own: name the places with where= (shots, lines as the "
+                           "script has them now with N(), or mm:ss-mm:ss)")
         return self.read.id(fragment)
 
     def N(self, fragment):
@@ -2725,13 +2772,42 @@ class Answers:
             raise KitError(f"{key} is not in this read's {group} ({', '.join(rows) or 'none'})")
         return rows[key]
 
-    def answer(self, fid, action, lines, note, cause=None, recurrence=None):
+    def answer(self, fid, action, lines, note, cause=None, recurrence=None, kept_because=None, verified=None,
+               where=None):
+        """kept_because: why a kept finding is left (static_core KEPT_REASONS); verified: for a revised finding of a
+        final read, what the new export shows where the fix was made, written after looking at it; where: for that
+        finding, the shots, lines or mm:ss-mm:ss where the film changed for it (cut-diff finds the change there)."""
         a = self._entry("answers", fid)
         a["action"], a["lines"], a["note"] = action, list(lines), note
         if cause is not None:
             a["cause"] = cause
         if recurrence is not None:
             a["recurrence"] = recurrence
+        if kept_because is not None:
+            a["kept_because"] = kept_because
+        if verified is not None:
+            a["verified"] = verified
+        if where is not None:
+            a["where"] = list(where) if isinstance(where, (list, tuple)) else where
+
+    def other_change(self, what, where, why, verified):
+        """A change of the new export no finding asked for, measured by cut-diff: what (sound, picture or timing: a
+        sound correction never stands for a picture change), where (shots, lines or mm:ss-mm:ss), why it was made, and
+        what the new file shows there. The same what and where again replaces the earlier entry."""
+        rows = self.doc.setdefault("other_changes", [])
+        entry = {"what": what, "where": list(where) if isinstance(where, (list, tuple)) else where, "why": why,
+                 "verified": verified}
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and r.get("what") == entry["what"] and r.get("where") == entry["where"]:
+                rows[i] = entry
+                return
+        rows.append(entry)
+
+    def other_changes_afresh(self):
+        """Start the other changes again. A fill script run again for a newer export names that export's changes;
+        other_change replaces only an entry with the same what and where, so the entries written for an earlier export
+        would stay, naming places the new export may no longer change (release-check then refuses them)."""
+        self.doc["other_changes"] = []
 
     def reconcile(self, bid, verdict, note, cause="", answered_by="", revision=""):
         r = self._entry("reconcile", bid)
@@ -2745,7 +2821,8 @@ class Answers:
         _write_text_as_it_was(self.path, json.dumps(self.doc, ensure_ascii=False, indent=1) + "\n")
         return {"answered": sum(1 for a in (self.doc.get("answers") or {}).values() if a.get("action")),
                 "reconciled": sum(1 for r in (self.doc.get("reconcile") or {}).values() if r.get("verdict")),
-                "notes": len(self.doc.get("revision_notes") or {})}
+                "notes": len(self.doc.get("revision_notes") or {}),
+                "other_changes": len(self.doc.get("other_changes") or [])}
 
 
 class ShotPlan:
@@ -2765,7 +2842,13 @@ class ShotPlan:
     A picture is usually drawn from an earlier shot's ("keep the picture; change only this"). It may be drawn from a
     later shot's when a change is built from its end: a thing that grows is drawn whole first, and the picture before
     it is made from that one by taking the growth away, because an edit by reference removes well and grows badly.
-    The stills are then drawn in that order (stills run --todo)."""
+    The stills are then drawn in that order (stills run --todo).
+
+    A shot may name itself in its refs: one wrong detail of its picture is then touched up in the picture itself
+    ("keep the picture exactly as it is; change only this"), where drawing it again from its words would change the
+    whole picture and the drawing laid over it. write() keeps the picture as it stood, once, under still-bases/, and
+    the touch-up is drawn from that copy; a reworded touch-up starts again from the same copy, never from a failed
+    one, so a second change is said beside the first in the same words."""
 
     def __init__(self, run, video=1):
         self.kit, self.lines = Kit(run, video), Lines.of_script(run, video)
@@ -2808,6 +2891,10 @@ class ShotPlan:
     def still(self, name):
         return str(self.kit.vis / "stills" / f"{self.sid(name)}.png")
 
+    def base(self, name):
+        """The picture a shot touched up from its own is drawn from: its still as it stood, kept by write()."""
+        return str(self.kit.vis / "still-bases" / f"{self.sid(name)}.png")
+
     def build(self):
         out = []
         for i, s in enumerate(self.rows):
@@ -2827,6 +2914,8 @@ class ShotPlan:
                 raise KitError(f'{s["name"]}: {s["reuses"]} is not an earlier shot (a picture comes back only after '
                                "it was shown)")
             for other in () if s["reuses"] else s["refs"]:
+                if other == s["name"]:                  # its own picture as it stood: a touch-up
+                    continue
                 j = self.names.get(other)
                 if j is None or j == i:
                     raise KitError(f'{s["name"]}: no other shot is named {other}')
@@ -2845,7 +2934,7 @@ class ShotPlan:
             else:
                 d["frame_prompt"] = s["prompt"]
                 if s["refs"]:
-                    d["refs"] = [self.still(r) for r in s["refs"]]
+                    d["refs"] = [self.base(r) if r == s["name"] else self.still(r) for r in s["refs"]]
                 if s["upsample"] is not None:
                     d["upsample"] = s["upsample"]
             if s["carries"]:
@@ -2889,6 +2978,15 @@ class ShotPlan:
                 + ". Stills, drawings and framings are keyed by number. Keep the shots where they are (change a span, "
                   "let a shot return to an earlier picture with reuses, or start one inside a line), or move their "
                   "files to the new numbers and write with renumber=True.")
+        for d in shots:                                 # a touch-up is drawn from the picture as it stood, kept once
+            base = self.kit.vis / "still-bases" / f'{d["id"]}.png'
+            if str(base) in (d.get("refs") or []) and not base.exists():
+                own = self.kit.vis / "stills" / base.name
+                if not own.is_file():
+                    raise KitError(f'{d["name"]} is touched up from its own picture, and it has none yet: draw it '
+                                   "from its words first")
+                base.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(own, base)
         lock = read_json(self.kit.plans / "direction-lock.json", {})
         plan = {"video": self.kit.video, "treatment": lock.get("treatment"),
                 "production_rev": int(lock.get("production_rev") or 1), "style_bible": style_bible, "note": note,

@@ -431,21 +431,37 @@ class FramingRows(KitCase):
 
 
 class SoundPlan(KitCase):
-    def test_a_cue_is_placed_on_a_word_and_one_copy_is_baked_per_file_and_level(self):
+    def test_a_cue_is_placed_on_a_word_and_each_placement_is_its_own_copy(self):
         so = dk.Sound(self.kit)
         so.bed('wind', 'wind.wav', 0.0, so.S('S002'), 20, 'the open street', kind='ambience',
-               lift={'by_db': 6, 'why': 'alone in the silence', 'moments': [[1.9, 2.9]]})
+               lift={'by_db': 6, 'why': 'alone in the silence', 'moments': [[1.9, 2.9]]}, high_cut=6000, bands=[30, 24])
         so.fx('flip-1', 'flip.mp3', so.W(2, 'that day', rev=True), 11, 'the read-out flips')
         so.fx('flip-2', 'flip.mp3', 6.0, 11, 'it flips again')
-        so.fx('flip-3', 'flip.mp3', 7.0, 6, 'and louder', dur=0.5, fade_out=0.1)
-        so.bed('theme', 'theme.wav', 1.0, 2.0, 16, 'the theme under the voice', low_cut=True)
+        so.fx('flip-3', 'flip.mp3', 7.0, 6, 'and louder', dur=0.5, fade_out=0.1, words=12)
+        so.bed('theme', 'theme.wav', 1.0, 2.0, 20, 'the theme under the voice', words=False,
+               words_why='it carries the last words of the part over the voice')
         beds, sfx = so.plan_docs()
-        self.assertEqual([t.get('low_cut') for t in beds['tracks']], [None, True])
+        # each bed says what it is (bed-levels starts music 19 dB under the voice and any other bed 15: the sound
+        # standard, manual 05); an EQ and the step-back's own targets go into the plan only when the cue asks
+        self.assertEqual([t['kind'] for t in beds['tracks']], ['ambience', 'music'])
+        self.assertFalse(any('low_cut' in t or 'low_cut_hz' in t for t in beds['tracks']))
+        self.assertEqual((beds['tracks'][0]['high_cut_hz'], beds['tracks'][0]['bands']), (6000, [30, 24]))
+        self.assertFalse(any(k in beds['tracks'][1] for k in ('high_cut_hz', 'bands', 'standard_why')))
+        self.assertFalse(any(k in t for t in beds['tracks'] for k in ('high_cut', 'standard_why')))
         self.assertEqual(beds['narration'], 'narration.mp3')
         self.assertEqual((beds['tracks'][0]['dur'], beds['tracks'][0]['under_speech_db']), (2.9, 20))
         self.assertIn('lift', beds['tracks'][0])
-        self.assertEqual([t['id'] for t in sfx['tracks']], ['flip-1', 'flip-3'])
-        self.assertEqual([f['baked_as'] for f in so.sounds], ['flip-1', 'flip-1', 'flip-3'])
+        # a bed is levelled by its body and held under the words by its own level unless the plan says otherwise
+        self.assertNotIn('basis', beds['tracks'][0])
+        self.assertNotIn('under_words_db', beds['tracks'][0])
+        self.assertEqual((beds['tracks'][1]['under_words_db'], beds['tracks'][1]['under_words_why']),
+                         (False, 'it carries the last words of the part over the voice'))
+        # a single sound: by its loudest moment, one copy per placement (each is held under its own words)
+        self.assertEqual([t['id'] for t in sfx['tracks']], ['flip-1', 'flip-2', 'flip-3'])
+        self.assertEqual([f['baked_as'] for f in so.sounds], ['flip-1', 'flip-2', 'flip-3'])
+        self.assertEqual([t['at'] for t in sfx['tracks']], [4.7, 6.0, 7.0])
+        self.assertEqual({t['basis'] for t in sfx['tracks']}, {'loudest'})
+        self.assertEqual([t.get('under_words_db') for t in sfx['tracks']], [None, None, 12])
         self.assertEqual(so.sounds[0]['at'], 4.7)
         self.assertEqual(Path(so.sounds[0]['file']), self.kit.sfx / 'flip.mp3')
         so.plans()
@@ -943,6 +959,25 @@ class TheFilmsLedger(KitCase):
         self.assertEqual((doc['films'][0]['notes'], 'yours' in doc['films'][0]), ('second writing', False))
         self.assertEqual(doc['across'], ['every film so far ends on its opening picture'])   # what a director wrote stays
 
+    def test_the_owners_own_words_come_into_the_row_as_human_review_recorded_them(self):
+        words = 'the wind at the start is too loud, I can barely hear the narration'
+        put(self.run / '80-deliverables/video-01/human-review.json', {'video': 1, 'reviews': [
+            {'at': '2026-12-01T07:19:07+00:00', 'file': 'C:\\runs\\x\\superseded\\film.before-wind.mp4', 'sha256': 'e2d9',
+             'kind': 'listened', 'user_words': words, 'answers': {'H2': 'too loud'}}]})
+        row = dk.ledger_row(self.kit)
+        self.assertEqual(row['owner_feedback'], [{'on': '2026-12-01', 'file': 'film.before-wind.mp4', 'kind': 'listened',
+                                                  'words': words, 'answers': {'H2': 'too loud'}, 'found': '', 'done': ''}])
+        self.assertEqual(row['yours'][-2:], ['owner_feedback.found', 'owner_feedback.done'])   # what the director adds
+        row['subject'], row['structure'], row['devices'] = 'frozen ground', 'one question in three steps', ['a read-out']
+        row['opening']['kind'], row['ending']['kind'] = 'a number stated cold', 'the opening picture again'
+        row['weakest_stretch']['what'] = 'the middle lists figures'
+        ledger = Path(self.tmp) / 'films-ledger.json'
+        with self.assertRaises(dk.KitError) as e:                           # their words are answered before it goes in
+            dk.ledger_add(row, ledger)
+        self.assertIn('owner_feedback[0].found, owner_feedback[0].done', str(e.exception))
+        row['owner_feedback'][0].update(found='the wind sat 12 dB under the words', done='the wind baked 7 dB lower')
+        self.assertEqual(dk.ledger_add(row, ledger)['films'], 1)
+
     def test_the_command_line_drafts_the_row_into_the_runs_workbench(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -1150,26 +1185,103 @@ class WritingByTheWords(KitCase):
         self.assertEqual([x['name'] for x in self.read('60-visuals/video-01/shot-plan.json')['shots']], ['street', 'pile'])
         self.assertEqual(plan(True).write(renumber=True)['shots'], 3)    # its files moved to the new number first
 
+    def test_one_wrong_detail_is_touched_up_in_the_picture_itself(self):
+        # a final reader of the potato film saw two sweet potatoes at the end of a row of potatoes (2026-12-01): drawn
+        # again from its words, the whole row and the strips drawn over it would have moved. A shot could not name its
+        # own picture, so there was no way to change one thing and keep the rest
+        import hashlib
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        dk.write_scene_plan(self.run, 1, {'B01': {}, 'B02': {}})
+        vis = self.run / '60-visuals/video-01'
+        keep = 'Keep the picture exactly as it is. Change only this: the two long tubers at the right become potatoes.'
+
+        def plan(touched):
+            p = dk.ShotPlan(self.run, 1)
+            p.shot('row', 'B01', 'never thaws', comp='c', fam='f', new='n',
+                   prompt=keep if touched else 'A row of potatoes.', refs=['row'] if touched else ())
+            p.shot('row-again', 'B02', 'Drive a pile', comp='c', fam='f', new='n', reuses='row')
+            return p
+        with self.assertRaises(dk.KitError) as e:                         # nothing drawn yet: nothing to touch up
+            plan(True).write()
+        self.assertIn('has none yet', str(e.exception))
+        def sha(b):
+            return hashlib.sha256(b).hexdigest()
+        plan(False).write()
+        (vis / 'stills').mkdir(parents=True, exist_ok=True)
+        (vis / 'stills' / 'S001.png').write_bytes(b'row')
+        put(vis / 'stills-provenance.json', {'images': {str(vis / 'stills' / 'S001.png'): {
+            'shot_id': 'S001', 'made_at': '2026-11-30T10:00:00',
+            'frame_prompt_sha256': sha(b'a row of potatoes.')}}})
+        plan(True).write()
+        base = vis / 'still-bases' / 'S001.png'
+        self.assertEqual(self.read('60-visuals/video-01/shot-plan.json')['shots'][0]['refs'], [str(base)])
+        self.assertEqual(base.read_bytes(), b'row')                       # the picture as it stood, kept
+        st = dk.Stills(dk.Kit(self.run, 1), python_cmd='none.cmd', root='none')
+        self.assertEqual((st.state(), st.todo()), ({'S001': 'older prompt'}, ['S001']))   # waits for nothing but its copy
+        (vis / 'stills' / 'S001.png').write_bytes(b'row, touched up')    # drawn from the copy, as the gate records it
+        put(vis / 'stills-provenance.json', {'images': {str(vis / 'stills' / 'S001.png'): {
+            'shot_id': 'S001', 'made_at': '2026-12-01T10:00:00',
+            'frame_prompt_sha256': sha(' '.join(keep.lower().split()).encode('utf-8')),
+            'refs': [{'file': str(base), 'sha256': sha(b'row')}]}}})
+        st = dk.Stills(dk.Kit(self.run, 1), python_cmd='none.cmd', root='none')
+        self.assertEqual((st.state(), st.todo()), ({'S001': 'made'}, []))
+        plan(True).write()                                                # written again: the copy is never replaced
+        self.assertEqual(base.read_bytes(), b'row')                       # by the touched-up picture (or a failed one)
+        self.assertEqual(dk.Kit(self.run, 1).root_of('S001'), 'S001')     # still its own family for framing
+
     def test_a_read_is_answered_by_the_readers_numbers_and_by_todays(self):
         self.start()
         dk.write_script(self.run, 1, self.BEATS)
         rev = self.run / '40-plans/video-01/reviews'
         put(rev / 'script-r1.json', {'subject_snapshot': {'L001': 'The ground here never thaws.',
                                                            'L002': 'Drive a pile into warm ground, and the house sinks.'}})
-        put(rev / 'script-r1-answers.json', {'answers': {'F1': {}}, 'reconcile': {'B01': {'planned': 'x'}}})
+        put(rev / 'script-r1-answers.json', {'answers': {'F1': {}, 'F2': {}}, 'reconcile': {'B01': {'planned': 'x'}}})
         a = dk.Answers(self.run, 1)
         self.assertEqual((a.round, a.L('house sinks'), a.N('house sinks')), (1, 'L002', 'L003'))
         a.answer('F1', 'revised', [a.L('house sinks')], 'said more plainly', cause='two ideas in one line')
+        a.answer('F2', 'kept', [], 'the breath before the turn', kept_because='subjective')
         a.reconcile('B01', 'same', 'as planned')
         a.notes({'house sinks': 'the same fact, one idea at a time'})
         with self.assertRaises(dk.KitError):
             a.answer('F9', 'kept', [], 'no such finding')
-        self.assertEqual(a.save(), {'answered': 1, 'reconciled': 1, 'notes': 1})
+        self.assertEqual(a.save(), {'answered': 2, 'reconciled': 1, 'notes': 1, 'other_changes': 0})
         doc = self.read('40-plans/video-01/reviews/script-r1-answers.json')
         self.assertEqual(doc['answers']['F1'], {'action': 'revised', 'lines': ['L002'], 'note': 'said more plainly',
                                                 'cause': 'two ideas in one line'})
+        self.assertEqual(doc['answers']['F2']['kept_because'], 'subjective')
         self.assertEqual((doc['reconcile']['B01']['verdict'], doc['reconcile']['B01']['planned']), ('same', 'x'))
         self.assertEqual(doc['revision_notes'], {'L003': 'the same fact, one idea at a time'})
+
+    def test_a_final_read_is_answered_by_places_in_the_film(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        rev = self.run / '40-plans/video-01/reviews'
+        put(rev / 'final-r1.json', {'subject_sha256': 'seen', 'subject_snapshot': None})
+        put(rev / 'final-r1-answers.json', {'answers': {'F1': {}, 'F2': {}}})
+        a = dk.Answers(self.run, 1, 'final')
+        with self.assertRaises(dk.KitError):
+            a.L('house sinks')                                            # a final read watched an export, not lines
+        a.answer('F1', 'revised', [], 'the strips sit above the potatoes now', where=['S066-S067', '06:33-06:52'],
+                 verified='at 06:40 the strips stand above the potatoes, taller and bolder')
+        a.answer('F2', 'kept', [], 'the berry shot reads as it is', kept_because='marginal')
+        a.other_change('sound', ['01:14-01:17'], 'the knife sat too close to the voice', 'measured 7 dB under the voice')
+        a.other_change('sound', ['01:14-01:17'], 'the knife sat too close to the voice', 'measured 7.1 dB under it')
+        self.assertEqual(a.save(), {'answered': 2, 'reconciled': 0, 'notes': 0, 'other_changes': 1})
+        doc = self.read('40-plans/video-01/reviews/final-r1-answers.json')
+        self.assertEqual(doc['answers']['F1']['where'], ['S066-S067', '06:33-06:52'])
+        self.assertEqual(doc['answers']['F2']['kept_because'], 'marginal')
+        self.assertEqual(doc['other_changes'], [{'what': 'sound', 'where': ['01:14-01:17'],     # the same place again
+                                                 'why': 'the knife sat too close to the voice',  # replaces the entry
+                                                 'verified': 'measured 7.1 dB under it'}])
+        # filled again for a newer export: the earlier export's entries go, and only the new export's are named
+        b = dk.Answers(self.run, 1, 'final')
+        b.other_changes_afresh()
+        b.other_change('sound', ['00:00-00:32'], 'the breeze covered the words', 'measured 15 dB under the voice there')
+        self.assertEqual(b.save()['other_changes'], 1)
+        doc = self.read('40-plans/video-01/reviews/final-r1-answers.json')
+        self.assertEqual([r['where'] for r in doc['other_changes']], [['00:00-00:32']])
+        self.assertEqual(doc['answers']['F1']['where'], ['S066-S067', '06:33-06:52'])   # the answers stay as they were
 
     def test_wording_answers_follow_their_lines(self):
         self.start()

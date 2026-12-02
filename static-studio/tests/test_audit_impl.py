@@ -289,6 +289,53 @@ class DecisionTests(unittest.TestCase):
         self.assertIsNone(c.answer_problem('script', self.F, revised))
 
 
+class OwnTheQualityTests(unittest.TestCase):
+    """The workflow owns the quality (the owner, 2026-11-30): a finding that affects the viewing is corrected without
+    asking, what is left is left for a stated reason, and a correction to the film is seen in the new export before the
+    next read (answer rules 5). The potato film's fourth read left eleven minor points "kept" with a note each, and
+    the fixes a fifth cut could make were listed for the owner to choose."""
+
+    MINOR = {'id': 'F2', 'severity': 'minor', 'problem': 'the drawn counts are too thin to read'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.core = load_core('static_studio_core_own_quality')
+
+    def test_a_kept_finding_says_why_it_is_left(self):
+        c = self.core
+        kept = {'action': 'kept', 'note': 'the counts are visible on a large screen'}
+        self.assertIsNone(c.answer_problem('final', self.MINOR, kept, 4))           # rounds recorded before keep theirs
+        self.assertIn('kept_because', c.answer_problem('final', self.MINOR, kept))
+        self.assertIn('kept_because', c.answer_problem('final', self.MINOR, dict(kept, kept_because='minor')))
+        for why in c.KEPT_REASONS:
+            self.assertIsNone(c.answer_problem('script', self.MINOR, dict(kept, kept_because=why)), why)
+        self.assertIsNone(c.answer_problem('final', self.MINOR, dict(
+            kept, kept_because='cannot_fix_reliably: two remakes drew the same thin ink')))
+        # marginal (2026-12-01, the owner: know when to stop): real, but small beside what another cut risks
+        self.assertIsNone(c.answer_problem('final', self.MINOR, dict(kept, kept_because='marginal')))
+        self.assertIn('needs a note', c.answer_problem('final', self.MINOR, {'action': 'kept', 'kept_because': 'subjective'}))
+        major = dict(self.MINOR, severity='major')
+        self.assertIn('never simply kept', c.answer_problem('final', major, dict(kept, kept_because='subjective')))
+
+    def test_a_correction_to_the_film_is_seen_in_the_new_export(self):
+        c = self.core
+        fixed = {'action': 'revised', 'lines': [], 'note': 'the counts are drawn twice as thick and darker'}
+        seen = 'at 08:41 in the new export the three counts read at the shot sheet size'
+        self.assertIn('verified', c.answer_problem('final', self.MINOR, fixed))
+        self.assertIn('verified', c.answer_problem('final', self.MINOR, dict(fixed, verified='looks fine')))
+        # answer rules 6 (the owner, 2026-12-01: corrections are verified against the actual exported file): it also
+        # names where the film changed for it, so cut-diff finds the change in the new file
+        self.assertIn('where', c.answer_problem('final', self.MINOR, dict(fixed, verified=seen)))
+        self.assertIn('where', c.answer_problem('final', self.MINOR, dict(fixed, verified=seen, where=' ; ')))
+        self.assertIsNone(c.answer_problem('final', self.MINOR, dict(fixed, verified=seen, where=['S084', '08:40-08:43'])))
+        self.assertIsNone(c.answer_problem('final', self.MINOR, dict(fixed, verified=seen, where='S084, L075')))
+        self.assertIsNone(c.answer_problem('final', self.MINOR, dict(fixed, verified=seen), 5))   # rules 5 keep theirs
+        self.assertIsNone(c.answer_problem('final', self.MINOR, fixed, 4))          # rounds recorded before keep theirs
+        # the script and the treatments are checked by what changed in them (plan-check), not by an export
+        self.assertIsNone(c.answer_problem('script', self.MINOR, {'action': 'revised', 'lines': ['L004'], 'note': ''}))
+        self.assertIsNone(c.answer_problem('treatment', self.MINOR, fixed))
+
+
 @fixture_only
 class DecisionFlowTests(base.StaticStudioTests):
     """The same, through review-record and plan-check: the open answer says why, and a cure the length blocks is
@@ -306,7 +353,7 @@ class DecisionFlowTests(base.StaticStudioTests):
         self.answer_file(r1['answers_file'], {'answers': {'F1': {
             'action': 'revised', 'lines': ['L001'], 'note': 'the background before the decision was shortened'}}})
         _, r2 = self.review('script', [major])
-        self.assertEqual(json.loads((vd / 'reviews/script-r2.json').read_text(encoding='utf-8'))['answer_rules'], 4)
+        self.assertGreaterEqual(json.loads((vd / 'reviews/script-r2.json').read_text(encoding='utf-8'))['answer_rules'], 4)
         self.assertIn('decision', json.dumps(json.loads(Path(r2['answers_file']).read_text(encoding='utf-8'))))
         opts = [{'cure': 'cut the background beats to one', 'cost': 'forty seconds under the locked length'},
                 {'cure': 'leave the passage as it is', 'cost': 'the slow stretch stays in the film'}]
@@ -447,7 +494,7 @@ class PlanningRules5Tests(base.StaticStudioTests):
         save(vd / 'direction.json', doc)
         self.review('treatment', [{'id': 'F1', 'severity': 'minor', 'treatment': 'A', 'problem': 'the quiet middle may wear thin',
                                    'suggestion': 'vary it'}],
-                    {'F1': {'action': 'kept', 'note': 'the quiet middle is meant to rest the viewer'}})
+                    {'F1': {'action': 'kept', 'kept_because': 'subjective', 'note': 'the quiet middle is meant to rest the viewer'}})
         res = cli('direction-lock', '--run', self.run, '--video', 1, expected=2)
         self.assertEqual([x for x in res['details'] if x.startswith('subject_selection_')], [self.NEED_COVERAGE, self.NEED_PROMISE])
         self.assertFalse((vd / 'direction-lock.json').exists())
@@ -706,6 +753,7 @@ class SoundReviewTests(unittest.TestCase):
         a, b = self.placed(rec, 'bed-a.wav'), self.placed(rec, 'bed-b.wav')
         self.assertLess(abs(a['under_voice_db'] - 20), 1.0, a)
         self.assertLess(abs(b['under_voice_db'] - 10), 1.0, b)
+        self.assertLess(abs(a['heard_under_voice_db'] - 20), 1.0, a)       # a steady sound reads alike both ways
         self.assertEqual((a['stops_early_s'], a['cut_while_sounding']), (0.0, False))
         self.assertEqual((b['stops_early_s'], b['cut_while_sounding'], b['end_between_lines']), (18.0, True, True))
         self.assertLess(abs(b['in_the_clear_s'] - 3.5), 0.3, b)                       # 24.5-27.5 and 33.5-34.0
@@ -714,6 +762,12 @@ class SoundReviewTests(unittest.TestCase):
         self.assertLess(abs(res['music_under_voice_db']['least_quiet'] - 10), 1.0)
         self.assertTrue(any('bed-b.wav stops at 00:34' in x for x in res['look_at']), res['look_at'])
         self.assertTrue(res['measured_in'].startswith('the project\'s own files only'), res['measured_in'])
+        # all the beds together under the words, beside the sound standard's starting figures: signals, never a gate
+        together = res['beds_together']
+        self.assertIn('under_words_db', together)
+        self.assertEqual(together['sound_standard']['under_words_db'],
+                         c.SOUND_STANDARD['beds_together_under_words_db'])
+        self.assertIn('never a target', together['sound_standard']['how'])
         # the turns: the chapter's first line beside the film's ordinary gap; the key moment is listed too
         turns = {t['next']: t for t in res['turns']}
         self.assertEqual((turns['L003']['why'], turns['L003']['gap_s']), ('chapter', 0.5))
@@ -747,6 +801,26 @@ class SoundReviewTests(unittest.TestCase):
         self.assertIn('- a sound stops at 00:34, cut before its end, between two lines', rows)
         self.assertNotIn('bed-', rows)
         self.assertNotIn('.wav', rows)
+
+    def test_a_pulse_is_read_as_loud_as_a_loudness_meter_reads_it(self):
+        """Found on the potato film (2026-12-01): a dry pulse set 19 dB under the voice by its loudness read 26.6
+        under by the median of 50 ms frames, which counts the quiet between its beats as its level. Beside a tune read
+        as it was set, the reviewer's sheet showed a 10 dB fall where the loudness fell 3, and a final reader took the
+        handover for the film ending. The rows give the level as a loudness meter reads it."""
+        c, rd = self.core, self.rd
+        ed = rd / '70-edit/video-01'
+        # a beat 10 dB under the voice for a quarter of every 200 ms, the rest 30 dB under: about 16 dB under in all
+        pulse = self.tone(ed / 'pulse.wav', 440, 12, 'if(lt(mod(t,0.2),0.05),0.316,0.0316)')
+        save(ed / 'timeline.json', {'audio_tracks': [
+            self.tracks[0], {'kind': 'music', 'file': str(pulse), 'start_s': 0, 'end_s': 12, 'volume': 1}]})
+        res = cli('sound-review', '--run', rd, '--video', 1)
+        rec = json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8'))
+        p = self.placed(rec, 'pulse.wav')
+        self.assertGreater(p['under_voice_db'], 25, p)                      # the frames' median: the quiet between
+        self.assertLess(abs(p['heard_under_voice_db'] - 16), 1.5, p)        # its loudness
+        self.assertLess(abs(res['music_under_voice_db']['quietest'] - 16), 1.5, res['music_under_voice_db'])
+        rows = '\n'.join(c.sound_rows(rec))
+        self.assertRegex(rows, r'- 00:00-00:12: music, 1[4-7](\.\d)? dB under the voice')
 
     def test_the_finished_file_is_measured_and_a_review_answers_for_its_build_and_its_file(self):
         c, rd = self.core, self.rd
@@ -920,6 +994,80 @@ class SoundReviewTests(unittest.TestCase):
             'L020': {'start': 5.0, 'end': 8.0}, 'L010': {'start': 12.0, 'end': 15.0}}}) if 'Yuan' in i['question'])
         self.assertEqual(item['measured'],
                          'planned as "Yoo-en"; the transcript heard nothing near it (recognised in 0 of its 2 uses)')
+
+    def test_a_sound_over_the_words_is_measured_as_a_listener_hears_it(self):
+        """The owner, 2026-11-30: sound effects played too loud beside the narration. Read by its median level, a
+        fork in soil sat 5 dB under the voice; read as a loudness meter reads both where words are said over it, it
+        rose 3 LU over them. The review now reads every sound that way and names the one closest to the words."""
+        c, rd = self.core, self.rd
+        ed = rd / '70-edit/video-01'
+        loud = self.tone(ed / 'clang.wav', 900, 0.5, '2')                  # about 6 LU over the voice, on its first line
+        save(ed / 'timeline.json', {'audio_tracks': self.tracks + [
+            {'kind': 'sfx', 'file': str(loud), 'start_s': 2.0, 'end_s': 2.5, 'beats': ['B01'], 'volume': 1}]})
+        res = cli('sound-review', '--run', rd, '--video', 1)
+        rec = json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8'))
+        w = self.placed(rec, 'clang.wav')['heard']['words']
+        self.assertLess(w['closest_db'], -4.0, w)
+        self.assertLess(abs(w['closest_at_s'] - 2.25), 0.3, w)
+        self.assertIsNone(self.placed(rec, 'hit.wav')['heard']['words'])   # in a pause: no words meet it
+        self.assertEqual(res['closest_to_the_words'][0]['file'], 'clang.wav')
+        self.assertTrue(any(x.startswith('clang.wav plays ') and 'over the voice under the words at 00:02' in x
+                            for x in res['look_at']), res['look_at'])
+        item = next(i for i in rec['listening_items'] if i['kind'] == 'sound effect')
+        self.assertEqual(item['question'], 'Does this sound get in the way of the words here?')
+        self.assertIn('over the voice there', item['measured'])
+        # a plan that holds it 12 LU under the words, and a copy that does not: said as baked for another plan
+        save(ed / 'sfx-levels.json', {'tracks': [{'id': 'clang', 'baked': {'file': str(loud)},
+                                                  'target_under_speech_db': 12, 'basis': 'loudest',
+                                                  'under_words': {'db': 12, 'how': 'asked'}}]})
+        res = cli('sound-review', '--run', rd, '--video', 1)
+        self.assertTrue(any('closer than its plan holds it (12 under the words)' in x for x in res['look_at']),
+                        res['look_at'])
+        self.assertEqual(res['closest_to_the_words'][0]['plan_holds_it'], 12)
+
+    def test_a_hit_is_read_against_the_voices_own_hits(self):
+        """The owner, 2026-12-01: effects still played too loud beside the narrator in a cut whose every sound sat at
+        its planned distance on the 400 ms meter. Short hits are read on 50 ms frames against the voice's own hits:
+        in a pause against the nearest words', and a single sound closer than its plan is named with what to do."""
+        c, rd = self.core, self.rd
+        ed = rd / '70-edit/video-01'
+        res = cli('sound-review', '--run', rd, '--video', 1)
+        rec = json.loads(c.sound_review_path(rd, 1).read_text(encoding='utf-8'))
+        # the effect at 17.0-17.5 s plays in the pause 16.5-19.5 s, about 6 dB under the voice's hits
+        pz = self.placed(rec, 'hit.wav')['heard']['hits']['pauses']
+        self.assertLess(abs(pz['closest_db'] - 6.0), 1.5, pz)
+        self.assertTrue(17.0 <= pz['at_s'] <= 17.5, pz)
+        rows = {(r['file'], r['where']): r for r in res['hits_closest_to_the_voice']}
+        self.assertEqual(rows[('hit.wav', 'in a pause')]['db_under_the_voice_hits'], pz['closest_db'])
+        # with no plan it is only listed; with a plan that holds it 12 under, it is named as closer than its plan
+        self.assertFalse(any('hit.wav' in x and 'pause' in x for x in res['look_at']), res['look_at'])
+        save(ed / 'sfx-levels.json', {'tracks': [{'id': 'hit', 'baked': {'file': str(self.hit)},
+                                                  'target_under_speech_db': 12, 'basis': 'loudest',
+                                                  'under_words': {'db': 12, 'how': 'asked'}}]})
+        res = cli('sound-review', '--run', rd, '--video', 1)
+        said = [x for x in res['look_at'] if x.startswith('hit.wav: in the voice\'s pause at 00:17')]
+        self.assertEqual(len(said), 1, res['look_at'])
+        self.assertIn('closer than its plan\'s 12: bake it again', said[0])
+        # the sheet asks about the hit that comes closest to the voice's
+        item = next(i for i in rec['listening_items'] if '"hit"' in i['measured'] and 'hits' in i['measured'])
+        self.assertIn('in the pause at 00:17', item['measured'])
+
+    def test_the_loudness_meter_is_the_standards(self):
+        """heard_frames is ITU-R BS.1770 as a stereo film plays a file: the published K-weighting at 48 kHz, the same
+        integrated loudness as ffmpeg's meter on a stereo file, and a mono file played on both channels."""
+        ar = self.core._audio_review()
+        (b1, a1), (b2, a2) = ar.kweight(48000)
+        for got, want in ((b1, [1.53512485958697, -2.69169618940638, 1.19839281085285]),
+                          (a1, [1.0, -1.69065929318241, 0.73248077421585]), (b2, [1.0, -2.0, 1.0]),
+                          (a2, [1.0, -1.99004745483398, 0.99007225036621])):
+            for x, y in zip(got, want):
+                self.assertAlmostEqual(x, y, places=9)
+        mono = self.tone(self.td / 'mono.wav', 1000, 6, '0.8')
+        stereo = self.td / 'stereo.wav'
+        self.ff('-i', mono, '-ac', 2, stereo)
+        heard = ar.integrated(ar.heard_frames(stereo))
+        self.assertAlmostEqual(heard, self.core.loudness_stats(stereo)['integrated_lufs'], delta=0.1)
+        self.assertAlmostEqual(ar.integrated(ar.heard_frames(mono)), heard, delta=0.05)
 
     def test_the_sheet_asks_about_the_words_only_where_words_are(self):
         ar = self.core._audio_review()

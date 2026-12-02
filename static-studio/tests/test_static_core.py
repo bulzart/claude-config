@@ -336,12 +336,12 @@ class StaticStudioTests(unittest.TestCase):
         save(vd/'direction.json',self.direction_doc())
         self.review('treatment',[{'id':'F1','severity':'minor','treatment':'A','problem':'the quiet middle may wear thin',
                                   'suggestion':'vary it'}],
-                    {'F1':{'action':'kept','note':'the quiet middle is meant to rest the viewer'}})
+                    {'F1':{'action':'kept','kept_because':'subjective','note':'the quiet middle is meant to rest the viewer'}})
         return cli('direction-lock','--run',self.run,'--video',1)
 
     def review_script(self):
         return self.review('script',[{'id':'F1','severity':'minor','lines':['L001-L002'],'problem':'the opening starts slowly'}],
-                           {'F1':{'action':'kept','note':'the slow start is the treatment choice'}})
+                           {'F1':{'action':'kept','kept_because':'subjective','note':'the slow start is the treatment choice'}})
 
     def write_plan(self, lock=True, review_script=True):
         self.lock_niche()
@@ -607,7 +607,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIn('script_review_round_2_required',res['issues'])   # a major finding asks for a fresh read
         self.assertFalse([x for x in res['issues'] if 'unchanged' in x])
         self.review('script',[{'id':'F1','severity':'minor','lines':['L010'],'problem':'one line still drags a bit'}],
-                    {'F1':{'action':'kept','note':'that drag is a deliberate breath'}})
+                    {'F1':{'action':'kept','kept_because':'subjective','note':'that drag is a deliberate breath'}})
         self.assertTrue(cli('plan-check','--run',self.run,'--video',1)['ready'])
         # Sealed findings can't be softened afterwards.
         r1=vd/'reviews/script-r1.json'
@@ -736,8 +736,17 @@ class StaticStudioTests(unittest.TestCase):
         self.assertNotIn(str(self.run),ptext)
         self.assertIn('final_review_r1_unanswered:F1',cli('release-check','--run',self.run,'--video',1,'--file',exp,expected=2)['issues'])
         self.answer_file(Path(rec['answers_file']),{'answers':{'F1':{'action':'kept','note':'the hold is the planned breath'}}})
+        self.assertIn('final_review_r1_unanswered:F1',                            # kept says why it is left (rules 5)
+                      cli('release-check','--run',self.run,'--video',1,'--file',exp,expected=2)['issues'])
+        self.answer_file(Path(rec['answers_file']),{'answers':{'F1':{'action':'kept','kept_because':'owner_decision',
+                                                                     'note':'a shorter hold needs narration the owner locked'}}})
+        rel=cli('release-check','--run',self.run,'--video',1,'--file',exp,expected=2)
+        self.assertTrue([w for w in rel['warnings'] if "left for the owner's decision" in w])   # said to the owner
+        self.answer_file(Path(rec['answers_file']),{'answers':{'F1':{'action':'kept','kept_because':'subjective',
+                                                                     'note':'the hold is the planned breath'}}})
         rel=cli('release-check','--run',self.run,'--video',1,'--file',exp,expected=2)
         self.assertFalse([x for x in rel['issues'] if x.startswith('final_')])   # other gates (no audio here) still block
+        self.assertFalse([w for w in rel['warnings'] if "left for the owner's decision" in w])
         self.assertEqual(rel['release_status'],'blocked')
         exp2=self.home/'export-2.mp4'; export(exp2,'maroon')                    # a different cut: not what was reviewed
         self.assertIn('final_review_outdated',cli('release-check','--run',self.run,'--video',1,'--file',exp2,expected=2)['issues'])
@@ -2561,7 +2570,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual(r['planned']['values'][0]['id'],'R1')
         self.assertTrue(r['planned']['values'][0]['payoff'])
         self.assertEqual(r['reader'][0]['why_it_matters'],'each turn changes what the people can do')
-        ans={'F1':{'action':'kept','note':'the slow start is the treatment choice'}}
+        ans={'F1':{'action':'kept','kept_because':'subjective','note':'the slow start is the treatment choice'}}
         self.answer_file(rec['answers_file'],{'answers':ans},reconcile=None)
         iss=cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']
         self.assertIn('script_review_r1_key_moments_not_reconciled_with_the_readers_account:B05',iss)
@@ -2648,7 +2657,7 @@ class StaticStudioTests(unittest.TestCase):
     def test_a_read_records_how_its_reader_was_isolated(self):
         self.write_plan(review_script=False)
         _,rec=self.review('script',[{'id':'F1','severity':'minor','lines':['L001-L002'],'problem':'the opening starts slowly'}],
-                          {'F1':{'action':'kept','note':'the slow start is the treatment choice'}})
+                          {'F1':{'action':'kept','kept_because':'subjective','note':'the slow start is the treatment choice'}})
         r=json.loads(Path(rec['record']).read_text(encoding='utf-8'))
         self.assertFalse(r['reader_confined'])
         self.assertIn('not confined',r['reader_route'])
@@ -3254,7 +3263,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertNotIn('longest pause',text)
         # A reader who saw every hold does not make silence a way to reach the length: still blocked.
         self.review('script',[{'id':'F1','severity':'minor','lines':['L002'],'problem':'the holds feel long here'}],
-                    {'F1':{'action':'kept','note':'the reader saw every hold and we keep them'}})
+                    {'F1':{'action':'kept','kept_because':'subjective','note':'the reader saw every hold and we keep them'}})
         res=cli('plan-check','--run',self.run,'--video',1,expected=2)
         self.assertTrue(any(x.startswith('runtime_reached_with_held_silence') for x in res['issues']),res['issues'])
         self.assertFalse(any(x.startswith('holds_changed') for x in res['issues']))
@@ -3437,6 +3446,28 @@ class StaticStudioTests(unittest.TestCase):
         content['tracks'][0]['segments'][0].update({'speed':1.05,'target_timerange':{'start':0,'duration':9523810}})
         save(draft/'draft_content.json',content)
         self.assertTrue(any('speed_1.05' in x for x in core.narration_track_issues(self.run,core.capcut_audio_segments(draft),expect)))
+        # Untouched (the owner, 2026-12-02: "do not edit anything about it, nor the volume ... not anything at all"):
+        # at volume 1, with nothing CapCut can do to its sound. A loudness setting CapCut keeps switched off is nothing.
+        self.assertIn('narration_track_1_volume_0.8_not_1_the_narration_is_never_turned',
+                      core.narration_track_issues(self.run,[dict(ok[0],volume=0.8)],expect))
+        self.assertEqual(core.narration_track_issues(self.run,[dict(ok[0],volume=1.0,processing=[])],expect),[])
+        content['tracks'][0]['segments'][0].update({'speed':1,'target_timerange':{'start':0,'duration':10000000},
+                                                    'extra_material_refs':['s1','n1','f1']})
+        content['materials'].update({'loudnesses':[{'id':'n1','enable':False,'target_loudness':0.0}],
+                                     'audio_fades':[{'id':'f1','fade_in_duration':0,'fade_out_duration':0}]})
+        save(draft/'draft_content.json',content)
+        self.assertEqual(core.narration_track_issues(self.run,core.capcut_audio_segments(draft),expect),[])
+        content['materials']['loudnesses'][0]['enable']=True
+        content['materials']['audio_fades'][0]['fade_in_duration']=500000
+        save(draft/'draft_content.json',content)
+        self.assertIn('narration_track_1_sound_changed_in_capcut:audio_fades,loudnesses',
+                      core.narration_track_issues(self.run,core.capcut_audio_segments(draft),expect))
+        content['materials']['loudnesses'][0]['enable']=False
+        content['materials']['audio_fades'][0]['fade_in_duration']=0
+        content['tracks'][0]['segments'][0]['common_keyframes']=[{'property_type':'KFTypeVolume','keyframe_list':[{}]}]
+        save(draft/'draft_content.json',content)
+        self.assertIn('narration_track_1_sound_changed_in_capcut:keyframes',
+                      core.narration_track_issues(self.run,core.capcut_audio_segments(draft),expect))
         raw=f.read_bytes(); f.write_bytes(raw[:150000]+b'\0'*2000+raw[152000:])   # the approved file changed after the retime
         self.assertIn('narration_file_changed_since_retime_shots',core.narration_track_issues(self.run,ok,expect))
 
@@ -4490,48 +4521,33 @@ class StaticStudioTests(unittest.TestCase):
                 self.assertAlmostEqual(at-t_from,1.0-lead,delta=0.04)
             self.assertAlmostEqual(0.01*length,0.1,delta=0.03)                # one breath, not two halves
 
-    def test_a_fade_touches_only_audible_room_tone(self):
-        import numpy as np, soundfile as sf
+    def test_the_narration_is_never_faded_into_or_out_of_a_silence(self):
+        """The owner, 2026-12-02: "do not edit anything about it, nor the volume, nor master, not anything at all".
+        A held silence is added between the voice's own samples; a fade on the voice's room tone is an edit of the
+        narration too, so none is made, even where the room tone is audible and one could be."""
         core=self.load_core()
         gaps=[0.6,0.6,1.0,0.6,0.6,0.6,0.6,0.6,0.6,0.8]
-        # A recording with audible room tone in its silences (about 45 dB under the voice).
         vd,d,_=self.recorded_with_gaps(gaps,room=0.0013,pauses={3:{'pause_total_s':1.8,'pause_via':'edit',**HELD}})
-        r=[x for x in json.loads((d/'line-times.json').read_text())['lines'] if x['id']=='L003'][0]
-        self.assertLess(r['gap_floor_under_speech_db'],core._av().AUDIBLE_FLOOR_UNDER_DB)
-        refused=cli('hold-decide','--run',self.run,'--video',1,'--line','L003','--stage','narration','--no-hold',
-                    '--into','fade','--reason','a fade with nothing added would only change the voice',expected=2)
-        self.assertIn('nothing is added',json.dumps(refused))
-        last=cli('hold-decide','--run',self.run,'--video',1,'--line','L010','--stage','narration','--total',2.0,
-                 '--out-of','fade','--reason','the ending fades back in to nothing at all',expected=2)
-        self.assertIn('nothing follows the last line',json.dumps(last))
-        dec=cli('hold-decide','--run',self.run,'--video',1,'--line','L003','--stage','narration','--total',1.8,
-                '--into','fade','--out-of','fade','--reason','the room tone eases into the held silence and back')['decision']
-        f=dec['transition']['fades_on_narration_clock']
-        self.assertTrue(f['into'] and f['out_of'])
-        self.assertGreaterEqual(f['into'][0],r['gap_subrun_s'][0])            # inside the quiet stretch only
-        self.assertLessEqual(f['out_of'][1],r['gap_subrun_s'][1])
-        self.two_shots(10)
-        cli('retime-shots','--run',self.run,'--video',1)                     # the voice-unchanged check passes
-        plan=json.loads((self.run/'70-edit/video-01/edit-plan.json').read_text())
-        h=plan['holds'][0]
-        self.assertEqual((h['transition']['into'],h['transition']['out_of']),('fade','fade'))
-        self.assertAlmostEqual(h['resulting_gap_s'],1.8,delta=core.HOLD_VERIFY_TOL_S)
-        # The room tone really fades to the splice: the last 50 ms before it are far quieter than in the recording.
-        a,sr=sf.read(str(d/'narration.wav'),dtype='float32',always_2d=True); b,_=sf.read(str(d/'narration-edit.wav'),dtype='float32',always_2d=True)
-        at=h['at_audio_s']; rms=lambda x: float(np.sqrt(np.mean(x**2))+1e-9)
-        before_orig=rms(a[int((at-0.05)*sr):int(at*sr),0]); before_edit=rms(b[int((at-0.05)*sr):int(at*sr),0])
-        self.assertLess(20*np.log10(before_edit/before_orig),-6)
-
-    def test_a_fade_is_refused_where_the_silence_is_already_silent(self):
-        gaps=[0.6,0.6,1.0,0.6,0.6,0.6,0.6,0.6,0.6,0.8]
-        vd,d,_=self.recorded_with_gaps(gaps,pauses={3:{'pause_total_s':1.8,'pause_via':'edit',**HELD}})
-        res=cli('hold-decide','--run',self.run,'--video',1,'--line','L003','--stage','narration','--total',1.8,
-                '--into','fade','--reason','the room tone eases into the held silence',expected=2)
-        self.assertIn('silence already',json.dumps(res))
+        for flags in (['--into','fade'],['--out-of','fade'],['--into','fade','--out-of','fade']):
+            res=cli('hold-decide','--run',self.run,'--video',1,'--line','L003','--stage','narration','--total',1.8,
+                    *flags,'--reason','the room tone eases into the held silence and back',expected=2)
+            self.assertIn('never edited',json.dumps(res))
         pv=cli('holds','--run',self.run,'--video',1,'--preview','L003','--totals','1.8','--into','clean,fade')['preview']
         self.assertEqual([v['variant'] for v in pv['variants']],['voice-gap','total-1.80s'])
-        self.assertTrue(pv['refused'] and 'silence already' in json.dumps(pv['refused']))
+        self.assertEqual({(v['into'],v['out_of']) for v in pv['variants']},{('clean','clean')})
+        self.assertIn('never edited',json.dumps(pv['refused']))
         self.assertIn('Not rendered',Path(pv['guide']).read_text(encoding='utf-8'))
+        # A decision written before the rule with a fade in it is not applied: retime-shots asks for it again, clean.
+        cli('hold-decide','--run',self.run,'--video',1,'--line','L003','--stage','narration','--total',1.8,
+            '--reason','the turn lands and the room settles before the next line')
+        hp=core.holds_path(self.run,1)
+        data=json.loads(hp.read_text(encoding='utf-8'))
+        data['decisions']['L003']['transition']['into']='fade'
+        hp.write_text(json.dumps(data),encoding='utf-8')
+        self.two_shots(10)
+        res=cli('retime-shots','--run',self.run,'--video',1,expected=2)
+        self.assertIn('never edited',json.dumps(res))
+        self.assertFalse((self.run/'70-edit/video-01/edit-plan.json').exists())
 
     def test_the_bed_around_a_silence_is_carried_and_checked(self):
         gaps=[0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.8]
@@ -5319,6 +5335,134 @@ class BedLevelsTests(unittest.TestCase):
             self.assertIn('note', rows['soft'])
             self.assertTrue((t/'levels.json').is_file())
 
+    def test_a_single_sound_is_levelled_by_its_loudest_moment(self):
+        """A short, sharp sound levelled by its overall loudness plays its hit far louder than asked: a fork in soil
+        asked 5 dB under the voice rose 3 LU over it on the last words of a line (2026-11-30)."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            ff = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *map(str, a)], check=True)
+            ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=6,volume=0.5', t/'voice.wav')
+            # a hit as loud as the voice for 0.1 s, then a tail 15 dB under it for 3.9 s
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.0625*sin(2*PI*440*t)*if(lt(t,0.1),1,0.178)':s=44100:d=4", t/'hit.wav')
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'body', 'file': str(t/'hit.wav'), 'under_speech_db': 10},
+                {'id': 'loud', 'file': str(t/'hit.wav'), 'under_speech_db': 10, 'basis': 'loudest'},
+                {'id': 'odd', 'file': str(t/'hit.wav'), 'under_speech_db': 10, 'basis': 'peak'},
+                {'id': 'lead', 'file': str(t/'hit.wav'), 'under_speech_db': 10, 'under_words_db': False}]})
+            out = cli('bed-levels', '--plan', t/'plan.json')
+            self.assertFalse(out['ok'])
+            rows = {r['id']: r for r in out['tracks']}
+            loud, body = rows['loud'], rows['body']
+            # by its loudest moment, the hit lands where it is asked
+            self.assertAlmostEqual(out['speech_lufs'] - (loud['loudest_lufs'] + loud['gain_by_loudness_db']), 10.0,
+                                   delta=0.3)
+            # and by its hit (2026-12-01): its loudest 50 ms lands 10 under the voice's own hits too, so it comes down by
+            # how far its hit stands over its loudest moment beyond the voice's (a steady tone here: its hits are its level)
+            self.assertGreater(loud['hits']['lowered_db'], 4.0)
+            self.assertAlmostEqual(loud['gain_by_loudness_db'] - loud['gain_db'], loud['hits']['lowered_db'], delta=0.01)
+            self.assertEqual((loud['basis'], loud['under_words']['db']), ('loudest', 10.0))
+            # by its body, the same hit would play about 8 LU louder than asked
+            self.assertGreater(body['gain_db'] - loud['gain_db'], 6.0)
+            # one hit in four seconds is no part of the sound's usual swing: under the words it is held to 10 as well
+            self.assertLess(body['swing_db'], 1.0)
+            self.assertAlmostEqual(body['under_words']['db'], 10.0, delta=1.0)
+            self.assertIn('basis is', rows['odd']['error'])
+            self.assertIn('under_words_why', rows['lead']['error'])
+
+    def test_hits_keep_the_distance_the_plan_asks(self):
+        """The owner, 2026-12-01: effects played too loud beside the narrator, though every one sat at its planned
+        distance on the 400 ms meter. A short hit is averaged away in 400 ms: a fork's thud came 1.6 dB under the
+        voice's peaks in a pause its plan held it 6 under. A single sound placed in the film keeps its closest hit in a
+        pause as far under the voice's own hits as its plan asks; a bed whose hits stand out of it further than the
+        voice's stressed syllables stand out of the voice comes down by the difference; a steady bed is left as it was."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            ff = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *map(str, a)], check=True)
+            # a voice with syllables: two lines, 0.5-3 s and 5-8 s, and a pause between them
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*220*t)*(0.35+0.65*abs(sin(2*PI*3*t)))"
+               "*(between(t,0.5,3)+between(t,5,8))':s=44100:d=9", t/'voice.wav')
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*1000*t)*lt(t,0.05)':s=44100:d=1", t/'click.wav')
+            ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=9,volume=0.05', t/'steady.wav')
+            # water drops: a 30 ms drop every half second over a faint floor
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.003*sin(2*PI*300*t)+0.5*sin(2*PI*2000*t)*lt(mod(t,0.5),0.03)'"
+               ':s=44100:d=9', t/'drops.wav')
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'click', 'file': str(t/'click.wav'), 'under_speech_db': 8, 'basis': 'loudest', 'at': 3.8},
+                {'id': 'steady', 'file': str(t/'steady.wav'), 'under_speech_db': 15, 'at': 0.0},
+                {'id': 'drops', 'file': str(t/'drops.wav'), 'under_speech_db': 15, 'at': 0.0}]})
+            out = cli('bed-levels', '--plan', t/'plan.json')
+            rows = {r['id']: r for r in out['tracks']}
+            click, steady, drops = rows['click'], rows['steady'], rows['drops']
+            # the click in the pause: by its loudest moment alone its hit came closer than 8; now it sits 8 under
+            self.assertLess(click['hits']['by_its_loudest_moment_alone_db'], 7.0, click['hits'])
+            self.assertAlmostEqual(click['hits']['closest_in_a_pause_db'], 8.0, delta=0.05)
+            self.assertAlmostEqual(click['gain_by_loudness_db'] - click['gain_db'], click['hits']['lowered_db'], delta=0.01)
+            self.assertLess(abs(click['hits']['at_s'] - 3.825), 0.06)
+            # the steady bed is left at its level; the drops come down by how far their hits outstand the voice's
+            self.assertEqual((steady['hits']['lowered_db'], steady['gain_db']), (0.0, steady['gain_by_loudness_db']))
+            h = drops['hits']
+            self.assertGreater(h['lowered_db'], 3.0, h)
+            self.assertAlmostEqual(h['lowered_db'], h['recurring_over_body_db'] - h['voice_syllables_over_its_level_db'],
+                                   delta=0.02)
+            self.assertIn('so its hits keep the distance', h['why'])
+
+    def test_a_noise_keeps_its_distance_where_the_words_are_carried(self):
+        """The owner, 2026-12-01: "the wind sound at the beginning is still too high too and i can barely hear the
+        narration, and all similar sounds to it too(not the music though it okay)". On both windows the breezes and the
+        music sat as far under the voice as planned; in the bands that carry the words (1-4 and 4-8 kHz) the breezes sat
+        far closer. A hiss comes down until a typical moment of it under the words sits its planned distance under the
+        voice in both bands; a low hum at the same loudness is left as it was; a bright single sound under the words
+        comes down as well; a sound meant to lead is not read there, nor is any sound against a voice that does not use
+        those bands (a low tone, as other tests' voices are)."""
+        import numpy as np, soundfile as sf
+        from scipy.signal import lfilter
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            sr, rng = 44100, np.random.default_rng(7)
+            x = np.arange(sr * 10) / sr
+            lines = ((x > 0.5) & (x < 4)) | ((x > 5) & (x < 9))
+            # a voice with speech's slope (flat to 500 Hz, 6 dB an octave down to 2 kHz, 12 above), in syllables: lines
+            # 0.5-4 and 5-9 s
+            pole = lambda hz, y: lfilter([1 - np.exp(-2 * np.pi * hz / sr)], [1, -np.exp(-2 * np.pi * hz / sr)], y)
+            voice = pole(2000, pole(500, rng.standard_normal(len(x)))) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 3 * x)))
+            sf.write(str(t/'voice.wav'), (0.5 * voice * lines / np.abs(voice).max()).astype('float32'), sr)
+            # a wind's hiss and a rustle of leaves: noise with little under 1 kHz
+            hp = np.exp(-2 * np.pi * 1000 / sr)
+            hiss = lambda n: lfilter([1, -1], [1, -hp], rng.standard_normal(n))
+            sf.write(str(t/'hiss.wav'), (0.1 * hiss(len(x))).astype('float32'), sr)
+            sf.write(str(t/'hum.wav'), (0.1 * np.sin(2 * np.pi * 110 * x) + 0.05 * np.sin(2 * np.pi * 220 * x)).astype('float32'), sr)
+            sf.write(str(t/'rustle.wav'), (0.1 * hiss(sr)).astype('float32'), sr)
+            sf.write(str(t/'tone.wav'), (0.3 * np.sin(2 * np.pi * 220 * x) * lines).astype('float32'), sr)
+            tracks = [{'id': 'hiss', 'file': str(t/'hiss.wav'), 'under_speech_db': 15, 'at': 0.0},
+                      {'id': 'hum', 'file': str(t/'hum.wav'), 'under_speech_db': 15, 'at': 0.0},
+                      {'id': 'rustle', 'file': str(t/'rustle.wav'), 'under_speech_db': 12, 'basis': 'loudest', 'at': 1.5},
+                      {'id': 'lead', 'file': str(t/'hiss.wav'), 'under_speech_db': 15, 'at': 0.0, 'under_words_db': False,
+                       'under_words_why': 'the storm leads over the words here on purpose'}]
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': tracks})
+            rows = {r['id']: r for r in cli('bed-levels', '--plan', t/'plan.json')['tracks']}
+            hiss, hum, rustle = rows['hiss'], rows['hum'], rows['rustle']
+            closest = lambda r: min(v for v in r['bands']['under_voice_db'].values() if v is not None)
+            # by its loudness alone the hiss sat closer than 15 where the words are carried; now its closest band is at 15
+            self.assertGreater(hiss['bands']['lowered_db'], 3.0, hiss)
+            self.assertAlmostEqual(closest(hiss), 15.0, delta=0.15)
+            self.assertEqual(hiss['bands']['under_voice_db']['4-8 kHz'], closest(hiss))
+            self.assertAlmostEqual(hiss['gain_by_loudness_db'] - hiss['gain_db'], hiss['bands']['lowered_db'], delta=0.02)
+            self.assertIn('where the voice carries 4-8 kHz', hiss['bands']['why'])
+            self.assertAlmostEqual(hiss['under_speech_db_as_set'], 15.0 + hiss['bands']['lowered_db'], delta=0.15)
+            # the hum at the same loudness keeps its level: it spends it low, where the words are not carried
+            self.assertEqual(hum['bands']['lowered_db'], 0.0)
+            self.assertEqual(hum['gain_db'], hum['gain_by_loudness_db'])
+            self.assertGreater(closest(hum), 25.0, hum)
+            self.assertNotIn('under_speech_db_as_set', hum)
+            # a bright single sound under the words comes down to its distance as well
+            self.assertGreater(rustle['bands']['lowered_db'], 3.0, rustle)
+            self.assertAlmostEqual(closest(rustle), 12.0, delta=0.15)
+            # a sound meant to lead over the words is not read there
+            self.assertNotIn('bands', rows['lead'])
+            # nor is any sound against a voice that does not use those bands (a low tone)
+            save(t/'tone.json', {'narration': str(t/'tone.wav'), 'tracks': tracks[:1]})
+            self.assertNotIn('bands', cli('bed-levels', '--plan', t/'tone.json')['tracks'][0])
+
 
 class BedBakeTests(unittest.TestCase):
     """bed-levels --bake: the bed as it must play lives in its file (stretch, gain, fades), recorded against its source."""
@@ -5345,9 +5489,11 @@ class BedBakeTests(unittest.TestCase):
             r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(baked)],
                                capture_output=True, text=True)
             self.assertAlmostEqual(float(r.stdout), 4.0, delta=0.05)                     # its stretch only
-            save(t/'check.json', {'narration': str(t/'voice.wav'), 'tracks': [{'id': 'b', 'file': str(baked), 'under_speech_db': 0}]})
-            chk = cli('bed-levels', '--plan', t/'check.json')
-            self.assertAlmostEqual(chk['tracks'][0]['file_lufs'] - chk['speech_lufs'], -20.0, delta=1.0)   # 20 dB under the voice
+            spec = importlib.util.spec_from_file_location('static_core_bake', TOOL)
+            core = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(core)
+            self.assertAlmostEqual(core.loudness_stats(baked)['integrated_lufs'] - out['speech_lufs'], -20.0,
+                                   delta=1.0)                                                # 20 dB under the voice
             prov = json.loads((rd/'70-edit/video-01/music-provenance.json').read_text(encoding='utf-8'))['tracks']
             rec = prov[os.path.normcase(str(baked.resolve()))]
             self.assertEqual(rec['beats'], ['B01'])
@@ -5378,45 +5524,135 @@ class BedBakeTests(unittest.TestCase):
             prov = json.loads((rd/'70-edit/video-01/music-provenance.json').read_text(encoding='utf-8'))['tracks']
             self.assertEqual(prov[os.path.normcase(str(b.resolve()))]['derivation']['src_start_s'], 6.0)
 
-    def test_a_low_cut_bed_lands_at_its_level_with_more_of_what_a_phone_plays(self):
+    def test_beds_keep_the_sound_standard_or_say_why_they_depart(self):
+        """The sound standard (2026-12-02), traced from the film the owner held up as the example of a clean mix: music
+        at least 19 dB under the voice and whole, any other bed at least 15. Its figures are starting points, never a
+        cage: a plan closer than them, a low cut on music or the step-back turned off on a bed is refused until it says
+        why (standard_why), and then levelled with its reason in its row. A single sound keeps its own rules; an EQ on
+        a bed that is not music is a plain choice; the step-back is never put on music."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            mus, fx = t/'music', t/'sfx'
+            mus.mkdir(); fx.mkdir()
+            ff = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *map(str, a)], check=True)
+            ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=6,volume=0.5', t/'voice.wav')
+            ff('-f', 'lavfi', '-i', 'sine=frequency=220:duration=6,volume=0.5', mus/'M.wav')
+            ff('-f', 'lavfi', '-i', 'sine=frequency=660:duration=6,volume=0.3', fx/'air.wav')
+            why = 'a montage the music drives, with only three words over it'
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'music-18', 'file': str(mus/'M.wav'), 'under_speech_db': 18},
+                {'id': 'music-18-why', 'file': str(mus/'M.wav'), 'under_speech_db': 18, 'standard_why': why},
+                {'id': 'music-19', 'file': str(mus/'M.wav'), 'under_speech_db': 19},
+                {'id': 'named-music-18', 'file': str(fx/'air.wav'), 'under_speech_db': 18, 'kind': 'music'},
+                {'id': 'air-14', 'file': str(fx/'air.wav'), 'under_speech_db': 14, 'kind': 'ambience'},
+                {'id': 'air-15', 'file': str(fx/'air.wav'), 'under_speech_db': 15, 'kind': 'ambience'},
+                {'id': 'old-cut', 'file': str(mus/'M.wav'), 'under_speech_db': 22, 'low_cut': True},
+                {'id': 'music-lc', 'file': str(mus/'M.wav'), 'under_speech_db': 22, 'low_cut_hz': 80},
+                {'id': 'air-lc', 'file': str(fx/'air.wav'), 'under_speech_db': 20, 'kind': 'ambience', 'low_cut_hz': 60},
+                {'id': 'music-bands', 'file': str(mus/'M.wav'), 'under_speech_db': 22, 'bands': True},
+                {'id': 'air-kept', 'file': str(fx/'air.wav'), 'under_speech_db': 20, 'kind': 'ambience', 'bands': False},
+                {'id': 'bad-eq', 'file': str(fx/'air.wav'), 'under_speech_db': 20, 'kind': 'ambience', 'high_cut_hz': 5},
+                {'id': 'knock', 'file': str(fx/'air.wav'), 'under_speech_db': 4, 'basis': 'loudest'},
+                {'id': 'unnamed', 'file': str(fx/'air.wav'), 'under_speech_db': 4}]})
+            out = cli('bed-levels', '--plan', t/'plan.json')
+            self.assertFalse(out['ok'])
+            rows = {r['id']: r for r in out['tracks']}
+            refused = {k for k, r in rows.items() if 'error' in r}
+            self.assertEqual(refused, {'music-18', 'named-music-18', 'air-14', 'old-cut', 'music-lc', 'music-bands',
+                                       'air-kept', 'bad-eq'})
+            for k in ('music-18', 'named-music-18', 'air-14', 'music-lc', 'air-kept', 'old-cut'):
+                self.assertIn('sound standard', rows[k]['error'])
+                self.assertNotIn('"', rows[k]['error'])                # it names the standard, never a film
+            self.assertIn('closer than the 19 the standard starts at', rows['music-18']['error'])
+            self.assertIn('standard_why', rows['music-18']['error'])
+            self.assertIn('low_cut_hz', rows['old-cut']['error'])
+            self.assertIn('a low cut on music', rows['music-lc']['error'])
+            self.assertIn('not music', rows['music-bands']['error'])
+            self.assertIn('20 to 20000', rows['bad-eq']['error'])
+            # with its reason, the departure is levelled and carries the reason in its row
+            dep = rows['music-18-why']['departs_from_the_standard']
+            self.assertEqual(dep['why'], why)
+            self.assertIn('music planned 18 dB under the voice', dep['how'][0])
+            self.assertIn('gain_db', rows['music-18-why'])
+            # a low cut on a bed that is not music is a plain choice, read and recorded
+            self.assertEqual(rows['air-lc']['eq'], {'low_cut_hz': 60.0})
+            self.assertNotIn('departs_from_the_standard', rows['air-lc'])
+            self.assertEqual((rows['music-19']['kind'], rows['air-15']['kind']), ('music', 'ambience'))
+            for k in ('music-19', 'air-15', 'knock', 'unnamed'):
+                self.assertIn('gain_db', rows[k])
+            self.assertNotIn('kind', rows['knock'])           # a single sound, and a row that says nothing, as before
+
+    def test_a_copy_is_held_down_under_the_words_and_nowhere_else(self):
+        """The owner, 2026-11-30: sound effects played too loud beside the narration. A copy baked for a place in the
+        film is lowered where words are said over it and would come too close to them, by just enough, and plays as
+        baked in the voice's pauses. One sound placed twice is two copies: each is held under its own words."""
         with tempfile.TemporaryDirectory() as td:
             t = Path(td)
             rd = t/'run'
             save(rd/'state.json', {'schema': 'static-youtube-longform-v1'})
-            mus = rd/'70-edit/video-01/music'; mus.mkdir(parents=True)
-            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
-                            'sine=frequency=440:duration=6,volume=0.5', str(t/'voice.wav')], check=True)
-            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',    # music mostly low
-                            'aevalsrc=0.5*sin(2*PI*80*t)+0.1*sin(2*PI*440*t):s=48000:d=6', str(mus/'M3.wav')], check=True)
-            save(rd/'70-edit/video-01/music-provenance.json',
-                 {'video': 1, 'tracks': {os.path.normcase(str((mus/'M3.wav').resolve())): {'beats': ['B03'], 'production_rev': 3}}})
-            save(t/'plan.json', {'narration': str(t/'voice.wav'),
-                                 'tracks': [{'id': 'plain', 'file': str(mus/'M3.wav'), 'under_speech_db': 20},
-                                            {'id': 'cut', 'file': str(mus/'M3.wav'), 'under_speech_db': 20, 'low_cut': True}]})
-            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', mus, '--run', rd, '--video', 1)
+            fx = rd/'70-edit/video-01/sfx'; fx.mkdir(parents=True)
+            ff = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *map(str, a)], check=True)
+            # the voice: two lines, 0.5-3.0 s and 5.0-8.0 s; a steady sound under it from 1 s, 3 LU under the voice
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.125*sin(2*PI*220*t)*(between(t,0.5,3)+between(t,5,8))':s=44100:d=9",
+               t/'voice.wav')
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.125*sin(2*PI*1000*t)':s=44100:d=6", fx/'drone.wav')
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'one', 'file': str(fx/'drone.wav'), 'under_speech_db': 3, 'under_words_db': 12, 'at': 1.0},
+                {'id': 'two', 'file': str(fx/'drone.wav'), 'under_speech_db': 3, 'under_words_db': 12, 'at': 2.0},
+                {'id': 'free', 'file': str(fx/'drone.wav'), 'under_speech_db': 3, 'dur': 5.0, 'at': 1.0,
+                 'under_words_db': False, 'under_words_why': 'the sound leads here on purpose, over the words'}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', fx, '--run', rd, '--video', 1)
             rows = {r['id']: r for r in out['tracks']}
-            plain, cut = (Path(rows[k]['baked']['file']) for k in ('plain', 'cut'))
-            self.assertNotEqual(plain, cut)
-            self.assertIn('.lowcut', cut.name)
-            self.assertEqual(rows['cut']['low_cut'], {'highpass_hz': 70.0, 'shelf_hz': 200.0, 'shelf_db': -4.0})
-            save(t/'check.json', {'narration': str(t/'voice.wav'),
-                                  'tracks': [{'id': k, 'file': str(f), 'under_speech_db': 0} for k, f in (('plain', plain), ('cut', cut))]})
-            chk = {r['id']: r for r in cli('bed-levels', '--plan', t/'check.json')['tracks']}
-            for k in ('plain', 'cut'):                                                  # both 20 dB under the voice
-                self.assertAlmostEqual(chk[k]['file_lufs'] - out['speech_lufs'], -20.0, delta=1.0)
-            spec = importlib.util.spec_from_file_location('static_core_low_cut', TOOL)
+            one, two = rows['one'], rows['two']
+            self.assertNotEqual(one['baked']['file'], two['baked']['file'])
+            self.assertIn('.at1s', Path(one['baked']['file']).name)
+            self.assertIn('.at2s', Path(two['baked']['file']).name)
+            self.assertLess(one['duck']['before']['closest_db'], 4.0)
+            self.assertGreaterEqual(one['duck']['after']['closest_db'], 11.5)        # held down under the words
+            self.assertGreater(one['duck']['deepest_db'], 7.0)
+            # in the voice's pause (3.0-5.0 s in the film) it plays as baked: 3 under the voice
+            spec = importlib.util.spec_from_file_location('static_core_duck', TOOL)
             core = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(core)
-            above = {k: core.loudness_stats(f, 'highpass=f=300:p=2')['integrated_lufs'] for k, f in (('plain', plain), ('cut', cut))}
-            self.assertGreater(above['cut'] - above['plain'], 2.5)                    # more of it where a phone plays
-            prov = json.loads((rd/'70-edit/video-01/music-provenance.json').read_text(encoding='utf-8'))['tracks']
-            self.assertEqual(prov[os.path.normcase(str(cut.resolve()))]['derivation']['low_cut']['shelf_db'], -4.0)
-            self.assertNotIn('low_cut', prov[os.path.normcase(str(plain.resolve()))]['derivation'])
-            save(t/'bad.json', {'narration': str(t/'voice.wav'),
-                                'tracks': [{'id': 'x', 'file': str(mus/'M3.wav'), 'under_speech_db': 20, 'low_cut': 'yes'}]})
-            bad = cli('bed-levels', '--plan', t/'bad.json')
-            self.assertFalse(bad['ok'])
-            self.assertIn('low_cut', bad['tracks'][0]['error'])
+            ar = core._audio_review()
+            p = ar.heard_frames(one['baked']['file'])
+            self.assertAlmostEqual(out['speech_lufs'] - float(ar.lufs(p[54:66].mean())), 3.0, delta=0.6)
+            # a sound meant to lead over the words is left as it is
+            self.assertNotIn('duck', rows['free'])
+            self.assertEqual(rows['free']['under_words']['db'], False)
+
+    def test_hits_are_held_under_the_words_as_well(self):
+        """2026-12-01: under the words the duck reads both windows. Water drops whose 400 ms level already sat far
+        enough under the words still struck close to the voice's syllables; their hits are held down there too, and
+        in the voice's pause they play as baked."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            rd = t/'run'
+            save(rd/'state.json', {'schema': 'static-youtube-longform-v1'})
+            fx = rd/'70-edit/video-01/sfx'; fx.mkdir(parents=True)
+            ff = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *map(str, a)], check=True)
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*220*t)*(0.35+0.65*abs(sin(2*PI*3*t)))"
+               "*(between(t,0.5,3)+between(t,5,8))':s=44100:d=9", t/'voice.wav')
+            ff('-f', 'lavfi', '-i', "aevalsrc='0.003*sin(2*PI*300*t)+0.5*sin(2*PI*2000*t)*lt(mod(t,0.5),0.03)'"
+               ':s=44100:d=9', fx/'drops.wav')
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'drops', 'file': str(fx/'drops.wav'), 'under_speech_db': 6, 'under_words_db': 12, 'at': 0.0}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', fx, '--run', rd, '--video', 1)
+            duck = out['tracks'][0]['duck']
+            # the 400 ms window alone would hardly hold them: their hits came close to the voice's own under the words
+            self.assertGreater(duck['before']['closest_db'], 10.0, duck)
+            self.assertLess(duck['hits_before']['closest_db'], 9.0, duck)
+            self.assertGreater(duck['deepest_db'], 2.0, duck)
+            self.assertGreaterEqual(duck['hits_after']['closest_db'], 11.0, duck)
+            # in the voice's pause (3.0-5.0 s) the drops play as baked
+            spec = importlib.util.spec_from_file_location('static_core_hits_duck', TOOL)
+            core = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(core)
+            ar = core._audio_review()
+            baked = ar.heard_frames(out['tracks'][0]['baked']['file'])
+            gain = out['tracks'][0]['gain_db']
+            plain = ar.heard_frames(fx/'drops.wav', gain_db=gain)
+            self.assertAlmostEqual(float(ar.lufs(baked[72:88].mean())), float(ar.lufs(plain[72:88].mean())), delta=0.3)
 
     def test_an_mp3_sound_is_baked_to_a_wav_copy(self):
         with tempfile.TemporaryDirectory() as td:
@@ -5432,6 +5668,206 @@ class BedBakeTests(unittest.TestCase):
             baked = Path(out['tracks'][0]['baked']['file'])
             self.assertEqual(baked.suffix, '.wav')
             self.assertTrue(baked.is_file())
+
+
+class SpeechBandStepBackTests(unittest.TestCase):
+    """The sound standard's step-back (2026-12-02): under the words, and only there, a sound that is not music and
+    spends its loudness where the words are carried steps its top back (audio_review.bake_band_duck), so the voice
+    keeps 1-8 kHz while the sound keeps its body, and where nobody speaks it plays whole. The owner, approving it: no
+    pumping, no muffling, no unnatural change between speech and silence, and never on every sound by default."""
+
+    SR = 44100
+
+    @staticmethod
+    def _ar():
+        spec = importlib.util.spec_from_file_location('static_core_step_back', TOOL)
+        core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(core)
+        return core, core._audio_review()
+
+    def _sounds(self, t):
+        """A voice with speech's slope, in syllables, in two lines (0.5-4.0 and 8.0-10.5 s: between them the step-back
+        is fully open from 5.5 to 6.5 s); an air (noise from 200 Hz to 5 kHz, most of its loudness where the words are
+        carried); a rustle a second long; a low hum."""
+        import numpy as np, soundfile as sf
+        from scipy.signal import lfilter, butter, sosfilt
+        sr, rng = self.SR, np.random.default_rng(7)
+        x = np.arange(int(sr * 11.0)) / sr
+        lines = ((x > 0.5) & (x < 4.0)) | ((x > 8.0) & (x < 10.5))
+        pole = lambda hz, y: lfilter([1 - np.exp(-2 * np.pi * hz / sr)], [1, -np.exp(-2 * np.pi * hz / sr)], y)
+        voice = pole(2000, pole(500, rng.standard_normal(len(x)))) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 3 * x)))
+        sf.write(str(t/'voice.wav'), (0.5 * voice * lines / np.abs(voice).max()).astype('float32'), sr)
+        noise = lambda lo, hi, n: sosfilt(butter(4, [lo, hi], btype='band', fs=sr, output='sos'), rng.standard_normal(n))
+        rms = lambda y: y / np.sqrt(np.mean(y ** 2))
+        sf.write(str(t/'air.wav'), (0.02 * rms(noise(200, 5000, len(x)))).astype('float32'), sr)
+        sf.write(str(t/'air2.wav'), (0.02 * rms(noise(200, 5000, len(x)))).astype('float32'), sr)
+        sf.write(str(t/'rustle.wav'), (0.02 * rms(noise(1000, 7000, sr))).astype('float32'), sr)
+        sf.write(str(t/'hum.wav'), (0.1 * np.sin(2 * np.pi * 110 * x) + 0.05 * np.sin(2 * np.pi * 220 * x)).astype('float32'), sr)
+
+    def _band_db(self, path, lo, hi, a_s, b_s, gain_db=0.0):
+        """A file's power between lo and hi Hz over [a_s, b_s] (dB), with a gain."""
+        import numpy as np, soundfile as sf
+        from scipy.signal import butter, sosfiltfilt
+        y, sr = sf.read(str(path), dtype='float64', always_2d=True)
+        y = y.mean(1) * 10 ** (gain_db / 20)
+        z = sosfiltfilt(butter(4, [lo, hi], btype='band', fs=sr, output='sos'), y)[int(a_s * sr):int(b_s * sr)]
+        return 10 * np.log10(np.mean(z ** 2) + 1e-30)
+
+    def test_a_bright_bed_steps_back_its_top_under_the_words_and_nowhere_else(self):
+        import numpy as np
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            self._sounds(t)
+            # the duck kept out of the way (under_words_db 6): this reads the step-back alone
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'air', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 18, 'at': 0.0,
+                 'under_words_db': 6}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', t/'baked')
+            self.assertTrue(out['ok'], out)
+            row = out['tracks'][0]
+            sb = row['step_back']
+            # a bed that says what it is gets it where it needs it, unasked: 4-8 kHz sat 18 under the voice, 23 is where
+            # the standard starts
+            self.assertEqual((sb['applies'], sb['asked']), (True, False))
+            self.assertAlmostEqual(sb['plans_db'], 5.0, delta=0.6)
+            done = sb['baked']
+            self.assertTrue(0 < done['depth_db'] <= 8.0, done)
+            self.assertLessEqual(done['short_db'], 0.5, done)
+            self.assertAlmostEqual(done['after']['4-8 kHz'] - done['before']['4-8 kHz'], done['depth_db'], delta=0.6)
+            self.assertGreaterEqual(done['after']['1-4 kHz'], 29.0 - 0.5, done)
+            core, ar = self._ar()
+            baked, src, gain = Path(row['baked']['file']), t/'air.wav', row['gain_db']
+            # another file than the same stretch played whole: an earlier cut's project keeps its own copy
+            self.assertIn(f'.topback{sb["plans_db"]:g}dB', baked.name)
+            # where nobody speaks (5.5-6.5 s) it plays exactly as its plan has it
+            p, plain = ar.heard_frames(baked), ar.heard_frames(src, gain_db=gain)
+            self.assertAlmostEqual(float(ar.lufs(p[110:130].mean())), float(ar.lufs(plain[110:130].mean())), delta=0.3)
+            self.assertAlmostEqual(self._band_db(baked, 4000, 7800, 5.5, 6.5),
+                                   self._band_db(src, 4000, 7800, 5.5, 6.5, gain), delta=0.2)
+            # under the words its body (under 400 Hz) stays, and its top is back by the depth
+            self.assertLess(abs(self._band_db(baked, 150, 400, 1.0, 3.5) - self._band_db(src, 150, 400, 1.0, 3.5, gain)),
+                            1.0)
+            self.assertAlmostEqual(self._band_db(src, 4000, 7800, 1.0, 3.5, gain) - self._band_db(baked, 4000, 7800, 1.0, 3.5),
+                                   done['depth_db'], delta=0.6)
+            # one steady depth through the stretch of words, never following the syllables: nothing pumps
+            ratio = 10 * np.log10(ar.band_frames(baked)[20:70, 1] / ar.band_frames(src, gain_db=gain)[20:70, 1])
+            self.assertLess(float(ratio.max() - ratio.min()), 0.5, ratio)
+            self.assertEqual(done['cut'][0][0], 0.0)
+
+    def test_music_a_dark_bed_and_an_unasked_single_sound_keep_their_tops(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            self._sounds(t)
+            (t/'music').mkdir()
+            shutil.copy(t/'air.wav', t/'music'/'bright.wav')
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'music', 'file': str(t/'music'/'bright.wav'), 'under_speech_db': 20, 'at': 0.0},
+                {'id': 'hum', 'file': str(t/'hum.wav'), 'kind': 'ambience', 'under_speech_db': 15, 'at': 0.0},
+                {'id': 'rustle', 'file': str(t/'rustle.wav'), 'under_speech_db': 12, 'basis': 'loudest', 'at': 1.5},
+                {'id': 'lead', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 18, 'at': 0.0,
+                 'under_words_db': False, 'under_words_why': 'the storm leads over the words here on purpose'}]})
+            rows = {r['id']: r for r in cli('bed-levels', '--plan', t/'plan.json')['tracks']}
+            # music goes in whole, however bright: the step-back never touches it
+            self.assertEqual(rows['music']['kind'], 'music')
+            self.assertNotIn('step_back', rows['music'])
+            # a hum spends its loudness low, where the words are not carried: nothing to step back
+            self.assertNotIn('step_back', rows['hum'])
+            # a single sound under the words is read, and left as it is unless its plan asks (bands)
+            sb = rows['rustle']['step_back']
+            self.assertEqual((sb['applies'], sb['asked']), (False, False))
+            self.assertGreater(sb['short_db'], 2.0)
+            self.assertIn('only when its plan asks (bands)', sb['note'])
+            # a sound meant to lead over the words is not read there
+            self.assertNotIn('step_back', rows['lead'])
+
+    def test_the_step_back_stops_at_its_limit_and_lowers_nothing(self):
+        """Never deeper than BAND_STEP_MAX_DB: what is left is reported, never forced, and nothing is lowered for it.
+        A bed whose brightness is the point keeps it, with its reason."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            self._sounds(t)
+            why = 'the hiss of the kettle is what this scene is about'
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'rustle', 'file': str(t/'rustle.wav'), 'under_speech_db': 12, 'basis': 'loudest', 'at': 1.5},
+                {'id': 'rustle-asked', 'file': str(t/'rustle.wav'), 'under_speech_db': 12, 'basis': 'loudest', 'at': 1.5,
+                 'bands': True},
+                {'id': 'air', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 15, 'at': 0.0},
+                {'id': 'air-kept', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 15, 'at': 0.0,
+                 'bands': False, 'standard_why': why}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', t/'baked')
+            self.assertTrue(out['ok'], out)
+            rows = {r['id']: r for r in out['tracks']}
+            asked = rows['rustle-asked']['step_back']
+            self.assertEqual((asked['applies'], asked['asked'], asked['plans_db']), (True, True, 8.0))
+            self.assertIn('never forced', asked['note'])
+            self.assertEqual(asked['baked']['depth_db'], 8.0)
+            self.assertGreater(asked['baked']['short_db'], 0.5)
+            # asked or not, the sound keeps the level its plan gives it
+            self.assertEqual(rows['rustle-asked']['gain_db'], rows['rustle']['gain_db'])
+            self.assertNotIn('baked', rows['rustle']['step_back'])
+            self.assertIn('.topback8dB', rows['rustle-asked']['baked']['file'])
+            self.assertNotIn('.topback', rows['rustle']['baked']['file'])
+            # a bright bed kept bright says why: no step-back, its level as the same plan without it
+            kept = rows['air-kept']
+            self.assertNotIn('step_back', kept)
+            self.assertEqual(kept['departs_from_the_standard']['why'], why)
+            self.assertIn('the step-back turned off on a bed that is not music', kept['departs_from_the_standard']['how'])
+            self.assertEqual(kept['gain_db'], rows['air']['gain_db'])
+            self.assertTrue(rows['air']['step_back']['baked']['depth_db'] > 0)
+
+    def test_a_high_cut_is_read_and_baked_as_it_plays(self):
+        """An EQ is a director's choice, never put in by the tools: the copy is levelled through it, baked through it,
+        and its name says so."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            self._sounds(t)
+            save(t/'plan.json', {'narration': str(t/'voice.wav'), 'tracks': [
+                {'id': 'whole', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 15, 'at': 0.0,
+                 'under_words_db': 6},
+                {'id': 'cut', 'file': str(t/'air.wav'), 'kind': 'ambience', 'under_speech_db': 15, 'at': 0.0,
+                 'under_words_db': 6, 'high_cut_hz': 1000}]})
+            out = cli('bed-levels', '--plan', t/'plan.json', '--bake', t/'baked')
+            self.assertTrue(out['ok'], out)
+            rows = {r['id']: r for r in out['tracks']}
+            cut, whole = rows['cut'], rows['whole']
+            self.assertEqual(cut['eq'], {'high_cut_hz': 1000.0})
+            self.assertNotIn('eq', whole)
+            self.assertNotIn('departs_from_the_standard', cut)
+            baked = Path(cut['baked']['file'])
+            self.assertIn('.hc1000', baked.name)
+            self.assertNotEqual(baked, Path(whole['baked']['file']))
+            # read through its EQ: quieter as it will play, so it is given more gain to sit where it is asked
+            self.assertLess(cut['file_lufs'], whole['file_lufs'] - 6.0)
+            self.assertGreater(cut['gain_db'], whole['gain_db'] + 6.0)
+            core, ar = self._ar()
+            p = ar.heard_frames(baked)
+            self.assertAlmostEqual(out['speech_lufs'] - float(ar.lufs(p[110:130].mean())), 15.0, delta=1.0)
+            # and baked through it: its top is gone where nobody speaks too
+            self.assertGreater(self._band_db(t/'air.wav', 4000, 7800, 5.5, 6.5, cut['gain_db'])
+                               - self._band_db(baked, 4000, 7800, 5.5, 6.5), 30.0)
+
+    def test_all_the_beds_are_read_together(self):
+        """sound-review's beds_together: one bed at its planned level can sit well under the voice and still crowd the
+        words with another over it."""
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            self._sounds(t)
+            core, ar = self._ar()
+            voice = ar.voice_profile(t/'voice.wav')
+            kept = [('ambience', 0, ar.heard_frames(t/f), ar.band_frames(t/f)) for f in ('air.wav', 'air2.wav')]
+            one, two = ar.beds_together(kept[:1], voice), ar.beds_together(kept, voice)
+            # two equal beds play 3 dB louder than one, under the words, between them and in the bands
+            for key in ('under_words_db', 'between_words_db'):
+                self.assertAlmostEqual(one[key]['median'] - two[key]['median'], 3.0, delta=0.6, msg=key)
+                self.assertLessEqual(two[key]['p10'], two[key]['median'])
+            for nm in ar.SPEECH_BAND_NAMES:
+                b1, b2 = one['bands_under_words_db'][nm], two['bands_under_words_db'][nm]
+                self.assertAlmostEqual(b1['median'] - b2['median'], 3.0, delta=0.6, msg=nm)
+                self.assertLessEqual(b2['p10'], b2['median'])
+            # music is a bed; a single sound is not
+            self.assertIsNotNone(ar.beds_together([('music',) + kept[0][1:]], voice))
+            self.assertIsNone(ar.beds_together([(None,) + kept[0][1:]], voice))
 
 
 class RecheckWordsTests(unittest.TestCase):

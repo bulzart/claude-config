@@ -33,7 +33,7 @@ class StoryLengthTests(base.StaticStudioTests):
 
     MINOR = [{'id': 'F1', 'severity': 'minor', 'treatment': 'A', 'problem': 'the quiet middle may wear thin',
               'suggestion': 'vary it'}]
-    KEPT = {'F1': {'action': 'kept', 'note': 'the quiet middle is meant to rest the viewer'}}
+    KEPT = {'F1': {'action': 'kept', 'kept_because': 'subjective', 'note': 'the quiet middle is meant to rest the viewer'}}
 
     def length(self, *more, expected=0):
         return cli('length', '--run', self.run, '--video', 1, '--mode', 'story', *more, expected=expected)
