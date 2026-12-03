@@ -5417,6 +5417,86 @@ def record_clip_conform(run, video, shot_id, res):
 STILL_PURPOSES = ('shots', 'treatment_preview', 'thumbnail', 'promise', 'look_trial')
 
 
+MUSIC_TASKS = ('text2music', 'cover', 'repaint')
+MUSIC_TAKES_MAX = 4          # takes of one track in one job (one model load): enough to choose among, not a lottery
+MUSIC_METRES = (2, 3, 4, 6)  # ACE-Step 1.5's time signatures: 2/4, 3/4, 4/4, 6/8
+MUSIC_KEY_RE = re.compile(r'^[A-G](#|b|♯|♭)? (major|minor)$')
+
+
+def music_takes(track):
+    """The seeds of a music track's takes: "takes" as a count (seeds from its seed up) or a list of seeds; one take,
+    its seed, when it asks for none."""
+    seed = int(track.get('seed') or 1234)
+    tk = track.get('takes')
+    if isinstance(tk, list):
+        return [int(x) for x in tk]
+    n = int(tk or 1)
+    return [seed + k for k in range(n)]
+
+
+def take_path(out, seed, takes):
+    """Where one take of a track is written: its out itself for a single take, else out's name with the take's seed
+    (T4-solo.s7401.wav)."""
+    p = Path(str(out))
+    return p if len(takes) == 1 else p.with_name(f'{p.stem}.s{int(seed)}{p.suffix}')
+
+
+def music_track_problems(rd, n, it, i):
+    """A music track's composer's controls checked before any model loads, and what of them goes on record:
+    keyscale ("G major", "F# minor"), timesignature (2, 3, 4 or 6), task ("text2music"; "cover" of a piece this run
+    made, its src_audio, with cover_strength 0-1; "repaint" of a stretch of one, repaint_start_s and repaint_end_s),
+    and takes (a count or a list of seeds, at most MUSIC_TAKES_MAX)."""
+    iss, rec = [], {}
+    task = str(it.get('task') or 'text2music')
+    if task not in MUSIC_TASKS:
+        iss.append(f'track_{i}_task_is_one_of:{"_".join(MUSIC_TASKS)}')
+    elif task != 'text2music':
+        rec['task'] = task
+        src = Path(str(it.get('src_audio') or ''))
+        prov = read_json(artifact_path(rd, n, 'music')).get('tracks') or {}
+        if not it.get('src_audio') or not src.is_file():
+            iss.append(f'track_{i}_{task}_needs_src_audio:a_piece_this_run_made')
+        elif _pkey(src) not in prov:
+            iss.append(f'track_{i}_{task}_src_audio_is_not_a_recorded_piece_of_this_run:{src.name}')
+        else:
+            rec.update(src_audio=str(src), src_audio_sha256=file_sha256(src))
+        try:
+            if task == 'cover' and it.get('cover_strength') is not None:
+                cs = float(it['cover_strength'])
+                if not 0.0 <= cs <= 1.0:
+                    iss.append(f'track_{i}_cover_strength_is_0_to_1')
+                rec['cover_strength'] = cs
+            if task == 'repaint':
+                a, b = float(it.get('repaint_start_s')), float(it.get('repaint_end_s'))
+                if a < 0 or (b != -1 and b <= a):
+                    iss.append(f'track_{i}_repaint_start_s_and_repaint_end_s_mark_a_stretch_(end_-1:_to_the_end)')
+                rec['repaint_s'] = [a, b]
+        except (TypeError, ValueError):
+            iss.append(f'track_{i}_{task}_numbers:cover_strength,_repaint_start_s,_repaint_end_s')
+    if it.get('keyscale') is not None:
+        if not MUSIC_KEY_RE.match(str(it['keyscale']).strip()):
+            iss.append(f'track_{i}_keyscale_is_a_key_like_"G_major"_or_"F#_minor"')
+        rec['keyscale'] = str(it['keyscale']).strip()
+    if it.get('timesignature') is not None:
+        try:
+            ok = int(it['timesignature']) in MUSIC_METRES
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            iss.append(f'track_{i}_timesignature_is_one_of:2,3,4,6')
+        else:
+            rec['timesignature'] = int(it['timesignature'])
+    try:
+        seeds = music_takes(it)
+        if not 1 <= len(seeds) <= MUSIC_TAKES_MAX or len(set(seeds)) != len(seeds):
+            iss.append(f'track_{i}_takes:1_to_{MUSIC_TAKES_MAX}_distinct_seeds')
+        elif len(seeds) > 1:
+            rec['takes'] = seeds
+    except (TypeError, ValueError):
+        iss.append(f'track_{i}_takes_is_a_count_or_a_list_of_seeds')
+    return {'issues': iss, 'record': rec}
+
+
 def media_gate(job, kind, engine=None):
     """What every generation worker runs before it makes anything (stills: image_worker.py, openai_images_worker.py;
     music: music_worker.py), and `media-check` runs by hand. A job names its run and video. Stills for the film
@@ -5718,9 +5798,13 @@ def media_gate(job, kind, engine=None):
                 iss.append(f'track_{i}_needs_serves:how_its_caption_carries_out_the_sound_direction_of_its_beats')
             bdir = {b: music_beat_direction(beats.get(b) or {}) for b in bs}
             out['direction']['items'].append({'beats': bdir, 'serves': it.get('serves')})
+            # the composer's controls (2026-12-03): a key and a metre, a cover of a piece this run already made (a
+            # theme returning changed), a stretch of one redone (repaint), and several takes to choose among
+            shaped = music_track_problems(rd, n, it, i)
+            iss += shaped['issues']
             out['records'].append({'beats': bs, 'caption_sha256': hashlib.sha256(_norm(it.get('caption')).encode('utf-8')).hexdigest(),
                                    'production_rev': rev, 'treatment': treatment, 'serves': it.get('serves'),
-                                   'direction': {'sound': chosen.get('sound'), 'beats': bdir}})
+                                   'direction': {'sound': chosen.get('sound'), 'beats': bdir}, **shaped['record']})
     older_plan_advisory(rd, n, iss, out['warnings'])
     out['ok'] = not iss
     return out
@@ -12222,7 +12306,9 @@ def cmd_timeline_write(args):
 #  2. Music about 20 LU under the voice by its body (19 to 23), whole (no low cut, nothing compressed), almost all of
 #     it under 1 kHz; the other beds 15 or more; effects in the voice's pauses about 7 dB under its hits.
 #  3. Steady beds, carried by a warm narrator (a third of the voice under 200 Hz, an 8 LU swing) with no ducking at
-#     all; movement from entrances, stops and lifts where nobody speaks. A lighter narrator keeps the duck.
+#     all; movement from entrances, stops and lifts where nobody speaks. A lighter narrator keeps the duck. (Read again
+#     on its code, 2026-12-03: that steadiness was its tools' limit, not a choice against ducking: a bed then had one
+#     fixed gain and a dip could be planned but not baked. Moves now bake rises and dips where a moment asks.)
 #  4. One master for the whole mix, judged on the mastered file.
 # The figures are starting points, read from one film that worked and from the owner's ears on another, never a cage:
 # a plan departs from them with its reason (standard_why), which its row carries. Manual 05, "The sound standard".
@@ -12288,6 +12374,69 @@ def bed_eq(track):
         parts += [f'lowpass=f={f:g}:p=2'] * 2
         tag += f'.hc{f:g}'
     return (','.join(parts) or None), tag
+
+
+STRETCH_MAX = 0.06           # a piece plays at most this much faster or slower than it was made without a reason (6 %)
+STRETCH_LIMIT = 0.25         # ... and never more than this: further, a stretch is heard as a stretch
+PITCH_MAX_SEMITONES = 12     # a piece moved up or down by at most an octave
+FADE_CURVES = ('linear', 'equal_power')
+
+
+def shape_of(track):
+    """A track's time stretch and pitch shift as its plan asks them ("tempo": how fast the piece plays against how it
+    was made, 1.04 = 4 % faster, so 1.04 s of it fill 1 s of the film; "pitch_semitones"): (the ffmpeg filter that
+    makes them, or None; the tempo; a tag for the copy's name). Rubber Band keeps the pitch while it stretches and the
+    tempo while it shifts; measured here (2026-12-03) it lands every note where the arithmetic puts it (within 6 ms)
+    and plays a stretched or shifted piece about 2 dB quieter, so a bed is read through the same filter it is baked
+    through and levelled as it will play."""
+    tempo = float(track.get('tempo') or 1.0)
+    semis = float(track.get('pitch_semitones') or 0.0)
+    if abs(tempo - 1.0) < 1e-4 and abs(semis) < 1e-3:
+        return None, 1.0, ''
+    f = (f'rubberband=tempo={tempo:.5f}:pitch={2 ** (semis / 12):.6f}:transients=mixed:pitchq=quality'
+         ':channels=together')
+    tag = (f'.tempo{tempo:g}' if abs(tempo - 1.0) >= 1e-4 else '')
+    if abs(semis) >= 1e-3:
+        tag += f'.pitch{semis:+g}st'.replace('+', 'p').replace('-', 'm')
+    return f, tempo, tag
+
+
+def shape_problem(track):
+    """Why a track's stretch, pitch or fade curves cannot be made as written (None when they can). A stretch beyond
+    STRETCH_MAX stands with its reason (stretch_why, a few words); beyond STRETCH_LIMIT never."""
+    try:
+        tempo = float(track.get('tempo') or 1.0)
+        semis = float(track.get('pitch_semitones') or 0.0)
+    except (TypeError, ValueError):
+        return 'tempo and pitch_semitones are numbers'
+    if not (1 - STRETCH_LIMIT <= tempo <= 1 + STRETCH_LIMIT):
+        return (f'tempo {tempo:g} stretches the piece by {abs(tempo - 1) * 100:.0f} %: more than '
+                f'{STRETCH_LIMIT * 100:.0f} % is heard as a stretch (place it from another stretch of the piece, or '
+                'make a take at the tempo it needs)')
+    if abs(tempo - 1) > STRETCH_MAX + 1e-9 and n_words(track.get('stretch_why')) < MIN_NOTE_WORDS:
+        return (f'tempo {tempo:g} stretches the piece by {abs(tempo - 1) * 100:.1f} %, beyond the '
+                f'{STRETCH_MAX * 100:.0f} % a piece takes unnoticed: say why (stretch_why), or land it otherwise')
+    if abs(semis) > PITCH_MAX_SEMITONES:
+        return f'pitch_semitones {semis:g}: at most {PITCH_MAX_SEMITONES} either way'
+    for k in ('fade_in_curve', 'fade_out_curve'):
+        if track.get(k) not in (None,) + FADE_CURVES:
+            return f'{k} is one of {", ".join(FADE_CURVES)}'
+    return None
+
+
+def fade_gains(n, fade_in=0.0, fade_out=0.0, curve_in=None, curve_out=None, hop_s=None):
+    """A copy's fades as amplitude on its 50 ms frames, as bake_bed bakes them: afade's straight line, or an equal-power
+    quarter sine ("equal_power": two pieces crossing this way keep their summed power while one hands over to the
+    other)."""
+    import numpy as np
+    hop = hop_s or _audio_review().HOP_S
+    c = (np.arange(n) + 0.5) * hop
+    g = np.ones(n)
+    for d, x, curve in ((fade_in, c, curve_in), (fade_out, n * hop - c, curve_out)):
+        if float(d or 0) > 0:
+            r = np.clip(x / float(d), 0.0, 1.0)
+            g *= np.sin(np.pi / 2 * r) if curve == 'equal_power' else r
+    return g
 
 
 def sound_standard_problem(track, basis):
@@ -12471,21 +12620,22 @@ def bed_levels(narration, tracks, voice=None):
         if basis not in BED_BASES:
             prob = 'basis is "body" (its level over the stretch it plays) or "loudest" (its loudest moment)'
         sp, departs = sound_standard_problem(t, basis)
-        prob = prob or sp
+        prob = prob or sp or shape_problem(t)
         if prob:
             out.append({'id': t.get('id'), 'file': t['file'], 'error': prob})
             continue
         eq, _ = bed_eq(t)
+        # read through its stretch or pitch and its EQ, as it will be baked: the stretch of the file that fills `dur`
+        # seconds of the film is dur x tempo long
+        shape, tempo, _ = shape_of(t)
+        af = ','.join(x for x in (shape, eq) if x) or None
         start = max(0.0, float(t.get('src_start') or 0.0))
-        p = ar.heard_frames(t['file'], start, float(t['dur']) if t.get('dur') else None, af=eq)
+        src_dur = float(t['dur']) * tempo if t.get('dur') else None
+        p = ar.heard_frames(t['file'], start, src_dur, af=af)
         body = ar.integrated(p)
-        # its fades as they will be baked, on the frames (afade's default curve is a straight line in amplitude)
-        c = (np.arange(len(p)) + 0.5) * ar.HOP_S
-        g = np.ones(len(p))
-        if float(t.get('fade_in') or 0) > 0:
-            g *= np.clip(c / float(t['fade_in']), 0.0, 1.0)
-        if float(t.get('fade_out') or 0) > 0:
-            g *= np.clip((len(p) * ar.HOP_S - c) / float(t['fade_out']), 0.0, 1.0)
+        # its fades as they will be baked, on the frames (afade's straight line, or an equal-power curve)
+        g = fade_gains(len(p), t.get('fade_in'), t.get('fade_out'), t.get('fade_in_curve'), t.get('fade_out_curve'),
+                       ar.HOP_S)
         lm = ar.loudest_moment(p * g ** 2)
         lv = body if basis == 'body' else (lm[0] if lm else None)
         if lv is None:
@@ -12537,7 +12687,7 @@ def bed_levels(narration, tracks, voice=None):
         # where the words are carried: its planned distance holds in the bands that carry them too (2026-12-01)
         bands, step = {}, {}
         if words is not False:
-            bf = ar.band_frames(t['file'], start, float(t['dur']) if t.get('dur') else None, af=eq)
+            bf = ar.band_frames(t['file'], start, src_dur, af=af)
             m = min(len(bf), len(g))
             gaps = ar.band_gaps(bf[:m] * (g[:m] ** 2)[:, None],
                                 int(round(float(t['at']) / ar.HOP_S)) if t.get('at') is not None else None, voice)
@@ -12582,6 +12732,9 @@ def bed_levels(narration, tracks, voice=None):
             row['step_back'] = step
         if eq:
             row['eq'] = {k: float(t[k]) for k in ('low_cut_hz', 'high_cut_hz') if t.get(k) is not None}
+        if shape:
+            row['shape'] = {'tempo': tempo, 'pitch_semitones': float(t.get('pitch_semitones') or 0.0),
+                            **({'why': str(t['stretch_why']).strip()} if t.get('stretch_why') else {})}
         if departs:
             row['departs_from_the_standard'] = {'how': departs, 'why': str(t.get('standard_why') or '').strip()}
         if bed_kind(t):
@@ -12593,28 +12746,37 @@ def bed_levels(narration, tracks, voice=None):
             'tracks': out}
 
 
-def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0, eq=None):
-    """The bed as it must play, in the file itself: the stretch [src_start, src_start + dur] of `src`, its EQ (eq: the
-    plan's filter, bed_eq), its gain and its fades, written to `out` (same codec, rate and channels). A CapCut project
-    then places it at volume 1, from 0, with no fades of its own: CapCut's export was measured playing a clip whose
-    volume was set to 0 at full level (2026-11-22, video clips; lower volumes on audio clips are not verified), so the
-    level a bed must have lives in its media."""
+def bake_bed(src, out, gain_db, src_start=0.0, dur=None, fade_in=0.0, fade_out=0.0, eq=None, shape=None, tempo=1.0,
+             fade_in_curve=None, fade_out_curve=None):
+    """The bed as it must play, in the file itself: the stretch of `src` from src_start that fills `dur` seconds of the
+    film (dur x tempo of the file when it is stretched: shape, the Rubber Band filter shape_of makes), its EQ (eq: the
+    plan's filter, bed_eq), its gain and its fades (afade's straight line, or "equal_power", a quarter sine), written to
+    `out` (same codec, rate and channels). A CapCut project then places it at volume 1, from 0, with no fades of its
+    own: CapCut's export was measured playing a clip whose volume was set to 0 at full level (2026-11-22, video clips;
+    lower volumes on audio clips are not verified), so the level a bed must have lives in its media."""
     info = probe(src)
     codec = {'pcm_f32le': 'pcm_f32le', 'pcm_s24le': 'pcm_s24le'}.get(str(info.get('audio_codec') or ''), 'pcm_s16le')
-    length = float(dur) if dur else max(0.0, float(info['duration_s']) - float(src_start))
-    af = ([str(eq)] if eq else []) + [f'volume={float(gain_db):.2f}dB']
+    tempo = float(tempo or 1.0)
+    length = float(dur) * tempo if dur else max(0.0, float(info['duration_s']) - float(src_start))
+    played = float(dur) if dur else length / tempo          # how long the copy plays in the film
+    af = ([str(shape)] if shape else []) + ([str(eq)] if eq else []) + [f'volume={float(gain_db):.2f}dB']
+    curve = {'equal_power': ':curve=qsin'}
     if fade_in:
-        af.append(f'afade=t=in:st=0:d={float(fade_in):.3f}')
+        af.append(f'afade=t=in:st=0:d={float(fade_in):.3f}{curve.get(fade_in_curve, "")}')
     if fade_out:
-        af.append(f'afade=t=out:st={max(0.0, length - float(fade_out)):.3f}:d={float(fade_out):.3f}')
+        af.append(f'afade=t=out:st={max(0.0, played - float(fade_out)):.3f}:d={float(fade_out):.3f}'
+                  f'{curve.get(fade_out_curve, "")}')
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{float(src_start):.3f}', '-t', f'{length:.3f}',
            '-i', str(src), '-af', ','.join(af), '-c:a', codec, str(out)]
     cp = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
     if cp.returncode != 0:
         raise ValueError(f'ffmpeg could not bake {src}: {cp.stderr[-300:]}')
-    return {'file': str(out), 'src_start_s': float(src_start), 'dur_s': round(length, 3), 'gain_db': round(float(gain_db), 2),
-            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0), **({'eq': str(eq)} if eq else {})}
+    return {'file': str(out), 'src_start_s': float(src_start), 'dur_s': round(played, 3), 'gain_db': round(float(gain_db), 2),
+            'fade_in_s': float(fade_in or 0.0), 'fade_out_s': float(fade_out or 0.0), **({'eq': str(eq)} if eq else {}),
+            **({'shape': str(shape), 'tempo': tempo, 'src_dur_s': round(length, 3)} if shape else {}),
+            **({'fade_in_curve': fade_in_curve} if fade_in and fade_in_curve not in (None, 'linear') else {}),
+            **({'fade_out_curve': fade_out_curve} if fade_out and fade_out_curve not in (None, 'linear') else {})}
 
 
 BED_LEVEL_STUDY = ('One listening study on television documentaries (Torcoli and others, 2019; 22 listeners) '
@@ -12648,6 +12810,88 @@ def lift_problem(track):
     if n_words(lf.get('why')) < MIN_NOTE_WORDS:
         return 'lift.why says what the rise is for (a few words at least)'
     return None
+
+
+MOVE_MAX_DB = 12.0           # a planned move rises or dips by at most this much
+MOVE_WORDS_S = 0.2           # a rise that keeps this much of its full height over words sits on them
+
+
+def moves_problem(track):
+    """Why a track's moves cannot be baked as written (None when they can). Moves shape a bed's level where its plan
+    asks (manual 05, "Scoring against the narration"): [{"by_db": a rise (above 0) or a dip (below 0), "why", and
+    where: "where_voice_is_silent_s" (every pause of the voice this long inside the copy) and/or "moments" ([[from_s,
+    to_s]] on the film's clock); optional "ramp_s" or "ramp_in_s"/"ramp_out_s", "to_end" (it stays moved to the end of
+    the copy), "over_words" (no guard off the words; a rise says why: over_words_why)}], on a track that says where it
+    starts in the film ("at"). The older "lift" is one rise; a track has one or the other."""
+    mv = track.get('moves')
+    if not isinstance(mv, list) or not mv:
+        return 'moves is a list of {"by_db", "why", "where_voice_is_silent_s" and/or "moments", ...}'
+    if track.get('lift') not in (None, {}, False):
+        return 'a track has a lift or moves, not both (a lift is one rising move)'
+    try:
+        if track.get('at') is None or float(track['at']) < 0:
+            return 'a moved track says where its baked copy starts on the film\'s clock ("at", in seconds)'
+        for k, m in enumerate(mv):
+            by = float(m.get('by_db') or 0)
+            if by == 0 or abs(by) > MOVE_MAX_DB:
+                return f'move {k + 1}: by_db is a rise (above 0) or a dip (below 0) of at most {MOVE_MAX_DB:g} dB'
+            if n_words(m.get('why')) < MIN_NOTE_WORDS:
+                return f'move {k + 1}: why says what the move is for (a few words at least)'
+            if m.get('where_voice_is_silent_s') is None and not m.get('moments'):
+                return f'move {k + 1}: say where it moves: where_voice_is_silent_s and/or moments'
+            if m.get('where_voice_is_silent_s') is not None and float(m['where_voice_is_silent_s']) <= 0:
+                return f'move {k + 1}: where_voice_is_silent_s is a length in seconds (above 0)'
+            if any(float(x[1]) <= float(x[0]) for x in m.get('moments') or []):
+                return f'move {k + 1}: each moment is [from_s, to_s] on the film\'s clock'
+            for r in ('ramp_s', 'ramp_in_s', 'ramp_out_s'):
+                if m.get(r) is not None and float(m[r]) <= 0:
+                    return f'move {k + 1}: {r} is a length in seconds (above 0)'
+            if by > 0 and m.get('over_words') and n_words(m.get('over_words_why')) < MIN_NOTE_WORDS:
+                return f'move {k + 1}: a rise over the words says why it may cover them (over_words_why)'
+    except (TypeError, ValueError, IndexError, KeyError, AttributeError):
+        return 'by_db, at, where_voice_is_silent_s, ramps and moments are numbers (moments: [[from_s, to_s]])'
+    return None
+
+
+def moves_tag(moves):
+    """A tag for a moved copy's name, from the moves themselves (two copies moved differently are two files)."""
+    if not moves:
+        return ''
+    import hashlib
+    return '.mv' + hashlib.sha1(json.dumps(moves, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:6]
+
+
+def move_plan(track, voice, played_s, ar):
+    """A track's moves with the windows they move in on the film's clock (its pauses of the length asked, inside the
+    copy, and its moments), and why they cannot be baked: two moves over one moment, or a rise that sits on words
+    without saying it may."""
+    at = float(track['at'])
+    out, taken = [], []
+    for k, m in enumerate(track['moves']):
+        wins = (ar.voice_silences(voice, float(m['where_voice_is_silent_s']), at, at + played_s)
+                if m.get('where_voice_is_silent_s') is not None else [])
+        wins += [(float(x[0]), float(x[1])) for x in m.get('moments') or []]
+        wins = sorted((max(a, at), min(b, at + played_s)) for a, b in wins if min(b, at + played_s) > max(a, at))
+        baked = ar.move_windows({**m, 'windows': wins}, file_end_s=at + played_s)
+        for a, b in baked:
+            for j, (x, y) in taken:
+                if a < y and x < b:
+                    return None, (f'moves {j + 1} and {k + 1} both move {max(a, x):.2f}-{min(b, y):.2f} s: moves do not '
+                                  'overlap (one move, or two moments that meet)')
+            taken.append((k, (a, b)))
+        if float(m['by_db']) > 0 and not m.get('over_words'):
+            words = ar.words_mask(voice)
+            for a, b in baked:
+                # the whole window it rises in, its ramps included: a rise mostly made of ramps is still heard over
+                # the words it crosses
+                i, j = int(a / ar.HOP_S), int(b / ar.HOP_S)
+                said = float(words[i:min(j, len(words))].sum()) * ar.HOP_S if i < len(words) else 0.0
+                if said >= MOVE_WORDS_S:
+                    return None, (f'move {k + 1} rises {float(m["by_db"]):g} dB over words at {a:.2f}-{b:.2f} s '
+                                  f'({said:.1f} s of them): a rise sits where nobody speaks (where_voice_is_silent_s, '
+                                  'or a moment in a pause), or says why it may cover them (over_words, over_words_why)')
+        out.append({**m, 'windows': [list(w) for w in wins]})
+    return out, None
 
 
 def bed_level_context(rd, video):
@@ -12684,8 +12928,14 @@ def cmd_bed_levels(args):
         prob = lift_problem(t)
         if prob:
             emit({'ok': False, 'error': f'track {t.get("id") or t.get("file")}: {prob}'}, 2)
-    if lifted and not args.bake:
-        emit({'ok': False, 'error': 'a lift lives in the baked file (CapCut ignores a clip\'s volume): run with --bake'}, 2)
+    moved = [t for t in plan['tracks'] if isinstance(t, dict) and t.get('moves') not in (None, [], False)]
+    for t in moved:
+        prob = moves_problem(t)
+        if prob:
+            emit({'ok': False, 'error': f'track {t.get("id") or t.get("file")}: {prob}'}, 2)
+    if (lifted or moved) and not args.bake:
+        emit({'ok': False, 'error': 'a lift or a move lives in the baked file (CapCut ignores a clip\'s volume): run '
+                                    'with --bake'}, 2)
     if args.bake:
         # each track baked: its stretch, its gain and its fades in the file; a recorded bed's copy carries the bed's record
         rd = Path(args.run).expanduser().resolve() if args.run else None
@@ -12709,7 +12959,12 @@ def cmd_bed_levels(args):
             ltag = f'.lift{float(lf["by_db"]):g}dB' if lf else ''
             sb = row.get('step_back') or {}
             stag = f'.topback{float(sb["plans_db"]):g}dB' if sb.get('applies') else ''
-            return src, f'{src.stem}.bed-{tag}{bed_eq(t)[1]}{ltag}{stag}{span}', suffix
+            # a stretched or shifted copy, one with equal-power fades and one with level moves are other files than
+            # the same stretch played plain
+            ctag = ''.join(f'.{side}ep' for side, k in (('in', 'fade_in_curve'), ('out', 'fade_out_curve'))
+                           if t.get(k) == 'equal_power')
+            mtag = moves_tag(t.get('moves'))
+            return src, f'{src.stem}.bed-{tag}{bed_eq(t)[1]}{shape_of(t)[2]}{ctag}{ltag}{mtag}{stag}{span}', suffix
         # A copy held down under the words is made for one placement: one sound placed twice at one level is two
         # copies, each named for where it starts in the film.
         names = [copy_name(t, row)[1] if 'error' not in row else None for t, row in zip(plan['tracks'], res['tracks'])]
@@ -12721,8 +12976,10 @@ def cmd_bed_levels(args):
             atag = f'.at{float(t["at"]):g}s' if t.get('at') is not None and names.count(base) > 1 else ''
             out = Path(args.bake) / f'{base}{atag}{suffix}'
             try:
+                shape, tempo, _ = shape_of(t)
                 b = bake_bed(src, out, row['gain_db'], t.get('src_start') or 0.0, t.get('dur'), t.get('fade_in') or 0.0,
-                             t.get('fade_out') or 0.0, eq=bed_eq(t)[0])
+                             t.get('fade_out') or 0.0, eq=bed_eq(t)[0], shape=shape, tempo=tempo,
+                             fade_in_curve=t.get('fade_in_curve'), fade_out_curve=t.get('fade_out_curve'))
             except (OSError, ValueError, KeyError) as exc:
                 row['error'] = f'bake: {exc}'
                 continue
@@ -12762,6 +13019,33 @@ def cmd_bed_levels(args):
                 except (OSError, ValueError, KeyError, TypeError, ImportError, RuntimeError) as exc:
                     row['error'] = f'lift: {exc}'
                     continue
+            # Its level shaped where the plan moves it (manual 05, "Scoring against the narration"): swells into a held
+            # silence, dips before a reveal, a settle held to the end. In the file, as its level is; read back after.
+            if t in moved:
+                try:
+                    ar = _audio_review()
+                    voice = voice or ar.voice_profile(plan['narration'])
+                    mplan, mprob = move_plan(t, voice, b['dur_s'], ar)
+                    if mprob:
+                        row['error'] = f'moves: {mprob}'
+                        continue
+                    done = ar.bake_moves(out, float(t['at']), mplan)
+                    for m, d in zip(mplan, done['moves']):
+                        d['why'] = str(m['why']).strip()
+                        tops = [w[2] for w in d['windows']]
+                        need = (d['ramp_in_s'] + d['ramp_out_s'] + (0 if m.get('over_words') else 2 * ar.LIFT_GUARD_S))
+                        if not tops:
+                            d['note'] = ('it moved nowhere: no pause of that length, and no moment, inside this copy. More '
+                                         'room is a planned silence the music carries, music that plays before the words '
+                                         'or after the last, or a moment named in "moments"')
+                        elif max(tops) < abs(d['by_db']) - 0.05 and not d.get('to_end'):
+                            d['note'] = (f'no window is long enough for the whole move ({abs(d["by_db"]):g} dB there and '
+                                         f'back takes about {need:g} s): it went {max(tops):g} dB at most. Shorter ramps '
+                                         '(ramp_in_s, ramp_out_s) or a longer moment give it room')
+                    row['moves'] = done
+                except (OSError, ValueError, KeyError, TypeError, ImportError, RuntimeError) as exc:
+                    row['error'] = f'moves: {exc}'
+                    continue
             # Its top stepped back under the words where it needs it (the sound standard, 2026-12-02): after any lift and
             # before the duck, which then holds only what still comes too close (audio_review.bake_band_duck).
             sb = row.get('step_back') or {}
@@ -12797,6 +13081,10 @@ def cmd_bed_levels(args):
                 derived.append({**{k: v for k, v in rec.items() if k != 'made_at'}, 'out': str(out), 'derived_from': str(src),
                                 'derivation': {**{k: b[k] for k in ('src_start_s', 'dur_s', 'gain_db', 'fade_in_s', 'fade_out_s')},
                                                **({'eq': b['eq']} if b.get('eq') else {}),
+                                               **{k: b[k] for k in ('shape', 'tempo', 'src_dur_s', 'fade_in_curve',
+                                                                    'fade_out_curve') if k in b},
+                                               **({'moves': row['moves']['moves']} if (row.get('moves') or {}).get('moves')
+                                                  else {}),
                                                **({'lift': {k: row['lift'][k] for k in ('by_db', 'at_s', 'windows', 'ramp_s')}}
                                                   if lf else {}),
                                                **({'top_stepped_back': {'db': stepped['depth_db'], 'above_hz': stepped['split_hz'],
@@ -17184,6 +17472,8 @@ def cmd_shot_check(args):
 
 MASTER_LOUDNESS_TOLERANCE_LU = 0.5      # what master-sound itself accepts as reached
 MASTER_PEAK_TOLERANCE_DB = 0.5
+REBUILD_OFF_SHARE = 0.02                # an unmastered export whose soundtrack differs from the project's sounds in
+                                        # more of its half-seconds than this is named (export-check --deep)
 
 
 def export_role(rd, video, sha, loud, issues, warnings):
@@ -17354,10 +17644,31 @@ def export_facts(rd, video, file, deep=False, sha=None):
                                     'frame): ' + ', '.join(f"{r.get('shot')}@{_mmss(r['at_s'])}" for r in unseen[:10]))
             except (RuntimeError, ValueError, OSError, ImportError) as exc:
                 issues.append('export_pictures_not_checked:' + f'{type(exc).__name__}: {str(exc)[:120]}')
+    # The export carries the project's sound: its soundtrack against the plain sum of the timeline's sounds, every
+    # half-second and in three bands (audio_review.rebuild_check; two films rebuilt this way matched their exports
+    # within about 0.15 dB, 2026-12-03). A fact and at most a warning: it proves what plays, never how it sounds. A
+    # master shows its gain as the median and its limiter in a few blocks.
+    soundtrack = None
+    if deep and meta['has_audio']:
+        try:
+            tracks = [{**t, 'file': str(_run_file(rd, t['file']))}
+                      for t in read_json(rd / '70-edit' / f'video-{int(video):02d}' / 'timeline.json').get('audio_tracks') or []
+                      if isinstance(t, dict) and t.get('file') and t.get('start_s') is not None
+                      and t.get('end_s') is not None]
+            if tracks:
+                soundtrack = _audio_review().rebuild_check(video_file, tracks)
+                share = (soundtrack.get('blocks_off') or 0) / max(1, soundtrack.get('blocks_compared') or 0)
+                if role != 'master' and share > REBUILD_OFF_SHARE:
+                    warnings.append(f'the soundtrack differs from the project\'s sounds in {soundtrack["blocks_off"]} of '
+                                    f'{soundtrack["blocks_compared"]} half-seconds (first at '
+                                    + ', '.join(_mmss(t) for t in (soundtrack.get('off_at_s') or [])[:5])
+                                    + '): a muted or moved track, a volume set in the project, or another build')
+        except (RuntimeError, ValueError, OSError, ImportError) as exc:
+            warnings.append('the soundtrack was not rebuilt: ' + f'{type(exc).__name__}: {str(exc)[:120]}')
     return {'ready': not issues, 'issues': issues, 'warnings': warnings, 'file': str(video_file), 'metadata': meta,
             'target_s': target, 'difference_s': round(meta['duration_s'] - target, 2), 'diagnostic_flags': diag,
             'blank_spans': blanks, 'pictures': pictures, 'project': project, 'deep': bool(deep),
-            'sha256': sha, 'loudness': loud, 'role': role,
+            'sha256': sha, 'loudness': loud, 'role': role, 'soundtrack': soundtrack,
             'narration_in_export': {k: v for k, v in (narration_match or {}).items() if k != 'windows'} or None}
 
 
@@ -18007,7 +18318,12 @@ def sound_review_facts(rd, video, export_file=None):
              'between_words': between or None, 'beds_together': together or None,
              'music_alone': ar.music_alone(placements),
              'turns': ar.turn_facts(ar.line_gaps(marks, order), first_lines), 'pace': ar.pace_facts(marks, order, words),
-             'names': names, 'holds_not_listened': not_listened, 'line_marks': marks}, texts, key_lines)
+             'names': names, 'holds_not_listened': not_listened, 'line_marks': marks,
+             # the stretches the cue script leaves without music on purpose, with why (Sound.bare): for the owner's
+             # listening sheet only (a reviewer who cannot hear is never told what a sound is meant to do)
+             'bare': read_json(ed / 'sound-placements.json').get('bare') or None,
+             # the same stretch of a piece heard more than once (the score map's reading, from the placements alone)
+             'heard_twice': ar.score_map(score_cues(rd, n)[1], [])['heard_twice'] or None}, texts, key_lines)
 
 
 def sound_rows(sr):
@@ -18069,6 +18385,165 @@ def sound_plan_rows(rd, n):
                 out['step_back'][key] = {'applies': False, 'asked': False,
                                          'standard_why': t['departs_from_the_standard'].get('why') or None}
     return out
+
+
+def music_asked_bpm(rd, video, file):
+    """The tempo a generated piece was asked for, from the run's music jobs (None when no job made this file): the
+    track's own file, or one of its takes (its name with .s<seed>: music_worker)."""
+    name = Path(str(file).replace('\\', '/')).name.lower()
+    for job in sorted((Path(rd) / '70-edit' / f'video-{int(video):02d}' / 'music').glob('music-job-*.json')):
+        for t in read_json(job).get('tracks') or []:
+            if not isinstance(t, dict) or not t.get('out'):
+                continue
+            out = Path(str(t['out']).replace('\\', '/'))
+            if out.name.lower() == name or (name.startswith(out.stem.lower() + '.s')
+                                            and name.endswith(out.suffix.lower())):
+                return t.get('bpm')
+    return None
+
+
+def score_map_path(rd, video):
+    return rd / '70-edit' / f'video-{int(video):02d}' / 'score' / 'score-map.json'
+
+
+def score_cues(rd, video):
+    """The beds of the cut as placed (sound-placements.json), each with what it plays of its source: the placement's
+    own "score" (cue scripts since 2026-12-03), else the bed levels' record of the copy it baked (its source, where in
+    it the copy starts, its fades), so a cut made before then still maps. Returns (placements, cues)."""
+    ed = rd / '70-edit' / f'video-{int(video):02d}'
+    sp = read_json(ed / 'sound-placements.json')
+    levels = {}
+    for t in read_json(ed / 'bed-levels.json').get('tracks') or []:
+        bk = (t.get('baked') or {}) if isinstance(t, dict) else {}
+        if bk.get('file'):
+            levels[Path(str(bk['file']).replace('\\', '/')).name.lower()] = t
+    cues = []
+    for b in sp.get('beds') or []:
+        if not isinstance(b, dict) or b.get('at') is None or b.get('end') is None:
+            continue
+        sc = b['score'] if isinstance(b.get('score'), dict) else {}
+        lv = levels.get(Path(str(b.get('file') or '').replace('\\', '/')).name.lower()) or {}
+        bk = lv.get('baked') or {}
+        lift = sc.get('lift') or ({k: lv['lift'][k] for k in ('by_db', 'windows') if k in lv['lift']}
+                                  if isinstance(lv.get('lift'), dict) else None)
+        src = sc.get('source') or lv.get('file')
+        cues.append({'id': b.get('id'), 'kind': b.get('kind') or 'music', 'at': float(b['at']), 'end': float(b['end']),
+                     'source': str(_run_file(rd, src)) if src else None,
+                     'source_start_s': float(sc.get('source_start_s', bk.get('src_start_s')) or 0.0),
+                     'tempo': float(sc.get('tempo') or bk.get('tempo') or 1.0),
+                     'fade_in_s': sc.get('fade_in_s', bk.get('fade_in_s')),
+                     'fade_out_s': sc.get('fade_out_s', bk.get('fade_out_s')),
+                     'motif': sc.get('motif'), 'moves': sc.get('moves') or None, 'lift': lift or None})
+    return sp, cues
+
+
+def score_map_facts(rd, video, export_file=None, cache=True):
+    """The score as the film plays it (audio_review.score_map): each music cue's entrance and exit against the words,
+    the cuts and the held silences, what the piece is doing there, its strongest notes in a word or in a pause, what
+    plays over each held silence and key moment, the themes, the stretches of a piece heard twice, and where the film
+    goes without music with the cue script's reason (Sound.bare). With export_file: whether that file carries the
+    project's sound (rebuild_check) and where each bed's copy really starts in it. cache: keep each piece's landmarks
+    beside it (landmarks.json). Signals for the director and the listening sheet, never a verdict."""
+    n = int(video)
+    ar = _audio_review()
+    ed = rd / '70-edit' / f'video-{n:02d}'
+    ep = read_json(ed / 'edit-plan.json')
+    sp, cues = score_cues(rd, n)
+    if not cues:
+        error('No beds placed for this video (sound-placements.json): bake the cue script first.')
+    words = []
+    for w in read_json(captions_plan_path(rd, n)).get('words') or []:
+        try:
+            words.append((float(w['s']), float(w['e']), str(w.get('w') or ''), str(w.get('line') or '')))
+        except (KeyError, TypeError, ValueError):
+            continue
+    cuts = sorted({round(float(s['start_s']), 3) for s in ep.get('shots') or []
+                   if isinstance(s, dict) and s.get('start_s') is not None and float(s['start_s']) > 0})
+    # every decided silence (a pause kept at the voice's own length, or a hold that lengthens it), each once
+    silences = {}
+    for h in (ep.get('pauses') or []) + (ep.get('holds') or []):
+        te = h.get('times_in_edit') if isinstance(h, dict) else None
+        if isinstance(te, dict) and te.get('silence_from_s') is not None and te.get('silence_to_s') is not None:
+            silences[str(h.get('after_line'))] = {'after_line': h.get('after_line'), 'from_s': float(te['silence_from_s']),
+                                                  'to_s': float(te['silence_to_s']),
+                                                  'held_s': round(float(h.get('hold_s') or 0.0), 2)}
+    holds = sorted(silences.values(), key=lambda h: h['from_s'])
+    vd = video_dir(rd, n)
+    order = [str((l or {}).get('id') or f'L{i + 1:03d}')
+             for i, l in enumerate(read_json(vd / 'script.json').get('lines') or [])]
+    marks = edit_landmarks(rd, n)
+    keys = []
+    for b in read_json(vd / 'beat-map.json').get('beats') or []:
+        if not isinstance(b, dict) or not is_key_moment(b):
+            continue
+        try:
+            z = order[int(b['line_end']) - 1]
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        if (marks.get(z) or {}).get('end') is not None:
+            keys.append({'beat': str(b.get('id')), 'line': z, 'at_s': round(float(marks[z]['end']), 2),
+                         'what': 'the end of the key beat\'s last line'})
+    lms = {}
+    for c in cues:
+        s = c.get('source')
+        if c['kind'] == 'music' and s and s not in lms and Path(s).is_file():
+            try:
+                lms[s] = ar.landmarks_cached(s, bpm=music_asked_bpm(rd, n, s), write=cache)
+            except (RuntimeError, ValueError, OSError, ImportError) as exc:
+                lms[s] = {'has_sound': False, 'unreadable': f'{type(exc).__name__}: {str(exc)[:120]}'}
+    facts = ar.score_map(cues, words, cuts, holds, keys, float(ep.get('edit_duration_s') or 0) or None, lms,
+                         sp.get('bare') or [])
+    facts['pieces'] = {Path(s).name: {k: lm.get(k) for k in ('seconds', 'tempo_bpm', 'asked_bpm', 'key', 'fit',
+                                                             'unreadable') if k in lm}
+                       for s, lm in lms.items()}
+    if export_file:
+        tracks = [{**t, 'file': str(_run_file(rd, t['file']))}
+                  for t in read_json(ed / 'timeline.json').get('audio_tracks') or []
+                  if isinstance(t, dict) and t.get('file') and t.get('start_s') is not None and t.get('end_s') is not None]
+        reb = ar.rebuild_check(export_file, tracks)
+        lag = float(reb.get('lag_s') or 0.0)
+        rows = {r['id']: r for r in facts['cues']}
+        for b in sp.get('beds') or []:
+            if not isinstance(b, dict) or b.get('id') not in rows or not b.get('file'):
+                continue
+            f = _run_file(rd, b['file'])
+            m = ar.placed_offset(f, export_file, float(b['at'])) if f.is_file() else None
+            if m:
+                rows[b['id']]['in_export'] = {**m, 'offset_s': round(m['offset_s'] - lag, 3),
+                                              'note': 'against the export\'s own delay (the soundtrack\'s lag)'}
+        facts['export'] = {'file': Path(export_file).name, 'sha256': file_sha256(export_file), 'soundtrack': reb}
+    return facts
+
+
+def cmd_score_map(args):
+    """The score as the film plays it, from the run's own records (score_map_facts), into
+    70-edit/video-NN/score/score-map.json; with --out DIR into that folder and nothing in the run (not even a piece's
+    landmark cache), so a finished production is only read. With --file: the finished file against the project's
+    sounds, and where each bed really starts in it. Signals for placing music and for the listening sheet; it gives
+    no verdict."""
+    rd, st = run_folder(args)
+    n = int(args.video)
+    f = Path(args.file).expanduser().resolve() if getattr(args, 'file', None) else None
+    if f and not f.is_file():
+        error('That file is not there.', {'file': str(f)})
+    out = Path(args.out).expanduser().resolve() if getattr(args, 'out', None) else None
+    facts = score_map_facts(rd, n, f, cache=out is None)
+    path = (out / 'score-map.json') if out else score_map_path(rd, n)
+    write_json(path, {'made_at': now(), 'video': n, **facts})
+    edges = [(r['id'], e, r[e].get('inside_word', {}).get('word')) for r in facts['cues']
+             for e in ('enters', 'leaves') if r[e].get('inside_word') and r[e].get('edge') == 'heard']
+    emit({'ok': True, 'record': str(path), 'music_cues': len(facts['cues']),
+          'music_share_of_runtime': facts['music_share_of_runtime'],
+          'without_music': [f'{_mmss(g["from_s"])}-{_mmss(g["to_s"])} ({g["seconds"]:g} s)'
+                            + (f': {"; ".join(g["why"])}' if g.get('why') else ': no reason on record')
+                            for g in facts['without_music']],
+          'edges_inside_a_word': [f'{i} {e} inside "{w}"' for i, e, w in edges],
+          'heard_twice': facts['heard_twice'],
+          **({'soundtrack': {k: facts['export']['soundtrack'].get(k) for k in ('lag_s', 'level_diff_db', 'blocks_off',
+                                                                               'blocks_compared', 'off_at_s')},
+              'beds_in_export': {r['id']: r['in_export']['offset_s'] for r in facts['cues'] if r.get('in_export')}}
+             if f else {}),
+          'reading': facts['reading']})
 
 
 def cmd_sound_review(args):
@@ -18681,6 +19156,15 @@ def main():
     p.add_argument('--out', help='Write the record and the sheet into this folder instead of the run (a finished '
                    'production is then only read)')
     p.set_defaults(func=cmd_sound_review)
+    p = sub.add_parser('score-map', help='The score as the film plays it: each music cue\'s entrance and exit against '
+                       'the words, cuts and held silences, what the piece is doing there, its strongest notes, the '
+                       'themes, and where the film goes without music and why. Signals, no verdict')
+    p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
+    p.add_argument('--file', help='The finished file: whether it carries the project\'s sound, and where each bed '
+                   'really starts in it')
+    p.add_argument('--out', help='Write the map into this folder and nothing in the run (a finished production is '
+                   'then only read)')
+    p.set_defaults(func=cmd_score_map)
     p = sub.add_parser('direction-reapprove', help='After a meaningful direction change: this artifact, as it is, '
                        'still serves the locked treatment (recorded with its reason, for this revision)')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)

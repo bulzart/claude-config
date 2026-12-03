@@ -744,7 +744,8 @@ class BreathingSoundTests(unittest.TestCase):
         good = {'by_db': 9, 'where_voice_is_silent_s': 1.5, 'why': self.FOR}
         self.assertIn('where its baked copy starts',
                       self.bake([{**{k: v for k, v in t.items() if k != 'at'}, 'lift': good}], expected=2)['error'])
-        self.assertIn('a lift lives in the baked file', self.bake([{**t, 'lift': good}], expected=2, bake=False)['error'])
+        self.assertIn('a lift or a move lives in the baked file',
+                      self.bake([{**t, 'lift': good}], expected=2, bake=False)['error'])
         self.assertFalse((self.td / 'baked').exists())
         # a moment the director names is lifted whether or not the voice speaks there; a stretch that starts later in
         # the film is lifted on the film's clock

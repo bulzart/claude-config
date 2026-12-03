@@ -10,7 +10,12 @@ Jobs:
   generate : run, video and tracks [{video, beats, caption, duration, bpm, seed, fade_in, fade_out, out}] -> one instrumental wav
              each (48 kHz). Refused before any model loads unless Static Studio's production gate passes (static_core.media_gate:
              the direction locked and current, the beat map checked, each track naming the beats it scores); each track made is
-             recorded with its beats and direction revision (70-edit/video-NN/music-provenance.json)
+             recorded with its beats and direction revision (70-edit/video-NN/music-provenance.json).
+             A composer's controls per track (2026-12-03): keyscale ("G major"), timesignature (2, 3, 4 or 6), takes (a count from
+             its seed up, or a list of seeds: each take written as OUT's name with .s<seed>, all in one model load, the one placed
+             chosen later with its reason), task "cover" (src_audio: a piece this run made, its structure kept and its sound
+             changed by the caption; cover_strength 0-1) or "repaint" (src_audio's stretch repaint_start_s..repaint_end_s
+             redone). A cover or a repaint is as long as its source.
 
 The API used (ACE-Step 1.5 docs/en/INFERENCE.md, checked against the code): AceStepHandler().initialize_service(project_root, config_path,
 device, ...) -> (message, ok); generate_music(dit, llm=None, GenerationParams(task_type="text2music", caption, lyrics="[Instrumental]",
@@ -46,7 +51,7 @@ def music_expected_s(job):
     secs = 0.0
     for t in job.get("tracks") or []:
         try:
-            secs += float((t or {}).get("duration") or 0)
+            secs += float((t or {}).get("duration") or 120) * len(track_seeds(t or {}))
         except (TypeError, ValueError):
             pass
     return MUSIC_LOAD_S + MUSIC_S_PER_S * secs
@@ -258,27 +263,77 @@ def _generate(job):
     load_s = round(time.time() - t0, 1)
     made, failed = [], []
     for tr in job["tracks"]:
-        t1 = time.time()
-        kw = dict(task_type="text2music", caption=str(tr["caption"])[:500], lyrics="[Instrumental]", duration=float(tr["duration"]),
-                  inference_steps=int(job.get("steps") or 8), seed=int(tr.get("seed") or 1234),
-                  fade_in_duration=float(tr.get("fade_in") or 0.0), fade_out_duration=float(tr.get("fade_out") or 0.0))
-        if tr.get("bpm"):
-            kw["bpm"] = int(tr["bpm"])
-        tmp = Path(tempfile.mkdtemp(prefix="awl-music-"))
-        try:
-            res = generate_music(dit, None, GenerationParams(**kw), GenerationConfig(batch_size=1, use_random_seed=False, audio_format="wav"),
-                                 save_dir=str(tmp))
-            if not getattr(res, "success", False) or not getattr(res, "audios", None):
-                failed.append({"video": tr["video"], "error": str(getattr(res, "error", "no audio"))[:400]})
-                continue
-            src = Path(res.audios[0]["path"])
-            dest = Path(tr["out"])
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(src), str(dest))
-            made.append({"video": tr["video"], "out": str(dest), "sample_rate": res.audios[0].get("sample_rate"), "seconds": round(time.time() - t1, 1)})
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        seeds = track_seeds(tr)
+        for seed in seeds:
+            t1 = time.time()
+            kw = track_params(job, tr, seed)
+            tmp = Path(tempfile.mkdtemp(prefix="awl-music-"))
+            try:
+                res = generate_music(dit, None, GenerationParams(**kw),
+                                     GenerationConfig(batch_size=1, use_random_seed=False, audio_format="wav"), save_dir=str(tmp))
+                if not getattr(res, "success", False) or not getattr(res, "audios", None):
+                    failed.append({"video": tr["video"], "seed": seed, "error": str(getattr(res, "error", "no audio"))[:400]})
+                    continue
+                src = Path(res.audios[0]["path"])
+                dest = take_out(tr["out"], seed, seeds)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), str(dest))
+                made.append({"video": tr["video"], "out": str(dest), "seed": seed, "track_out": str(tr["out"]),
+                             "task": kw["task_type"], "sample_rate": res.audios[0].get("sample_rate"),
+                             "seconds": round(time.time() - t1, 1)})
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
     return {"ok": bool(made) and not failed, "made": made, "failed": failed, "load_s": load_s, "loading": loading, "quantization": quant}
+
+
+def track_seeds(tr):
+    """The seeds of a track's takes: "takes" as a count (from its seed up) or a list of seeds (static_core.music_takes)."""
+    seed = int(tr.get("seed") or 1234)
+    tk = tr.get("takes")
+    if isinstance(tk, list):
+        return [int(x) for x in tk]
+    return [seed + k for k in range(int(tk or 1))]
+
+
+def take_out(out, seed, seeds):
+    """A take's file: the track's out for a single take, else out's name with its seed (T4-solo.s7401.wav)."""
+    p = Path(str(out))
+    return p if len(seeds) == 1 else p.with_name(f"{p.stem}.s{int(seed)}{p.suffix}")
+
+
+def track_params(job, tr, seed):
+    """GenerationParams for one take of a track (the composer's controls, 2026-12-03): its caption, "[Instrumental]",
+    length, tempo, key ("keyscale", e.g. "G major") and metre ("timesignature": 2, 3, 4 or 6), and its task:
+    "text2music"; "cover" of src_audio (a piece this run made, its structure kept and its sound changed by the
+    caption; cover_strength 0-1, how closely); "repaint" of src_audio's stretch repaint_start_s..repaint_end_s. A
+    cover or a repaint is as long as its source (ACE-Step locks it). The task instruction is the one ACE-Step's own
+    interface sends for the task (constants.TASK_INSTRUCTIONS); it is not chosen by the task type alone."""
+    task = str(tr.get("task") or "text2music")
+    kw = dict(task_type=task, caption=str(tr["caption"])[:500], lyrics="[Instrumental]",
+              inference_steps=int(job.get("steps") or 8), seed=int(seed),
+              fade_in_duration=float(tr.get("fade_in") or 0.0), fade_out_duration=float(tr.get("fade_out") or 0.0))
+    if task == "text2music" or tr.get("duration"):
+        kw["duration"] = float(tr["duration"])
+    if tr.get("bpm"):
+        kw["bpm"] = int(tr["bpm"])
+    if tr.get("keyscale"):
+        kw["keyscale"] = str(tr["keyscale"]).strip()
+    if tr.get("timesignature"):
+        kw["timesignature"] = str(int(tr["timesignature"]))
+    if task != "text2music":
+        try:
+            from acestep.constants import TASK_INSTRUCTIONS
+            kw["instruction"] = TASK_INSTRUCTIONS[task]
+        except Exception:  # noqa: BLE001 - outside ACE-Step's venv (a test): the texts as ACE-Step 1.5 has them
+            kw["instruction"] = {"cover": "Generate audio semantic tokens based on the given conditions:",
+                                 "repaint": "Repaint the mask area based on the given conditions:"}[task]
+        kw["src_audio"] = str(tr["src_audio"])
+        if task == "cover" and tr.get("cover_strength") is not None:
+            kw["audio_cover_strength"] = float(tr["cover_strength"])
+        if task == "repaint":
+            kw["repainting_start"] = float(tr["repaint_start_s"])
+            kw["repainting_end"] = float(tr["repaint_end_s"])
+    return kw
 
 
 def main():
@@ -315,13 +370,21 @@ def main():
         # pace, a key moment's meaning) and the job's own account of how its caption serves it: shown, and on record
         res["direction"] = gate.get("direction")
         made = {str(Path(m["out"]).resolve()) for m in res.get("made") or [] if m.get("out")}
-        # exactly what ACE-Step was given for each track: the caption as sent (its sha256), the model, steps and seed
-        entries = [{"out": str(Path(tr["out"]).resolve()), **rec, "engine": "ace-step-1.5",
-                    "config": str(job.get("config") or "acestep-v15-turbo"), "steps": int(job.get("steps") or 8),
-                    "seed": int(tr.get("seed") or 1234), "duration": tr.get("duration"),
-                    "caption_sent_sha256": hashlib.sha256(str(tr.get("caption") or "")[:500].encode("utf-8")).hexdigest()}
-                   for tr, rec in zip(job.get("tracks") or [], gate["records"])
-                   if str(Path(str(tr.get("out") or "")).resolve()) in made]
+        # exactly what ACE-Step was given for each take: the caption as sent (its sha256), the model, steps and seed;
+        # a track made in several takes records each, and which takes it had (the one placed is chosen later, with
+        # its reason: director_kit music-choose)
+        entries = []
+        for tr, rec in zip(job.get("tracks") or [], gate["records"]):
+            seeds = track_seeds(tr)
+            for seed in seeds:
+                p = str(take_out(tr["out"], seed, seeds).resolve())
+                if p in made:
+                    entries.append({"out": p, **rec, "engine": "ace-step-1.5",
+                                    "config": str(job.get("config") or "acestep-v15-turbo"),
+                                    "steps": int(job.get("steps") or 8), "seed": int(seed), "duration": tr.get("duration"),
+                                    **({"take_of": str(Path(tr["out"]).resolve())} if len(seeds) > 1 else {}),
+                                    "caption_sent_sha256": hashlib.sha256(
+                                        str(tr.get("caption") or "")[:500].encode("utf-8")).hexdigest()})
         if entries:
             res["provenance"] = sc.record_media(gate["run"], gate["video"], "music", entries)
     out(res, 0 if res.get("ok") else 1)

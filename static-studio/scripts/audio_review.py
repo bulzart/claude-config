@@ -444,6 +444,674 @@ def bake_lift(path, at_s, windows, by_db, ramp_s=LIFT_RAMP_S, guard_s=LIFT_GUARD
             'lifted_s': round(lifted / sr, 1), 'ramp_s': ramp}
 
 
+def move_windows(move, guard_s=LIFT_GUARD_S, file_end_s=None):
+    """A planned move's windows as they are baked: [(from_s, to_s)] inside the guards (a move that goes over the words
+    keeps its edges), a move held to the end running to file_end_s."""
+    g = 0.0 if move.get('over_words') else float(guard_s)
+    out = []
+    for a, b in move.get('windows') or []:
+        a, b = float(a) + g, (float(file_end_s) if move.get('to_end') and file_end_s is not None else float(b) - g)
+        if b - a > 0.05:
+            out.append((a, b))
+    return sorted(out)
+
+
+def bake_moves(path, at_s, moves, guard_s=LIFT_GUARD_S):
+    """Raise or lower a baked bed where its plan moves it (manual 05, "Scoring against the narration"): moves are
+    [{"by_db": a rise (above 0) or a dip (below 0), "windows": [[from_s, to_s]] on the film's clock (the file starts at
+    at_s), "ramp_in_s", "ramp_out_s", "to_end", "over_words"}]. Inside each window the level travels by_db over
+    ramp_in_s, holds, and is back by the window's end over ramp_out_s; a move held to the end stays there to the end of
+    the file. A guard inside each edge keeps a move off the words unless the move says it goes over them. A window too
+    short for its ramps travels only as far as its length allows: the slope stays the same, so nothing pumps. Moves do
+    not overlap (bed-levels refuses that). Written over the file itself, in its own sample format; refused when a rise
+    would clip. Returns each move's windows with how far it went there."""
+    import os
+    import soundfile as sf
+    np = _np()
+    info = sf.info(str(path))
+    file_end = float(at_s) + info.frames / info.samplerate
+    plan = []
+    for m in moves:
+        by = float(m['by_db'])
+        rin = max(0.05, float(m.get('ramp_in_s') or m.get('ramp_s') or LIFT_RAMP_S))
+        rout = max(0.05, float(m.get('ramp_out_s') or m.get('ramp_s') or LIFT_RAMP_S))
+        plan.append((by, rin, rout, bool(m.get('to_end')), move_windows(m, guard_s, file_end)))
+    reached = [dict() for _ in plan]
+    peak, moved = 0.0, 0
+    tmp = str(path) + '.moving'
+    with sf.SoundFile(str(path)) as src:
+        sr = src.samplerate
+        with sf.SoundFile(tmp, 'w', samplerate=sr, channels=src.channels, subtype=src.subtype, format=src.format) as dst:
+            pos = 0
+            while True:
+                block = src.read(sr * 20, dtype='float32', always_2d=True)
+                if not len(block):
+                    break
+                t0 = float(at_s) + pos / sr
+                env = None
+                for k, (by, rin, rout, to_end, wins) in enumerate(plan):
+                    shape = None
+                    for w, (a, b) in enumerate(wins):
+                        if b <= t0 or a >= t0 + len(block) / sr:
+                            continue
+                        t = t0 + np.arange(len(block)) / sr
+                        rise = np.clip((t - a) / rin, 0.0, 1.0)
+                        fall = np.ones(len(block)) if to_end else np.clip((b - t) / rout, 0.0, 1.0)
+                        s = np.where((t >= a) & (t <= b), np.minimum(rise, fall), 0.0)
+                        reached[k][w] = max(reached[k].get(w, 0.0), float(s.max()) * abs(by))
+                        shape = s if shape is None else np.maximum(shape, s)
+                    if shape is not None:
+                        env = by * shape if env is None else env + by * shape
+                if env is not None and (np.abs(env) > 0.01).any():
+                    block = block * (10 ** (env / 20)).astype('float32')[:, None]
+                    moved += int((np.abs(env) > 0.05).sum())
+                    peak = max(peak, float(np.abs(block[np.abs(env) > 0.01]).max()))
+                dst.write(block)
+                pos += len(block)
+    if peak > 1.0:
+        os.remove(tmp)
+        raise ValueError(f'a rise would clip the file (its peak would reach {peak:.2f} of full scale): move it less, '
+                         'or set the bed lower')
+    os.replace(tmp, str(path))
+    return {'moves': [{'by_db': by, 'ramp_in_s': rin, 'ramp_out_s': rout, **({'to_end': True} if to_end else {}),
+                       'windows': [[round(a, 2), round(b, 2), round(reached[k].get(w, 0.0), 1)]
+                                   for w, (a, b) in enumerate(wins)]}
+                      for k, (by, rin, rout, to_end, wins) in enumerate(plan)],
+            'moved_s': round(moved / sr, 1)}
+
+
+# ------------------------------------------------------------------------------- a piece of music's own moments
+# Why (the owner, 2026-12-02): the soundtrack is to feel composed around the narration, its entrances, exits and
+# arrivals placed where the story needs them, on the piece's own phrases. These readings say where a piece's own
+# moments are. They guide a placement and never judge it: a key, a tempo or a spectrum that matches does not make two
+# parts sound right together, and nobody hears the file here (the owner: "musical and emotional quality must always
+# take precedence over technical alignment, measurements, or tool capabilities").
+MUSIC_READ_SR = 22050        # a piece is read at this rate (its notes, beats and key)
+MUSIC_HOP = 512              # one reading every 23 ms
+PHRASE_AIR_DB = 15.0         # a piece this far under its own middle level has stopped between two phrases: its air
+PHRASE_AIR_S = 0.2           # ... for at least this long
+BREATH_DB = 6.0              # a softer point this far under the level either side of it: a breath, not a stop
+STRONG_NOTE_Q = 80           # a note is strong at this percentile of the piece's note strengths (1.0 in the readings)
+BUSY_WINDOW_S = 2.0          # how busy a piece is: its notes in each window this long
+NOTE_FLOOR = 0.5             # an onset weaker than this (librosa's onset strength: the mean rise in dB across the mel
+                             # bands) is no note. Measured 2026-12-03: the softest tenth of the notes in six generated
+                             # takes read 2.1 to 2.5; a held sine's own flutter 0.02 to 0.06, which read as 7 to 12
+                             # "notes" a second without the floor
+LANDMARKS_READER = 2         # the reading's version: a cached reading made by another version is read again
+# Krumhansl and Kessler's key profiles (1982): how strongly each pitch class belongs to a major and to a minor key
+KEY_PROFILE_MAJOR = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+KEY_PROFILE_MINOR = (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+PITCH_NAMES = ('C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B')
+LANDMARKS_FILE = 'landmarks.json'
+
+
+def _key_of(chroma_mean):
+    """(best key, its fit, the next key, its fit): the major or minor key whose profile best follows the piece's
+    pitch classes (a correlation, -1 to 1). Close fits mean the readings cannot tell them apart."""
+    np = _np()
+    fits = []
+    for prof, mode in ((KEY_PROFILE_MAJOR, 'major'), (KEY_PROFILE_MINOR, 'minor')):
+        for k in range(12):
+            fits.append((float(np.corrcoef(np.roll(prof, k), chroma_mean)[0, 1]), f'{PITCH_NAMES[k]} {mode}'))
+    fits.sort(reverse=True)
+    return fits[0][1], round(fits[0][0], 2), fits[1][1], round(fits[1][0], 2)
+
+
+def music_landmarks(path, bpm=None, meter=4):
+    """A piece's own moments, read from its audio, every time in seconds on the file's own clock:
+    its notes (onsets) with their strength against its strong ones (1.0 = among its strongest fifth); a beat grid
+    seeded with the tempo it was asked for (bpm) and its bars (`meter` beats, from the beat its notes stress most); its
+    air (where it nearly stops, between phrases); its breaths (softer points that are not stops); its phrases (from the
+    first note after a stop to the next stop); its first note, its last strong note and how fast it then dies away; an
+    estimate of its key and of its tuning against A = 440 Hz; and how busy it is over time. Guidance for placing it,
+    never a verdict on how it sounds: no reading here hears whether two parts belong together."""
+    np = _np()
+    import librosa
+    from scipy.signal import find_peaks
+    y, sr = librosa.load(str(path), sr=MUSIC_READ_SR, mono=True)
+    out = {'file': str(path), 'seconds': round(len(y) / sr, 2)}
+    if len(y) < sr // 2 or float(np.abs(y).max()) < 1e-5:
+        return {**out, 'has_sound': False}
+    hop = MUSIC_HOP
+
+    def t_of(f):
+        return round(float(f) * hop / sr, 2)
+    db = 20 * np.log10(librosa.feature.rms(y=y, frame_length=2048, hop_length=hop)[0] + 1e-9)
+    middle = float(np.median(db[db > db.max() - 60]))
+    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop)
+    of = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, units='frames')
+    # the peak picker scales the envelope to its own maximum, so a held tone's flutter would pass as notes
+    of = of[env[of] >= NOTE_FLOOR] if len(of) else of
+    st = env[of] if len(of) else np.zeros(0)
+    strong = float(np.percentile(st, STRONG_NOTE_Q)) if len(st) else 0.0
+    notes = [[t_of(f), round(float(s) / strong, 2) if strong > 0 else 0.0] for f, s in zip(of, st)]
+    tempo, beats = librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=hop,
+                                           start_bpm=float(bpm) if bpm else 120.0, units='frames')
+    beat_t = [t_of(f) for f in beats]
+    bars = []
+    if len(beats) >= meter:
+        phase = max(range(meter), key=lambda k: float(env[beats[k::meter]].sum()))
+        bars = beat_t[phase::meter]
+    air = []
+    for s, e in _runs(db < middle - PHRASE_AIR_DB):
+        if (e - s) * hop / sr >= PHRASE_AIR_S:
+            air.append([t_of(s), t_of(e), round(middle - float(db[s:e].max()), 1)])
+    n_sm = max(1, int(round(0.25 * sr / hop)))
+    smooth = np.convolve(db, np.ones(n_sm) / n_sm, mode='same')
+    pk, props = find_peaks(-smooth, prominence=BREATH_DB, distance=max(1, int(round(1.0 * sr / hop))))
+    breaths = [[t_of(f), round(float(p), 1)] for f, p in zip(pk, props['prominences'])
+               if not any(a <= t_of(f) <= b for a, b, _ in air)]
+    first = notes[0][0] if notes else None
+    phrases, start = [], first
+    for a, b, _ in air:
+        if start is not None and a > start:
+            phrases.append([start, a])
+            start = None
+        nxt = next((t for t, _ in notes if t >= b - 0.05), None)
+        if nxt is not None and (start is None or nxt > start):
+            start = nxt if start is None else start
+    last_strong = next((t for t, s in reversed(notes) if s >= 0.5), notes[-1][0] if notes else None)
+    dies = {}
+    if last_strong is not None:
+        f0 = int(round(last_strong * sr / hop))
+        top = float(db[f0:f0 + max(1, int(round(0.3 * sr / hop)))].max()) if f0 < len(db) else None
+        if top is not None:
+            for drop in (20, 40):
+                below = np.nonzero(db[f0:] < top - drop)[0]
+                dies[f'by_{drop}_db_s'] = t_of(f0 + below[0]) if len(below) else None
+    end_of_sound = next((t_of(i + 1) for i in range(len(db) - 1, -1, -1) if db[i] >= middle - PHRASE_AIR_DB), out['seconds'])
+    if start is not None and end_of_sound > start:
+        phrases.append([start, end_of_sound])
+    harm = librosa.effects.harmonic(y)
+    chroma = librosa.feature.chroma_cqt(y=harm, sr=sr, hop_length=hop)
+    w = librosa.feature.rms(y=harm, frame_length=2048, hop_length=hop)[0][:chroma.shape[1]]
+    key, fit, nxt_key, nxt_fit = _key_of((chroma[:, :len(w)] * w).sum(1) / max(float(w.sum()), 1e-9))
+    tuning = float(librosa.estimate_tuning(y=harm, sr=sr))
+    n_win = int(np.ceil(out['seconds'] / BUSY_WINDOW_S))
+    busy = [[round(k * BUSY_WINDOW_S, 1), sum(1 for t, _ in notes if k * BUSY_WINDOW_S <= t < (k + 1) * BUSY_WINDOW_S)]
+            for k in range(n_win)]
+    return {**out, 'has_sound': True, 'level_middle_db': round(middle, 1),
+            'tempo_bpm': round(float(np.atleast_1d(tempo)[0]), 1), 'asked_bpm': bpm, 'meter': meter,
+            'beats': beat_t, 'bars': bars, 'notes': notes, 'strong_notes': [t for t, s in notes if s >= 1.0],
+            'air': air, 'breaths': breaths, 'phrases': phrases, 'first_note_s': first,
+            'last_strong_note_s': last_strong, 'dies_away': dies, 'sound_ends_s': end_of_sound,
+            'key': {'best': key, 'fit': fit, 'next': nxt_key, 'next_fit': nxt_fit},
+            'tuning_cents': round(tuning * 100), 'busy': busy,
+            'note': ('read from the audio: guidance for placing it, never a verdict. A key, a tempo or a spectrum that '
+                     'matches does not make two parts sound right together; nobody hears the file here.')}
+
+
+def landmarks_cached(path, bpm=None, meter=4, refresh=False, write=True):
+    """music_landmarks for a file, with its take_fit under "fit", kept in the landmarks.json beside it under its name
+    and its sha256 (read again when the file changes, or with refresh). write=False reads and keeps nothing (a folder
+    that must not be written to)."""
+    import hashlib
+    import json
+    p = Path(str(path))
+    sha = hashlib.sha256(p.read_bytes()).hexdigest()
+    cache = p.parent / LANDMARKS_FILE
+    try:
+        data = json.loads(cache.read_text(encoding='utf-8')) if cache.is_file() else {}
+    except ValueError:
+        data = {}
+    row = data.get(p.name)
+    if not refresh and isinstance(row, dict) and row.get('sha256') == sha and row.get('asked_bpm') == bpm \
+            and row.get('meter') == meter and row.get('reader') == LANDMARKS_READER \
+            and ('fit' in row or not row.get('has_sound')):
+        return row
+    row = {**music_landmarks(p, bpm=bpm, meter=meter), 'sha256': sha, 'reader': LANDMARKS_READER}
+    if row.get('has_sound'):
+        row['fit'] = take_fit(p, row)
+    if not write:
+        return row
+    data[p.name] = row
+    try:
+        cache.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+    except OSError:
+        pass
+    return row
+
+
+def piece_at(lm, u):
+    """What a piece is doing at moment u of its own clock (music_landmarks): in its air, starting a phrase, ending one,
+    at its ending, or in the middle of a phrase (with how far the next stop and the next breath lie). None without
+    readings."""
+    if not lm or not lm.get('has_sound'):
+        return None
+    u = float(u)
+    # the quiet after its last sound is its end, not a stop between two phrases
+    if lm.get('sound_ends_s') is not None and u >= float(lm['sound_ends_s']) - 0.05:
+        return {'where': 'after its last sound'}
+    for a, b, _ in lm.get('air') or []:
+        if a - 0.05 <= u <= b:
+            return {'where': 'in its air (it has stopped between two phrases)', 'stop': [a, b]}
+    for a, b in lm.get('phrases') or []:
+        if abs(u - a) <= 0.25:
+            return {'where': 'on a phrase start', 'phrase': [a, b]}
+        if abs(u - b) <= 0.3:
+            return {'where': 'at a phrase end', 'phrase': [a, b]}
+    if lm.get('last_strong_note_s') is not None and abs(u - float(lm['last_strong_note_s'])) <= 0.3:
+        return {'where': 'on its last strong note'}
+    nxt_stop = next((a for a, _, _ in lm.get('air') or [] if a > u), lm.get('sound_ends_s'))
+    nxt_breath = next((t for t, _ in lm.get('breaths') or [] if t > u), None)
+    out = {'where': 'in the middle of a phrase'}
+    if nxt_stop is not None:
+        out['next_stop_in_s'] = round(float(nxt_stop) - u, 2)
+    if nxt_breath is not None:
+        out['next_breath_in_s'] = round(float(nxt_breath) - u, 2)
+    return out
+
+
+# How a take fits the job it was made for. A director once judged this by eye and by measured loudness alone: a take
+# asked for as "one sustained low note" came out as groups of struck notes with silences between them, and a small
+# plucked figure came out sustained and dense; both were dropped, and a held tone was synthesised in place of the first.
+# These readings put those judgments in figures, beside the narrator's own: signals for choosing among takes, never a
+# verdict (a take that reads right can still sound wrong, and nobody hears it here).
+FIT_LOW_HZ = 150.0           # under this a phone or a laptop gives almost nothing, and a drone or a rumble lives
+FIT_BRIGHT_BAND = (1000.0, 4000.0)   # where the narrator's words are carried (SPEECH_BANDS' first)
+SHORT_TERM_S = 3.0           # the loudness meter's short-term window (EBU Tech 3342, the loudness range)
+LRA_GATE_LU = 20.0           # the loudness range's relative gate (EBU Tech 3342)
+BUSY_SPAN_S = 10.0           # a take's busiest stretch: its notes in the window this long that holds the most
+NOTE_PEAK_S = 0.15           # a note's peak lies this soon after its onset
+NOTE_TAIL_GUARD_S = 0.05     # its decay is read up to this long before the next note
+
+
+def loudness_range(power):
+    """EBU Tech 3342's loudness range (LU) of these frames (heard_frames): the spread between the 10th and 95th
+    percentiles of the short-term (3 s) loudness every 100 ms, gated at -70 LUFS and 20 LU under the gated mean. None
+    when too little passes."""
+    np = _np()
+    k = int(round(SHORT_TERM_S / HOP_S))
+    if len(power) < k:
+        return None
+    st = np.convolve(power, np.ones(k) / k, mode='valid')[::2]
+    st = st[lufs(st) > -70]
+    if len(st) < 3:
+        return None
+    lv = lufs(st[lufs(st) > float(lufs(st.mean())) - LRA_GATE_LU])
+    return round(float(np.percentile(lv, 95) - np.percentile(lv, 10)), 1)
+
+
+def spectrum_shares(y, bands, sr=SR):
+    """Share (0..1) of a sound's energy in each band [(low_hz, high_hz)], from its averaged power spectrum."""
+    np = _np()
+    from scipy.signal import welch
+    f, pxx = welch(y, fs=sr, nperseg=min(len(y), 4096))
+    total = float(pxx.sum()) or 1.0
+    return [float(pxx[(f >= a) & (f < b)].sum()) / total for a, b in bands]
+
+
+def voice_bright_share(narration):
+    """The narrator's share of energy in the band that carries the words (FIT_BRIGHT_BAND); None without sound."""
+    y = load_mono(narration)
+    return round(spectrum_shares(y, (FIT_BRIGHT_BAND,))[0], 3) if len(y) >= SR // 2 else None
+
+
+def take_fit(path, lm=None):
+    """How a take sits for its job, from its audio: its share of energy under 150 Hz (what a phone loses and where a
+    drone lives); how many notes it plays a second, overall and in its busiest ten seconds, and the share of two-second
+    windows with no note (its air); how far each note dies away before the next (near 0 dB: sustained, a pad or a
+    held note; 10 dB or more: struck or plucked); its loudness range (EBU Tech 3342) and its swing (its loud tenth over
+    its body, as bed-levels reads it); and its share in the band that carries the words. Compared with the narrator's
+    share by fit_against_voice. lm: its music_landmarks (read when not given)."""
+    np = _np()
+    y = load_mono(path)
+    if len(y) < SR // 2 or float(np.abs(y).max()) < 1e-5:
+        return {'has_sound': False}
+    lm = lm or music_landmarks(path)
+    low, bright = spectrum_shares(y, ((0.0, FIT_LOW_HZ), FIT_BRIGHT_BAND))
+    p = heard_frames(path)
+    body = integrated(p)
+    mom = lufs(momentary(p))
+    sounding = mom > float(mom.max()) - SOUNDING_HEARD_DB
+    notes = [t for t, _ in lm.get('notes') or []]
+    secs = float(lm.get('seconds') or len(y) / SR)
+    ts = np.asarray(notes, dtype=float)
+    busiest = 0
+    if len(ts):
+        for a in np.arange(0.0, max(secs - BUSY_SPAN_S, 0.0) + 0.25, 0.25):
+            busiest = max(busiest, int(((ts >= a) & (ts < a + BUSY_SPAN_S)).sum()))
+    busy = lm.get('busy') or []
+    db = levels(y)
+    depths = []
+    for t, nxt in zip(notes, notes[1:] + [None]):
+        i0 = int(t / HOP_S)
+        pk = db[i0:i0 + max(1, int(round(NOTE_PEAK_S / HOP_S))) + 1]
+        end = int(((nxt - NOTE_TAIL_GUARD_S) if nxt is not None else min(secs, t + 2.0)) / HOP_S)
+        tail = db[i0 + 1:end]
+        if len(pk) and len(tail):
+            depths.append(float(pk.max() - tail.min()))
+    out = {'has_sound': True,
+           'low_share_under_150_hz': round(low, 3),
+           'notes_per_s': round(len(notes) / max(secs, 1e-6), 2),
+           'busiest_10_s_notes_per_s': round(busiest / BUSY_SPAN_S, 2),
+           'windows_without_a_note': round(sum(1 for _, n in busy if n == 0) / len(busy), 2) if busy else None,
+           'decay_between_notes_db': round(float(np.median(depths)), 1) if depths else None,
+           'loudness_range_lu': loudness_range(p),
+           'swing_db': (round(float(np.percentile(mom[sounding], 90)) - body, 1)
+                        if body is not None and sounding.any() else None),
+           'share_1_4_khz': round(bright, 3)}
+    return out
+
+
+def fit_against_voice(fit, voice_share):
+    """A take's fit (take_fit) with its brightness where the words are carried set against the narrator's own share
+    there (voice_bright_share): over 0 dB, more of the take's energy lies where the words are carried than the voice's
+    does, and under the words it competes with them (the sound standard's bands)."""
+    import math
+    if not fit or not fit.get('has_sound') or not voice_share or not fit.get('share_1_4_khz'):
+        return fit
+    return {**fit, 'voice_share_1_4_khz': voice_share,
+            'brighter_than_the_voice_there_db': round(10 * math.log10(fit['share_1_4_khz'] / voice_share), 1)}
+
+
+EXTEND_CROSS_S = 0.03        # a repeat joins over this long, on an equal-power curve (no click, no dip)
+
+
+def extend_piece(src, out, a_s, b_s, times=1, cross_s=EXTEND_CROSS_S):
+    """A piece made longer by playing its stretch [a_s, b_s] again `times` times right after it plays (bars that
+    belong together, chosen by their starts: music_landmarks' bars), each return joined over cross_s on an
+    equal-power curve; the rest of the piece follows as it was. Written to `out` in the source's sample format.
+    Returns where each repeat starts on the new file's clock and how much longer it is."""
+    import soundfile as sf
+    np = _np()
+    info = sf.info(str(src))
+    y, sr = sf.read(str(src), dtype='float32', always_2d=True)
+    a, b, c = int(round(float(a_s) * sr)), int(round(float(b_s) * sr)), int(round(float(cross_s) * sr))
+    if not (0 <= a < b <= len(y)) or b - a < 2 * c or int(times) < 1:
+        raise ValueError(f'a repeat is a stretch inside the piece ({len(y) / sr:.2f} s) longer than two joins, played '
+                         'at least once more')
+    parts, starts, pos = [y[:b]], [], b
+    for _ in range(int(times)):
+        tail, head = y[b:b + c], y[a:a + c]
+        n = min(len(tail), len(head))
+        x = ((np.arange(n) + 0.5) / max(n, 1))[:, None]
+        parts += [tail[:n] * np.cos(np.pi / 2 * x) + head[:n] * np.sin(np.pi / 2 * x), y[a + n:b]]
+        starts.append(round(pos / sr, 3))
+        pos += b - a
+    parts.append(y[b:])
+    z = np.concatenate(parts)
+    peak = float(np.abs(z).max())
+    Path(str(out)).parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out), z, sr, subtype=info.subtype)
+    return {'file': str(out), 'seconds': round(len(z) / sr, 3), 'repeat_s': [round(a / sr, 3), round(b / sr, 3)],
+            'times': int(times), 'repeats_start_s': starts, 'added_s': round(int(times) * (b - a) / sr, 3),
+            'cross_s': round(c / sr, 3), 'peak': round(peak, 3)}
+
+
+TAKE_FIT_READING = ('Signals for choosing a take for its job, never a verdict. A drone or a held tone reads few notes, '
+                    'little decay between them and a narrow loudness range; a small plucked figure reads many short '
+                    'notes, deep decay and air in many windows; a dense sustained take reads little decay and few '
+                    'windows of air. Much energy under 150 Hz plays as near silence on a phone. A take brighter than '
+                    'the voice where the words are carried competes with them under the words. Nobody has heard the '
+                    'file here: a take that reads right can still sound wrong, and two parts that match in key or '
+                    'tempo can still not belong together.')
+
+
+# ------------------------------------------------------------------------------- the score as the film plays it
+# Why (2026-12-03): a soundtrack meant to feel composed around the narration is checked where it meets the narration:
+# each cue's entrance and exit against the words, the cuts and the held silences, what the piece itself is doing
+# there, where its strongest notes fall (in a word or in a pause), what plays over each held silence and key moment,
+# which theme comes back where, and where the film goes without music. Signals for the director and the listener,
+# never a verdict: a landing exactly on a word can still feel mechanical, and a bare stretch can be the strongest
+# choice.
+MEET_WINDOW_S = 0.6          # a cue's edge meets a word, a cut or a silence this close
+MID_WORD_EDGE_S = 0.06       # an edge this far inside a word cuts into it
+ACCENT_STRENGTH = 1.2        # a note this strong against the piece's strong notes (music_landmarks) is an accent
+ACCENTS_PER_CUE = 8          # the strongest accents listed per cue
+BARE_LIST_S = 8.0            # a stretch this long with no music is listed in the score map
+HEARD_EDGE_FADE_S = 0.3      # a cue's fade shorter than this is heard as an edge (an entrance, a stop)
+REPEAT_LISTEN_S = 8.0        # the same stretch of a piece heard again this long goes on the listening sheet
+
+
+def _meets(t, words, cuts, holds):
+    """What a moment of the film meets: the nearest word edge (and whether it falls inside a word), the nearest cut,
+    and a held silence it lies in."""
+    out = {}
+    inside = next((w for w in words if w[0] + MID_WORD_EDGE_S < t < w[1] - MID_WORD_EDGE_S), None)
+    if inside:
+        out['inside_word'] = {'word': inside[2], 'line': inside[3], 'word_s': [inside[0], inside[1]]}
+    best = None
+    for w in words:
+        for edge, name in ((w[0], 'start'), (w[1], 'end')):
+            d = t - edge
+            if abs(d) <= MEET_WINDOW_S and (best is None or abs(d) < abs(best[0])):
+                best = (d, name, w)
+    if best:
+        out['word'] = {'word': best[2][2], 'line': best[2][3], 'its': best[1], 'offset_s': round(best[0], 2)}
+    cut = min(cuts, key=lambda c: abs(c - t), default=None)
+    if cut is not None and abs(cut - t) <= MEET_WINDOW_S:
+        out['cut'] = {'at_s': round(cut, 2), 'offset_s': round(t - cut, 2)}
+    hold = next((h for h in holds if h['from_s'] - 0.05 <= t <= h['to_s'] + 0.05), None)
+    if hold:
+        out['held_silence'] = {'after_line': hold.get('after_line'), 'span_s': [hold['from_s'], hold['to_s']]}
+    return out
+
+
+def score_map(cues, words, cuts=(), holds=(), key_moments=(), film_s=None, landmarks=None, bare=()):
+    """The score as the film plays it. cues: [{id, kind, at, end, motif?, source?, source_start_s?, tempo?,
+    fade_in_s?, fade_out_s?, moves?, lift?}] (sound-placements beds with their "score"); words: [(start_s, end_s,
+    word, line)] on the film's clock; cuts: shot starts; holds: [{after_line, from_s, to_s}]; key_moments: [{beat,
+    at_s}]; landmarks: {source path: music_landmarks}; bare: the stretches the cue script leaves without music on
+    purpose [{from_s, to_s, why}]. Returns rows per music cue and the film-wide facts."""
+    landmarks = landmarks or {}
+    music = sorted((c for c in cues if (c.get('kind') or 'music') == 'music'), key=lambda c: float(c['at']))
+    rows = []
+    for c in music:
+        at, end = float(c['at']), float(c['end'])
+        tempo = float(c.get('tempo') or 1.0)
+        src = float(c.get('source_start_s') or 0.0)
+        lm = landmarks.get(str(c.get('source') or ''))
+        def edge(fade):
+            # a fade this short is heard as an edge; a longer one comes or goes under the words
+            return 'heard' if fade is None or float(fade) < HEARD_EDGE_FADE_S else 'faded'
+        row = {'id': c.get('id'), 'motif': c.get('motif'), 'plays_s': [round(at, 2), round(end, 2)],
+               'enters': {**_meets(at, words, cuts, holds), 'fade_s': c.get('fade_in_s'),
+                          'edge': edge(c.get('fade_in_s'))},
+               'leaves': {**_meets(end, words, cuts, holds), 'fade_s': c.get('fade_out_s'),
+                          'edge': edge(c.get('fade_out_s'))}}
+        fo = float(c.get('fade_out_s') or 0.0)
+        if fo >= HEARD_EDGE_FADE_S:
+            # where a long fade-out begins is where the music starts to leave
+            row['leaves']['fade_begins'] = {'at_s': round(end - fo, 2), **_meets(end - fo, words, cuts, holds)}
+        if lm and lm.get('has_sound'):
+            u0, u1 = src, src + (end - at) * tempo
+            row['piece_s'] = [round(u0, 2), round(u1, 2)]
+            row['enters']['piece'] = piece_at(lm, u0)
+            row['leaves']['piece'] = piece_at(lm, u1)
+
+            def film_t(u):
+                return at + (u - src) / tempo
+            acc = sorted(((s, t) for t, s in lm.get('notes') or [] if u0 <= t <= u1 and s >= ACCENT_STRENGTH),
+                         reverse=True)[:ACCENTS_PER_CUE]
+            row['accents'] = []
+            for s, u in sorted(acc, key=lambda x: x[1]):
+                t = film_t(u)
+                inw = next((w for w in words if w[0] - 0.03 <= t <= w[1] + 0.03), None)
+                row['accents'].append({'at_s': round(t, 2), 'strength': s,
+                                       **({'on_word': inw[2], 'line': inw[3]} if inw else {'in_a_pause': True})})
+            ends = [film_t(b) for a, b in lm.get('phrases') or [] if u0 < b < u1]
+            row['phrase_ends_s'] = [round(t, 2) for t in ends]
+        if c.get('moves') or c.get('lift'):
+            row['level_moves'] = c.get('moves') or [c.get('lift')]
+        rows.append(row)
+    # what plays over each held silence and each key moment
+    def playing(a, b):
+        return [r['id'] for r in rows if r['plays_s'][0] < b and r['plays_s'][1] > a]
+    held = [{**h, 'music': playing(h['from_s'], h['to_s']),
+             'accents_inside': [x['at_s'] for r in rows for x in r.get('accents') or []
+                                if h['from_s'] <= x['at_s'] <= h['to_s']]} for h in holds]
+    keys = [{**k, 'music': playing(float(k['at_s']) - 0.5, float(k['at_s']) + 0.5)} for k in key_moments]
+    motifs = {}
+    for r in rows:
+        if r.get('motif'):
+            motifs.setdefault(r['motif'], []).append({'id': r['id'], 'plays_s': r['plays_s']})
+    # the same stretch of a piece heard twice
+    twice = []
+    for i, a in enumerate(music):
+        for b in music[i + 1:]:
+            if a.get('source') and a.get('source') == b.get('source'):
+                ua = (float(a.get('source_start_s') or 0), float(a.get('source_start_s') or 0)
+                      + (float(a['end']) - float(a['at'])) * float(a.get('tempo') or 1))
+                ub = (float(b.get('source_start_s') or 0), float(b.get('source_start_s') or 0)
+                      + (float(b['end']) - float(b['at'])) * float(b.get('tempo') or 1))
+                ov = min(ua[1], ub[1]) - max(ua[0], ub[0])
+                if ov >= 2.0:
+                    s0 = max(ua[0], ub[0])
+                    heard = [float(x['at']) + (s0 - u[0]) / float(x.get('tempo') or 1) for x, u in ((a, ua), (b, ub))]
+                    twice.append({'cues': [a.get('id'), b.get('id')], 'same_seconds_of_the_piece': round(ov, 1),
+                                  'heard_at_s': [round(t, 2) for t in heard]})
+    # where the film goes without music, and why where the cue script says
+    spans = sorted((r['plays_s'][0], r['plays_s'][1]) for r in rows)
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1] + 0.3:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    total = float(film_s or (max([b for _, b in spans] + [w[1] for w in words]) if spans or words else 0.0))
+    gaps, t = [], 0.0
+    for a, b in merged + [[total, total]]:
+        if a - t >= BARE_LIST_S:
+            why = [x for x in bare if float(x['from_s']) < a and float(x['to_s']) > t]
+            gaps.append({'from_s': round(t, 1), 'to_s': round(a, 1), 'seconds': round(a - t, 1),
+                         **({'why': [x['why'] for x in why]} if why else {'why': None})})
+        t = max(t, b)
+    covered = sum(b - a for a, b in merged)
+    return {'cues': rows, 'held_silences': held, 'key_moments': keys, 'motifs': motifs, 'heard_twice': twice,
+            'without_music': gaps, 'music_share_of_runtime': round(covered / total, 2) if total else None,
+            'reading': ('Signals, never a verdict: an entrance on a word, a phrase that ends on a punchline or an '
+                        'accent in a pause can still feel mechanical, and a stretch without music can be the '
+                        'strongest choice. What a person hears decides.')}
+
+
+REBUILD_SR = 22050           # the soundtrack is compared at this rate (to 11 kHz: the bands that carry the words)
+REBUILD_BLOCK_S = 0.5        # ... in blocks this long
+REBUILD_FLOOR_DB = -50.0     # a block quieter than this in the rebuild is not compared
+REBUILD_OFF_DB = 1.5         # a block this far from the rebuild plays something other than the project
+REBUILD_BANDS = ((0.0, 1000.0), (1000.0, 4000.0), (4000.0, 8000.0))
+
+
+def _stereo_mean(path, sr=REBUILD_SR):
+    """A file's sound as the mean of its two channels (a mono file plays on both: the same level as its own), float32."""
+    np = _np()
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vn', '-ac', '2', '-ar', str(sr), '-f', 'f32le',
+                          '-'], capture_output=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32)
+    return x[:len(x) // 2 * 2].reshape(-1, 2).mean(axis=1) if len(x) >= 2 else np.zeros(0, dtype=np.float32)
+
+
+def rebuild_check(export_file, tracks, sr=REBUILD_SR):
+    """Does the finished file carry the project's sound? Its soundtrack against the plain sum of the project's
+    sounds (tracks: timeline.json's audio_tracks: file, start_s, end_s, volume, source_start_s), lined up first (an
+    export plays about 20 ms late), compared every half-second in level and in three bands. Two films rebuilt this
+    way matched their exports within about 0.15 dB (2026-12-03): the project's sounds are what plays. It proves the
+    export carries the plan; it never judges the sound. A mastered file reads its gain as the offset."""
+    np = _np()
+    ex = _stereo_mean(export_file, sr)
+    if not len(ex):
+        return {'unreadable': True}
+    mix = np.zeros(len(ex) + sr, dtype=np.float32)
+    for t in tracks:
+        try:
+            y = _stereo_mean(t['file'], sr)
+            src = int(round(float(t.get('source_start_s') or 0.0) * sr))
+            n = int(round((float(t['end_s']) - float(t['start_s'])) * sr))
+            vol = float(t.get('volume') if t.get('volume') is not None else 1.0)
+        except (KeyError, TypeError, ValueError, OSError):
+            continue
+        seg = y[src:src + n] * vol
+        i0 = int(round(float(t['start_s']) * sr))
+        m = max(0, min(len(seg), len(mix) - i0))
+        mix[i0:i0 + m] += seg[:m]
+    # line them up on their envelopes (2 ms), within 0.25 s either way
+    hop = int(sr * 0.002)
+    k = int(0.25 / 0.002)
+
+    def env(x):
+        n = min(len(x), int(120 * sr)) // hop
+        return np.sqrt((x[:n * hop].astype(np.float64).reshape(n, hop) ** 2).mean(1))
+    ea, eb = env(ex), env(mix)
+    m = min(len(ea), len(eb))
+    ea, eb = ea[:m] - ea[:m].mean(), eb[:m] - eb[:m].mean()
+    best = max(range(-k, k + 1), key=lambda L: float(np.dot(ea[max(0, L):m + min(0, L)], eb[max(0, -L):m - max(0, L)])))
+    lag = best * hop
+    mix = mix[max(0, -lag):] if lag < 0 else np.concatenate([np.zeros(lag, dtype=np.float32), mix])
+    b = int(sr * REBUILD_BLOCK_S)
+    nb = min(len(ex), len(mix)) // b
+    xa = ex[:nb * b].astype(np.float64).reshape(nb, b)
+    xb = mix[:nb * b].astype(np.float64).reshape(nb, b)
+    la = 10 * np.log10((xa ** 2).mean(1) + 1e-14)
+    lb = 10 * np.log10((xb ** 2).mean(1) + 1e-14)
+    use = lb > REBUILD_FLOOR_DB
+    d = (la - lb)[use]
+    out = {'lag_s': round(lag / sr, 3), 'blocks_compared': int(use.sum())}
+    if not len(d):
+        return {**out, 'note': 'nothing loud enough to compare'}
+    off = np.abs(d - np.median(d)) > REBUILD_OFF_DB
+    times = (np.nonzero(use)[0][off] * REBUILD_BLOCK_S).tolist()
+    out.update({'level_diff_db': {q: round(float(np.percentile(d, p)), 2) for q, p in (('p5', 5), ('p50', 50), ('p95', 95))},
+                'blocks_off': int(off.sum()), 'off_at_s': [round(t, 1) for t in times[:12]]})
+    fa, fb = np.abs(np.fft.rfft(xa[use], axis=1)) ** 2, np.abs(np.fft.rfft(xb[use], axis=1)) ** 2
+    f = np.fft.rfftfreq(b, 1.0 / sr)
+    bands = {}
+    for lo, hi in REBUILD_BANDS:
+        sel = (f >= lo) & (f < hi)
+        pa, pb = fa[:, sel].sum(1), fb[:, sel].sum(1)
+        ok = pb > pb.max() * 1e-5
+        if ok.any():
+            db = 10 * np.log10((pa[ok] + 1e-20) / (pb[ok] + 1e-20))
+            bands[f'{lo / 1000:g}-{hi / 1000:g} kHz'] = {q: round(float(np.percentile(db, p)), 2)
+                                                         for q, p in (('p5', 5), ('p50', 50), ('p95', 95))}
+    out['bands_diff_db'] = bands
+    out['reading'] = ('the finished file against the plain sum of the project\'s sounds: a median near 0 dB and a '
+                      'narrow spread mean the export plays the project as made (a mastered file shows its gain as '
+                      'the median); blocks off are where it plays something else. Nothing here judges the sound.')
+    return out
+
+
+def _segment(path, a_s, dur_s):
+    """A stretch of a file's sound as mono 16 kHz samples."""
+    np = _np()
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, float(a_s)):.3f}', '-t', f'{float(dur_s):.3f}',
+                          '-i', str(path), '-vn', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
+                         capture_output=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+
+
+def placed_offset(copy_path, mix_path, at_s, probe_s=None, window_s=4.0, max_lag_s=0.3):
+    """Where a placed sound really plays in a finished file: its baked copy (placed at at_s on the film's clock), from
+    probe_s (by default its loudest stretch of window_s), matched against the file around that moment. Returns
+    {"probe_s", "offset_s": the file plays it this much later (negative: earlier), "clarity": the match's peak over
+    the typical match nearby (a large number is an unmistakable match)}, or None when the copy is silent there or the
+    file too short."""
+    np = _np()
+    from scipy.signal import correlate
+    y = load_mono(copy_path)
+    n = int(window_s * SR)
+    if len(y) < n // 2:
+        return None
+    if probe_s is None:
+        # the energy of every window of window_s, by a running sum (a convolution would take minutes on a long bed)
+        cs = np.concatenate([[0.0], np.cumsum(y ** 2)])
+        e = cs[n:] - cs[:-n] if len(y) > n else np.array([float(cs[-1])])
+        i0 = int(np.argmax(e[::SR // 20])) * (SR // 20) if len(e) > 1 else 0
+    else:
+        i0 = max(0, int(round((float(probe_s) - float(at_s)) * SR)))
+    x = y[i0:i0 + n]
+    if len(x) < SR or float((x ** 2).sum()) < 1e-10:
+        return None
+    probe = float(at_s) + i0 / SR
+    m = int(max_lag_s * SR)
+    z = _segment(mix_path, probe - max_lag_s, len(x) / SR + 2 * max_lag_s)
+    if len(z) < len(x) + m:
+        return None
+    c = np.abs(correlate(z, x, mode='valid', method='fft'))
+    k = int(np.argmax(c))
+    clarity = float(c[k] / (np.median(c) + 1e-12))
+    return {'probe_s': round(probe, 2), 'offset_s': round((k - m) / SR, 3), 'clarity': round(clarity, 1)}
+
+
 # ------------------------------------------------------------------------------- how a sound sits against the words
 # Why (the owner, 2026-11-30): sound effects played too loud beside the narration. Measured in the finished film, a
 # fork in soil rose 3 LU over the voice's own level on the last words of a line and a knife came within 4 LU of the
@@ -1118,6 +1786,19 @@ def bed_stretches(placements, total_s, kinds=('music', 'ambience')):
             'share_of_runtime': round(covered / total_s, 2) if total_s else None}
 
 
+def bare_reasons(a, b, bare):
+    """The cue script's reasons for playing [a, b] without music (Sound.bare: sound-placements' "bare"), from the
+    declared stretches that overlap it."""
+    out = []
+    for x in bare or []:
+        try:
+            if float(x['from_s']) < float(b) and float(x['to_s']) > float(a) and x.get('why'):
+                out.append(str(x['why']))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
 def beds_by_kind(placements, total_s):
     """Music and ambience apart: a room tone under a whole film is not music, and counted with it would hide every
     stretch the film plays without any."""
@@ -1327,6 +2008,28 @@ def listening_items(facts, texts=None, key_lines=None, limit_names=5):
         items.append(_item('silence', h['from_s'] - 8, h['to_s'] + 4, total,
                            'Does this silence work, or does it stall?',
                            f'{h.get("total_s")} s held after {h["line"]}; nobody is on record as having listened to it'))
+    # the longest stretch with no music, with the cue script's reason (Sound.bare) or none: music carries most of a
+    # film (manual 05), and a long stretch without it can read as an ending (2026-11-28: a reader heard a false ending
+    # in one) or can be the strongest choice; only a person hears which
+    mus = (facts.get('beds') or {}).get('music') or {}
+    gaps = mus.get('none_for_long') or [] if mus.get('plays') else []
+    if gaps:
+        a, b = max(gaps, key=lambda g: g[1] - g[0])
+        why = bare_reasons(a, b, facts.get('bare'))
+        items.append(_item('no music', a - 4, min(b, a + 40), total,
+                           'No music here. Does the passage hold without it, or does it feel unfinished, or like an '
+                           'ending?', f'{b - a:.0f} s with no music (the longest stretch without it); '
+                           + (f'left without on purpose: {why[0]}' if why else 'no reason on record for leaving it '
+                              'without')))
+    # the longest stretch of a piece heard a second time: a theme that returns can mean something, the same seconds
+    # again can sound like a loop (the score map's heard_twice)
+    tw = max(facts.get('heard_twice') or [], key=lambda x: x['same_seconds_of_the_piece'], default=None)
+    if tw and tw['same_seconds_of_the_piece'] >= REPEAT_LISTEN_S and len(tw.get('heard_at_s') or []) == 2:
+        t0, t1 = sorted(tw['heard_at_s'])
+        items.append(_item('music heard again', t1 - 2, t1 + min(20.0, tw['same_seconds_of_the_piece']), total,
+                           'This music was heard before. Does it come back as a return that means something, or does '
+                           'it sound repeated?', f'the same {tw["same_seconds_of_the_piece"]:g} s of the piece first '
+                           f'heard at {mmss(t0)}'))
     fast = ((facts.get('pace') or {}).get('fastest') or [None])[0]
     if fast and fast['against_median_pct'] >= 25:
         items.append(_item('pace', fast['at_s'] - 2, fast['end_s'] + 2, total, 'Is this line rushed?',
@@ -1365,8 +2068,11 @@ def sheet_markdown(items, title, file_name, facts):
              f'- The voice speaks at about {facts.get("speech_db")} dB (file level); ordinary gap between lines '
              f'{(facts.get("turns") or {}).get("ordinary_gap_s")} s.',
              f'- Music plays for {pct(music)} % of the film.'
-             + (' Long stretches with none: ' + ', '.join(f'{mmss(a)}-{mmss(b)}' for a, b in music.get('none_for_long') or [])
-                + '.' if music.get('plays') and music.get('none_for_long') else ''),
+             + (' Long stretches with none: ' + ', '.join(
+                 f'{mmss(a)}-{mmss(b)}' + (f' (left without on purpose: {"; ".join(bare_reasons(a, b, facts.get("bare")))})'
+                                           if bare_reasons(a, b, facts.get('bare')) else '')
+                 for a, b in music.get('none_for_long') or []) + '.'
+                if music.get('plays') and music.get('none_for_long') else ''),
              *([f'- Ambience (background sound that is not music) plays for {pct(amb)} % of the film.']
                if amb.get('plays') else []),
              '- These figures say where sound is and how loud. They do not say how it sounds.', '']

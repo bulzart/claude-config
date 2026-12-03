@@ -1258,6 +1258,152 @@ def sound_look(path):
                                 "music or a voice: place it only where that would do no harm, or leave it out."}}
 
 
+def _audio_review():
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import audio_review
+    return audio_review
+
+
+def asked_bpm(run, video, file):
+    """The tempo a generated piece was asked for, from the run's music jobs (None when no job made this file)."""
+    return _core().music_asked_bpm(Path(run), video, file) if run else None
+
+
+LOOK_LIST_MAX = 24           # how many notes, beats or bars a music look prints of each (all are kept in the cache)
+
+
+def music_look(files, run=None, video=1, bpm=None, meter=4, narration=None, refresh=False, full=False, cache=True):
+    """A piece's own moments and how each take fits its job (audio_review.music_landmarks, take_fit), cached in the
+    landmarks.json beside each file. With a run: the tempo each piece was asked for comes from its music job, and the
+    brightness where the words are carried is set against the run's narration. Signals for placing a piece and
+    choosing a take, never a verdict."""
+    ar = _audio_review()
+    if narration is None and run:
+        try:
+            narration = (Kit(run, video).edit_plan.get("narration_for_edit") or {}).get("file")
+        except (KitError, OSError, ValueError, KeyError, TypeError):
+            narration = None
+    voice = ar.voice_bright_share(narration) if narration and Path(narration).is_file() else None
+    out = []
+    for f in files:
+        b = bpm if bpm is not None else asked_bpm(run, video, f)
+        lm = ar.landmarks_cached(f, bpm=b, meter=meter, refresh=refresh, write=cache)
+        row = dict(lm)
+        row["fit"] = ar.fit_against_voice(row.get("fit"), voice)
+        if not full:
+            for k in ("notes", "beats", "bars", "busy"):
+                v = row.get(k) or []
+                if len(v) > LOOK_LIST_MAX:
+                    row[k] = v[:LOOK_LIST_MAX] + [f"... {len(v) - LOOK_LIST_MAX} more (--full, or {ar.LANDMARKS_FILE})"]
+            row["counts"] = {k: len(lm.get(k) or []) for k in ("notes", "strong_notes", "beats", "bars", "air",
+                                                                 "breaths", "phrases")}
+        out.append(row)
+    return {"ok": True, "pieces": out, "narration_compared": narration if voice else None,
+            "reading": ar.TAKE_FIT_READING}
+
+
+def choose_take(kit, take, why):
+    """The take of a track that is placed, and why, in the music record: the chosen take's record gets "chosen" (the
+    reason, the takes it was chosen over, when), each other take of the track "not_chosen" (which was). The takes are
+    all kept; a later cut may choose again."""
+    core = _core()
+    if core.n_words(why) < core.MIN_NOTE_WORDS:
+        raise KitError("music-choose: why says what this take does for its job that the others do not (a few words)")
+    path = core.artifact_path(kit.run, kit.video, "music")
+    data = read_json(path, {}) or {}
+    tracks = data.get("tracks") or {}
+    key = core._pkey(take)
+    rec = tracks.get(key)
+    if not rec or not rec.get("take_of"):
+        raise KitError(f"music-choose: {Path(str(take)).name} is not a recorded take of a track (music_worker takes)")
+    sibs = sorted(k for k, v in tracks.items() if isinstance(v, dict) and v.get("take_of") == rec["take_of"] and k != key)
+    rec["chosen"] = {"why": str(why).strip(), "over": sibs, "at": core.now()}
+    rec.pop("not_chosen", None)
+    for k in sibs:
+        tracks[k].pop("chosen", None)
+        tracks[k]["not_chosen"] = {"chosen": key, "at": rec["chosen"]["at"]}
+    write_json(path, data)
+    return {"ok": True, "chosen": key, "over": sibs, "record": str(path)}
+
+
+def tone_record(kit, file, beats, serves):
+    """A synthesised tone (tone()) that belongs to the score, on the music record like any piece: its beats, the
+    direction revision it was made under, how it serves them, engine "synthesised". The local music maker turns a held
+    note into struck ones, so a held note is made here; with this record it is placed as music (kind "music"), and the
+    score map, the sound review and the timeline check read it as part of the score. Without it a held tone can only be
+    placed as ambience and is read as no music at all, which is how the example's held tone, one of its score's two
+    characters, was placed: its tools had no record for a synthesised piece."""
+    core = _core()
+    if core.n_words(serves) < core.MIN_NOTE_WORDS:
+        raise KitError("tone-record: serves says how the tone carries out its beats' sound direction (a few words)")
+    f = Path(str(file))
+    if not f.is_file():
+        raise KitError(f"tone-record: no file {f}")
+    bs = [str(b) for b in (beats or [])]
+    known = {str(b.get("id")) for b in kit.edit_plan.get("beats") or []}
+    bad = [b for b in bs if known and b not in known]
+    if not bs or bad:
+        raise KitError(f"tone-record: beats name beats of the beat map ({', '.join(bad) or 'none given'})")
+    lock = read_json(core.video_dir(Path(kit.run), kit.video) / "direction-lock.json", {}) or {}
+    rec = {"out": str(f), "beats": bs, "production_rev": lock.get("production_rev", 1),
+           "treatment": lock.get("treatment"), "serves": str(serves).strip(), "engine": "synthesised",
+           "made_by": "director_kit.tone"}
+    return {"ok": True, "record": core.record_media(kit.run, kit.video, "music", [rec]), "file": str(f), "beats": bs}
+
+
+def sfx_record(kit, file, prompt, credits_before, credits_after, why, seconds=None, loop=False, sid=None,
+               tool="elevenlabs text_to_sound_effects"):
+    """A bought sound effect on record (manual 05: buy only what nothing local can make): one row in the run's paid
+    ledger (kind "sfx": the prompt, the balance before and after and what it cost, the file and its sha256, why it was
+    bought), the money record every other paid request keeps."""
+    core = _core()
+    if core.n_words(why) < core.MIN_NOTE_WORDS:
+        raise KitError("sfx-record: why says what this sound does that nothing local could make (a few words)")
+    f = Path(str(file))
+    if not f.is_file():
+        raise KitError(f"sfx-record: no file {f}")
+    before, after = int(credits_before), int(credits_after)
+    row = {"at": core.now(), "kind": "sfx", "video": kit.video, "id": sid or f.stem, "text": str(prompt),
+           "duration_seconds": seconds, "loop": bool(loop), "tool": tool, "balance_before": before,
+           "balance_after": after, "delta": before - after, "file": str(f), "file_sha256": core.file_sha256(f),
+           "why": str(why).strip(), "ok": True, "phase": "done"}
+    core.ledger_add(Path(kit.run), row)
+    return {"ok": True, "ledger": str(core.ledger_path(Path(kit.run))), "row": row}
+
+
+def extend(kit, src, out, a_s, b_s, times=1, why=None, snap=True):
+    """A generated piece made longer for a cue that needs more of it (audio_review.extend_piece): its stretch [a_s,
+    b_s] played again right after itself, `times` times. With snap, both ends move to the nearest bar start
+    (music_look) within half a bar, so the repeat keeps the piece's own bars. The new file is recorded as derived from
+    the piece (its music record, why and how), so a placement of it is traced like the piece itself."""
+    ar, core = _audio_review(), _core()
+    if core.n_words(why) < core.MIN_NOTE_WORDS:
+        raise KitError("extend: why says what the longer piece is for (a few words at least)")
+    snapped = {}
+    if snap:
+        lm = ar.landmarks_cached(src, bpm=asked_bpm(kit.run, kit.video, src))
+        bars = lm.get("bars") or []
+        if len(bars) >= 2:
+            half = (bars[-1] - bars[0]) / (len(bars) - 1) / 2
+            for name, v in (("from", a_s), ("to", b_s)):
+                near = min(bars, key=lambda t: abs(t - float(v)))
+                if abs(near - float(v)) <= half:
+                    snapped[name] = (float(v), near)
+            a_s = snapped.get("from", (a_s, a_s))[1]
+            b_s = snapped.get("to", (b_s, b_s))[1]
+    res = ar.extend_piece(src, out, a_s, b_s, times)
+    rec = (read_json(core.artifact_path(kit.run, kit.video, "music"), {}) or {}).get("tracks", {}).get(core._pkey(src))
+    if rec:
+        core.record_media(kit.run, kit.video, "music", [{**{k: v for k, v in rec.items() if k not in ("made_at", "file_sha256")},
+                                                         "out": str(out), "derived_from": str(src),
+                                                         "derivation": {"extended": {k: res[k] for k in (
+                                                             "repeat_s", "times", "repeats_start_s", "added_s",
+                                                             "cross_s")}, "why": why}}])
+    return {"ok": True, **res, **({"snapped_to_bars": snapped} if snapped else {}), "recorded": bool(rec),
+            **({} if rec else {"note": "the piece has no music record: the longer one has none either"})}
+
+
 class Sound:
     """The film's beds and single sounds, each placed on a spoken word, then levelled and baked by bed-levels.
 
@@ -1282,8 +1428,20 @@ class Sound:
     looked at before it is placed, and sound-review then measures what really plays."""
 
     def __init__(self, kit, music_dir=None, sfx_dir=None):
-        self.kit, self.beds, self.sounds = kit, [], []
+        self.kit, self.beds, self.sounds, self.bare_spans = kit, [], [], []
         self.music, self.sfx = Path(music_dir or kit.edit / "music"), Path(sfx_dir or kit.sfx)
+
+    def bare(self, a, b, why):
+        """A stretch the film plays without music on purpose (a dry line, a punchline left alone, the narration-only
+        passage before a reveal), with what the silence does there. Music carries most of a film (manual 05); the score
+        map and the sound review show each long stretch without music with this reason, or with none."""
+        core = _core()
+        a, b = round(float(a), 2), round(float(b), 2)
+        if b <= a:
+            raise KitError(f"bare: {a} s to {b} s is not a stretch")
+        if core.n_words(why) < core.MIN_NOTE_WORDS:
+            raise KitError("bare: why says what the silence does there that music would not (a few words)")
+        self.bare_spans.append({"from_s": a, "to_s": b, "why": str(why).strip()})
 
     def W(self, line, phrase=None, end=False, rev=False):
         return round(self.kit.word_time(line, phrase, end, rev), 2)
@@ -1292,19 +1450,91 @@ class Sound:
         return self.kit.shots[sid]["end_s" if end else "start_s"]
 
     def bed(self, i, file, at, end, under, why, src=0.0, fade_in=0.6, fade_out=1.2, kind="music", lift=None,
-            words=None, words_why=None, basis=None, high_cut=None, low_cut=None, bands=None, standard_why=None):
+            words=None, words_why=None, basis=None, high_cut=None, low_cut=None, bands=None, standard_why=None,
+            land=None, end_on=None, stretch_why=None, pitch=None, curve=None, motif=None, moves=None):
+        """A bed from `at` to `end` on the film's clock, from `src` seconds into its file; or placed by its own
+        moments (music_look): land=(piece_s, film_s) plays the piece's moment piece_s at film_s (a phrase's first note
+        on a word); end_on=(piece_s, film_s) puts a later moment on its mark (a phrase's end on a punchline). With
+        both, the piece is stretched between them (Rubber Band, its pitch kept), by at most 6 % unless stretch_why
+        says why. pitch: semitones up or down. curve: "equal_power" for both fades (cross sets it on a handover).
+        motif: the theme it carries (a name the score map follows). moves: rises and dips (bed-levels' own)."""
+        tempo = 1.0
+        if land is not None or end_on is not None:
+            src, tempo = self.placement(i, file, at, end, land, end_on, stretch_why)
         self.beds.append({"id": i, "file": str(file), "at": round(at, 2), "end": round(end, 2), "under": under,
-                          "why": why, "src": src, "fade_in": fade_in, "fade_out": fade_out, "kind": kind,
-                          "lift": lift, "words": words, "words_why": words_why, "basis": basis, "high_cut": high_cut,
-                          "low_cut": low_cut, "bands": bands, "standard_why": standard_why})
+                          "why": why, "src": round(float(src), 3), "fade_in": fade_in, "fade_out": fade_out,
+                          "kind": kind, "lift": lift, "words": words, "words_why": words_why, "basis": basis,
+                          "high_cut": high_cut, "low_cut": low_cut, "bands": bands, "standard_why": standard_why,
+                          "tempo": tempo, "stretch_why": stretch_why, "pitch": pitch, "curve_in": curve,
+                          "curve_out": curve, "motif": motif, "moves": moves,
+                          "land": list(land) if land is not None else None,
+                          "end_on": list(end_on) if end_on is not None else None})
+
+    @staticmethod
+    def placement(i, file, at, end, land=None, end_on=None, stretch_why=None):
+        """(src, tempo) for a bed placed by its own moments: land and/or end_on, each (piece_s, film_s). Refused, with
+        how far the file reaches, when the file cannot cover the cue from `at` to `end`."""
+        core = _core()
+        at, end = float(at), float(end)
+        if land is not None and end_on is not None:
+            (u0, f0), (u1, f1) = (float(x) for x in land), (float(x) for x in end_on)
+            if f1 <= f0 or u1 <= u0:
+                raise KitError(f"{i}: end_on comes after land, in the piece and in the film")
+            tempo = (u1 - u0) / (f1 - f0)
+            why = core.n_words(stretch_why) >= core.MIN_NOTE_WORDS
+            if abs(tempo - 1) > core.STRETCH_LIMIT or (abs(tempo - 1) > core.STRETCH_MAX and not why):
+                raise KitError(f"{i}: landing {u0:g} s on {f0:g} s and {u1:g} s on {f1:g} s stretches the piece by "
+                               f"{abs(tempo - 1) * 100:.1f} % (it plays {u1 - u0:.2f} s of itself in {f1 - f0:.2f} s): "
+                               f"more than {core.STRETCH_MAX * 100:.0f} % needs stretch_why, more than "
+                               f"{core.STRETCH_LIMIT * 100:.0f} % never. Land one point and let the other fall, or "
+                               "use another stretch of the piece")
+            u, f = u0, f0
+        else:
+            tempo = 1.0
+            u, f = (float(x) for x in (land if land is not None else end_on))
+        src = u - (f - at) * tempo
+        secs = media_seconds(file)
+        name = Path(str(file)).name
+        if src < -0.005:
+            raise KitError(f"{i}: playing {name}'s {u:g} s at {f:g} s of the film starts it {-src:.2f} s before the file "
+                           f"begins: the cue can enter at {at - src / tempo:.2f} s at the earliest, or land another "
+                           "moment")
+        reach = src + (end - at) * tempo
+        if reach > secs + 0.005:
+            raise KitError(f"{i}: {name} ends at {secs:.2f} s of its own clock, which plays at "
+                           f"{at + (secs - src) / tempo:.2f} s of the film; the cue asks to end at {end:.2f} s (end "
+                           "it there, land another moment, or extend the piece)")
+        return max(0.0, src), round(tempo, 5)
+
+    def cross(self, a, b):
+        """A handover between two beds that overlap: the first fades out and the second fades in over the whole
+        overlap, both on an equal-power curve, so the sum keeps its level while one piece gives way to the other.
+        Returns the overlap in seconds."""
+        A = next((x for x in self.beds if x["id"] == a), None)
+        B = next((x for x in self.beds if x["id"] == b), None)
+        if A is None or B is None:
+            raise KitError(f"cross: no bed {a if A is None else b}")
+        over = round(A["end"] - B["at"], 2)
+        if over <= 0 or B["at"] < A["at"]:
+            raise KitError(f"cross: {a} ends at {A['end']} s and {b} starts at {B['at']} s: a cross needs the second "
+                           "to start while the first still plays")
+        A["fade_out"], A["curve_out"] = over, "equal_power"
+        B["fade_in"], B["curve_in"] = over, "equal_power"
+        return over
 
     def fx(self, i, name, at, under, purpose, dur=None, fade_out=0.0, words=None, words_why=None, basis="loudest",
-           high_cut=None, low_cut=None, bands=None, standard_why=None):
+           high_cut=None, low_cut=None, bands=None, standard_why=None, src=0.0, fade_in=0.0, motif=None):
+        """A single sound at `at`: a bought or made effect, or (src, dur) a short stretch of a piece of music used as
+        punctuation (a note caught on a word), its motif named."""
         f = Path(name)
-        self.sounds.append({"id": i, "file": str(f if f.is_absolute() else self.sfx / name), "at": round(at, 2),
+        file = f if f.is_absolute() else (self.sfx / name)
+        if src and dur and float(src) + float(dur) > media_seconds(file) + 0.005:
+            raise KitError(f"{i}: {file.name} holds {media_seconds(file):.2f} s; {src:g} s on for {dur:g} s is past its end")
+        self.sounds.append({"id": i, "file": str(file), "at": round(at, 2),
                             "under": under, "purpose": purpose, "dur": dur, "fade_out": fade_out, "words": words,
                             "words_why": words_why, "basis": basis, "high_cut": high_cut, "low_cut": low_cut,
-                            "bands": bands, "standard_why": standard_why})
+                            "bands": bands, "standard_why": standard_why, "src": float(src or 0.0),
+                            "fade_in": fade_in, "motif": motif})
 
     @staticmethod
     def _levels_of(x, tr):
@@ -1331,14 +1561,31 @@ class Sound:
                   "fade_out": b["fade_out"], "at": b["at"], "kind": b["kind"]}
             if b["lift"]:
                 tr["lift"] = b["lift"]
+            if b.get("moves"):
+                tr["moves"] = b["moves"]
+            if abs(float(b.get("tempo") or 1.0) - 1.0) >= 1e-4:
+                tr["tempo"] = b["tempo"]
+            for key, field in (("stretch_why", "stretch_why"), ("pitch", "pitch_semitones"), ("motif", "motif"),
+                               ("land", "land"), ("end_on", "end_on")):
+                if b.get(key):
+                    tr[field] = b[key]
+            for key, field in (("curve_in", "fade_in_curve"), ("curve_out", "fade_out_curve")):
+                if b.get(key) not in (None, "linear"):
+                    tr[field] = b[key]
             beds["tracks"].append(self._levels_of(b, tr))
         # One copy per placement: a copy is held down under the words said over it, and those are another placement's
         # words wherever else the same sound is placed (2026-11-30).
         sfx = {"narration": narr, "tracks": []}
         for f in self.sounds:
             tr = {"id": f["id"], "file": f["file"], "under_speech_db": f["under"], "why": f["purpose"], "at": f["at"]}
-            if f["dur"]:
-                tr.update(src_start=0.0, dur=f["dur"], fade_out=f["fade_out"])
+            if f["dur"] or f.get("src"):
+                tr.update(src_start=f.get("src") or 0.0, fade_out=f["fade_out"])
+                if f["dur"]:
+                    tr["dur"] = f["dur"]
+            if f.get("fade_in"):
+                tr["fade_in"] = f["fade_in"]
+            if f.get("motif"):
+                tr["motif"] = f["motif"]
             sfx["tracks"].append(self._levels_of(f, tr))
             f["baked_as"] = f["id"]
         return beds, sfx
@@ -1374,14 +1621,34 @@ class Sound:
                                   "edit_plan_made_at": ep.get("made_at")}, "beds": [], "sfx": []}
         for x in self.beds:
             out["beds"].append({"id": x["id"], "file": baked[x["id"]]["baked"]["file"], "at": x["at"], "end": x["end"],
-                                "beats": self.kit.beats_of(x["at"], x["end"]), "kind": x["kind"], "why": x["why"]})
+                                "beats": self.kit.beats_of(x["at"], x["end"]), "kind": x["kind"], "why": x["why"],
+                                "score": self._score_of(x, baked[x["id"]])})
         for f in self.sounds:
             file = baked[f["baked_as"]]["baked"]["file"]
             out["sfx"].append({"id": f["id"], "file": file, "at": f["at"],
                                "beats": self.kit.beats_of(f["at"], f["at"] + media_seconds(file)),
-                               "purpose": f["purpose"]})
+                               "purpose": f["purpose"], "score": self._score_of(f, baked[f["baked_as"]])})
+        if self.bare_spans:
+            out["bare"] = sorted(self.bare_spans, key=lambda x: x["from_s"])
         write_json(e / "sound-placements.json", out)
         return out
+
+    @staticmethod
+    def _score_of(x, row):
+        """What the score map needs of a placement beside its baked copy: its source, where in it the copy starts,
+        how fast it plays, its pitch, its fades and their curves, its moves and the theme it carries. Kept apart from
+        the keys the project is built from (a copy's own src_start and fades are CapCut's, and stay 0)."""
+        b = row.get("baked") or {}
+        moves = [{"by_db": m["by_db"], "windows": m["windows"], **({"why": m["why"]} if m.get("why") else {})}
+                 for m in ((row.get("moves") or {}).get("moves") or [])]
+        lift = {k: row["lift"][k] for k in ("by_db", "windows") if k in row["lift"]} if row.get("lift") else None
+        return {k: v for k, v in {
+            "source": x["file"], "source_start_s": float(x.get("src") or 0.0),
+            "tempo": float(x.get("tempo") or 1.0), "pitch_semitones": x.get("pitch") or 0,
+            "fade_in_s": b.get("fade_in_s"), "fade_out_s": b.get("fade_out_s"),
+            "fade_in_curve": b.get("fade_in_curve"), "fade_out_curve": b.get("fade_out_curve"),
+            "moves": moves or None, "lift": lift, "motif": x.get("motif"), "land": x.get("land"),
+            "end_on": x.get("end_on")}.items() if v is not None}
 
 
 # ------------------------------------------------------------------------------------------------ looking at the export
@@ -3132,6 +3399,41 @@ def main(argv=None):
     p = sub.add_parser("sound-look", help="what a sound file holds before it is placed: length, level over time, "
                                           "where its energy lies, how much of it is pitched")
     p.add_argument("files", nargs="+")
+    p = sub.add_parser("music-look", help="a piece's own moments (notes, beats, bars, phrases, its air, its ending, "
+                                          "its key) and how each take fits its job, cached beside the file")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--run", help="the run: each piece's asked tempo from its music job, and the narration to compare")
+    p.add_argument("--video", type=int, default=1)
+    p.add_argument("--bpm", type=float, help="the tempo the piece was asked for (default: from the run's music job)")
+    p.add_argument("--meter", type=int, default=4, help="beats in a bar")
+    p.add_argument("--narration", help="another narration to set each take's brightness against")
+    p.add_argument("--refresh", action="store_true", help="read the files again even when the cache has them")
+    p.add_argument("--full", action="store_true", help="every note, beat and bar (by default the lists are cut short)")
+    p.add_argument("--no-cache", action="store_true", help="write nothing beside the files (a folder kept as it is)")
+    p = runp("music-extend", "a generated piece made longer: a stretch of it played again right after itself, on its bars")
+    p.add_argument("--src", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--repeat", type=float, nargs=2, required=True, metavar=("FROM_S", "TO_S"),
+                   help="the stretch played again, on the piece's own clock (moved to the nearest bar starts)")
+    p.add_argument("--times", type=int, default=1)
+    p.add_argument("--why", required=True, help="what the longer piece is for")
+    p.add_argument("--no-snap", action="store_true", help="keep the stretch's ends as given, off the bars")
+    p = runp("music-choose", "the take of a track that is placed, and why, in the music record")
+    p.add_argument("--take", required=True)
+    p.add_argument("--why", required=True, help="what this take does for its job that the others do not")
+    p = runp("tone-record", "a synthesised tone that belongs to the score, on the music record (placed as music)")
+    p.add_argument("--file", required=True)
+    p.add_argument("--beats", nargs="+", required=True, help="the beats of the beat map it plays in")
+    p.add_argument("--serves", required=True, help="how it carries out those beats' sound direction")
+    p = runp("sfx-record", "a bought sound effect in the paid ledger: its prompt, the credits before and after, why")
+    p.add_argument("--file", required=True)
+    p.add_argument("--prompt", required=True)
+    p.add_argument("--credits-before", type=int, required=True)
+    p.add_argument("--credits-after", type=int, required=True)
+    p.add_argument("--why", required=True, help="what it does that nothing local could make")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--loop", action="store_true")
+    p.add_argument("--id")
     a = ap.parse_args(argv)
 
     def emit(doc):
@@ -3148,7 +3450,19 @@ def main(argv=None):
         if a.cmd == "sound-look":
             return emit({"ok": True, "sounds": [sound_look(f) for f in a.files],
                          "note": "signals, not verdicts: nobody has heard these files"})
+        if a.cmd == "music-look":
+            return emit(music_look(a.files, a.run, a.video, a.bpm, a.meter, a.narration, a.refresh, a.full,
+                                   cache=not a.no_cache))
         kit = Kit(a.run, a.video)
+        if a.cmd == "music-choose":
+            return emit(choose_take(kit, a.take, a.why))
+        if a.cmd == "tone-record":
+            return emit(tone_record(kit, a.file, a.beats, a.serves))
+        if a.cmd == "sfx-record":
+            return emit(sfx_record(kit, a.file, a.prompt, a.credits_before, a.credits_after, a.why, a.seconds, a.loop,
+                                   a.id))
+        if a.cmd == "music-extend":
+            return emit(extend(kit, a.src, a.out, a.repeat[0], a.repeat[1], a.times, a.why, snap=not a.no_snap))
         if a.cmd == "workbench":
             return emit(workbench(a.run, a.video))
         if a.cmd == "word-time":
