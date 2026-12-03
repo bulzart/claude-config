@@ -360,7 +360,7 @@ Fields and use: 05, "Pronunciation". Only what is sent changes: the script and c
      "experience": "The 'oh' of seeing why it was never going to work",
      "narration_direction": "Slower, plainer; let the picture explain",
      "visual_intent": "Reconstruct logistics and compare alternatives with a drawn overlay",
-     "sound_direction": "No music under the explanation",
+     "sound_direction": "The light figure walks under the explanation and stops before the constraint is named",
      "pace": "unhurried",
      "key_moment": "the constraint revealed",
      "carries": ["R1"],
@@ -795,13 +795,28 @@ the finished file plays where no voice covers the sound, `under_voice_db`, besid
 ask for together, `project_asks_db`, and `differs_db`), `beds` (`music` and `ambience` apart, each with `plays`,
 `none_for_long`, `share_of_runtime`), `turns` (`ordinary_gap_s` and, for each chapter's first line and each
 key moment, `gap_s`), `pace`, `names` (each name with a use the transcript did not recognise: `uses`, `recognised`,
-`line`, `nearest_heard`, `say`), `holds_not_listened`, `listening_items`, `between_words` (what the whole mix plays
+`line`, `nearest_heard`, `say`), `holds_not_listened`, `bare` (the stretches the cue script leaves without music on
+purpose, with why: `Sound.bare`, for the owner's listening sheet only), `heard_twice` (the same seconds of a piece
+placed twice: `cues`, `same_seconds_of_the_piece`, `heard_at_s`), `listening_items`, `between_words` (what the whole mix plays
 in the voice's pauses, read as the references' gap level is: `pauses`, `gap_level_rel_speech_db`), `beds_together`
 (all the beds, music and ambience, summed and read against the voice as a loudness meter reads both: `under_words_db`
 and `between_words_db`, each `p10`, `median` and `seconds`, and `bands_under_words_db`, per band `p10` and
 `median`; the answer sets the sound standard's figures beside them as `sound_standard`, 05) and `music_alone`
 (`seconds`, `longest`, `under_voice_db_there`, `rises_when_alone_db`). All of it is levels, times and
 counts: no model listened and nothing in it says how the film sounds.
+
+`70-edit/video-NN/score/score-map.json` (`score-map` writes it; `--out DIR` writes it there instead and nothing in the
+run): `cues` (each music cue: `id`, `motif`, `plays_s`, `piece_s`, `enters` and `leaves` (the nearest word edge it meets, `word`:
+`word`, `line`, `its` start or end, `offset_s`; `inside_word` when it falls inside one; the `cut` and the
+`held_silence` it meets; `fade_s`; `edge`: `heard` for a fade under 0.3 s, else `faded`; a longer fade-out's
+`fade_begins`; and `piece`: what the piece is doing there), `accents` (its strongest notes: `at_s`,
+`strength`, `on_word` with its line, or `in_a_pause`), `phrase_ends_s`, `level_moves`), `held_silences` (each with the
+music under it and the accents inside), `key_moments` (with the music under each), `motifs`, `heard_twice`,
+`without_music` (each stretch of 8 s or more: `from_s`, `to_s`, `seconds`, `why` from the cue script's `bare`, or
+none), `music_share_of_runtime`, `pieces` (each file's `seconds`, `tempo_bpm`, `asked_bpm`, `key`, `fit`) and, with
+`--file`, `export` (`file`, `sha256`, `soundtrack`: the rebuild check, the export against the sum of the project's
+sounds per half-second and band: `lag_s`, `level_diff_db`, `blocks_off`, `off_at_s`, `bands_diff_db`) and each bed's
+`in_export` (where its start is found in the export). Signals: a map of what plays where, never a verdict on it.
 
 `bed-levels` answers a row per track. Beside its gain, `hits`, `bands` and `under_words`, the sound standard (05)
 adds: `step_back` (the speech-band step-back: `targets_db` and `under_voice_db` per band, `short_db`, `asked`,

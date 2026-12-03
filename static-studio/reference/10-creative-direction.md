@@ -115,7 +115,11 @@ Each treatment decides:
   annotations appear, and what really moves, if anything: which kinds of moment in this film are shots that move
   (04, "Choosing the instrument"), how this look moves when it does, and what stays still on purpose. "Nothing moves:
   the stillness is the film" is a complete answer; "it moves throughout because it can" is not one.
-- **sound**: what music is for in this film, and where silence is.
+- **sound**: what music is for in this film, and where silence is. Music carries most of a film (the owner,
+  2026-12-03; 05, "Music carries most of the film"): say how it moves with the story (where it enters, develops,
+  changes, thins and stops, which themes it has and how they come back) and where the film is stronger without it (a
+  narration-only passage, a dry line left alone, the world's own sound, a held silence), each for what it does there.
+  No share of the runtime is set, and a niche that wants less music says why.
 - **audiovisual_relationship**: when the picture carries what the words leave unsaid, and when the two meet.
 - **emotional_course**: how the feeling moves across the whole runtime.
 - **evidence_used** and **departures**: which reference observations support it, and where it deliberately does

@@ -58,7 +58,7 @@ What none of them does: begin with background, method or the channel.
 
 - **Air, or a carrier: choose one.** The voice-led works leave real pauses of very different lengths over a quiet or absent bed. The scored explainer runs music 11 to 12 dB under the voice with no pause over 1.2 seconds, and the gaps are never empty because the score fills them. Each is whole. Little air with a bed nobody can hear is neither.
 - **Music takes over when the words end.** In the letter sequence the score rises to within 5 to 8 dB of the voice's level after the last line and holds for more than half a minute; in one history, music alone carries the title for 37 seconds. *Fits* the moment the viewer needs to feel what was just said. It needs room written into the script: a narrator who talks through it has spent it.
-- **No music at all.** Most of the cartoon explainers studied, and one history's opening, carry no bed. *Fits* a fast, dry or comic voice. Silence under a voice is a decision like any other.
+- **No music at all.** Most of the cartoon explainers studied, and one history's opening, carry no bed. *Fits* a fast, dry or comic voice. Silence under a voice is a decision like any other. In this workflow music carries most of a film (the owner, 2026-12-03; manual 05): a whole film without it is a departure the direction gives a strong reason for, and a passage left without it is declared in the cue script with what the silence does there.
 
 ## Ending
 

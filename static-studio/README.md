@@ -56,7 +56,8 @@ quantisation and not a GGUF (a GGUF build and its node pack were tried on 2026-1
 
 Source: Hugging Face `ACE-Step/Ace-Step1.5` (MIT licence on its model card), installed as its own project folder with
 its own Python environment (`uv sync --locked`, Python 3.11). Worker: `scripts/music_worker.py`, which starts the
-`acestep-v15-turbo` model.
+`acestep-v15-turbo` model. A job can ask for several takes in one model load, a key and a metre, a cover of a piece
+the run already made, or one stretch of a piece redone; the take placed is chosen with its reason (manual 05).
 
 | Folder in `ACE-Step-1.5\checkpoints\` | Size | What it is |
 |---|---|---|

@@ -247,6 +247,10 @@ Owns rhythm and the world the video sounds like.
 - Music is a character with a job (drive, wonder, tension, warmth). Threads get themes, and themes return changed.
   It comes up where nobody speaks (a turn, a reveal, the ending) and leaves before the moment that needs silence. A
   bed held at one level under every word is half a score.
+- Music carries most of the film, with purpose (the owner, 2026-12-03): it supports the curiosity, the feeling and
+  the payoffs through most of the journey, evolving rather than looping, and steps out where a narration-only
+  passage, a dry line, the world's own sound or a held silence lands harder. It never fills silence for its own
+  sake, and no share of the runtime is set: the story decides where it enters, develops, changes and stops (05).
 - One or two sounds of the world per scene, each with a reason, put the viewer there. A shot that moves makes its own
   sound: it is kept only when the Sound desk wants the world heard at that moment, and placed like any other sound.
 - Plan the sound as a score before anything is made: for each movement, what the music's job is, where it leads and
