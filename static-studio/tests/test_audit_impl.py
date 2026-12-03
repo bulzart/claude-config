@@ -292,7 +292,7 @@ class DecisionTests(unittest.TestCase):
 class OwnTheQualityTests(unittest.TestCase):
     """The workflow owns the quality (the owner, 2026-11-30): a finding that affects the viewing is corrected without
     asking, what is left is left for a stated reason, and a correction to the film is seen in the new export before the
-    next read (answer rules 5). The potato film's fourth read left eleven minor points "kept" with a note each, and
+    next read (answer rules 5). One film's fourth read left eleven minor points "kept" with a note each, and
     the fixes a fifth cut could make were listed for the owner to choose."""
 
     MINOR = {'id': 'F2', 'severity': 'minor', 'problem': 'the drawn counts are too thin to read'}
@@ -803,7 +803,7 @@ class SoundReviewTests(unittest.TestCase):
         self.assertNotIn('.wav', rows)
 
     def test_a_pulse_is_read_as_loud_as_a_loudness_meter_reads_it(self):
-        """Found on the potato film (2026-12-01): a dry pulse set 19 dB under the voice by its loudness read 26.6
+        """Found on one film (2026-12-01): a dry pulse set 19 dB under the voice by its loudness read 26.6
         under by the median of 50 ms frames, which counts the quiet between its beats as its level. Beside a tune read
         as it was set, the reviewer's sheet showed a 10 dB fall where the loudness fell 3, and a final reader took the
         handover for the film ending. The rows give the level as a loudness meter reads it."""
@@ -937,7 +937,7 @@ class SoundReviewTests(unittest.TestCase):
         self.assertIn('- no music in this cut', rows)
 
     def test_a_file_that_plays_a_little_late_is_read_on_the_projects_clock(self):
-        """Found on the potato film (2026-11-30): a CapCut export plays about 21 ms late (the AAC encoder's start-up
+        """Found on one film (2026-11-30): a CapCut export plays about 21 ms late (the AAC encoder's start-up
         samples). Under a pause of 0.65 s, a pulsing bed has a beat in every other 50 ms frame, and 21 ms moves each
         beat into the next frame: read frame for frame against the project's files, the file seemed to play the bed
         6 dB quieter than asked, though it played exactly as asked. The file is lined up with the narration first."""

@@ -82,7 +82,7 @@ class WordTime(KitCase):
             self.kit.word_time(1, 'plus thirty-five')
 
     def test_a_word_the_transcript_did_not_match_is_timed_between_its_neighbours(self):
-        # line-times holds None where a script word found no match (a potato film had nineteen such lines): a mark
+        # line-times holds None where a script word found no match (one film had nineteen such lines): a mark
         # set on that word used to stop the builder with a TypeError
         wt = [[0.0, 0.2], None, None, [0.8, 1.0], None]
         self.assertAlmostEqual(dk.Kit._word_s(wt, 1), 0.2)
@@ -287,7 +287,7 @@ class StillJobs(KitCase):
 
     def test_a_still_from_an_older_prompt_or_reference_is_drawn_again(self):
         # stills status used to count a still as made whenever its file existed: a prompt rewritten after its picture
-        # was drawn, and the picture drawn from that one, were never drawn again (a potato film's fix round)
+        # was drawn, and the picture drawn from that one, were never drawn again (one film's fix round)
         import hashlib
         stills = self.kit.vis / 'stills'
         stills.mkdir(parents=True, exist_ok=True)
@@ -1160,7 +1160,7 @@ class WritingByTheWords(KitCase):
             q.shot('neither', 'B01', 'never thaws', comp='c', fam='f', new='n')
 
     def test_a_shot_put_in_before_pictures_already_drawn_is_refused(self):
-        # stills, drawings (@draw("S012")) and hand framings are keyed by number: in a potato film's fix round a shot
+        # stills, drawings (@draw("S012")) and hand framings are keyed by number: in one film's fix round a shot
         # put in mid-film after 73 pictures were drawn would have moved every later picture to the wrong shot
         self.start()
         dk.write_script(self.run, 1, self.BEATS)
@@ -1186,7 +1186,7 @@ class WritingByTheWords(KitCase):
         self.assertEqual(plan(True).write(renumber=True)['shots'], 3)    # its files moved to the new number first
 
     def test_one_wrong_detail_is_touched_up_in_the_picture_itself(self):
-        # a final reader of the potato film saw two sweet potatoes at the end of a row of potatoes (2026-12-01): drawn
+        # a final reader of one film saw two sweet potatoes at the end of a row of potatoes (2026-12-01): drawn
         # again from its words, the whole row and the strips drawn over it would have moved. A shot could not name its
         # own picture, so there was no way to change one thing and keep the rest
         import hashlib

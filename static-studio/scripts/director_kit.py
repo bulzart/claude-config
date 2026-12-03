@@ -2741,7 +2741,7 @@ def ledger_add(row, path=None):
 # director who keeps the script, the scene plan, the notes and the shot plan as small builders of their own in the
 # run's workbench names a line by a few of its own words instead, runs the builders again after every change, and
 # every file follows the script. Nothing here judges a line, a beat or a shot: it keeps the paperwork true, so the
-# director's time goes to the film. (The potato film, 2026-11-30: six rounds of script changes, 104 shots and 54
+# director's time goes to the film. (One film, 2026-11-30: six rounds of script changes, 104 shots and 54
 # claims followed this way with no reference renumbered by hand.) The templates are reference/templates/workbench/.
 def _plain(word):
     """A word as a phrase is matched inside a line: lower case, one kind of apostrophe, letters and digits only."""

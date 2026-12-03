@@ -359,7 +359,7 @@ best answers make the next question better, not merely next. Where the spine is 
 instead: the steps of the build and what each adds, the stations of the journey and what each shows. Let the viewer
 do some of the work: a guess invited before an answer (it helps when the eyes have something to guess with: the
 possible answers drawn side by side, or the prediction drawn before the evidence arrives, so the answer is seen to
-match or not; asked to guess over a picture already used up, a final reader of the potato film said their attention
+match or not; asked to guess over a picture already used up, a final reader of one film said their attention
 drifted just before one of its best payoffs), the piece that lets them see the next step coming, a small
 thing left unexplained for a minute because it will be paid. And look down the page at the kinds of reward: where
 every stretch pays in the same coin (fact, fact, fact), change some for a picture, a laugh, a thing to try.

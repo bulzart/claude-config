@@ -2713,7 +2713,7 @@ def theme_matches(text, themes):
     a few words of each other in the text (any order, a plural too): THEME_WINDOW_MIN words, or three for each word
     of the phrase when that is more, and inside one sentence. Words scattered through a long text are not the phrase:
     a caption that says "with no human figures or hands. The image remains an uninterrupted painted surface" does not
-    show human remains, and a net that stops it only teaches its director to wave stops through (the potato film,
+    show human remains, and a net that stops it only teaches its director to wave stops through (one film,
     2026-11-30: two of its first four stills were stopped that way). A net for plain re-use only: a disguised version
     in other words is the editorial stage's to catch, and every picture is looked at against the list (content-review
     --pictures); blind readers are not told what was cut (2026-11-24)."""
