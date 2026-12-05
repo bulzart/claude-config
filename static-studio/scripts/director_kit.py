@@ -2647,6 +2647,20 @@ def _spoken(text):
     return re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", str(text or ""))).strip()
 
 
+def _ledger_appetite(direction):
+    subj = direction.get("subject") if isinstance(direction, dict) else None
+    sel = subj.get("selection") if isinstance(subj, dict) else None
+    if not isinstance(sel, dict):
+        return None
+    ch = next((c for c in subj.get("candidates") or [] if isinstance(c, dict)
+               and str(c.get("id")) == str(sel.get("candidate"))), {})
+    ap = ch.get("appetite") if isinstance(ch.get("appetite"), dict) else {}
+    ac = sel.get("audience_case") if isinstance(sel.get("audience_case"), dict) else {}
+    if not ap and not ac:
+        return None
+    return {"standing": ap.get("standing"), "assumes": ac.get("assumes")}
+
+
 def ledger_row(kit):
     """A finished film's row for the films ledger (manual 07), as far as its run's files give it: the title, the length,
     the first and last words and pictures, the look, the narrator, how many pictures and how many of them move, the
@@ -2691,6 +2705,9 @@ def ledger_row(kit):
         "released_on": str(rel.get("released_at") or "")[:10] or None, "length_s": round(length, 1) or None,
         "niche": read_json(kit.run / "state.json", {}).get("selected_niche"), "subject": "",
         "promise": bp.get("audience_promise") or bp.get("central_question"),
+        # how the chosen subject stood with viewers when it was chosen, and what the choice assumed (02 "Who wants it"):
+        # what was read then, never a forecast; None for a film whose direction predates the record
+        "appetite": _ledger_appetite(read_json(kit.plans / "direction.json", {})),
         "opening": {"kind": "", "first_words": _spoken((lines[0] if lines else {}).get("text"))[:240],
                     "first_picture": str(first.get("new_thing") or "")[:240]},
         "ending": {"kind": "", "last_words": _spoken((lines[-1] if lines else {}).get("text"))[:240],

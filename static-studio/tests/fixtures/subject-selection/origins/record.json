@@ -1,0 +1,1116 @@
+{
+ "slate": "origins",
+ "read_on": "2026-12-05",
+ "records": {
+  "20-analysis/audience/public-figures.json": {
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "each watch page and each channel's own list of videos, in the browser. The browser pane was hidden and drew no lists, so every figure was read from the page's own data with the browser's inspection tool. Each channel's list was reached through the channel link on its watch page.",
+   "references": [
+    {
+     "ref": "V021",
+     "views": "1,480,029",
+     "published": "2026-07-16",
+     "channel": "Joe",
+     "channel_subscribers": "19.4K",
+     "channel_usual": "5.6K",
+     "usual_from": "the middle of its 12 latest uploads (225, 1.2K, 2.9K, 3.3K, 3.5K, 5.2K, 5.9K, 8.4K, 8.4K, 30K, 98K, 134K; the newest was two days old)",
+     "chosen_and_passed": "Chosen: plain questions about people's own bodies and looks: this one, then 'Why Do Native Americans Look Different From Asians?' 222K, 'Why Do Native Americans Have So Little Facial Hair?' 134K, 'Why Do Humans Have Different Hair Textures?' 126K, 'Why Do Some Southeast Asians Look Similar To Native Americans?' 98K. Passed over, same maker and same subscribers: origins of things and practices: 'From Cows to Coins: The Strange Origin of Money' 3.3K, 'Salt Built Empires | Here's How We First Found It' 9.9K, 'The Stone That Started Human Technology' 2.1K, 'Life Before Toilets Was Worse Than You Think' 2.2K, 'Why Most Adults Couldn't Drink Milk (And How That Changed)' 6.8K.",
+     "package": "Title 'Why do Humans Have Different Skin Colors?': a plain question about the viewer's own body; 12:04 long. The thumbnail was not looked at (the references folder was not part of this step and the hidden pane drew no pictures)."
+    },
+    {
+     "ref": "V029",
+     "views": "6,207,645",
+     "published": "2026-10-06",
+     "channel": "Relic Explains",
+     "channel_subscribers": "22.1K",
+     "channel_usual": "744",
+     "usual_from": "the middle of all 9 of its uploads, this one included (296, 423, 612, 723, 744, 829, 30K, 319K, 6.2M); six of them were under three weeks old",
+     "chosen_and_passed": "Chosen: this film, and after it 'How Did Humans Invent the Toilet?' 319K. Passed over: 'How Did Humans Invent the Engine?' 30K, 'How Did Humans Invent the Touchscreen?' 723, and five engineering questions of the kind 'Why Doesn't the Rocket Launch Pad Melt?' (296 to 829, all under two weeks old). Each step away from the viewer's own body toward a recorded invention drew less.",
+     "package": "Title 'Why Did Humans Start Wearing Clothes?': a plain question about something every viewer does; 8:14 long. Its description offers the trail of odd clues (the first clothes rotted away, so the answer comes from a parasite and a needle) as much as the answer. Thumbnail not looked at."
+    },
+    {
+     "ref": "V033",
+     "views": "2,096,666",
+     "published": "2026-10-30",
+     "channel": "The Hidden Why",
+     "channel_subscribers": "5.35K",
+     "channel_usual": "6.1K",
+     "usual_from": "the middle of all 13 of its uploads, this one included (713, 1K, 1.3K, 1.4K, 3.2K, 3.3K, 6.1K, 22K, 38K, 62K, 105K, 162K, 2M); two were under five days old",
+     "chosen_and_passed": "Chosen: this film, then the same premise in other times: 'What If You Woke Up in Ancient Rome?' 162K, the Aztec Empire 105K, the Viking Age 62K, Japan in 1750 38K. Passed over: 'Where Did Earth's Water Really Come From?' 713, 'Why Humans Started Wearing Clothes (And How We Know)' 3.3K, 'Why Dogs Cry When They See You' 1.3K (all three uploaded before the hit, when the channel had almost nobody to show them to), and 'What If You Woke Up 66 Million Years Ago?' 3.2K.",
+     "package": "Title 'What If You Woke Up 20,000 Years Ago?': the viewer is put inside the deep past by the word 'You'; 11:16 long. Thumbnail not looked at."
+    },
+    {
+     "ref": "V035",
+     "views": "2,588,887",
+     "published": "2026-05-17",
+     "channel": "The Thought Vortex",
+     "channel_subscribers": "27K",
+     "channel_usual": "669",
+     "usual_from": "the middle of its 12 latest uploads (324, 446, 457, 481, 504, 639, 699, 781, 881, 923, 1.4K, 1.5K)",
+     "chosen_and_passed": "Chosen: this film alone. Passed over: every one of the 30 uploads on the first page of its list (324 to 3K), among them its own sequel 'How Humans Rewired Brains of Dogs' 639, 'Why Humans Could Never Domesticate Zebras' 955, 'Why Did Humans Become the Hairless Ape?' 874 and 'Why Did Ancient Humans Suddenly Need Socks?' 1.9K.",
+     "package": "Title 'How Humans Accidentally Created Dogs': people are the cause, it was an accident, and the thing is the animal in the viewer's home; 7:36 long. Thumbnail not looked at."
+    }
+   ]
+  },
+  "20-analysis/audience/appetite-notes.md": "# Appetite notes: 'Where an ordinary thing came from'\n\nRead on 5 Dec 2026 from the four references' watch pages and their channels' own lists (the rows are in public-figures.json). Any multiple below is arithmetic to read, never a score.\n\n## What this audience chose\n\nEach of the four references is one video far above everything else its channel has made, on channels of 5K to 27K subscribers: V029 at 6,207,645 where the middle of the channel is 744; V035 at 2,588,887 against 669; V033 at 2,096,666 against 6.1K; V021 at 1,480,029 against 5.6K. Alone, each is one case. Together they are four channels that do not know each other, and what the four share is plain: each is about people. Our skin, our clothes, our dogs, you in the Ice Age. Three titles have 'Humans' in them and the fourth has 'You'. The thing whose origin is told is the viewer's own body, or what they put on it, or the animal on their sofa. Each title is a plain question or a plain statement with no twist promised. V029, which travelled furthest, offers in its description the trail of odd clues as much as the answer. They are short: 7:36 to 12:04.\n\nOn Joe's list the same choice shows in steps: questions about bodies and looks drew 30K to 222K, far above that channel's middle.\n\n## What the same audience passed over\n\n- Origins of things and inventions, from the same makers. On Joe's list: money 3.3K, salt 9.9K, the first stone tool 2.1K, toilets 2.2K, milk 6.8K. On Relic Explains, after the clothes film: the toilet 319K, the engine 30K, the touchscreen 723. The further the subject moved from the viewer's own body toward a recorded invention, the less it was picked.\n- Sequels of the hit. The Thought Vortex's second dog film drew 639. The Hidden Why's later 'What If You Woke Up...' films drew 3.2K to 162K against 2M. The promise was the event, not the series.\n- Origins with no person in them: 'Where Did Earth's Water Really Come From?' 713, 'Ancient Insects Were Absolutely Huge' 923, 'Why Humans Could Never Domesticate Zebras' 955.\n\nHow far this goes: on three of the four channels nearly everything but the one hit sits in the hundreds or low thousands, so little was really shown to anyone and 'passed over' proves little there (the water film and The Hidden Why's own clothes film, 3.3K, were uploaded before that channel had its hit). Joe's list is the only one where the same subscribers were clearly offered both kinds and chose between them.\n\n## What it has never been offered\n\nOn these four channels nobody has offered the deep-time origin of an ordinary living thing in the viewer's kitchen or street other than the dog: no food plant, no household insect, no street bird. The nearest are Joe's milk and sugar films (6.8K and 6.5K), which are about the body's response and not about the thing. So these figures neither show nor deny that this audience wants an ordinary plant's or animal's origin: evidence for that has to come from outside the references. What the figures do say is that this audience picks a question it can ask about itself. A subject with no person in it starts with that against it and has to be made the viewer's own.\n\n## Titles and thumbnails together\n\nOnly the titles were read. The thumbnails were not looked at: the references folder was not part of this step and the hidden browser pane drew no pictures. Which packages travelled furthest can be said for titles only: the plainest question about ourselves ('Why Did Humans Start Wearing Clothes?') went furthest.\n\n## What could not be read\n\nComments under V029 did not load (the pane was hidden) and were not tried under the other three. Nothing in these notes rests on what viewers said.\n",
+  "30-research/video-01/research-notes.md": "# Research notes: subject selection, video 01 (slate 'origins'), 5 Dec 2026\n\n## What I started from\n\nA pool of five leads (K1 to K5) handed over with their material already researched. I took the material as stated and did not read its sources again (the brief said so). The first wide search was not mine and its trail was not given to me. All five leads came from the side of the material: none arrived with a viewer, a promise or anything looked at. No scouts were used (no other agents allowed).\n\n## What I read, in order (28 pages in the browser, 2 web searches)\n\n1. The four references: each watch page, then each channel's own list through the channel link on that page. Result: public-figures.json and appetite-notes.md. What it gave: this audience picks questions about itself; origins of objects and inventions were passed over on the same channels.\n2. K1, potato. YouTube searches 'potato evolved from tomato', 'where did the potato come from tomato hybrid explained', 'why is my potato plant growing tomatoes'. Then the watch page and channel list of Fauna's tomato-and-potato film and of Neon Rush's potato film, and the watch page of Homin Explains' 'Why Nobody Plants Potato Seeds'. One web search for how the 2025 finding travelled (a results listing only: no Reddit thread came up, no article opened). What it gave: the finding exists on YouTube only as news items of one to four minutes and on channels with a few hundred views; the things next to it are being chosen now.\n3. K2, pigeon. Searches 'where did city pigeons come from', 'humans domesticated pigeons then abandoned them', 'why are city pigeons all different colors'. Then TED-Ed's watch page (its top 20 comments loaded and were read) and channel list, and the watch page of 'Why Aren't Pigeons Afraid of Humans?' (channel: 142 subscribers). What it gave: a full field; the answer has been given by large channels at their ordinary figures, and by many small ones in the last year at almost nothing.\n4. K3, fruit fly. Searches 'where do fruit flies come from' and 'fruit fly wild origin marula africa drosophila'. Then Fishy Science's watch page and channel list. One web search (listing only). What it gave: the kitchen question is hugely chosen; the wild origin has not been told by anyone the search could find.\n5. K5, bread: one search, 'how did humans invent bread'. K4, the list: one search, 'surprising origins of everyday things'. Both read as listings only.\n\nLooked at fully (search, nearest videos opened, their channels' usual read): K1, K2, K3. Looked at lightly (one results page each, plus rows already on the references' and Neon Rush's lists): K4, K5.\n\n## Claim names used in direction.json\n\nNo claims.json was handed to me, so these are provisional names for the brief's own statements about K1: C01 the potato lineage began as a hybrid of a tomato-line ancestor and Etuberosum about nine million years ago (2025 genome study, read at the source by the researcher); C02 neither parent makes tubers and the tuber needed one gene from each side (same study); C03 the potato bears its own small green tomato-like fruit; C04 the cross has not been repeated in a lab.\n\n## What was dropped, and why\n\n- K4, ten everyday things: outside the niche (ten recorded histories of a minute each, no deep time, no mechanism), and its title is one of fourteen nearly identical ones on the results page, none above 3,936 views. On the references' own channels the recorded origin of an invention was passed over (touchscreen 723, money 3.3K).\n- K5, bread as a chronology: an encyclopedia overview ending at the sliced loaf of 1928, 12 to 15 minutes against a format of 8 to 13. The same overview already stands at 408,517, 572,125 and 1,538,589 views, and at least fourteen more videos carry the same title from the last four months, none above 7,846.\n- K2, pigeon: good material, but its answer has been given (TED-Ed 699,935, Insider Science 593,732, Cheddar 415,982 and others), the 'different colours' door was opened twice in the last two weeks, and most of its material is recorded history, the edge of this niche.\n- K3, fruit fly: the strongest wanting found today (4,054,552) belongs to a kitchen question the film would not answer, and the step it would be clicked for is one study's hypothesis.\n\n## Leads kept for a later search (not weighed today)\n\n- Bread before farming: the flatbread of about 14,000 years ago at a site in Jordan, as its own film. Its source has not been read by anyone on this run, so it is a lead and not a finalist.\n- The fruit fly, if a second line of evidence for the step from cave to kitchen can be read.\n- From the viewer's side, seen today: 'where do [kitchen insects] actually come from' held on a second subject (gnats, 1.4M in two weeks on Fishy Science), and 'why don't we eat X' is a running series on Fauna.\n\n## What could not be read\n\nComments under V029 and under Fishy Science's film did not load (hidden pane); they were not tried under the potato videos. No video was watched: every 'how it tells it' comes from a title, a length, a description or a chapter list. No thumbnail was seen. The channels' usual was not read for the videos marked 'listing'.\n",
+  "40-plans/video-01/direction.json": {
+   "video": 1,
+   "subject": {
+    "scope": {
+     "kind": "niche",
+     "user_words": "Where an ordinary thing came from",
+     "niche": "Where an ordinary thing came from",
+     "understood_as": "A light, friendly explanation of the deep-time origin of something every viewer owns or meets, which arrives at one mechanism the viewer can retell and gets there through small, strange pieces of evidence that show how anyone knows. About 8 to 13 minutes, narrated, with pictures made for the film.",
+     "boundary": "It stops being this niche when the origin is recorded history told for its own sake (who made it, in what year), or when it turns into advice the viewer is meant to act on. A subject with no deep time in it, or with no single mechanism to retell, is outside it whatever words it shares with the niche's name."
+    },
+    "audience_value": "This audience comes to have a plain question about something of its own answered from deep time, and to be shown the odd evidence that lets anyone know. What shows it: four small channels each have one video far above everything else they made, and all four are about people (our skin, our clothes, our dogs, you in the Ice Age); the one that went furthest sells its trail of clues in its description; and on the one channel where the same subscribers were offered both kinds, questions about bodies drew 30K to 1.48M while origins of things drew 2K to 10K. What viewers say under these films could not be read today, so nothing here rests on comments.",
+    "from_references": [
+     {
+      "ref": "V029",
+      "at": "watch page description (the film was not watched at this step, so there is no time)",
+      "observed": "the description says the first clothes rotted away, so the answer has to be followed through odd clues, from a parasite to a needle",
+      "interpretation": "the offer is the way anyone knows as much as the answer itself; that may be part of why it travelled, which the figures cannot show"
+     },
+     {
+      "ref": "V035",
+      "at": "watch page title and description (not watched)",
+      "observed": "the title makes people the cause and calls it an accident; the animal is one the viewer lives with",
+      "interpretation": "an ordinary companion is given a hidden origin with the viewer's own kind inside it; an origin with nobody in it would lack that"
+     },
+     {
+      "ref": "V021",
+      "at": "the channel's own list of videos",
+      "observed": "the same maker's questions about bodies drew 30K to 1.48M and his origins of things (money, salt, the first stone tool) 2K to 10K",
+      "interpretation": "where the same subscribers were offered both, they chose what is about themselves; an ordinary thing may need the viewer in it to be picked"
+     }
+    ],
+    "candidates": [
+     {
+      "id": "T1",
+      "subject": "K1: why a potato is half tomato: one cross about nine million years ago between a tomato-line plant and a look-alike that makes no tubers",
+      "value_form": "a hidden origin explained, with the first proof on the plant itself",
+      "factual": true,
+      "what_happens": "The viewer is shown the small green tomato-like fruit that a potato plant bears, meets the potato's two relatives, neither of which makes a tuber, and learns how a 2025 genome study read the potato as a cross between them, with the tuber needing one gene from each side.",
+      "why_it_matters": "It is the cleanest case on the table of what this niche is: an everyday thing, a deep-time origin, one mechanism a viewer can retell in a sentence, and a way of knowing that is itself small and strange: a fruit nobody eats, a look-alike with no tubers, a cross nobody has managed to repeat.",
+      "reward": "The viewer will not look at a potato, or at the flowers and fruit on a potato plant, the same way again, and can tell the story at dinner in one breath.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "a 2025 genome study found that the potato lineage began as a hybrid of a tomato-line ancestor and a plant of the group called Etuberosum, about nine million years ago",
+        "certainty": "established",
+        "claims": [
+         "C01"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "neither parent makes tubers, and the tuber needed one gene from each side",
+        "certainty": "established",
+        "claims": [
+         "C02"
+        ]
+       },
+       {
+        "id": "M3",
+        "what": "a potato plant bears its own small green tomato-like fruit, which a gardener can see",
+        "certainty": "established",
+        "claims": [
+         "C03"
+        ]
+       },
+       {
+        "id": "M4",
+        "what": "the cross has not been repeated in a lab",
+        "certainty": "established",
+        "claims": [
+         "C04"
+        ]
+       },
+       {
+        "id": "M5",
+        "what": "the fruit shows that potato and tomato are kin; it does not show the cross",
+        "certainty": "reasoned",
+        "from": [
+         "M1",
+         "M3"
+        ],
+        "reasoning": "A family likeness in the fruit is what close relatives of any kind would share. That the potato line is a cross is read from its genome (M1), which no picture of a berry can show. The film may use the fruit as the way in and must not offer it as the proof."
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "the green tomato-like fruit on a potato plant, and the question it raises",
+         "material": [
+          "M3"
+         ]
+        },
+        {
+         "adds": "the two relatives side by side: the tomato line and a look-alike of the potato, and the puzzle that neither can make a tuber",
+         "material": [
+          "M2"
+         ]
+        },
+        {
+         "adds": "how anyone knows: the potato's genome read as a mix of both lines, and the date of about nine million years",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "the mechanism: the tuber took one gene from each side, so neither parent alone could have made it",
+         "material": [
+          "M1",
+          "M2"
+         ]
+        },
+        {
+         "adds": "where knowledge stops: nobody has repeated the cross, and what the fruit does and does not prove",
+         "material": [
+          "M4",
+          "M5"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "The researched material is given as running 9 to 12 minutes when told well, and each step opens the next: the fruit raises the question, the relatives make it a puzzle, the genomes answer it, the two genes turn the answer into a mechanism, and the unrepeated cross is an honest edge to end on. Nearly all of it can be shown with plants and soil.",
+       "natural_minutes": [
+        9,
+        12
+       ]
+      },
+      "payoff": {
+       "shape": "builds_to",
+       "rests_on": [
+        "M1",
+        "M2"
+       ],
+       "why_substantial": "It is the one-sentence mechanism this audience comes for: neither parent could make a potato, their child could, because the tuber needs a gene from each. It turns the most ordinary food in the kitchen into an accident of deep time.",
+       "needs_first": "The viewer must have seen the fruit, and must hold that neither relative makes tubers; without that, 'one gene from each side' is a fact and not a surprise.",
+       "worth_the_buildup": "Yes. The steps before it pay as they go (a fruit they did not know existed, a look-alike with nothing underground, a nine-million-year date), so the viewer is not kept waiting for a single reveal."
+      },
+      "feasibility": "Stills and drawings can carry all of it: the plant whole with the soil cut away, the fruit close up, the three plants side by side, a simple picture of two lines joining and of one gene from each side. The cross itself can only be drawn as a reconstruction and has to look like one, since nobody has repeated it. Nothing here is copied by the viewer. If the fruit is shown as tomato-like, whether it can be eaten must be checked and said (the nearest video calls it toxic; that is not in the material given).",
+      "appetite": {
+       "standing": "indirect",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser (results read from the page's own data with the inspection tool: the hidden pane drew no list)",
+         "for": "potato evolved from tomato",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser (same way)",
+         "for": "where did the potato come from tomato hybrid explained",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser (same way)",
+         "for": "why is my potato plant growing tomatoes",
+         "reached": true
+        },
+        {
+         "where": "the watch pages of the three nearest videos and the channel lists of two of them",
+         "for": "their figures, descriptions, chapter lists and their channels' usual",
+         "reached": true
+        },
+        {
+         "where": "comments under the nearest videos",
+         "for": "what viewers thank for, ask for and complain about",
+         "reached": false
+        },
+        {
+         "where": "web search outside YouTube",
+         "for": "how the 2025 finding travelled, and a thread where people discuss it",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How Did Humans Domesticate Potato?",
+         "by": "Neon Rush (56.4K subscribers)",
+         "relation": "neighbour",
+         "views": "317,907",
+         "published": "2026-08-29",
+         "channel_usual": "8.5K",
+         "read": "page",
+         "points": "for",
+         "shows": "On a channel that makes the same film about every crop, the potato drew many times what the other crops on its list drew (chilli 18K, apple 17K, mango 26K, wheat 24K, bananas 30K). The potato itself was the draw, not the series.",
+         "caveat": "Its promise is the human story (a toxic wild tuber made into a world crop over 10,000 years), in 25 minutes; it was not watched. The channel's middle has fallen since: the 12 uploads from about a month ago sit around 36K. Usual from the middle of its 12 latest uploads.",
+         "url": "https://www.youtube.com/watch?v=PfkXxR2x144"
+        },
+        {
+         "id": "Y2",
+         "what": "One Plant Can Grow Tomatoes and Potatoes. So Why Don't Farmers Grow It?",
+         "by": "Fauna, with Homin Explains (24.4K subscribers)",
+         "relation": "neighbour",
+         "views": "145,271",
+         "published": "2026-11-10",
+         "channel_usual": "53K",
+         "read": "page",
+         "points": "for",
+         "shows": "Three weeks ago the picture of tomatoes and potatoes on one plant drew well above this channel's usual: the kinship of the two is something people click.",
+         "caveat": "It is about grafting and why farmers do not bother, not about origin, and the channel's running title ('why don't we...') is part of the draw. Not watched. Usual from the middle of the 12 uploads older than a week; with the three newest counted it is 38K.",
+         "url": "https://www.youtube.com/watch?v=PtuGhqHp3fU"
+        },
+        {
+         "id": "Y3",
+         "what": "Why Nobody Plants Potato Seeds (its first chapter is titled 'Why do potato plants grow tomatoes?')",
+         "by": "Homin Explains",
+         "relation": "question",
+         "views": "16,724",
+         "published": "2026-12-04",
+         "measured_against": "nothing: the channel's usual was not read and the video was under a day old",
+         "read": "page",
+         "points": "for",
+         "shows": "The question this film answers is the opening hook of a video published the day before the reading, on a channel of this family. That video then answers with seeds, clones and the Irish famine, and leaves where the potato came from untouched.",
+         "caveat": "A hook in someone else's video is a maker's guess at what viewers ask, not a viewer's own question. One day old.",
+         "url": "https://www.youtube.com/watch?v=jCLkU3m_VQw"
+        },
+        {
+         "id": "Y4",
+         "what": "How I Grew Potatoes And Tomatoes On The Same Plant",
+         "by": "TheKiwiGrower",
+         "relation": "neighbour",
+         "views": "4,635,385",
+         "age": "4y ago",
+         "measured_against": "nothing: the channel's usual was not read",
+         "read": "listing",
+         "points": "for",
+         "shows": "The same picture, as a gardener's experiment with real footage, has had a long life.",
+         "caveat": "A raw count on a channel not read; a how-to for gardeners gives another reward to another viewer.",
+         "url": "https://www.youtube.com/watch?v=41-59FfmsTA"
+        },
+        {
+         "id": "Y5",
+         "what": "I Grew Tomatoes and Potatoes on the Same Plant",
+         "by": "Epic Gardening",
+         "relation": "neighbour",
+         "views": "257,315",
+         "age": "3w ago",
+         "measured_against": "nothing: the channel's usual was not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The same picture again, three weeks ago, on a large gardening channel.",
+         "caveat": "The channel is large and may itself be the draw; not read against its usual.",
+         "url": "https://www.youtube.com/watch?v=GfKTi_tIJL0"
+        },
+        {
+         "id": "Y6",
+         "what": "Potatoes Evolved from Tomatoes? Scientists Uncover 9 Million-Year-Old Secret | Vantage (4:18)",
+         "by": "Firstpost",
+         "relation": "same_subject",
+         "views": "88,578",
+         "age": "1y ago",
+         "measured_against": "nothing: the channel's usual was not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The finding was put before a large news audience as a four-minute item. What drew it was a news moment and a news channel.",
+         "caveat": "A news item says little about a film made for viewers, and its count was not read against its channel.",
+         "url": "https://www.youtube.com/watch?v=im9F2Nm1QZs"
+        },
+        {
+         "id": "Y7",
+         "what": "Potatoes came from tomatoes, scientists say (1:19)",
+         "by": "CBS Evening News",
+         "relation": "same_subject",
+         "views": "23,068",
+         "age": "1y ago",
+         "measured_against": "nothing: the channel's usual was not read",
+         "read": "listing",
+         "points": "against",
+         "shows": "As a bare headline on a national news channel it did not travel; the Reuters item (15,777), a local station (6,110) and two WION items (3,591 and 1,043) on the same results pages say the same.",
+         "caveat": "Clips of about a minute, a year old; they offered the headline, not the story.",
+         "url": "https://www.youtube.com/watch?v=JswddAYtwm4"
+        },
+        {
+         "id": "Y8",
+         "what": "How Potatoes Evolved from Tomatoes: The 9-Million-Year Spud Love Story! (12:56)",
+         "by": "Mohsin Insights",
+         "relation": "same_subject",
+         "views": "168",
+         "age": "1y ago",
+         "measured_against": "nothing: the channel was not opened",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The only telling of film length that three searches found had almost no viewers; three shorter ones on small channels had 2, 20 and 144.",
+         "caveat": "Channels like these were probably shown to almost nobody, which says nothing for or against the subject; none was opened.",
+         "url": "https://www.youtube.com/watch?v=7udSzF2wN6g"
+        },
+        {
+         "id": "Y9",
+         "what": "How Did One Plant Become Cabbage AND Broccoli",
+         "by": "Fauna, with Homin Explains",
+         "relation": "same_promise",
+         "views": "47K",
+         "age": "9d ago",
+         "channel_usual": "53K",
+         "read": "listing",
+         "points": "against",
+         "shows": "On a channel whose videos travel, the hidden ancestry of a vegetable drew only the channel's usual.",
+         "caveat": "Nine days old; it breaks that channel's running title; its story is human breeding, not deep time. Read on the channel's own list.",
+         "url": "https://www.youtube.com/watch?v=gktTM6LYJKg"
+        },
+        {
+         "id": "Q1",
+         "what": "the general press on the 2025 finding: NPR, National Geographic, Scientific American, Science News, CBS News and the Natural History Museum in London all ran it in July and August 2025",
+         "by": "a web search results listing",
+         "relation": "question",
+         "read": "summary",
+         "points": "for",
+         "shows": "Editors for general readers took it up as a strange-but-true story about a food everyone eats.",
+         "caveat": "Titles and outlets only, from a search listing: a lead and not a reading. It shows what editors chose once, not what viewers want, and no thread of people asking about it came up."
+        }
+       ],
+       "reading": "Who wants this: people who eat potatoes and click plain origin stories. How we know, as far as it goes: they took the potato's human origin far above the other crops on one channel (Y1), they click tomatoes and potatoes on one plant (Y2, Y4), and a maker in this family opened yesterday's video on the very question this film answers (Y3). Nothing shows anyone choosing the nine-million-year story itself: it has only been offered as news items of one to four minutes (Y6, Y7), where it stayed small, and by channels with almost no viewers (Y8). One near promise on a channel that travels drew only the usual (Y9). And the niche's own models are all about people, which this subject is not. So the evidence is all from next door, and it points this way without proving it.",
+       "why_pass": "It looks like a botany lesson: a vegetable's family tree with no person in it, on a shelf where this audience picks questions about itself."
+      }
+     },
+     {
+      "id": "T2",
+      "subject": "K2: why no two city pigeons look alike: the street pigeon is a domestic animal that got out",
+      "value_form": "a belief upset about the commonest bird there is",
+      "factual": true,
+      "what_happens": "The viewer checks their own street (no two birds in the flock alike), learns that wild animals of one kind look alike, and is told why these do not: they descend from escaped dovecote birds, messengers and fanciers' breeds, while the truly wild rock dove hangs on at a few Scottish islands.",
+      "why_it_matters": "It gives a bird every viewer meets an origin they can see in its feathers; inside this niche it sits near the edge, because most of its material is recorded history.",
+      "reward": "The viewer never looks at a pigeon the same way, and has something to check tomorrow morning.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "wild animals of one kind look alike, and street pigeons do not",
+        "certainty": "established",
+        "sources": [
+         "the brief's material for K2, given as well sourced; not read by me"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "street pigeons descend from escaped domestic birds: dovecote birds, messengers, fanciers' breeds",
+        "certainty": "established",
+        "sources": [
+         "the brief's material for K2; not read by me"
+        ]
+       },
+       {
+        "id": "M3",
+        "what": "the truly wild rock dove survives on a few Scottish islands",
+        "certainty": "established",
+        "sources": [
+         "the brief's material for K2; not read by me"
+        ]
+       },
+       {
+        "id": "M4",
+        "what": "the variety in a street flock is the visible mark of domestic ancestry",
+        "certainty": "reasoned",
+        "from": [
+         "M1",
+         "M2"
+        ],
+        "reasoning": "If wild birds of one kind look alike and these birds descend from many bred kinds, the mix of colours and patterns on the pavement is what that descent would leave."
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "the street check: no two birds alike, unlike any wild bird the viewer knows",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "the answer and the ways people kept them, each leaving its mark on the flock",
+         "material": [
+          "M2",
+          "M4"
+         ]
+        },
+        {
+         "adds": "the wild original, still alive on a few islands",
+         "material": [
+          "M3"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "Given as 10 to 13 minutes, well sourced; each thing seen on the street opens a piece of the history.",
+       "natural_minutes": [
+        10,
+        13
+       ]
+      },
+      "payoff": {
+       "shape": "builds_to",
+       "rests_on": [
+        "M2",
+        "M4"
+       ],
+       "why_substantial": "A common belief about a common bird is turned over, and the proof is on the pavement.",
+       "needs_first": "That wild animals of one kind look alike.",
+       "worth_the_buildup": "Yes for a viewer who has never heard it. A viewer of the existing videos already holds the answer before the film starts, so the build-up pays them little."
+      },
+      "feasibility": "Stills and drawings carry it: the street flock, the bred kinds side by side, a dovecote, a sea cliff. Nothing needs real footage.",
+      "promise": {
+       "working_title": "Why Do No Two City Pigeons Look Alike?",
+       "thumbnail_idea": "five street pigeons in a row, each a different colour and pattern, and beside them one plain grey bird on a sea cliff",
+       "viewer_expects": "to learn what the city pigeon really is and why the birds in one flock differ, with something to check on their own street"
+      },
+      "appetite": {
+       "standing": "indirect",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser (page's own data, inspection tool)",
+         "for": "where did city pigeons come from",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser (same way)",
+         "for": "humans domesticated pigeons then abandoned them",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser (same way)",
+         "for": "why are city pigeons all different colors",
+         "reached": true
+        },
+        {
+         "where": "TED-Ed's watch page with its top 20 comments (they loaded here), and TED-Ed's own list of videos",
+         "for": "its figures, how it tells it, what viewers say, the channel's usual",
+         "reached": true
+        },
+        {
+         "where": "the watch page of one recent small-channel telling",
+         "for": "whether its channel reaches anyone",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How pigeons took over the world (4:23)",
+         "by": "TED-Ed (23M subscribers)",
+         "relation": "same_subject",
+         "views": "699,935",
+         "published": "2022-03-15",
+         "channel_usual": "572K",
+         "read": "page",
+         "points": "unclear",
+         "shows": "The same answer (kept for food and dung, carried round the world, gone feral) from the largest explainer channel reached about that channel's ordinary figure in nearly five years: the channel is the draw. In its top comments viewers say the thumbnail woke a question they already had about why there are so many pigeons, and repeat the line that people did this themselves; none in the top twenty asks for something the film left out.",
+         "caveat": "A video almost five years old set beside uploads a day to a month old; not watched. Usual from the middle of its 12 latest uploads.",
+         "url": "https://www.youtube.com/watch?v=z3QPYXNPaaE"
+        },
+        {
+         "id": "Y2",
+         "what": "Why Cities Have So Many Pigeons (4:34)",
+         "by": "Insider Science",
+         "relation": "same_subject",
+         "views": "593,732",
+         "age": "7y ago",
+         "measured_against": "nothing: the channel's usual was not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The question has been answered for a long time and is still the first result.",
+         "caveat": "Raw count, channel not read.",
+         "url": "https://www.youtube.com/watch?v=WWFnOlMKpxk"
+        },
+        {
+         "id": "Y3",
+         "what": "Why There Are So Many Pigeons In New York (12:17); and 'Dark History of Pigeons' (43:41)",
+         "by": "Cheddar; Bailey Sarian",
+         "relation": "same_subject",
+         "views": "415,982; 568,173",
+         "age": "4y ago; 2y ago",
+         "measured_against": "nothing: neither channel's usual was read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Longer tellings of the same history exist on channels far larger than ours.",
+         "caveat": "Raw counts; both channels may themselves be the draw.",
+         "url": "https://www.youtube.com/watch?v=OC08Vbinydo"
+        },
+        {
+         "id": "Y4",
+         "what": "seven tellings of 'we made the pigeon, then abandoned it' from the last twelve months, among them 'We Abandoned Pigeons After Domesticating Them' (539), 'Pigeons Used to Be Our Best Friends (Before We Abandoned Them)' (433), 'How Humans Turned Pigeons Into Some of the Strangest Birds on Earth' (345) and 'Why Aren't Pigeons Afraid of Humans?' (683)",
+         "by": "seven small channels; the one opened, 'before history', has 142 subscribers",
+         "relation": "same_promise",
+         "views": "3 to 1,000",
+         "age": "3d to 7mo ago",
+         "measured_against": "nothing: channels of this size have no usual to speak of",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Makers of our size keep having this idea, and none of these was carried.",
+         "caveat": "Hardly shown to anyone, so it is not evidence against the subject; it does show the field filling from below.",
+         "url": "https://www.youtube.com/watch?v=DJyzE5gpf_Y"
+        },
+        {
+         "id": "Y5",
+         "what": "Why do pigeons have different colors? (4:50); Why Every City Has the Same Pigeons (15:45)",
+         "by": "liv outside; Tooth And Lore",
+         "relation": "same_promise",
+         "views": "283; 74",
+         "age": "12d ago; 11d ago",
+         "measured_against": "nothing: channels not opened",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The turned question this lead rests on (why they differ) was offered twice in the fortnight before the reading.",
+         "caveat": "Tiny and new; says the door is not untouched, not that people refuse it.",
+         "url": "https://www.youtube.com/watch?v=xgM1lzeeSmw"
+        }
+       ],
+       "reading": "People do want to know about pigeons: the question is typed, answered and still found after seven years, and a reference of this niche (V035, the dog) shows the same promise, people making an everyday animal by accident, travelling far on the animal next door. But nothing read shows a pigeon film standing well above its own channel: the big ones are at their channels' ordinary. The standing word is 'indirect' because the only strong figure is the dog's; the plainer description is wanted and crowded.",
+       "why_pass": "They already know: that the city pigeon is a domestic bird gone feral has been told by TED-Ed, Insider Science and many others, and a viewer who has seen one of those has no question left."
+      }
+     },
+     {
+      "id": "T3",
+      "subject": "K3: why every kitchen has the same fly: the fruit fly followed one African fruit into caves",
+      "value_form": "a wild home found for an animal everyone has swatted",
+      "factual": true,
+      "what_happens": "The viewer learns that the fly on the fruit bowl is the most studied animal on Earth and yet had no known wild home until 2018, when a study found it living on marula fruit in Zimbabwe beside caves with old marula stones; and hears the finders' idea of how it came indoors.",
+      "why_it_matters": "It is in every viewer's kitchen and its origin is deep time; but the step that makes it a mechanism to retell is a hypothesis.",
+      "reward": "The next fruit fly has a homeland and a story, told with the honest note that the last step is a guess.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "the most studied animal on Earth had no known wild home until 2018",
+        "certainty": "established",
+        "sources": [
+         "the brief's material for K3; not read by me"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "a 2018 study found it living on marula fruit in Zimbabwe, beside caves with old marula stones",
+        "certainty": "established",
+        "sources": [
+         "the brief's material for K3: one study; not read by me"
+        ]
+       },
+       {
+        "id": "M3",
+        "what": "the fly went from the cave to the kitchen by following stored fruit and staying with people",
+        "certainty": "speculative",
+        "framed_as": "the 2018 authors' own hypothesis, said as theirs"
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "the same fly in every kitchen, known to science inside out, and nobody knew where it lived wild",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "2018: found on one fruit in Zimbabwe, beside caves with old stones of that fruit",
+         "material": [
+          "M2"
+         ]
+        },
+        {
+         "adds": "the finders' idea of how it came indoors",
+         "material": [
+          "M3"
+         ]
+        }
+       ],
+       "verdict": "uncertain",
+       "why": "Given as 8 to 10 minutes. The first two steps are firm and short. The third, which is what a title would promise, is a hypothesis from the same single study, so the last third of the film pays in 'perhaps'.",
+       "shortfall": "a second, independent line of evidence for the step from cave to kitchen, and the finds taken down to the day and the place",
+       "natural_minutes": [
+        8,
+        10
+       ]
+      },
+      "payoff": {
+       "shape": "builds_to",
+       "rests_on": [
+        "M2",
+        "M3"
+       ],
+       "why_substantial": "It gives a homeland to an animal nobody thinks has one.",
+       "needs_first": "That its wild home was unknown through a century of work on it.",
+       "worth_the_buildup": "Only if the film says plainly that the last step is the finders' guess. Said so, it ends on an honest open question, which is smaller than the title wants."
+      },
+      "feasibility": "Drawings and stills can carry the fruit, the cave floor and the fly. The insect is tiny, and the nearest hit showed it with real microscope and time-lapse footage, which made pictures cannot match.",
+      "promise": {
+       "working_title": "Where Did Fruit Flies Live Before There Were Kitchens?",
+       "thumbnail_idea": "one fruit fly on a banana in the foreground; behind it a cave floor strewn with fruit stones",
+       "viewer_expects": "the wild home of the kitchen fly and how it came to live with people"
+      },
+      "appetite": {
+       "standing": "indirect",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser (page's own data, inspection tool)",
+         "for": "where do fruit flies come from",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser (same way)",
+         "for": "fruit fly wild origin marula africa drosophila",
+         "reached": true
+        },
+        {
+         "where": "Fishy Science's watch page and its own list of videos",
+         "for": "its figures, what it promises, the channel's usual",
+         "reached": true
+        },
+        {
+         "where": "comments under Fishy Science's film",
+         "for": "what its viewers still ask",
+         "reached": false
+        },
+        {
+         "where": "web search outside YouTube",
+         "for": "the question as people ask it, and press on the 2018 study",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "I Filmed a Banana for 200 Hours to Find Out Where Fruit Flies Come From (7:33)",
+         "by": "Fishy Science (360K subscribers)",
+         "relation": "neighbour",
+         "views": "4,054,552",
+         "published": "2026-09-19",
+         "channel_usual": "69K",
+         "read": "page",
+         "points": "for",
+         "shows": "The words 'where do fruit flies come from' drew far above this channel's usual two months ago. What drew it: the kitchen mystery (flies from nowhere) and a filmed experiment.",
+         "caveat": "It answers where the flies on today's banana came from, with real time-lapse and microscope footage. This lead answers where the species came from, with made pictures. Its comments would not load, so nothing is claimed about what its viewers still wanted. Usual from the middle of its 12 latest uploads.",
+         "url": "https://www.youtube.com/watch?v=0Lp8-oyP4eA"
+        },
+        {
+         "id": "Y2",
+         "what": "400 Hours Inside a Trash Can: Where Do Gnats Actually Come From?",
+         "by": "Fishy Science",
+         "relation": "neighbour",
+         "views": "1.4M",
+         "age": "2w ago",
+         "channel_usual": "69K",
+         "read": "listing",
+         "points": "for",
+         "shows": "The same promise held on a second kitchen insect: it was not one lucky video.",
+         "caveat": "Same maker, same filmed-experiment form; read on the channel's own list."
+        },
+        {
+         "id": "Y3",
+         "what": "Why Fruit Flies Are So Hard To Kill (4:04); The REAL Reason Fruit Flies Keep Coming Back (7:24); Where Do Fruit Flies Come From, And Are You Eating Them? (5:34)",
+         "by": "Insider Science; Sidney Explains; GBH News",
+         "relation": "question",
+         "views": "705,855; 690,892; 97,577",
+         "age": "7y ago; 6mo ago; 4y ago",
+         "measured_against": "nothing: channels' usual not read",
+         "read": "listing",
+         "points": "for",
+         "shows": "The kitchen question is asked year after year and is mostly answered as pest advice.",
+         "caveat": "Advice is outside this niche; raw counts."
+        },
+        {
+         "id": "Q1",
+         "what": "pages titled with the question itself (Live Science, two pest-control pages, a public radio piece on flies appearing from nowhere), and press on the 2018 study (NPR, Smithsonian)",
+         "by": "a web search results listing",
+         "relation": "question",
+         "read": "summary",
+         "points": "for",
+         "shows": "The question is standing fare, and the 2018 finding was taken up by general press as a story.",
+         "caveat": "Titles only, from a search listing: a lead and not a reading."
+        }
+       ],
+       "reading": "The kitchen question is wanted beyond doubt, and recently. But what was chosen is the answer to 'how did they get onto my banana', shown for real. The wild origin itself was looked for with the species' own words and nothing on it came up: lab lessons and breeding guides only. So nobody is shown wanting this film's answer; what is near it points to it, across a gap the film would have to close in its first half minute.",
+       "why_pass": "The viewer who types 'where do fruit flies come from' means today's banana, and has just been given that with real footage; a cave in Zimbabwe is not what they asked."
+      }
+     },
+     {
+      "id": "T4",
+      "subject": "K4: ten everyday things with origins you would never guess",
+      "value_form": "a list of short origin stories",
+      "factual": true,
+      "what_happens": "Ten objects (the fork, the zip, the sandwich, the teabag, the paper clip and five more) get about a minute each on who made them and when.",
+      "why_it_matters": "Inside this niche, little: each item is recorded history told for its own sake, with no deep time and no mechanism.",
+      "reward": "Ten small surprises, none carried further than a minute.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "ten short, documented origin stories of everyday objects",
+        "certainty": "established",
+        "sources": [
+         "standard popular histories, as the brief states; not read by me"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "one object and its maker, ten times over; no item builds on the one before",
+         "material": [
+          "M1"
+         ]
+        }
+       ],
+       "verdict": "uncertain",
+       "why": "Ten separate minutes fill 10 to 12, but nothing accumulates: each item starts from zero, and a minute cannot show how anyone knows.",
+       "natural_minutes": [
+        10,
+        12
+       ]
+      },
+      "payoff": {
+       "shape": "several",
+       "rests_on": [
+        "M1"
+       ],
+       "why_substantial": "Not substantial for this audience: no item reaches a mechanism.",
+       "needs_first": "Nothing.",
+       "worth_the_buildup": "There is no build-up; each item pays once and ends."
+      },
+      "feasibility": "Easy to picture: ten objects.",
+      "promise": {
+       "working_title": "Ten Everyday Things With Origins You Would Never Guess",
+       "thumbnail_idea": "a fork, a zip and a teabag in a row",
+       "viewer_expects": "a quick run of trivia about objects"
+      },
+      "appetite": {
+       "standing": "against",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser (page's own data, inspection tool)",
+         "for": "surprising origins of everyday things",
+         "reached": true
+        },
+        {
+         "where": "the references' own channel lists and Neon Rush's list, already read",
+         "for": "how the recorded origin of an invention stood there",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "fourteen videos with this lead's title in other words, for example '10 Everyday Objects With Surprising Origins' (5 views), 'Where Everyday Things Came From: 18 Surprising Origins' (74) and 'The Strange Origins of Everyday Things' (3,865)",
+         "by": "fourteen small channels",
+         "relation": "same_promise",
+         "views": "5 to 3,936",
+         "age": "3w to 4y ago",
+         "measured_against": "nothing: channels not opened",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The promise has been made over and over under titles that cannot be told apart, and no one of them was carried.",
+         "caveat": "Their reach was not read, so 'hardly shown' cannot be ruled out.",
+         "url": "https://www.youtube.com/results?search_query=surprising+origins+of+everyday+things"
+        },
+        {
+         "id": "Y2",
+         "what": "How Did Humans Invent the Touchscreen? and How Did Humans Invent the Engine?",
+         "by": "Relic Explains, the maker of reference V029",
+         "relation": "same_promise",
+         "views": "723; 30K",
+         "age": "9d ago; 1mo ago",
+         "channel_usual": "744",
+         "read": "listing",
+         "points": "against",
+         "shows": "The same maker and craft that took the clothes question to 6.2M offered recorded inventions to the same subscribers, and they were passed over.",
+         "caveat": "Two cases on one young channel; the touchscreen film was nine days old."
+        },
+        {
+         "id": "Y3",
+         "what": "From Cows to Coins: The Strange Origin of Money",
+         "by": "Joe, the maker of reference V021",
+         "relation": "same_promise",
+         "views": "3.3K",
+         "age": "1mo ago",
+         "channel_usual": "5.6K",
+         "read": "listing",
+         "points": "against",
+         "shows": "On the one channel where the same subscribers were offered both kinds, the origin of an object fell below the channel's middle while questions about bodies drew far above it.",
+         "caveat": "One case."
+        }
+       ],
+       "reading": "Nobody is shown wanting a list of object origins, and on the niche's own model channels the recorded origin of an invention was offered by makers who can travel and was passed over. The standing is 'against' for that kind of material; for the list form itself the look found only tiny channels.",
+       "why_pass": "Its title is one of a dozen that cannot be told apart, and it names nothing in particular."
+      }
+     },
+     {
+      "id": "T5",
+      "subject": "K5: where bread came from: from the first wild grain to the supermarket loaf",
+      "value_form": "a chronological overview",
+      "factual": true,
+      "what_happens": "A tour in order: wild grains, the first flatbreads about 14,000 years ago at a site in Jordan, leavening, mills, the sliced loaf of 1928.",
+      "why_it_matters": "Bread is every viewer's; but only the first quarter of this telling is deep time, and the rest is recorded history told in order.",
+      "reward": "The viewer is informed about bread, which is what the existing overviews already give.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "the first flatbreads about 14,000 years ago at a site in Jordan",
+        "certainty": "established",
+        "sources": [
+         "encyclopedias and two museum pages, as the brief states; not read by me"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "the later stages: leavening, mills, the sliced loaf of 1928",
+        "certainty": "established",
+        "sources": [
+         "the same"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "wild grains and the first flatbreads",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "one stage after another up to the sliced loaf",
+         "material": [
+          "M2"
+         ]
+        }
+       ],
+       "verdict": "uncertain",
+       "why": "It fills 12 to 15 minutes as a row of stages, which is longer than the niche's films run (8 to 13), and no stage opens the next: it is an encyclopedia entry in order.",
+       "natural_minutes": [
+        12,
+        15
+       ]
+      },
+      "payoff": {
+       "shape": "progressive",
+       "rests_on": [
+        "M1",
+        "M2"
+       ],
+       "why_substantial": "Not for this audience as given: there is no single mechanism and no trail of evidence, only stages.",
+       "needs_first": "Nothing.",
+       "worth_the_buildup": "The value along the way is the value more than fifteen existing overviews already give."
+      },
+      "feasibility": "Easy to picture; nothing in it is hard to show.",
+      "promise": {
+       "working_title": "Where Bread Came From",
+       "thumbnail_idea": "an ear of wild grain beside a sliced loaf",
+       "viewer_expects": "the history of bread from the beginning to today"
+      },
+      "appetite": {
+       "standing": "direct",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser (page's own data, inspection tool)",
+         "for": "how did humans invent bread",
+         "reached": true
+        },
+        {
+         "where": "Neon Rush's own list of videos, already read",
+         "for": "that channel's usual",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How Did Humans Invent Bread? (24:09)",
+         "by": "Neon Rush, with Glitch Why?",
+         "relation": "same_subject",
+         "views": "408,517",
+         "age": "4mo ago",
+         "channel_usual": "8.5K",
+         "read": "listing",
+         "points": "for",
+         "shows": "This subject under this promise was offered and chosen, far above that channel's usual.",
+         "caveat": "Read on the results page, with the channel's list read separately; not watched; the channel's middle was higher when it was posted.",
+         "url": "https://www.youtube.com/watch?v=zWYwsEHEtPw"
+        },
+        {
+         "id": "Y2",
+         "what": "How Bread Built Civilization: From the First Farmers to the Modern Factory (1:05:16); How Civilization Was Created By Bread (11:06)",
+         "by": "OTR Food & History; Weird History Food",
+         "relation": "same_subject",
+         "views": "1,538,589; 572,125",
+         "age": "1y ago; 2y ago",
+         "measured_against": "nothing: channels' usual not read",
+         "read": "listing",
+         "points": "for",
+         "shows": "The whole chronology has been told at length and at film length by channels that reach people.",
+         "caveat": "Raw counts."
+        },
+        {
+         "id": "Y3",
+         "what": "fourteen more videos titled 'How Did Humans Invent Bread?' or nearly so, from the last four months",
+         "by": "fourteen small channels",
+         "relation": "same_subject",
+         "views": "2 to 7,846",
+         "age": "2d to 4mo ago",
+         "measured_against": "nothing: channels not opened",
+         "read": "listing",
+         "points": "against",
+         "shows": "After the first, the same title offered again and again was not carried: a late copy of this overview has nothing to be picked for.",
+         "caveat": "Their reach was not read.",
+         "url": "https://www.youtube.com/results?search_query=how+did+humans+invent+bread"
+        }
+       ],
+       "reading": "People want this and have been given it: the standing is direct and the field is full. A viewer of those films gets nothing new from the same chronology at half the length.",
+       "why_pass": "They have seen it: the same overview under the same title is on offer from more than fifteen channels."
+      }
+     }
+    ],
+    "selection": {
+     "candidate": "T1",
+     "why": "It is the one lead whose answer has not yet been given to viewers at length: three searches that reached found the nine-million-year cross only in news items of one to four minutes and on channels with almost no viewers, while the things beside it are being chosen now: the potato's human origin far above the other crops on its channel, tomatoes and potatoes on one plant three weeks ago, and a video published the day before the reading that opens on why potato plants grow tomatoes and then answers something else. This film is the answer to that question. Its mechanism is the firmest on the table to retell (a gene from each parent, read from genomes), and its first piece of evidence grows on the plant, where a viewer can go and look. It was close with the fruit fly on appetite, and the choice rests on neighbours, not on anyone having chosen this story itself.",
+     "decisive_material": [
+      "M1",
+      "M2"
+     ],
+     "over_alternatives": [
+      {
+       "candidate": "T2",
+       "why_not": "Its answer has been given: TED-Ed, Insider Science, Cheddar and others already tell that the street pigeon is a domestic bird gone feral, at their channels' ordinary figures, and the 'why do they differ' door was opened twice in the fortnight before the reading. What would be left for us is the same answer better made, which is not a promise. More than half of its material (dovecotes, messengers, fanciers) is recorded history, the edge of this niche. On material alone it was the closest alternative."
+      },
+      {
+       "candidate": "T3",
+       "why_not": "The strongest wanting found today belongs to a kitchen question it does not answer (how the flies got onto the banana, shown with real footage), and the step it would be clicked for, from cave to kitchen, is one study's own hypothesis. Eight to ten minutes whose last third pays in 'perhaps' is uncertain where the potato's mechanism is read from genomes. Kept as a lead if more can be read behind that step."
+      },
+      {
+       "candidate": "T4",
+       "why_not": "Outside the niche as the owner drew it: ten one-minute recorded histories with no deep time and no mechanism to retell. Its title is one of fourteen near-identical ones on the results page, and the niche's own model channels show the origin of an invention being passed over."
+      },
+      {
+       "candidate": "T5",
+       "why_not": "As given it is an encyclopedia chronology that ends in 1928 and runs 12 to 15 minutes, longer than this niche's films, and the same overview already stands on more than fifteen channels. A narrower film inside it (flatbread before farming) might belong to this niche, but its source has not been read, so it is a lead for a later search and was not weighed."
+      }
+     ],
+     "coverage": {
+      "exists": [
+       {
+        "what": "news items on the 2025 study, 35 seconds to 4:18 long (the largest: 'Potatoes Evolved from Tomatoes? Scientists Uncover 9 Million-Year-Old Secret', 88,578 views)",
+        "by": "Firstpost, CBS Evening News, Reuters, a local station, WION",
+        "how_it_tells_it": "as the day's science headline; not watched: known from titles, lengths and where they sit on the results page"
+       },
+       {
+        "what": "How Potatoes Evolved from Tomatoes: The 9-Million-Year Spud Love Story! (12:56, 168 views), and three shorter ones with 2, 20 and 144 views",
+        "by": "Mohsin Insights and three other small channels",
+        "how_it_tells_it": "the only tellings made as videos and not as news; not watched and not opened"
+       },
+       {
+        "what": "How Did Humans Domesticate Potato? (25:08, 317,907 views)",
+        "by": "Neon Rush",
+        "how_it_tells_it": "by its description, the human story: a toxic wild tuber in the Andes made into a world crop over 10,000 years; the part of the description that was read does not mention the cross with the tomato line"
+       },
+       {
+        "what": "Why Nobody Plants Potato Seeds (8:12, published 4 Dec 2026)",
+        "by": "Homin Explains",
+        "how_it_tells_it": "by its chapter list, it opens on why potato plants grow tomatoes and answers with the fruit's seeds, clones and the Irish famine"
+       }
+      ],
+      "this_film_adds": "The answer those leave open: why a potato plant bears tomato-like fruit at all, how anyone can know about a cross nine million years old, and the one-sentence mechanism (a gene from each parent) that a one-minute news item states at most in passing. None of them was watched, so this rests on their titles, lengths, descriptions and chapter lists."
+     },
+     "promise": {
+      "working_title": "Why Is a Potato Half Tomato?",
+      "thumbnail_idea": "one potato plant drawn whole with the soil cut away: brown tubers below, and above ground on the same stem a cluster of small green tomato-like fruit, with a single arrow to the fruit",
+      "viewer_expects": "to find out what a tomato has to do with a potato, to see the proof on the plant, and to be told how anyone could know it, in about ten minutes and without a botany lecture"
+     },
+     "audience_case": {
+      "who": "People who eat potatoes every week and click a plain question about where a familiar thing came from: the viewers who took the potato's human origin far above the other crops on one channel, and the ones who clicked tomatoes and potatoes on one plant three weeks ago. The moment: scrolling a feed of origin explainers and seeing a potato plant with what look like tomatoes on it.",
+      "why_they_click": "The title says something hard to believe about the most ordinary food they own, and the picture shows it on the plant. Beside it on the results page sit year-old news items (nearest: 'Potatoes Evolved from Tomatoes? Scientists Uncover 9 Million-Year-Old Secret', the headline in four minutes) and a 25-minute history of Andean farming; ours offers the reason and the proof in about ten. Against 'Why Nobody Plants Potato Seeds', which opens on the same question and turns to farming and famine, ours stays with the question until it is answered.",
+      "rests_on": [
+       "Y1",
+       "Y2",
+       "Y3",
+       "V029"
+      ],
+      "assumes": "That people who chose deep-time questions about themselves (skin, clothes, dogs) will also choose one about their dinner: all four models have 'Humans' or 'You' in the title and this film has neither. That curiosity about tomato and potato on one plant, which is a gardening trick, carries over to an explanation of where the potato came from. That a finding the press ran in the summer of 2025 is still news to most people. That the single genome study the film stands on holds: the researcher read it at the source, I did not read it today, and no second independent source is on record. And that 'half tomato', the lead's own shorthand, matches the study's words closely enough for a title. None of this is known.",
+      "would_fail_if": "A plant's ancestry reads as a botany lesson with nobody in it, and the viewer who came for questions about humans scrolls past. The case for that is real: every news item on this exact finding stayed small, and a vegetable-ancestry film on a channel that travels drew only that channel's usual. What the film does about it: it starts from the viewer's side (the fruit on a plant they can go and look at, the potato in their kitchen), asks the question in their words, and lets the people who worked it out carry the 'how does anyone know'. If no treatment can make it the viewer's own in the first half minute, the subject goes back to selection."
+     }
+    },
+    "value_to_carry": [
+     {
+      "id": "R1",
+      "what": "a potato plant bears small green tomato-like fruit: the kinship can be seen",
+      "why_it_matters": "it is the viewer's own way in, something they can check on a real plant, and it raises the question the film answers",
+      "certainty": "established",
+      "rests_on": [
+       "M3"
+      ]
+     },
+     {
+      "id": "R2",
+      "what": "the potato has two kinds of relatives, the tomato line and a look-alike of the potato, and neither of them makes tubers",
+      "why_it_matters": "it turns a likeness into a puzzle: where did the tuber come from",
+      "certainty": "established",
+      "rests_on": [
+       "M2"
+      ],
+      "needs_first": [
+       "R1"
+      ]
+     },
+     {
+      "id": "R3",
+      "what": "a 2025 genome study found that the potato line began as a cross between those two, about nine million years ago: this is how anyone knows",
+      "why_it_matters": "it is the evidence, said as one study's finding and not as common knowledge",
+      "certainty": "established",
+      "rests_on": [
+       "M1"
+      ],
+      "needs_first": [
+       "R2"
+      ]
+     },
+     {
+      "id": "R4",
+      "what": "the tuber needed one gene from each side, so neither parent alone could have made a potato",
+      "why_it_matters": "it is the mechanism the viewer retells",
+      "certainty": "established",
+      "rests_on": [
+       "M1",
+       "M2"
+      ],
+      "needs_first": [
+       "R3"
+      ],
+      "payoff": true
+     },
+     {
+      "id": "R5",
+      "what": "nobody has repeated the cross in a lab, and the fruit shows kinship, not the cross itself",
+      "why_it_matters": "it keeps what is seen apart from what is inferred, so the reconstruction is drawn and said as one",
+      "certainty": "reasoned",
+      "rests_on": [
+       "M4",
+       "M5"
+      ],
+      "needs_first": [
+       "R3"
+      ]
+     }
+    ],
+    "dropped": []
+   }
+  }
+ },
+ "decision_in_plain_words": "I chose K1, the potato that is half tomato; I looked fully at K1, K2 and K3, and gave K4 and K5 one search each. What decided it: it is the only lead whose answer has not yet been given to viewers at length (it exists only as news items of one to four minutes and on channels with almost no viewers), while the things beside it are being chosen now: the potato's human origin at 317,907 on a channel whose other crops draw a tenth of that, tomatoes and potatoes on one plant at 145,271, and a video from the day before that opens on 'Why do potato plants grow tomatoes?' and answers something else. Its mechanism is the firmest to retell and its first proof grows on the plant. The pigeon's answer has already been given by TED-Ed and many others, the fruit fly's huge figure (4,054,552) belongs to a kitchen question it does not answer and its key step is a hypothesis, and the list and the bread chronology fall outside the niche. The choice rests on neighbours, not on anyone having chosen this story itself, and it assumes that an audience which picked questions about humans will pick one about its dinner.",
+ "manual_notes": [
+  "The five standing words have none for the commonest case I met: offered many times and chosen in ordinary numbers (the pigeon: TED-Ed at about its own usual). It is not 'direct' (nothing well above its channel), not 'against' (not passed over) and not 'indirect' as defined (people did choose it). 'Wanted and crowded' exists only in the judgement paragraph. I wrote 'indirect' and said so in the reading. There is also no word for 'what is near it points away' (K4), where I wrote 'against'.",
+  "'Confirmed' is 'a primary record' and 'likely' is 'one credible source, said as one study found': a single peer-reviewed study is both, and the manual does not say which wins. K1's decisive material is exactly that. I wrote it as established and as one study's finding, and put the missing second source in 'assumes'.",
+  "The manual tells the director to read the source behind each finalist's strongest material before comparing; the brief said the material was researched and not to re-research it. I followed the brief. So no certainty in this record was checked by me, the claim ids C01 to C04 are provisional names (no claims.json was handed over), and the alternatives carry 'sources' that I did not read.",
+  "'from_references' is described as timed moments from the reference cards, and the packages as title and thumbnail together from the references folder. Neither the cards nor the folder was part of this step and no reference was watched, so I filled 'from_references' from watch pages and channel lists and said so in 'at', and 'package' covers titles only.",
+  "'The middle of its latest uploads; say how many' leaves four cases open that changed the figure each time: uploads hours or days old that drag the middle down (Fauna: 38K with them, 53K without); a channel whose pace has changed since the video was posted (Neon Rush: 8.5K now, about 36K a month ago); a years-old video set beside fresh uploads (TED-Ed); and a channel with fewer than twelve uploads where the hit is itself in the list (Relic Explains). I wrote which I used in each row.",
+  "'Start with the references: they are proof' does not fit this niche well, and the manual gives no guidance for it: all four models are single outliers on channels where everything else sits in the hundreds. By the manual's own rules an outlier is an anecdote and a channel nobody follows was hardly shown, so the 'passed over' lists on three of the four channels say almost nothing. I read the four together as one pattern and leaned on 'passed over' only for Joe's channel.",
+  "The worked case in 'Turning the idea', and three more examples earlier in the manual, are lead K2 itself, down to the 'no two look alike' opening. That hands the director one lead already turned and already approved, which is the bias the manual warns about ('a subject you remember is a lead like any other'). I also could not tell from these two manuals whether the studio has already made that film (the films ledger is in another manual); if it has, K2 would be a repeat as well.",
+  "Comments: the route the manual gives for a hidden pane (read the page's own data) works for figures and not for comments, which are not in that data and do not draw while the pane is hidden. They loaded once (TED-Ed) and failed under V029 and Fishy Science. The manual says to say so and claim nothing, which I did; it could say that comments need the pane on screen.",
+  "The step assumes a run: the paths (20-analysis, 30-research/video-NN, 40-plans/video-NN) and the 'public-figures' tool that does the sums. With no run to open, the sums were done by hand and are written in words in the notes, and I numbered the video 01.",
+  "A pool 'that came back as topic labels (no viewer, no reward, nothing looked at) is not yet a pool: it goes back to the search'. All five leads arrived with material and no viewer, and K4 and K5 were close to labels. The brief asked for this pool to be weighed, so I weighed it; it is unclear whether a lead that is outside the niche at first sight (K4) is still owed a promise and a look. I gave it one search.",
+  "The reading set for this step ran through 'Opening the subject up' and 'Turning the idea'. It is unclear whether the story bank is a record of this step; I took it to belong after the choice and wrote none. Turning is asked 'before the choice' for every finalist, but there is no field to record the turns tried; they survive only in each promise.",
+  "The session was in plan mode and would not let me save record.json at the path the brief gave, so the JSON is in the one file I was allowed to write."
+ ]
+}

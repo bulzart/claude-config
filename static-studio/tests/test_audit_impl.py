@@ -474,7 +474,7 @@ class PlanningRules5Tests(base.StaticStudioTests):
                                             'two searches and one archive list show no film about this order'}), [])
         self.assertEqual(c.coverage_issues({**ok, 'exists': ok['exists'] * 40}), [])
         self.assertEqual(c.coverage_issues({**ok, 'exists': []}), [
-            'subject_selection_coverage_needs_what_exists_or_why_nothing_was_found:exists[{what,by,how_it_tells_it}]_or_none_found'])
+            'subject_selection_coverage_needs_what_exists_or_why_nothing_was_found:exists[{what,by,how_it_tells_it}]_or_none_found_or_not_reached'])
         self.assertEqual(c.coverage_issues({**ok, 'looked': [{'where': 'YouTube'}]}),
                          ['subject_selection_coverage_needs_where_it_looked:looked[{where,for}]'])
         self.assertEqual(c.coverage_issues({**ok, 'exists': [{'what': 'a film', 'how_it_tells_it': 'well'}]}),
@@ -527,7 +527,7 @@ class PlanningRules5Tests(base.StaticStudioTests):
         vd = self.write_plan()
         res = cli('plan-check', '--run', self.run, '--video', 1)
         self.assertTrue(res['ready'], res['issues'])
-        self.assertEqual(json.loads((vd / 'direction-lock.json').read_text(encoding='utf-8'))['planning_rules'], 7)
+        self.assertEqual(json.loads((vd / 'direction-lock.json').read_text(encoding='utf-8'))['planning_rules'], 8)
         size = json.loads((vd / 'script-size.json').read_text(encoding='utf-8'))
         self.assertEqual((size['first_complete_draft']['words'], size['first_complete_draft']['locked_s']), (1404, 600))
         self.assertEqual((res['script_size']['now_words'], res['script_size']['grew_pct']), (1404, 0.0))

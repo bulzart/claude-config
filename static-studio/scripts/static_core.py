@@ -1423,6 +1423,46 @@ def niche_check_facts(rd, st, m=None):
     return iss, warn, facts
 
 
+def cmd_public_figures(args):
+    """What is on record about the public standing of the locked niche's references (every reference, before a niche
+    is locked), with the sums done the same way every time: days since publishing, views a day, times the channel's
+    usual. Read-only: the director reads each watch page and each channel's own list of videos in the browser and
+    writes the rows; nothing here fetches anything."""
+    rd, _st = run_folder(args)
+    inv = {str(i.get('id')): i for i in read_json(rd / '00-inventory/references.json').get('items') or []
+           if isinstance(i, dict)}
+    members = sorted(niche_family_refs(rd, {})) or sorted(inv)
+    figs, rows = public_figures(rd), []
+    for v in members:
+        stem = Path(str((inv.get(v) or {}).get('relative_path') or '')).stem
+        m = re.search(r'_([A-Za-z0-9_-]{11})$', stem)
+        row = figs.get(v) or {}
+        rows.append({'ref': v, 'file': stem or None,
+                     **({'watch_page': 'https://www.youtube.com/watch?v=' + m.group(1)} if m else {}),
+                     'on_record': figure_row_read(row), 'channel': row.get('channel'), **figure_sums(row),
+                     **({'unread': row['unread']} if row.get('unread') else {})})
+    cands = None
+    if getattr(args, 'video', None):
+        # the candidates' own rows with the same sums, while the choice is still being made
+        subj = read_json(video_dir(rd, int(args.video)) / 'direction.json').get('subject')
+        cands = appetite_facts(subj)['candidates']
+    emit({'file': str(public_figures_path(rd)), 'references': rows,
+          'not_on_record': [r['ref'] for r in rows if not r['on_record']],
+          **({'candidates': cands} if cands is not None else {}),
+          'row_to_write': {'ref': 'V001', 'views': 'as the page shows it (1.1M, or the exact count)',
+                           'published': 'YYYY-MM-DD, or age: "3mo ago" as the page shows it', 'read_on': 'YYYY-MM-DD',
+                           'channel': 'its name', 'channel_subscribers': 'as shown',
+                           'channel_usual': 'the middle of its latest uploads, from the channel\'s own list of videos',
+                           'usual_from': 'how many uploads that middle was taken from',
+                           'chosen_and_passed': 'which of this channel\'s videos its audience chose and which it passed over',
+                           'package': 'the title and thumbnail as a viewer meets them: what is promised',
+                           'unread': 'only where the page could not be read: what was tried'},
+          'file_shape': {'label': 'M', 'read_at': 'YYYY-MM-DD', 'source': 'where the figures were read', 'references': ['rows']},
+          'reading': 'Views show what was clicked and how widely a video was shown, never how much of it was watched or '
+                     'enjoyed. Read each video against its own channel\'s usual and its age, never against another '
+                     'channel\'s raw count (02, "Who wants it, and how we know").'}, 0)
+
+
 def cmd_niche_check(args):
     rd, st = run_folder(args)
     m = read_json(niche_map_path(rd))
@@ -3350,9 +3390,11 @@ def coverage_issues(cov):
             and n_words(x.get('for')) >= 2]:
         out.append('subject_selection_coverage_needs_where_it_looked:looked[{where,for}]')
     rows = [x for x in cov.get('exists') or [] if isinstance(x, dict)] if isinstance(cov.get('exists'), list) else []
-    if not rows and n_words(cov.get('none_found')) < MIN_FIELD_WORDS:
+    if not rows and n_words(cov.get('none_found')) < MIN_FIELD_WORDS and n_words(cov.get('not_reached')) < 4:
+        # three honest answers: what exists; none found by a look that reached; or the place could not be reached
+        # (not_reached: what was tried and what was read instead), which says nothing about what exists
         out.append('subject_selection_coverage_needs_what_exists_or_why_nothing_was_found:exists[{what,by,'
-                   'how_it_tells_it}]_or_none_found')
+                   'how_it_tells_it}]_or_none_found_or_not_reached')
     for i, x in enumerate(rows, 1):
         if n_words(x.get('what')) < 2 or n_words(x.get('how_it_tells_it')) < 4:
             out.append(f'subject_selection_coverage_entry_{i}_needs_what_it_is_and_how_it_tells_it')
@@ -3382,6 +3424,270 @@ def selection_promise(direction):
     subj = (direction or {}).get('subject')
     sel = subj.get('selection') if isinstance(subj, dict) and isinstance(subj.get('selection'), dict) else {}
     return sel.get('promise') if isinstance(sel.get('promise'), dict) else {}
+
+
+# ---------------------------------------------------------------- who wants it (planning rules 8, 2026-12-05)
+# The other half of the choice of a subject: what real viewers have already shown about wanting this video, read from
+# public pages with the browser the workflow already has, and said only as surely as it was read (02 "Who wants it,
+# and how we know"). A standing says what kind of evidence the reasoning has, never whether the subject is good:
+# views show what was clicked and how widely a video was shown, not what was watched or enjoyed; a simulated reader's
+# click is not evidence at all; and nothing found is a question (never tried, tried and passed over, or not reached?),
+# never an opening by itself. The code checks that the reading exists, that a standing claims no more than its rows
+# carry, and that the choice rests on something that was read and points to wanting. Whether the case convinces is
+# the director's judgement, and a pool with no convincing case is turned down, never produced with a label on it.
+# Nothing here asks the owner for leave and nothing asks for a look-alike hit (the owner, 2026-12-05): a page that
+# could not be reached is answered by other evidence (what people ask, what they chose nearby, the references' own
+# figures), a new idea is carried by indirect evidence and reasoning, and where the evidence stays too thin the
+# director sets the subject aside itself. The owner's own exact topic is developed, never refused: there the same
+# gaps are advice.
+APPETITE_STANDINGS = ('direct', 'ordinary', 'indirect', 'against', 'untested', 'unread')
+APPETITE_RELATIONS = ('same_subject', 'same_promise', 'neighbour', 'question', 'reference')
+APPETITE_READS = ('watched', 'page', 'listing', 'summary')      # a search engine's summary is a lead, never a reading
+APPETITE_POINTS = ('for', 'against', 'unclear')
+AUDIENCE_CASE_KEYS = ('who', 'why_they_click', 'assumes', 'would_fail_if')
+
+
+def as_count(x):
+    """A public figure as a number: 1106882, '1,106,882', '1.1M', '95K', '4.7 million' (None when it is not one)."""
+    if isinstance(x, bool) or x is None:
+        return None
+    if isinstance(x, (int, float)):
+        return float(x) if x >= 0 else None
+    m = re.match(r'\s*(?:(?:about|around|roughly|nearly|almost|some|over|under|c\.?)\s+|[~≈]\s*)?'
+                 r'(\d[\d,]*(?:\.\d+)?)\s*(k|m|b|thousand|million|billion)?\b', str(x).strip().lower())
+    if not m:
+        return None
+    mult = {'k': 1e3, 'thousand': 1e3, 'm': 1e6, 'million': 1e6, 'b': 1e9, 'billion': 1e9}.get(m.group(2) or '', 1)
+    return float(m.group(1).replace(',', '')) * mult
+
+
+def age_days(text):
+    """An age as a page shows it ('3mo ago', '2 weeks ago', '5y ago') as a round number of days; None when it is not one."""
+    m = re.match(r'\s*(?:about|over|almost|streamed)?\s*(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo|'
+                 r'years?|yrs?|y)\b', str(text or '').strip().lower())
+    if not m:
+        return None
+    unit = m.group(2)
+    per = (1 / 24 if unit.startswith('h') else 1 if unit.startswith('d') else 7 if unit.startswith('w') else
+           30.4 if unit.startswith('mo') else 365.25)
+    return max(1.0, float(m.group(1)) * per)
+
+
+_MONTHS = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov',
+                                       'dec'), 1)}
+
+
+def _day(text):
+    """A day as a record or a page gives it: '2026-10-10', '2026-10', 'Oct 10, 2026', '10 October 2026'."""
+    s = str(text or '').strip()
+    m = re.match(r'(\d{4})-(\d{2})(?:-(\d{2}))?', s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3) or 15)
+    else:
+        m = (re.match(r'(?P<mon>[A-Za-z]{3})[a-z]*\.?\s+(?P<d>\d{1,2}),?\s+(?P<y>\d{4})', s)
+             or re.match(r'(?P<d>\d{1,2})\s+(?P<mon>[A-Za-z]{3})[a-z]*\.?,?\s+(?P<y>\d{4})', s))
+        if not m or m.group('mon').lower() not in _MONTHS:
+            return None
+        y, mo, d = int(m.group('y')), _MONTHS[m.group('mon').lower()], int(m.group('d'))
+    try:
+        return dt.date(y, mo, d)
+    except ValueError:
+        return None
+
+
+def figure_sums(row, read_on=None):
+    """Arithmetic on one row of public figures, done the same way every time: days since it was published (from its
+    date and the day it was read, or from the age the page showed), views a day, and how many times its channel's
+    usual it stands at. None where a figure was not read. These are facts to read, never a verdict: a count says what
+    was clicked and shown."""
+    row = row if isinstance(row, dict) else {}
+    views, usual = as_count(row.get('views')), as_count(row.get('channel_usual'))
+    pub, seen = _day(row.get('published')), _day(row.get('read_on') or read_on)
+    days = float(max(1, (seen - pub).days)) if pub and seen else age_days(row.get('age'))
+    return {'views': views, 'days': round(days) if days else None,
+            'views_a_day': round(views / days) if views is not None and days else None,
+            'times_channel_usual': round(views / usual, 1) if views is not None and usual else None}
+
+
+def public_figures_path(rd):
+    return rd / '20-analysis' / 'audience' / 'public-figures.json'
+
+
+def public_figures(rd):
+    """The references' public standing as the director read it from their own pages (20-analysis/audience/
+    public-figures.json, label M): {ref: row}. A row carries views and when it was published (or the age the page
+    showed), the channel and what that channel usually gets, or `unread` with what was tried."""
+    doc = read_json(public_figures_path(rd))
+    day = (doc or {}).get('read_at')
+    out = {}
+    for r in (doc or {}).get('references') or []:
+        if isinstance(r, dict) and str(r.get('ref') or '').strip():
+            out[str(r['ref']).strip().upper()] = {**r, 'read_on': r.get('read_on') or day}
+    return out
+
+
+def figure_row_read(row):
+    """A reference's public figures were read (views and when it was published), or the row says why they could not be."""
+    row = row if isinstance(row, dict) else {}
+    return bool((as_count(row.get('views')) is not None and (_day(row.get('published')) or age_days(row.get('age'))))
+                or n_words(row.get('unread')) >= 4)
+
+
+def appetite_rows(c):
+    ap = (c or {}).get('appetite')
+    return [r for r in (ap.get('evidence') or [] if isinstance(ap, dict) else []) if isinstance(r, dict)]
+
+
+def appetite_issues(cid, c, strict=True):
+    """A candidate's appetite reading (candidates[].appetite): where the director looked, what real evidence was found
+    (each row: what it is, how it relates to this video, how it was read, which way it points and what it shows), the
+    standing that evidence gives, the reading in words, and the strongest reason a viewer would pass. For the chosen
+    subject (`strict`) a standing never claims more than its rows carry: `direct` and `against` need a row about this
+    subject or this promise that was really read, with its figures and what they are measured against; `ordinary`
+    (offered by channels that reach, and landed at about their usual) the same row whichever way it points;
+    `indirect` a read row that points to wanting. For every candidate: `untested` needs a look that reached the platform and
+    `unread` what was tried. A lead turned down at the first look is read for presence only: one look, a standing in
+    the nearest word, a reading that says which way its rows lean (the exercises of 2026-12-05: a results page
+    summed up in one row, and a lightly read alternative, are honest records and are not refused)."""
+    tag = f'subject_candidate_{cid}_appetite'
+    ap = (c or {}).get('appetite')
+    if not isinstance(ap, dict):
+        return [f'subject_candidate_{cid}_needs_its_appetite_read:who_wants_this_video_and_how_we_know'
+                '(appetite{standing,looked,evidence,reading,why_pass})']
+    out = []
+    st = str(ap.get('standing') or '').strip().lower()
+    if st not in APPETITE_STANDINGS:
+        out.append(f'{tag}_standing_must_be:' + '/'.join(APPETITE_STANDINGS))
+    if st != 'unread' and n_words(ap.get('reading')) < MIN_FIELD_WORDS:
+        out.append(f'{tag}_needs_its_reading:who_wants_it_how_we_know_and_how_far_the_evidence_goes')
+    if n_words(ap.get('why_pass')) < 3:                  # a plain reason is often short: "they agree already"
+        out.append(f'{tag}_needs_why_a_viewer_would_pass:why_pass')
+    rows = appetite_rows(c)
+    rids = [str(r.get('id') or '').strip() for r in rows]
+    if rows and (len(set(rids)) != len(rids) or '' in rids):
+        out.append(f'{tag}_evidence_needs_distinct_ids')
+
+    def val(r, k):
+        return str(r.get(k) or '').strip().lower()
+    for i, r in enumerate(rows, 1):
+        miss = [k for k, bad in (('what', n_words(r.get('what')) < 2),
+                                 ('relation', val(r, 'relation') not in APPETITE_RELATIONS),
+                                 ('read', val(r, 'read') not in APPETITE_READS),
+                                 ('points', val(r, 'points') not in APPETITE_POINTS),
+                                 ('shows', n_words(r.get('shows')) < 4),
+                                 ('read_on', _day(r.get('read_on') or ap.get('read_on')) is None)) if bad]
+        if miss:
+            out.append(f'{tag}_evidence_{i}_needs:' + ','.join(miss))
+    looks = [x for x in ap.get('looked') or [] if isinstance(x, dict) and n_words(x.get('where')) >= 1
+             and n_words(x.get('for')) >= 2]
+    if st != 'unread' and not looks:
+        out.append(f'{tag}_needs_where_it_looked:looked[{{where,for,reached}}]')
+    if any(not isinstance(x.get('reached'), bool) for x in looks):
+        out.append(f'{tag}_looks_must_say_whether_each_reached:reached_true_or_false')
+
+    def solid(r, way):
+        return val(r, 'read') in APPETITE_READS[:3] and val(r, 'points') == way
+    if strict and st in ('direct', 'against', 'ordinary'):
+        way = {'direct': 'for', 'against': 'against'}.get(st)    # ordinary: the row may point either way, or neither
+        if not [r for r in rows if val(r, 'relation') in ('same_subject', 'same_promise')
+                and (solid(r, way) if way else val(r, 'read') in APPETITE_READS[:3])
+                and as_count(r.get('views')) is not None and (_day(r.get('published')) or age_days(r.get('age')))
+                and (as_count(r.get('channel_usual')) is not None or n_words(r.get('measured_against')) >= 3)]:
+            out.append(f'{tag}_{st}_needs_a_row_on_this_subject_or_promise_that_was_read' + (f'_and_points_{way}' if way else '')
+                       + '_with_its_figures_and_what_they_are_measured_against:views,published_or_age,'
+                       'channel_usual_or_measured_against')
+    elif strict and st == 'indirect':
+        if not [r for r in rows if solid(r, 'for')]:
+            out.append(f'{tag}_indirect_needs_a_row_that_was_read_and_points_to_wanting')
+    elif st == 'untested':
+        if not [x for x in looks if x.get('reached') is True]:
+            out.append(f'{tag}_untested_needs_a_look_that_reached_the_platform:a_look_that_did_not_reach_is_unread')
+    elif st == 'unread':
+        if n_words(ap.get('tried')) < 4:
+            out.append(f'{tag}_unread_needs_what_was_tried:tried')
+    return out
+
+
+def audience_case_issues(sel, chosen, refs=(), figures=None, given=False):
+    """(issues, advice) for the choice's audience case (selection.audience_case): who wants this video, why they
+    click, the evidence it rests on, what it assumes that is not known, and how it could fail. Asked of every choice,
+    whatever its standing: figures never prove a choice, and a label never excuses one. It rests on at least one thing
+    that was read and points to wanting: a row of the chosen subject's appetite (a video, a question people ask, what
+    they chose nearby: no look-alike hit is asked for), or a reference whose public figures were read. Nothing found
+    and a row against are not reasons to choose. `given`: the subject is the owner's own exact topic or story, which
+    is developed and never refused, so what the case rests on is advice there."""
+    ac = (sel or {}).get('audience_case')
+    if not isinstance(ac, dict):
+        return ['subject_selection_needs_its_audience_case:who_wants_this_video_why_they_click_what_that_rests_on_'
+                'what_it_assumes_and_how_it_could_fail(audience_case{who,why_they_click,rests_on,assumes,'
+                'would_fail_if})'], []
+    out = [f'subject_selection_audience_case_missing_{k}' for k in AUDIENCE_CASE_KEYS
+           if n_words(ac.get(k)) < MIN_FIELD_WORDS]
+    rest = []
+    rows = {str(r.get('id') or '').strip(): r for r in appetite_rows(chosen)}
+    refset = {str(r).strip().upper() for r in refs or []}
+
+    def reference(x):
+        return x.upper() in refset and (figures is None or as_count((figures.get(x.upper()) or {}).get('views')) is not None)
+    rests, good = _ids(ac.get('rests_on')), False
+    if not rests:
+        rest.append('subject_selection_audience_case_rests_on_nothing:name_what_was_read_that_it_rests_on(rests_on)')
+    for x in rests:
+        r = rows.get(x)
+        if r is not None:
+            good = good or (str(r.get('read') or '').strip().lower() in APPETITE_READS[:3]
+                            and str(r.get('points') or '').strip().lower() == 'for')
+        elif reference(x):
+            good = True
+        else:
+            out.append(f'subject_selection_audience_case_rests_on_{x}_which_is_neither_a_row_of_the_chosen_subject_nor_'
+                       'a_reference_whose_figures_were_read')
+    if rests and not good:
+        rest.append('subject_selection_audience_case_rests_on_nothing_read_that_points_to_wanting:nothing_found_and_a_'
+                    'row_against_are_not_reasons_to_choose:read_other_evidence_choose_another_or_set_this_one_aside')
+    return (out, rest) if given else (out + rest, [])
+
+
+def chosen_appetite(direction):
+    """How the chosen subject stands with viewers, as its direction recorded it ({} when it predates the record): the
+    standing of its appetite evidence and what the choice assumes that is not known. What the release sheet and the
+    films ledger say in plain words, so a film chosen on a reasoned case is never reported as a sure thing."""
+    subj = (direction or {}).get('subject')
+    if not isinstance(subj, dict):
+        return {}
+    sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
+    ch = next((c for c in subj.get('candidates') or [] if isinstance(c, dict)
+               and str(c.get('id')) == str(sel.get('candidate'))), {})
+    ap = ch.get('appetite') if isinstance(ch.get('appetite'), dict) else {}
+    ac = sel.get('audience_case') if isinstance(sel.get('audience_case'), dict) else {}
+    if not ap and not ac:
+        return {}
+    return {'standing': ap.get('standing'), 'reading': ap.get('reading'), 'assumes': ac.get('assumes'),
+            'would_fail_if': ac.get('would_fail_if'),
+            'says': 'what real viewers were shown to choose, never a forecast: no figure here says how this film will do'}
+
+
+def appetite_facts(subj, figures=None, members=()):
+    """What the director reads beside the choice: each candidate's standing and its rows with the sums done (days,
+    views a day, times the channel's usual), and the same for the niche's references. Facts, never a ranking."""
+    subj = subj if isinstance(subj, dict) else {}
+    out = {'references': [], 'candidates': []}
+    for v in sorted(members or []):
+        row = (figures or {}).get(v) or {}
+        out['references'].append({'ref': v, 'channel': row.get('channel'), **figure_sums(row),
+                                  **({'unread': row.get('unread')} if row.get('unread') else {}),
+                                  **({} if row else {'not_on_record': True})})
+    for c in subj.get('candidates') or []:
+        if not isinstance(c, dict):
+            continue
+        ap = c.get('appetite') if isinstance(c.get('appetite'), dict) else {}
+        out['candidates'].append({
+            'id': c.get('id'), 'standing': ap.get('standing'),
+            'looks_that_reached': sum(1 for x in ap.get('looked') or [] if isinstance(x, dict) and x.get('reached') is True),
+            'rows': [{'id': r.get('id'), 'what': str(r.get('what') or '')[:90], 'by': r.get('by'),
+                      'relation': r.get('relation'), 'read': r.get('read'), 'points': r.get('points'),
+                      **figure_sums(r)} for r in appetite_rows(c)]})
+    return out
 
 
 def key_moment_evidence_signals(direction, beats, claims):
@@ -3673,9 +3979,10 @@ def niche_family_refs(rd, lock):
     return {i for i, c in cards.items() if niche in [str(x).strip().lower() for x in c.get('niches') or []]}
 
 
-def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=None, claims=None):
+def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=None, claims=None, figures=None):
     """(issues, warnings) for direction.json -> subject. Presence, specificity, links and scope only: the chosen
-    candidate's research must hold; the others were considered, so their gaps are warnings."""
+    candidate's research must hold; the others were considered, so their gaps are warnings. `figures`: the
+    references' public figures ({ref: row}, public_figures()); None where the caller has no run to read them from."""
     iss, warn = [], []
     if not isinstance(subj, dict):
         return ['direction_needs_subject_research:subject'], warn
@@ -3796,7 +4103,29 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
     # The outward look and the promise (planning rules 5): what already exists on the chosen subject and what this
     # film gives that those do not; and what the film will be clicked for, chosen with the subject so the opening has
     # a contract to keep. Presence only: whether the subject is worth making stays the director's judgement.
-    iss += coverage_issues(sel.get('coverage')) + selection_promise_issues(sel.get('promise'))
+    cov = sel.get('coverage')
+    ch_ap = ch.get('appetite') if isinstance((ch or {}).get('appetite'), dict) else {}
+    if isinstance(cov, dict) and not cov.get('looked') and ch_ap.get('looked'):
+        cov = {**cov, 'looked': ch_ap.get('looked')}      # the look is written once, with the chosen subject's appetite
+    iss += coverage_issues(cov) + selection_promise_issues(sel.get('promise'))
+    # Who wants it (planning rules 8): the choice carries its audience case and rests on something that was read, and
+    # a look that did not reach the platform found nothing because it saw nothing (say not_reached, never none_found).
+    # A page that cannot be reached blocks nothing by itself: other evidence carries the case, or the director sets
+    # the subject aside. The owner's own exact topic or story is developed whatever the evidence: advice there.
+    if ch is not None:
+        a_iss, a_adv = audience_case_issues(sel, ch, refs, figures, given=kind in ('topic', 'story'))
+        iss += a_iss
+        warn += a_adv
+        if (isinstance(cov, dict) and not cov.get('exists') and n_words(cov.get('none_found')) >= MIN_FIELD_WORDS
+                and ch_ap and not [x for x in ch_ap.get('looked') or [] if isinstance(x, dict) and x.get('reached') is True]):
+            iss.append('subject_selection_says_none_found_but_no_look_reached:nothing_found_by_a_look_that_did_not_reach_'
+                       'is_not_none:say_not_reached_and_what_was_read_instead(coverage.not_reached)')
+    if kind in ('niche', 'subject', 'topic') and alts and ch is not None:
+        # an alternative with no promise and no appetite reading was compared as a subject, never as a video
+        if not [c for c in cands if str(c.get('id')) in alts and not appetite_issues(str(c.get('id')), c, False)
+                and not selection_promise_issues(c.get('promise'))]:
+            iss.append('subject_alternatives_were_compared_as_subjects_never_as_videos:weigh_at_least_one_with_its_'
+                       'promise_and_who_wants_it(candidates[].promise_and_appetite)')
     reasons = {}
     for c in cands:
         cid = str(c.get('id'))
@@ -3821,9 +4150,18 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
         if n_words(c.get('feasibility')) < 4:
             mine.append(f'subject_candidate_{cid}_missing_feasibility')
         mine += payoff_issues(f'subject_candidate_{cid}', c.get('payoff'), set(mids), c.get('factual'))
+        # who wants it (planning rules 8): required of the chosen subject; an alternative's gap is a warning, and its
+        # promise is its own (the chosen subject's is selection.promise)
+        mine += appetite_issues(cid, c, strict)
+        if not strict and selection_promise_issues(c.get('promise')):
+            warn.append(f'subject_candidate_{cid}_needs_its_promise:the_title_and_picture_it_would_be_clicked_for_'
+                        'before_it_is_compared(promise{working_title,thumbnail_idea,viewer_expects})')
         own = set(re.findall(r"[a-z0-9']+", f"{c.get('subject') or ''} {c.get('angle') or ''}".lower()))
-        for k in ('what_happens', 'why_it_matters', 'reward'):
-            key = _reason_key(c.get(k), own)
+        ap = c.get('appetite') if isinstance(c.get('appetite'), dict) else {}
+        for k, text in (('what_happens', c.get('what_happens')), ('why_it_matters', c.get('why_it_matters')),
+                        ('reward', c.get('reward')), ('appetite_reading', ap.get('reading')),
+                        ('why_pass', ap.get('why_pass'))):
+            key = _reason_key(text, own)
             if n_words(key) >= 3:
                 reasons.setdefault((k, key), []).append(cid)
     for (k, _), who in reasons.items():
@@ -4111,9 +4449,19 @@ def direction_facts(rd, video):
                                        if src_p.is_file() else '',
                                        None if ll.get('mode') == 'story' else ll.get('target_length_s'), refs,
                                        locked_niche_names(rd, ll) or None,
-                                       read_json(claims_path(rd, video)))
+                                       read_json(claims_path(rd, video)), public_figures(rd))
         iss += s_iss
         warn += s_warn
+        # Who this audience is, from what it has really chosen (planning rules 8): the public standing of the locked
+        # niche's references is on record (their views, their date, what their channels usually get), or the record
+        # says why a page could not be read. Read in the browser; nothing here fetches anything.
+        figs, members = public_figures(rd), niche_family_refs(rd, ll)
+        unread_refs = sorted(v for v in members if not figure_row_read(figs.get(v)))
+        if unread_refs:
+            iss.append('subject_needs_the_references_public_figures:' + ','.join(unread_refs) + ':read_each_ones_views_'
+                       'date_and_what_its_channel_usually_gets_in_the_browser_or_say_why_it_could_not_be_read'
+                       '(20-analysis/audience/public-figures.json;static_core.py public-figures --run RUN shows the rows to write)')
+        out['appetite'] = appetite_facts(d.get('subject'), figs, members)
         for v in refs:
             iss += card_moment_issues(read_json(rd / '20-analysis' / 'cards' / f'{v}.json'), v)
     else:
@@ -4136,8 +4484,8 @@ def direction_facts(rd, video):
                 iss.append(f'approach_{aid}_missing_{k}')
     if apps and len(axes) < 3:
         iss.append('approaches_differ_on_fewer_than_3_axes')
-    if apps and not any(a.get('challenges_reference_formula') is True for a in apps):
-        iss.append('no_approach_challenges_the_reference_formula')
+    # No approach is asked to challenge the references' form (the check that did was removed on 2026-12-05): the test
+    # of an idea is whether it is better for the viewer, never whether it is different (02 "Turning the idea").
     ca = d.get('chosen_approach') if isinstance(d.get('chosen_approach'), dict) else {}
     if ca.get('id') not in ids or ca.get('runner_up') not in ids or ca.get('runner_up') == ca.get('id'):
         iss.append('chosen_approach_and_runner_up_must_be_two_listed_approaches')
@@ -4363,7 +4711,7 @@ NO_EFFECT = ('evidence', 'approaches', 'other_treatments', 'decision.reasons', '
              'treatment.evidence_used', 'treatment.departures', 'treatment.risks', 'treatment.samples',
              'subject.scope', 'subject.audience_value', 'subject.from_references', 'subject.candidates',
              'subject.chosen.research', 'subject.other_candidates', 'subject.selection.reasons',
-             'subject.runtime_decision', 'subject.dropped')
+             'subject.runtime_decision', 'subject.dropped', 'subject.turned_down')
 TREATMENT_REREAD_BELOW = 0.7   # under this share of its blind read's vocabulary, the chosen treatment is a new one
 
 
@@ -6380,7 +6728,7 @@ def decision_problem(dec):
 # them (its lock carries no planning_rules) keeps the plan it was approved with: these checks are shown to it as
 # advisories, never as re-planning (the user, 2026-11-24). Safety and content, money, asset integrity and release
 # validation are never in this list: they hold for every run.
-PLANNING_RULES = 7
+PLANNING_RULES = 8
 NEW_PLANNING_RULES = re.compile(
     r'(direction_evidence_\w+?_is_outside_the_locked_niche'
     r'|chosen_approach_missing_exploration'
@@ -6440,8 +6788,20 @@ PLANNING_RULES_V6 = re.compile(
 # for it, or for the owner's own words that this film opens on a still. A process fact, never a judgement of the
 # opening: what moves and why is the director's. Older directions see it as an advisory.
 PLANNING_RULES_V7 = re.compile(r'(opening_does_not_move)')
+# Who wants it (PLANNING_RULES 8, the owner's brief of 2026-12-05): a subject is chosen as a video, on both sides of the
+# question. Each finalist carries its appetite reading (where the director looked, the real evidence found, the
+# standing it gives, the reason a viewer would pass) and its promise; the choice carries its audience case and rests
+# on something that was read; the locked niche's references have their public figures on record. Presence, honesty
+# and consistency only: no count, share or threshold decides anything, and no standing excuses the reasoning. Older
+# directions see them as advisories.
+PLANNING_RULES_V8 = re.compile(
+    r'(subject_candidate_\w+?_(needs_its_appetite_read|appetite_|needs_its_promise)'
+    r'|subject_alternatives_were_compared_as_subjects_never_as_videos'
+    r'|subject_candidates_\w+?_share_the_same_(appetite_reading|why_pass)'
+    r'|subject_selection_(needs_its_audience_case|audience_case_|says_none_found_but_no_look_reached)'
+    r'|subject_needs_the_references_public_figures)')
 PLANNING_RULES_ADDED = ((2, NEW_PLANNING_RULES), (3, PLANNING_RULES_V3), (4, PLANNING_RULES_V4), (5, PLANNING_RULES_V5),
-                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7))
+                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7), (8, PLANNING_RULES_V8))
 
 
 def planning_rules_of(rd, video):
@@ -6471,6 +6831,9 @@ def migrated_rule(issue, migration, chosen_treatment=None, chosen_candidate=None
     def remade(*names):
         return bool(arts & set(names))
     new_subject = sec('subject.selection.candidate')
+    # who wants it (8) reaches an older direction whose subject was chosen again after it existed
+    if PLANNING_RULES_V8.match(s):
+        return int((migration or {}).get('to') or 0) >= 8 and bool(new_subject or sec(prefix=('subject.selection',)))
     # the moving opening (7) reaches an older direction whose shot plan was made again after it existed
     if PLANNING_RULES_V7.match(s):
         return int((migration or {}).get('to') or 0) >= 7 and remade('shot-plan')
@@ -17913,6 +18276,8 @@ def cmd_release_check(args):
           'warnings': warnings, 'export': {k: exp[k] for k in ('file', 'metadata', 'target_s', 'difference_s')},
           'loudness': exp.get('loudness'), 'file_is': exp.get('role'),
           'human_review': {'on_record': hr['on_record'], 'kinds': hr['kinds']},
+          # how the chosen subject stands with viewers and what its choice assumes: said plainly in the release sheet
+          'audience_case': chosen_appetite(read_json(video_dir(rd, n) / 'direction.json')) or None,
           'release_record': recorded or ('not written: pass --record once this is ready' if not issues else None),
           'final_review_rounds': fin['rounds'],
           # why each open answer of the final review is not yet an answer (a repeated major closed by the word "disputed"
@@ -18891,6 +19256,11 @@ def main():
     p.add_argument('--run', required=True); p.set_defaults(func=cmd_niche_evidence)
     p = sub.add_parser('niche-check', help="The niche map's form and traceability, and the facts its presentation needs")
     p.add_argument('--run', required=True); p.set_defaults(func=cmd_niche_check)
+    p = sub.add_parser('public-figures', help="What is on record about the public standing of the locked niche's "
+                       "references, with the sums done (read-only; the figures are read in the browser)")
+    p.add_argument('--run', required=True)
+    p.add_argument('--video', type=int, help="also show each candidate's appetite rows of this video, with the sums")
+    p.set_defaults(func=cmd_public_figures)
     p = sub.add_parser('niche-lock', help="Lock the user's pick from the niche map for this run (one niche per run)")
     p.add_argument('--run', required=True); p.add_argument('--niche', required=True, help='the niche id or name')
     p.add_argument('--user-words', default='', help="the user's own words for the pick, or for delegating it "

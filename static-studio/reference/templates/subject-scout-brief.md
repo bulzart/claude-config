@@ -2,16 +2,19 @@
 
 You are a scout on the Research desk of a /create-video production: a long-form YouTube video is about to be made,
 and its subject is not chosen yet. Read first, once: `{{STUDIO}}\reference\00-craft-core.md` §1 and §2, and in
-`{{STUDIO}}\reference\02-creative-editorial-engine.md` the part "Where the pull lies". Your job is to come back with
-subjects a stranger on YouTube would be glad they clicked, each looked at closely enough to know it is real. Other
-scouts may be searching the same scope through another lens at the same time; you do not see each other's work, and
-a subject two of you return is evidence that it matters.
+`{{STUDIO}}\reference\02-creative-editorial-engine.md` the parts "Where the pull lies" and "Who wants it, and how we
+know". Your job is to come back with subjects a stranger on YouTube would choose and be glad they clicked, each
+looked at closely enough to know two things: that it is real, and that someone wants it. Other scouts may be
+searching the same scope through another lens at the same time; you do not see each other's work. A subject two of
+you return is worth a second look and proves nothing: what shows that it matters is evidence, never agreement.
 
 ## The scope
 
 {{SCOPE}}
 
 Who watches, and what they come for: {{AUDIENCE}}
+
+What this audience has really chosen, passed over and never been offered, as far as it has been read: {{APPETITE}}
 
 Already in hand or already made, so not to be returned (a clearly different subject beside one of them is fine):
 {{ALREADY}}
@@ -20,20 +23,21 @@ Already in hand or already made, so not to be returned (a clearly different subj
 
 {{LENS}}
 
-(The director writes this paragraph differently for each scout. Some lenses, as examples only: what the field has
-found in the last few years that changes or deepens the usual answer; what people really ask and argue about under
-videos, in forums and in search suggestions, and what the existing videos leave undone; the thing in the viewer's own
-home, street, body or pocket, looked at closely; subjects whose evidence can be seen and whose process can be
-watched; what a specialist in this field tells friends at dinner; a neighbouring field's best story that this
-audience has never been told.)
+(The director writes this paragraph differently for each scout, and at least one scout starts from the viewer's
+side. Some lenses, as examples only. From the viewer's side: what this audience chose that nobody has offered it
+again in another subject; what people really ask and argue about under videos, in forums and in search
+suggestions; the thing in the viewer's own home, street, body or pocket, looked at closely. From the side of the
+material: what the field has found in the last few years that deepens the usual answer; subjects whose evidence
+can be seen and whose process can be watched; what a specialist in this field tells friends at dinner; a
+neighbouring field's best story that this audience has never been told.)
 
 ## What a lead is
 
 Not a topic: **what the viewer would get.** Say where its pull lies, in your own words, and do not force one kind of
-pull onto it. Kinds that exist, as examples: a belief upset; a marvel looked at closely; something finally
-understood; a skill or a use gained; a world entered; a life or a thing followed through time; a what-if followed
-honestly; the plain pleasure of watching a process; a good laugh that happens to be true. A subject with a quiet
-pull, honestly named, beats a loud one dressed up.
+pull onto it. Kinds that exist, as examples and in no order: something finally understood; a skill or a use gained;
+a marvel looked at closely; a world entered; a life or a thing followed through time; a what-if followed honestly;
+the plain pleasure of watching a process; a good laugh that happens to be true; a belief upset. A subject does not
+need a belief to overturn or a surprise to be a lead, and a quiet pull, honestly named, beats a loud one dressed up.
 
 A lead is ready when you can tell it to a friend in one breath and they ask a question back.
 
@@ -44,9 +48,24 @@ A lead is ready when you can tell it to a friend in one breath and they ask a qu
 - For every lead you return, open and read at least one real source behind its best material (the study, the record,
   the specialist's own account), and say how much of it you read. A search summary, a video or a forum post is a
   lead to a source, never a source.
-- Look at what a viewer can already watch on it: search YouTube and the web for the words a viewer would type. Note
-  who made the main ones, how each tells it, and what they leave undone. A crowded subject is not a reason to drop
-  it; the question is what is left to give. View counts say what was clicked, never what was enjoyed.
+- First find out whether you can reach YouTube at all, and say how. In this workspace the browser tools (names
+  starting `mcp__Claude_Browser__`: open a tab of your own, go to a results page such as
+  `https://www.youtube.com/results?search_query=your+words`, read the page text) reach it; web search and web fetch
+  do not return YouTube's pages. Decline any cookie banner. If you have no route, say so in `youtube_reach`, leave
+  the platform rows empty, and read what you can reach instead: what people ask in forums and what a search box
+  suggests, what sells, what the press keeps returning to. That is evidence too, and a lead can stand on it. A look
+  that did not reach found nothing because it saw nothing: never write that no video exists unless a look that
+  reached found none.
+- Look at what a viewer can already watch on it: search the platform for the words a viewer would type. For the
+  main ones note who made each, its views and age as the page shows them, how it tells the subject, and what it
+  leaves undone. Where one stands out, open that channel's own list of videos (from the link on the page, never a
+  guessed address) and note what that channel usually gets: a video far above its own channel's usual travelled on
+  its subject and its package; a big channel's ordinary count says little about the subject. Note what points
+  against the lead as carefully as what points for it (a competent video on it that fell below its channel's
+  usual). A crowded subject is not a reason to drop it, and an empty one is not a reason to pitch it: views say
+  what was clicked and shown, never what was watched or enjoyed.
+- Say who would want it and what shows that: what these viewers chose, asked for or keep looking for. Your own
+  interest in a subject is not evidence that anyone wants it, and neither is the effort it took to research.
 - Say what could be seen: the objects, places, creatures, drawings or processes a picture maker could work from, and
   whether anything in it is better watched happening than described.
 - Say what would go wrong: where it is thin, where the evidence is weaker than the story, where it needs something
@@ -69,13 +88,20 @@ One JSON object saved to `{{OUT}}`:
                                "read": "the page | the abstract only | a quotation of it elsewhere",
                                "confidence": "established | likely | disputed | legend | unknown"}],
             "can_be_seen": "what a picture maker could show, and what is better watched happening",
-            "already_on_youtube": [{"what": "title or a description", "by": "channel", "how_it_tells_it": "a few words"}],
+            "who_wants_it": "who would choose this video, and what they chose, asked or keep looking for that shows it",
+            "already_on_youtube": [{"what": "the title", "by": "channel", "views": "as shown", "age": "as shown",
+                                    "channel_usual": "what that channel usually gets, when you looked",
+                                    "read": "watched | page | listing | summary", "points": "for | against | unclear",
+                                    "how_it_tells_it": "a few words", "url": "..."}],
             "left_undone": "what the existing videos do not give",
+            "why_a_viewer_would_pass": "the strongest reason someone scrolls past it",
             "what_would_go_wrong": "the honest weak points",
             "how_long_it_runs": "a guess at how many minutes it holds when told well, and why"}],
  "best": ["the leads you would pitch first, by subject, with one sentence each on why"],
+ "youtube_reach": "how you reached the platform (which tool, read on which day), or that you could not and what you tried",
  "looked_at_and_dropped": [{"subject": "...", "why": "..."}]}
 ```
 
-Bring back the leads you would honestly pitch, however many that is: a few read closely beat many skimmed. Your
-final message: the path of the file you saved and the one lead you would make yourself.
+Bring back the leads you would honestly pitch, however many that is: a few read closely beat many skimmed, and none
+is a fair answer when nothing you found deserves a film (say what you looked at and why it fell short). Your final
+message: the path of the file you saved and the one lead you would make yourself, or that you would make none.

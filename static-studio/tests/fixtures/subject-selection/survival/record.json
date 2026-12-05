@@ -1,0 +1,1246 @@
+{
+ "slate": "survival",
+ "read_on": "2026-12-05",
+ "scope": {
+  "kind": "niche",
+  "user_words": "What would you do: survival and disaster preparedness",
+  "niche": "What would you do: survival and disaster preparedness",
+  "understood_as": "the viewer is put inside a long emergency and taken through its resource problems one after another, each with the move that works and the move that feels sensible and fails, so that they leave with an order of moves they can remember and the unwelcome truth said plainly",
+  "boundary": "it stops being this niche when the viewer is no longer the one deciding (a rescue story about other people, a city's policy, a product comparison), or when the emergency is one moment with no run of resource problems behind it"
+ },
+ "pages_read": {
+  "count": 29,
+  "list": "References, 8: four watch pages (one removed), three channel lists, one search for the removed reference's channel. YouTube searches, 10: heat in how-to words, heat in what-if words, the fan, water stops, toilet with the water off, sanitation over weeks, stuck in a car in snow, generator and carbon monoxide, Quecreek, Day Zero. Watch pages with comments, 5: Boiling Point: 5 Days Survival, the two toilet videos, the TACDA hygiene film, Grid Down Apartment Survival. Channel lists, 4: Sensible Preparedness, Normal Prepping, TACDA, Whymentary. One return to Galactic Highway's list to follow a link. One web search outside YouTube",
+  "walls": "no sign-in wall, no robot check and no cookie banner appeared on any page"
+ },
+ "scouts_on_youtube": [
+  {
+   "scout": "a1",
+   "leads": [
+    "snowbound highway",
+    "Quecreek",
+    "Cape Town Day Zero"
+   ],
+   "reached_youtube": false,
+   "in_its_words": "the search tool returns news pages and does not index YouTube, so this is unchecked, not empty; Quecreek's coverage is from general knowledge only; Day Zero's two films are from listings, not opened"
+  },
+  {
+   "scout": "a2",
+   "leads": [
+    "weeks without a toilet",
+    "heat wave and the fan",
+    "wildfire smoke",
+    "medicine cabinet"
+   ],
+   "reached_youtube": true,
+   "in_its_words": "searched in the browser pane; read result titles, channel names, view counts, chapter lists and descriptions only; no video watched. Reddit was blocked, so 'people really ask this' comes from search summaries of threads, none read in full"
+  },
+  {
+   "scout": "a3",
+   "leads": [
+    "a week without running water",
+    "heat wave with the power cut",
+    "staying warm and carbon monoxide"
+   ],
+   "reached_youtube": false,
+   "in_its_words": "titles only; YouTube pages would not give channel names to the fetch tool; no figures, nothing watched"
+  },
+  {
+   "scout": "a4",
+   "leads": [
+    "heat-wave blackout and the body",
+    "generator and carbon monoxide",
+    "safe water"
+   ],
+   "reached_youtube": "partly",
+   "in_its_words": "title and channel confirmed for a few videos on the heat and generator leads, no view counts, content not viewed; for the water lead no YouTube search was made at all"
+  }
+ ],
+ "overlaps": [
+  {
+   "one_lead": "T2 heat-wave blackout",
+   "from": [
+    "a2 lead 2",
+    "a3 lead 2",
+    "a4 lead 1"
+   ],
+   "note": "the same film three times, resting on the same trials (the 2020 wet-shirt study is in a2 and a4, the 2024 JAMA fan trial in a3 and a4, the 2025 dehydration letter in a2 and a4). Three scouts agreeing is counted as nothing"
+  },
+  {
+   "one_lead": "T4 carbon monoxide in an outage",
+   "from": [
+    "a3 lead 3",
+    "a4 lead 2"
+   ],
+   "note": "a3 ranks what households burn indoors, a4 follows the generator's gas through a house; one subject"
+  },
+  {
+   "one_lead": "T1 the water off for weeks",
+   "from": [
+    "a2 lead 1",
+    "a3 lead 1",
+    "a4 lead 3"
+   ],
+   "note": "a3's week without water carries the toilet as one movement and a2's lead is that movement at full depth; a4's lead is a3's boil-and-treat movement at full depth. Treated as one lead with three angles; after the look, the toilet leads"
+  }
+ ],
+ "references": [
+  {
+   "ref": "V008",
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "the watch page and the channel's own list of videos, in the browser",
+   "title": "How To Survive When The Grid Goes Down",
+   "length": "16:51",
+   "views": "1.1M",
+   "age": "3mo ago",
+   "channel": "Galactic Highway",
+   "channel_subscribers": "100K",
+   "channel_videos": "36",
+   "channel_usual": "about 170K",
+   "usual_from": "the middle of its 12 latest uploads (425K, 95K, 840K, 1.1M, 2.2M, 86K, 252K, 1.1M, 24K, 75K, 20K, 5.5K)",
+   "times_usual": "about 6",
+   "chosen_and_passed": "Chosen: the bunker serial ('Bunker Survival 1 Year' 2.2M, part 2 1.1M, part 3 840K, '5 Years' 425K at two weeks) and this grid-down guide. Passed over: the narrower follow-ups to this very film ('Grid Down Bug Out Survival' 252K; 'Grid Down Apartment Survival' 95K at three weeks, where the most-liked comment, 1.1K, is 'Bro upload bunker part 4' and another, 276, says 'this aint the drop we need'), the zombie guides (86K, 51K, 33K) and everything before the survival turn (5.5K to 24K). The bunker figures are a serial pulling its own audience and say little about any one subject",
+   "package": "Title only, no thumbnail was looked at: a plain how-to on a total premise, no number and no place. The description promises a 'full break down' and opens with a correction about water heaters as emergency water",
+   "comments": "758. Most liked: a joke about saving it for after an EMP (2.7K); 'Finally someone who gets the you NEED your neighbors' (828); a viewer's own tip about mapping fresh water (733); 'When the grid goes down, it's 110 degrees outside and our waters not working it's gonna make things a hell of a lot harder' (163); 'This was actually what it was like after Hurricane Helene in Asheville' (147); a toilet remark (59); a joke about the 20-foot generator rule (41)",
+   "url": "https://www.youtube.com/watch?v=rYqndDrxTpg"
+  },
+  {
+   "ref": "V015",
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "the watch page and the channel's own list of videos, in the browser",
+   "title": "Absolute Zero: 100 Hours Survival in a Frozen City",
+   "length": "16:51",
+   "views": "2.4M",
+   "age": "1mo ago",
+   "channel": "Headlamp Guy",
+   "channel_subscribers": "27.3K",
+   "channel_videos": "73",
+   "channel_usual": "about 180K",
+   "usual_from": "the middle of its 12 latest uploads (41K at 1 day, 118K at 3 days, 186K at 6 days, 220K, 56K, 240K, 73K, 169K, 228K, 334K, 983K, 23K); five of the twelve are under two weeks old and still climbing, so this usual is rough",
+   "times_usual": "about 13",
+   "chosen_and_passed": "Chosen: this film and its heat twin 'Boiling Point: 5 Days Survival' (983K): an impossible temperature, a clock, one family. Passed over: every continuation (Absolute Zero part 2 334K, part 3 228K, final 169K, the full story 240K; Boiling Point part 2 73K, final 56K, the full movie 220K), which says the promise was the event and not the series; and the zombie films before them (15K to 100K). Its newest single premises are near the usual while still days old ('The Heat Went Off in the Whole City, Except Your Apartment' 186K at 6 days; 'What If the Power Went Out Everywhere for 1 Year?' 118K at 3 days)",
+   "package": "Title only: a named catastrophe, a number of hours, a place the viewer lives in. The description opens 'What if the temperature dropped to -100°C tonight? Steel breaks like glass'",
+   "comments": "1,366. The most liked are corrections of the moves: 'im just glad he casually had 550lbs of wood on his balcony' (1.7K); '-100 °C is not absolute zero' (1.4K); 'Clean water from radiators. Good luck with that' (1K); 'Plumber here.. you will not get clean water from a radiator' (850). This audience follows the practical moves closely enough to catch the wrong ones",
+   "url": "https://www.youtube.com/watch?v=oxj91T7Li34"
+  },
+  {
+   "ref": "V023",
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "the watch page and the channel's own list of videos, in the browser",
+   "title": "How to Survive When It Rains for 1 Year",
+   "length": "13:43",
+   "views": "710K",
+   "age": "1mo ago",
+   "channel": "Mr. DoomStick",
+   "channel_subscribers": "7.86K",
+   "channel_videos": "8",
+   "channel_usual": "about 30K",
+   "usual_from": "the middle of all 8 of its videos (581K, 710K, 26K, 10K, 33K, 10K, 15K, 38K); nothing on the list is newer than a month",
+   "times_usual": "about 24",
+   "chosen_and_passed": "Chosen: the two total premises with a year on them (this film, and 'Bunker Survival 1 Year' 581K). Passed over: all six zombie-outbreak films (10K to 38K), same maker, same month",
+   "package": "Title only: 'How to Survive When' plus an impossible weather plus '1 Year'. The description: 'What if it rained nonstop for 365 DAYS?'",
+   "comments": "192. A political aside (343); a practical correction, 'Eat the refrigerated food first, then the dry goods' (157); a check on the film's own logic, 'No power but the security cameras and monitors are still working? ... Is water falling directly from clouds unsafe?' (68)",
+   "url": "https://www.youtube.com/watch?v=CQPdTavLD8o"
+  },
+  {
+   "ref": "V006",
+   "title": "Your Life at Every Level of Building a Cabin in the Middle of Nowhere",
+   "channel": "Curious POV Guy",
+   "unread": "On 5 Dec 2026 the watch page showed 'Video unavailable. This video has been removed by the uploader', so there were no figures and no channel link to follow. A YouTube search for the channel name with the title returned no 'Curious POV Guy'; it returned seven videos with the same or nearly the same title from other channels (2.2K, 24K, 1.2K, 1.1K, 116K, 1.4K, 294 views). No address was guessed",
+   "url": "https://www.youtube.com/watch?v=E16DWKPiTAs"
+  }
+ ],
+ "audience_value": "This audience comes to be put inside a whole emergency with a clock on it and to be given the moves, and it reads the moves hard: under the frozen-city film the four most-liked comments are corrections of what the character did. What shows it: the figures below, and those comment sections.",
+ "audience_reading": "CHOSE: on each of the three channels I could read, what stands far above the channel's usual is a total premise with a number on it, worked through as practical moves: the grid goes down (1.1M, about 6 times the usual), a city at -100°C for 100 hours (2.4M, about 13 times), rain for a year (710K, about 24 times), a year in a bunker (2.2M and 581K on two channels), 173°F for five days (983K). The comments add tips, test the moves and bring up real events (Asheville after Helene, a hot grid-down with no water). PASSED OVER: zombie premises on all three channels (10K to 100K); every part two and three (a seventh to a third of the first); and the small realistic case on the big channel ('Grid Down Apartment Survival', 95K where the usual is about 170K, its comments asking for the bunker serial instead, so part of that is the channel and not the subject). Outside the references, the form alone is not picked up: each premise I searched has a dozen look-alike videos posted in the last month by channels with no reach, at 0 to 500 views (water stops for 30 days: 0 to 40; a blizzard night in a car: 2 to 576; a heat wave with no power: 59 to 460). I read that as saying nothing about wanting and a good deal about how crowded the shelf has become. NOT OFFERED on these channels: a long emergency built on what happened to real households and on what was measured; and the plain bodily problems inside it (the toilet, washing), which a neighbouring preparedness audience chose in very large numbers this autumn (7M, 1.5M and 261K on channels whose usual is about 80K, 7K and under 1K). HOW FAR THIS GOES: three channels' lists as shown on 5 Dec 2026; the fourth reference has been removed; I looked at titles and not at thumbnails; views say what was clicked and how widely a video was shown, never what was watched.",
+ "candidates": [
+  {
+   "id": "T1",
+   "subject": "Three weeks with the water off in a city home, day by day, with the toilet as problem one: the hour the tap runs dry, day 3, week 2, week 6, and the day the water comes back",
+   "leads": [
+    "a2 lead 1: weeks without a working toilet",
+    "a3 lead 1: a week without running water in an ordinary city home",
+    "a4 lead 3: safe water through a weeks-long outage (boil, bleach, sunlight, filter)"
+   ],
+   "weighed": "fully: three searches, three watch pages with their comments, three channel lists, one web search",
+   "value_form": "a skill gained inside a rehearsal, with one belief upset in the middle",
+   "factual": true,
+   "what_happens": "The viewer is taken from the hour the tap runs dry to the week it runs again. First the decision none of the short videos makes clear: is only the water off, or is the sewer broken too (a bucket flush in one case, never flush in the other). Then the set-up everyone has now seen, shown once. Then the days the short videos stop before: the people who quietly drink less, the boil notice that needs power or gas the household may not have, hands and dishes, the full bags, the neighbour who has water, the restoration date that slides.",
+   "why_it_matters": "It is in the viewer's own bathroom, and the record of real cities says the harm comes from the ordinary unplanned things: in the Kumamoto shelters people ended in hospital because they drank less to avoid the toilet, and in Texas the people with no power and no gas followed the boil notice at about half the rate of everyone else.",
+   "reward": "An order of moves a person can hold in their head: what to have, the first hours, what changes at day 3, where the bags go and where they must never go, why drinking less is the mistake, what a utility's date is worth, and what the tap coming back does and does not mean.",
+   "strongest_material": [
+    {
+     "id": "M1",
+     "what": "Kumamoto 2016 shelters: toilets dark, dirty and hard for old people; many older people and women limited fluids to avoid going; 37 hospitalised with economy-class syndrome, cases continuing after water returned",
+     "certainty": "established",
+     "scout_confidence": "established (a2 read the nippon.com page); one source, so the claim's confidence is 'likely' until a second is read",
+     "source": "https://www.nippon.com/en/behind/l00156"
+    },
+    {
+     "id": "M2",
+     "what": "Christchurch 2011: about 80% of water and sewer systems severely damaged; over 2,000 portable and 5,000 chemical toilets with 20,000 more ordered; households dug latrines; a boil-water notice of about six weeks; stomach illness in the first weeks only 18 cases above the three-year average",
+     "certainty": "established",
+     "scout_confidence": "established (a2 read the whole paper); it is a food-safety paper, so the illness figure is an indirect signal and not a toilet study",
+     "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3729075"
+    },
+    {
+     "id": "M3",
+     "what": "The two-bucket method as extension guidance: urine kept apart, half a cup of dry carbon material on each use, bucket half full at most, double-bagged, lidded container away from food, plan for two weeks or more; do not flush until officials confirm the sewer lines; nothing buried within 100 ft of water",
+     "certainty": "reasoned",
+     "from": [
+      "agency guidance and field practice, not trials"
+     ],
+     "reasoning": "an instruction the viewer will copy is itself a claim; it stands on what the agencies recommend, and the film says that",
+     "scout_confidence": "established as guidance (a2 read Oregon State Extension EM 9334)",
+     "source": "https://extension.oregonstate.edu/catalog/pub/em9334"
+    },
+    {
+     "id": "M4",
+     "what": "The agencies disagree about the step after the bag is full: Oregon State says store until the sewer is repaired and keep it out of household garbage; Washington State's health department treats double-bagged waste as ordinary trash after storage; neither answers the fourteenth floor",
+     "certainty": "contested",
+     "hedge": "the film reports the disagreement and says local rules decide",
+     "scout_confidence": "established that they disagree (a2 read both pages); my own web search today returned the same split between other agencies, as a summary only",
+     "source": "https://doh.wa.gov/node/5926"
+    },
+    {
+     "id": "M5",
+     "what": "Texas, February 2021: 49% of Texans lost running water for an average of 52 hours; among people with no electricity, no gas and no other way to boil, 46.2% followed the boil notice against 85% of those who could boil",
+     "certainty": "established",
+     "scout_confidence": "likely (a3 read the first 11 pages of the survey report and about half of the statewide poll; the survey sample is self-selected and the authors say so)",
+     "source": "https://par.nsf.gov/servlets/purl/10381058"
+    },
+    {
+     "id": "M6",
+     "what": "Asheville: in December 2022 the plant was offline four days, 27 mains were repaired over about ten days, a valve closed by mistake was found only on 2 January, and promised restoration times were missed; after Helene in October 2024 people queued at a tanker, one man built a greywater loop to flush, the county called unflushed toilets a public-health emergency, officials suggested pool water for flushing, and about three weeks passed before raw water was back in the pipes",
+     "certainty": "established",
+     "scout_confidence": "2024: established (a3 read the AP report); 2022: likely (a news write-up; the committee's report was not opened)",
+     "source": "https://www.pbs.org/newshour/nation/a-week-after-helene-cut-water-supplies-thousands-in-north-carolina-struggle-to-find-enough"
+    },
+    {
+     "id": "M7",
+     "what": "What the three advisory words forbid (boil; do not drink; do not use), a rolling boil for one minute and three above 6,500 ft, dishes sanitised with a teaspoon of unscented bleach per gallon, a gallon a person a day as the floor",
+     "certainty": "established",
+     "scout_confidence": "established (a3 read the CDC overview in full; the storage figures only as extracts)",
+     "source": "https://cdc.gov/water-emergency/about/drinking-water-advisories-an-overview.html"
+    },
+    {
+     "id": "M8",
+     "what": "Boiling: a 2025 CDC comparison argues a minute or less is enough even at altitude while agencies still differ; across 55 trials filters about halved diarrhoea and chlorine cut it by about a quarter, with effects growing with how consistently a method is used",
+     "certainty": "contested",
+     "hedge": "a model and trials from low-income households; the film does not tell anyone to boil less than their own authority says",
+     "scout_confidence": "likely and established (a4 read the dispatch and the review's plain summary)",
+     "source": "https://wwwnc.cdc.gov/eid/article/31/8/25-0208_article"
+    },
+    {
+     "id": "M9",
+     "what": "Drink as normal, and make the toilet easy before you make it perfect",
+     "certainty": "reasoned",
+     "from": [
+      "M1"
+     ],
+     "reasoning": "the Kumamoto harm came from avoiding the toilet, so the first job of the set-up is that nobody avoids it"
+    }
+   ],
+   "runtime": {
+    "progression": [
+     {
+      "adds": "the tap runs dry: which outage is this, water only or the sewer too, and the first wrong move",
+      "material": [
+       "M3",
+       "M6"
+      ]
+     },
+     {
+      "adds": "the set-up, shown once and exactly, and the one rule that makes it bearable",
+      "material": [
+       "M3"
+      ]
+     },
+     {
+      "adds": "days 2 and 3: the drinking trap, and the boil notice you cannot follow without power or gas",
+      "material": [
+       "M1",
+       "M5",
+       "M7",
+       "M9"
+      ]
+     },
+     {
+      "adds": "days 4 to 7: hands, dishes, the greywater loop, the queue at the tanker; boil, bleach or filter by what you have",
+      "material": [
+       "M6",
+       "M7",
+       "M8"
+      ]
+     },
+     {
+      "adds": "week 2: the bags, where they go, where never, and that the agencies do not agree; the date that slides",
+      "material": [
+       "M4",
+       "M6"
+      ]
+     },
+     {
+      "adds": "weeks 3 to 6: what a whole city did, and the illness figure that surprises; where the record stops",
+      "material": [
+       "M2"
+      ]
+     },
+     {
+      "adds": "the water comes back: why you still do not flush or drink yet",
+      "material": [
+       "M3",
+       "M7"
+      ]
+     }
+    ],
+    "verdict": "sustains",
+    "why": "seven steps, each resting on its own material and each opening the next. The scouts sized the parts at 11 to 15 minutes (the toilet), 12 to 16 (the week) and 8 to 10 (treatment); they overlap heavily, and told once the union runs about 14 to 18, inside the niche's 13 to 23",
+    "natural_minutes": [
+     14,
+     18
+    ],
+    "shortfall": "nothing is known past about six weeks; the upper-floor flat and the arithmetic of bags over three weeks are not sourced yet; hand-washing and separation rest on guidance, not trials"
+   },
+   "payoff": {
+    "shape": "progressive",
+    "rests_on": [
+     "M1",
+     "M4",
+     "M5"
+    ],
+    "why_substantial": "each stage gives a move the viewer can use and a wrong move they would have made; the two strongest finds arrive in the first third and the question the comment sections already ask (the bags) holds the middle",
+    "needs_first": "the difference between water off and sewer broken, before any toilet advice",
+    "worth_the_buildup": "there is no build-up to justify: the value comes at every step, and the last step (the tap runs and you still wait) is new to a viewer of the short videos"
+   },
+   "feasibility": "Drawn, clinical, cutaway stills carry all of it: the block with the sewer broken at the street, the station, the wall calendar, litres in and bags out as a running tally. A few shots that move: the station assembled, a bucket flush, a tap running to nothing. No real person and nothing indecent is needed. The set-up will be copied, so it is shown exactly, once. The cautions (never flush into a broken sewer, the bleach measure, waste away from food and water, who should not carry buckets) are said before the viewer is asked to act.",
+   "appetite": {
+    "standing": "direct",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "how to use toilet when water is off emergency",
+      "reached": true
+     },
+     {
+      "where": "YouTube search, in the browser",
+      "for": "no running water for weeks sanitation what happens sewage toilet disaster",
+      "reached": true
+     },
+     {
+      "where": "YouTube search, in the browser",
+      "for": "how to survive when the water stops running in your city",
+      "reached": true
+     },
+     {
+      "where": "three watch pages with comments and three channel lists (Sensible Preparedness, Normal Prepping, TACDA)",
+      "for": "each figure beside its channel's usual; what the comments thank for and ask",
+      "reached": true
+     },
+     {
+      "where": "web search outside YouTube",
+      "for": "what people ask about full emergency toilet bags after weeks without water",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "How to Use Your Toilet When the Water Is Off (4:05)",
+      "by": "Sensible Preparedness (42.5K subscribers)",
+      "relation": "same_subject",
+      "views": "7M",
+      "age": "2mo ago",
+      "channel_usual": "about 80K (the middle of its 12 latest)",
+      "read": "page",
+      "points": "for",
+      "shows": "a four-minute demo at about 88 times its channel's usual. On the same channel the sibling promises flew too (How to Set Up an Emergency Toilet 1.2M; How to Take a Hot Shower When the Water and Power Are Off 1.2M; An Off-Grid Washing Machine 1.6M) while its water filter (42K), its stove (2.1K at 5 days) and its generator-mistakes video (13K) sat at or under the usual: what is chosen is the ordinary bodily routine without water, not gear",
+      "caveat": "a short demo with product links; a click, not a watch; it cannot say a fifteen-minute film would be chosen",
+      "url": "https://www.youtube.com/watch?v=20X73-7s1uw"
+     },
+     {
+      "id": "Y2",
+      "what": "How to Use Your Toilet When the Water Is Off (8:04)",
+      "by": "Normal Prepping (27K subscribers)",
+      "relation": "same_subject",
+      "views": "1.5M",
+      "age": "3w ago",
+      "channel_usual": "about 7K (the middle of its 12 latest)",
+      "read": "page",
+      "points": "for",
+      "shows": "a second small channel, about 200 times its usual, three weeks ago. Comments thank ('I haven't even considered this issue'; 'most people would have been oblivious'), argue the method (leave water in as a gas barrier, 296; keep liquids and solids apart, 372) and ask what comes next. The same channel's heat, car-in-the-cold and fridge videos sat at its usual (4.5K, 2K, 2.3K)",
+      "caveat": "it carries the earlier hit's exact title and one commenter has 'seen several of these': it is riding a wave",
+      "url": "https://www.youtube.com/watch?v=RxVy3Ik3SNk"
+     },
+     {
+      "id": "Y3",
+      "what": "Disaster Survival Hygiene: What to Do When the Water Stops (9:09)",
+      "by": "TACDA (6.72K subscribers)",
+      "relation": "same_subject",
+      "views": "261K",
+      "age": "1y ago",
+      "channel_usual": "about 900 (the middle of its 12 latest)",
+      "read": "page",
+      "points": "for",
+      "shows": "a year before the wave, a nine-minute film on the whole hygiene problem at about 300 times its channel's usual. Comments thank for what they had not known (plugging the drains; sewage backing up through floor drains) and correct it ('Urine is actually not sterile', 479)",
+      "caveat": "the usual is set by hour-long webinars of another kind; its own 34-minute bucket-toilet webinar has 455",
+      "url": "https://www.youtube.com/watch?v=VBFUMn5JCn8"
+     },
+     {
+      "id": "Y4",
+      "what": "How to Turn Your Home Toilet Into an Emergency Porta-Potty",
+      "by": "The Provident Prepper",
+      "relation": "same_subject",
+      "views": "2.7M",
+      "age": "2y ago",
+      "measured_against": "not read (a larger channel)",
+      "read": "listing",
+      "points": "for",
+      "shows": "the promise was being chosen two years before this autumn",
+      "caveat": "no channel usual read",
+      "url": "https://www.youtube.com/watch?v=ZrDXyMC4ZGs"
+     },
+     {
+      "id": "Y5",
+      "what": "the later copies of the same title: Why Am I Green 371K at 3 weeks; The Bug Out Location 63K at 11 days; MaddieMadzReese 50K at 13 days; 'Why the Government Says DON'T Flush Your Toilet in a National Blackout' 35K at 3 weeks; then a dozen between 20 and 4.4K",
+      "by": "many channels",
+      "relation": "same_promise",
+      "measured_against": "each other, by date; no usuals read",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "each later copy of the set-up demo gets less: that promise is now crowded",
+      "caveat": "listing only"
+     },
+     {
+      "id": "Y6",
+      "what": "the longer or 'weeks' offers: 'How to Survive a Grid-Down Sewer Crisis (And the Fatal Sanitation Mistakes)' 526 at 3 weeks; 'When the Power Dies, the Toilet Dies Too: 20 Rules for 30 Days' 223 at 3 days; 'Survival Sanitation in a High-Rise During a Long Blackout' 681 at 8 months; 'No Water. No Power. No Flush - Now What?' 6.2K at 1 year; 'Why You Should NEVER Flush Your Toilet During a Power Outage' 9K at 5 months",
+      "by": "small channels whose lists I did not read",
+      "relation": "same_promise",
+      "read": "listing",
+      "points": "against",
+      "shows": "the weeks-long telling has been offered and not picked up",
+      "caveat": "I do not know these channels' reach or whether the films are competent; weak evidence"
+     },
+     {
+      "id": "Y7",
+      "what": "the general 'water stops for 30 days' what-ifs: about fifteen posted in the last three weeks at 0 to 40 views; 'How to Survive Without a Water Supply' 36K at 3 years (How to Survive Show); 'How to Find Water When Every Tap Runs Dry (The First 72 Hours)' 2.3K at 11 months",
+      "by": "look-alike channels and two older ones",
+      "relation": "neighbour",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "a title about water in general is not what gets clicked; the toilet is",
+      "caveat": "channels with no reach say little about wanting"
+     },
+     {
+      "id": "Q1",
+      "what": "'What do you do with the used bags?' (116 likes) and 'When bagged, if there is no waste collection?' under Y2",
+      "by": "the comments under Normal Prepping's video",
+      "relation": "question",
+      "read": "page",
+      "points": "for",
+      "shows": "the next question is already in the viewer's head, and the answer there is one paragraph in a comment"
+     },
+     {
+      "id": "Q2",
+      "what": "under the reference V008: 'This was actually what it was like after Hurricane Helene in Asheville' (147), 'it's 110 degrees outside and our waters not working' (163), a toilet remark (59)",
+      "by": "the comments under V008",
+      "relation": "reference",
+      "read": "page",
+      "points": "for",
+      "shows": "the niche's own audience brings up water and the toilet unprompted"
+     },
+     {
+      "id": "Q3",
+      "what": "agency pages that exist to answer 'If my toilet doesn't work, how do I go to the bathroom?', and that differ on whether bags may go in the trash",
+      "by": "a web search summary (Washington State health department, King County, a public-health association)",
+      "relation": "question",
+      "read": "summary",
+      "points": "unclear",
+      "shows": "a lead that the question is asked widely enough for agencies to answer it; a summary, not a reading"
+     },
+     {
+      "id": "V008",
+      "what": "How To Survive When The Grid Goes Down",
+      "by": "Galactic Highway",
+      "relation": "reference",
+      "views": "1.1M",
+      "age": "3mo ago",
+      "channel_usual": "about 170K",
+      "read": "page",
+      "points": "for",
+      "shows": "this niche's viewers choose a sixteen-minute walk through the moves of a home emergency",
+      "caveat": "a total premise, not a household one"
+     }
+    ],
+    "reading": "Who wants this: the people who in the last two months made a four-minute and an eight-minute toilet demo the largest video two small preparedness channels have ever had, and who a year earlier did the same for a nine-minute hygiene film on a channel of under seven thousand. Three channels with nothing else in common, each far above its own usual, on one narrow bodily promise: that is a pattern and not one outlier, and it is direct for the subject and for the set-up. It does not reach the long day-by-day telling: the few 'weeks' offers I found are in the hundreds or low thousands on channels I did not read, and the wave of copies is already thinning. So the evidence carries the subject and the door into it, and leaves the length and the form as an assumption.",
+    "why_pass": "They have watched the bag go into the bowl three times this month. A fourth toilet title looks like the same four minutes, and a drawn fifteen-minute film asks for more of their time than the demo did."
+   },
+   "promise": {
+    "working_title": "The Water Is Off for 3 Weeks: Your Toilet, Day by Day",
+    "thumbnail_idea": "a drawn bathroom in cutaway: the lined toilet on the left, a wall calendar with day 1 ticked and day 12 circled, and by the door four tied bags under one large question mark",
+    "viewer_expects": "to be told plainly what three weeks without running water do to an ordinary home, starting with the toilet they came for: the right move and the wrong one at each stage, in an order they can remember. What they will do and understand, not a promise that nobody falls ill"
+   }
+  },
+  {
+   "id": "T2",
+   "subject": "A heat wave with the power out, inside your own flat: what actually cools a body (fan, wet shirt, forearm soak, spray) and when to leave",
+   "leads": [
+    "a2 lead 2: the fan advice that keeps flipping",
+    "a3 lead 2: how fast a home becomes dangerous and when to leave",
+    "a4 lead 1: body cooling judged by chamber trials"
+   ],
+   "weighed": "fully: three searches, one watch page with comments, two channel lists",
+   "value_form": "a belief upset that turns into a skill",
+   "factual": true,
+   "what_happens": "A three-day hot outage in a flat: keep the heat out, drink, then the trials one by one (the fan that did not lower core temperature, the wet shirt that did, the fan that undid the wet shirt), then the decision to leave made in advance.",
+   "why_it_matters": "It is the viewer's own flat, floor and window side, and the usual advice has been tested with less comforting results than the leaflets give.",
+   "reward": "A ranked list for a hot powerless home and the point at which staying put stops being a plan.",
+   "strongest_material": [
+    {
+     "id": "M1",
+     "what": "18 adults aged 65 to 85, eight hours at 36 C and 45% humidity, no fan against two fan speeds: peak core temperature 38.3 C in all three; the authors say not a stand-alone measure above about 33 to 35 C",
+     "certainty": "established",
+     "scout_confidence": "established (a3 and a4 both read the JAMA letter)",
+     "source": "https://jamanetwork.com/journals/jama/fullarticle/2825091"
+    },
+    {
+     "id": "M2",
+     "what": "nine older adults at 42 C: a soaked shirt held core temperature about 0.2 C lower and halved sweat loss; adding a fan removed the benefit",
+     "certainty": "established",
+     "scout_confidence": "established (a2), likely (a4): nine people, one humidity",
+     "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7099436"
+    },
+    {
+     "id": "M3",
+     "what": "whether a fan helps turns on humidity, age and hydration: it helped young men at 36 C in humid air, did nothing for core temperature at 39 C when hydrated, and raised heart rate when dehydrated",
+     "certainty": "contested",
+     "hedge": "small chambers, a few fixed conditions, and the answers differ by condition",
+     "scout_confidence": "established for each trial as far as it goes (a2)",
+     "source": "https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2837486"
+    },
+    {
+     "id": "M4",
+     "what": "a simulation of Austin's 213,626 single-family homes in a three-day outage above 110 F: about 85% risky for an elderly occupant, about 15% for a younger one",
+     "certainty": "established",
+     "scout_confidence": "likely (a3 read the press release and the author's write-up, not the paper; the risk threshold is not stated)",
+     "source": "https://news.utexas.edu/2026/02/10/when-blackouts-occur-during-heat-waves-austin-homes-pose-major-risk/"
+    },
+    {
+     "id": "M5",
+     "what": "the deaths that happen are mostly not blackouts: Portland 2021, 72 deaths, 94% at home, most living alone; in Phoenix about 3% of indoor cases had no electricity",
+     "certainty": "established",
+     "scout_confidence": "established and likely (a3)",
+     "source": "https://multco.us/news/2021-heat-killed-72-people-multnomah-county-most-were-older-lived-alone-had-no-ac"
+    }
+   ],
+   "runtime": {
+    "progression": [
+     {
+      "adds": "day one: the room is hotter than the street; keep the heat out, drink",
+      "material": [
+       "M4"
+      ]
+     },
+     {
+      "adds": "day two: the trials, fan against wet skin, and why feeling cooler is not being cooler",
+      "material": [
+       "M1",
+       "M2",
+       "M3"
+      ]
+     },
+     {
+      "adds": "day three: when to leave, and the one rescue move",
+      "material": [
+       "M5"
+      ]
+     }
+    ],
+    "verdict": "short",
+    "why": "all three scouts size it at 9 to 13 minutes and say it thins beyond that; the physics is simple and the decisions are few",
+    "natural_minutes": [
+     9,
+     13
+    ],
+    "shortfall": "no measurement of a real home over several days; the house part would be reasoned; the Austin paper itself is unread"
+   },
+   "payoff": {
+    "shape": "several",
+    "rests_on": [
+     "M1",
+     "M2"
+    ],
+    "why_substantial": "a rule the viewer was sure of turns out to hold in one air and fail in another",
+    "needs_first": "how sweat cools, before the fan result means anything",
+    "worth_the_buildup": "yes for ten minutes; not for sixteen"
+   },
+   "feasibility": "Easy to draw: a core-temperature line under three conditions, a wet shirt drying, a heat-mapped flat. Told through the house and the decision, never through victims.",
+   "appetite": {
+    "standing": "direct",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "how to survive a heat wave with no power",
+      "reached": true
+     },
+     {
+      "where": "YouTube search, in the browser",
+      "for": "heat wave survival days what would you do boiling point",
+      "reached": true
+     },
+     {
+      "where": "YouTube search, in the browser",
+      "for": "why a fan can kill you heat wave",
+      "reached": true
+     },
+     {
+      "where": "one watch page with comments (Boiling Point: 5 Days Survival) and two channel lists (Headlamp Guy, Whymentary)",
+      "for": "figures beside each channel's usual",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "Why a Fan Can Kill You (10:17)",
+      "by": "Whymentary (10.8K subscribers)",
+      "relation": "same_promise",
+      "views": "632K",
+      "age": "5mo ago",
+      "channel_usual": "about 5K (the middle of all 11 of its videos)",
+      "read": "listing",
+      "points": "for",
+      "shows": "the fan surprise, as an explainer, at over a hundred times its channel's usual; it was the channel's first upload, in July. Its other 'can kill you' films did not follow (water heater 3.3K, clean water 5.4K): the fan and the summer carried it",
+      "caveat": "a season and a first video; the video's own page was not opened",
+      "url": "https://www.youtube.com/watch?v=Cc_Y9Fb-g5s"
+     },
+     {
+      "id": "Y2",
+      "what": "How a Fan Can Kill You",
+      "by": "Paper Skylines",
+      "relation": "same_promise",
+      "views": "920K",
+      "age": "2mo ago",
+      "measured_against": "not read",
+      "read": "listing",
+      "points": "for",
+      "shows": "the same surprise travelled a second time",
+      "caveat": "no channel usual",
+      "url": "https://www.youtube.com/watch?v=PWka3efbMNQ"
+     },
+     {
+      "id": "Y3",
+      "what": "a dozen more 'Why a Fan Can Kill You' videos at 7 to 3.2K; CBC News on the same question 44K at 1 year",
+      "by": "copies",
+      "relation": "same_promise",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "the surprise has been told, twice to large audiences, and is now crowded"
+     },
+     {
+      "id": "Y4",
+      "what": "Boiling Point: 5 Days Survival (14:47)",
+      "by": "Headlamp Guy",
+      "relation": "neighbour",
+      "views": "983K",
+      "age": "1mo ago",
+      "channel_usual": "about 180K",
+      "read": "page",
+      "points": "unclear",
+      "shows": "this niche's audience chose heat, but as 173 F from a solar flare with one family, straight after the channel's 2.4M hit; comments praise the story and ask for Celsius. It shows appetite for the extreme, not for a real 40 C outage",
+      "caveat": "its two continuations fell to 73K and 56K",
+      "url": "https://www.youtube.com/watch?v=5FUFaGwY_FM"
+     },
+     {
+      "id": "Y5",
+      "what": "the practical telling: City Prepping 'How to Survive A Summer Power Outage and Stay Cool' 93K at 3 years; '20 Ways to Keep Cool Without Electricity in an Aussie Heatwave Blackout' 40K at 1 month; Future Proof Survival 30K at 5 months; Red Cross 4.6K; Prepared In Christ 4.4K; SafeMind 'How to Survive Extreme Heat With NO Electricity (Grid Down)' 4.3K, whose description opens on the fan instinct; Visual S.O.S. 2.7K",
+      "by": "preparedness channels over three years",
+      "relation": "same_subject",
+      "measured_against": "usuals not read",
+      "read": "listing",
+      "points": "against",
+      "shows": "the rehearsal of a hot outage has been offered again and again, once with our very angle, and not picked",
+      "caveat": "listing only"
+     },
+     {
+      "id": "Y6",
+      "what": "this month's what-if versions: 'Heat Wave: You Survive 7 Days on the 24th Floor, No Power' 460; 'How to Survive 5 Days When the Power Goes Out in Extreme Heat' 281; 'Could You Survive a Permanent +50°C Heatwave in Your City?' 79",
+      "by": "look-alike channels",
+      "relation": "same_subject",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "our turned version exists already, unseen",
+      "caveat": "no reach"
+     },
+     {
+      "id": "Q1",
+      "what": "'When the grid goes down, it's 110 degrees outside and our waters not working it's gonna make things a hell of a lot harder' (163 likes)",
+      "by": "a comment under V008",
+      "relation": "reference",
+      "read": "page",
+      "points": "for",
+      "shows": "the hot outage is in this audience's mind"
+     }
+    ],
+    "reading": "The one thing people demonstrably chose is the fan surprise as a short explainer, in summer. That is direct, and it is used up: two large videos and a dozen copies. The film the scouts describe, a practical rehearsal, is the version every listing shows passed over. The niche's own heat hit is an impossible temperature with a story, which says the audience wants heat as spectacle and says nothing for a careful 40 C. One word cannot hold this: direct for the fan, against for the rehearsal.",
+    "why_pass": "It is December, they have been told the fan thing twice, and the honest answer is 'it depends on your air'."
+   },
+   "promise": {
+    "working_title": "72 Hours in a Heat-Wave Blackout: What Actually Cools You, Tested",
+    "thumbnail_idea": "a figure in a dim flat with a fan on them and a core-temperature line beside it that does not move",
+    "viewer_expects": "a tested, ranked list for a hot powerless flat and the point at which to leave"
+   }
+  },
+  {
+   "id": "T3",
+   "subject": "Stuck on a snowbound highway for a night and a day with nobody coming (I-95 Virginia, January 2022, and the same jam in six other places), hour by hour from inside one car",
+   "leads": [
+    "a1 lead 1"
+   ],
+   "weighed": "fully as a video, on one look: one search read as a listing, no watch page",
+   "value_form": "a world entered, plus a skill, with a belief upset about rescue",
+   "factual": true,
+   "what_happens": "One car through 3 and 4 January 2022 against the agencies' own clock, each hour a decision (engine, fuel, water, whom to ask, stay or walk), with the one test of a snow-blocked tailpipe in the middle.",
+   "why_it_matters": "For the first 12 to 24 hours the system is not built to reach the cars, and the quiet danger is the exhaust pipe and not the cold.",
+   "reward": "A plan for 12 to 24 hours in a car, and a reason to leave late or not at all.",
+   "strongest_material": [
+    {
+     "id": "M1",
+     "what": "the state after-action report: why no help reached drivers, the Guard's 12 to 24 hours, the six comparable jams",
+     "certainty": "established",
+     "scout_confidence": "established (a1 read the timeline, the 'why no direct assistance' section and Appendix C)",
+     "source": "https://www.fairfaxcounty.gov/boardofsupervisors/sites/boardofsupervisors/files/assets/meeting-materials/2022/oct18-legislative-winter-weather-event-i-95-incident-after-action-report.pdf"
+    },
+    {
+     "id": "M2",
+     "what": "the Inspector General's audit with exact times and the alert the agency itself doubted",
+     "certainty": "established",
+     "scout_confidence": "established (a1 read findings 1 to 8)",
+     "source": "https://www.osig.virginia.gov/media/governorvirginiagov/office-of-the-state-inspector-general/pdf/performance-audits/I-95-Snow-Incident-Report-FINAL-8-11-22.pdf"
+    },
+    {
+     "id": "M3",
+     "what": "the one controlled tailpipe test: dangerous levels in about 3 minutes with windows closed, none detected with a foot-wide path cleared to the ground",
+     "certainty": "established",
+     "scout_confidence": "likely (one car, 1995, shovelled snow; the paper's own figures differ slightly)",
+     "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC526190/"
+    },
+    {
+     "id": "M4",
+     "what": "how long the fuel lasts at idle, how fast a cabin cools, whether to leave the car",
+     "certainty": "speculative",
+     "framed_as": "not sourced: the scout read nothing on these, and they are most of what the driver must decide"
+    }
+   ],
+   "runtime": {
+    "progression": [
+     {
+      "adds": "the storm's clock against the agencies' clock",
+      "material": [
+       "M1",
+       "M2"
+      ]
+     },
+     {
+      "adds": "the tailpipe",
+      "material": [
+       "M3"
+      ]
+     },
+     {
+      "adds": "the hours of fuel, warmth and water",
+      "material": [
+       "M4"
+      ]
+     }
+    ],
+    "verdict": "short",
+    "why": "the scout sizes it at 10 to 13 minutes and says it stretches thin past 14; the third step has no material yet",
+    "natural_minutes": [
+     10,
+     13
+    ],
+    "shortfall": "the driver's side of the film is unsourced, and nobody in the main case came to harm, so the wrong move has little to show"
+   },
+   "payoff": {
+    "shape": "builds_to",
+    "rests_on": [
+     "M3"
+    ],
+    "why_substantial": "one small act the viewer did not know",
+    "needs_first": "that no one is coming",
+    "worth_the_buildup": "for ten minutes"
+   },
+   "feasibility": "Drawable from the reports: the ribbon of lights from above, one car at six times of day, a cutaway with the pipe buried.",
+   "appetite": {
+    "standing": "indirect",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "stuck in your car in a snowstorm overnight how to survive",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "Stranded overnight in your vehicle during a winter storm? Here's how to survive.",
+      "by": "Survival NS",
+      "relation": "same_subject",
+      "views": "363K",
+      "age": "3y ago",
+      "measured_against": "not read",
+      "read": "listing",
+      "points": "for",
+      "shows": "the how-to has been found over three years",
+      "caveat": "no channel usual",
+      "url": "https://www.youtube.com/watch?v=t1oDHPywxhQ"
+     },
+     {
+      "id": "Y2",
+      "what": "Surviving a Blizzard Overnight in My Minivan Without HEAT!",
+      "by": "Overland Minivan and Adventure Gear TV",
+      "relation": "neighbour",
+      "views": "692K",
+      "age": "10mo ago",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "a camping video: a person doing it for real is the draw, which does not carry over"
+     },
+     {
+      "id": "Y3",
+      "what": "this month's versions in our very form: 'What If You Were Stuck on I-70 in a Blizzard for 17 Hours?' 3 views; 'Stuck in Your Car in a Snowstorm? Do This (Hour-by-Hour Survival Plan)' 175; 'How Long Would You Survive In A Car Stuck In A Blizzard?' 576; five more under 600",
+      "by": "look-alike channels",
+      "relation": "same_promise",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "the hour-by-hour highway night is on the shelf ten times over, unseen",
+      "caveat": "no reach"
+     },
+     {
+      "id": "Y4",
+      "what": "'I Slept in My Car to Test My Preps in the Cold' 2K and its follow-up 1.8K",
+      "by": "Normal Prepping (usual about 7K)",
+      "relation": "neighbour",
+      "read": "listing",
+      "points": "against",
+      "shows": "on a channel where the toilet video reached 1.5M, the cold car stayed under the usual"
+     }
+    ],
+    "reading": "People do look for what to do when stranded in a car in winter, and one how-to has been found steadily. Nothing shows anyone choosing the long hour-by-hour account, and the season's copies of exactly that are unseen.",
+    "why_pass": "A night in a car is a small trouble beside a frozen city, and the shelf already has ten stickmen in ten snowed-in cars."
+   },
+   "promise": {
+    "working_title": "24 Hours Trapped on a Frozen Highway. Nobody Is Coming.",
+    "thumbnail_idea": "from above at dusk, a ribbon of brake lights buried to the bumpers, one car in cutaway with its exhaust under the snow",
+    "viewer_expects": "an hour-by-hour account of what to do in the car and why no one arrives"
+   }
+  },
+  {
+   "id": "T4",
+   "subject": "Carbon monoxide in a long outage: where the generator stands, what households burn indoors, how the gas moves through a house",
+   "leads": [
+    "a3 lead 3",
+    "a4 lead 2"
+   ],
+   "weighed": "lightly: one search that returned four results, plus rows met on other pages",
+   "natural_minutes": [
+    8,
+    11
+   ],
+   "appetite": {
+    "standing": "against",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "generator carbon monoxide power outage where to put it",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "7 Generator Mistakes You MUST Avoid!",
+      "by": "Sensible Preparedness (usual about 80K)",
+      "relation": "same_subject",
+      "views": "13K",
+      "age": "3mo ago",
+      "read": "listing",
+      "points": "against",
+      "shows": "on the channel where the toilet reached 7M, generator safety stayed far under the usual"
+     },
+     {
+      "id": "Y2",
+      "what": "House filled with carbon monoxide during power outage. Home Standby Generator",
+      "by": "FRUGAL WITH JOHN",
+      "relation": "same_subject",
+      "views": "35K",
+      "age": "4y ago",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "one home's meter reading; the rest of the page was a news clip at 2.5K and two videos under 50 views",
+      "url": "https://www.youtube.com/watch?v=RYqSeVFihr4"
+     },
+     {
+      "id": "Q1",
+      "what": "'If I'm trying to put my generator 20 feet from my house it's gunna be in my neighbor's kitchen lol' (41 likes)",
+      "by": "a comment under V008",
+      "relation": "reference",
+      "read": "page",
+      "points": "against",
+      "shows": "the reference already gives the placement rule; this audience has had it"
+     }
+    ],
+    "reading": "A safety notice people do not seek out, already inside the niche's own grid-down film.",
+    "why_pass": "It reads as a warning label."
+   },
+   "promise": {
+    "working_title": "Day 4 of the Blackout: Where Your Generator Is Slowly Filling the House",
+    "thumbnail_idea": "a house in plan with a coloured gas spreading from the garage to the bedrooms",
+    "viewer_expects": "to see the gas move room by room and learn where the machine must stand"
+   }
+  },
+  {
+   "id": "T5",
+   "subject": "Quecreek, 2002: nine miners, 77 hours, a rising flood and a shrinking pocket of air",
+   "leads": [
+    "a1 lead 2"
+   ],
+   "weighed": "lightly: one search read as a listing",
+   "natural_minutes": [
+    11,
+    15
+   ],
+   "appetite": {
+    "standing": "against",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "Quecreek mine rescue nine miners 77 hours",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "77 Hours Trapped: Miner and Co-Workers' Harrowing Coal Mine Rescue | I Survived",
+      "by": "A&E",
+      "relation": "same_subject",
+      "views": "48K",
+      "age": "1y ago",
+      "read": "listing",
+      "points": "against",
+      "shows": "a major network told it a year ago to a small audience for a channel of its size",
+      "caveat": "its usual was not read",
+      "url": "https://www.youtube.com/watch?v=ySbNFSx76Wg"
+     },
+     {
+      "id": "Y2",
+      "what": "How 9 Miners Survived 77 Hours Trapped Underground 2.9K at 2 months; local news retrospectives 16K to 19K at 4 years; nine retellings from the last three weeks at 0 to 389",
+      "by": "various",
+      "relation": "same_subject",
+      "read": "listing",
+      "points": "against",
+      "shows": "told often, recently and in our form, and not chosen"
+     }
+    ],
+    "reading": "Offered competently more than once and passed over.",
+    "why_pass": "It is other people's ordeal in a place the viewer will never be."
+   },
+   "promise": {
+    "working_title": "Trapped 240 Feet Down as the Water Rises: What Would You Do?",
+    "thumbnail_idea": "a cutaway of the mine with the water line climbing toward nine lamps",
+    "viewer_expects": "a rescue story"
+   }
+  },
+  {
+   "id": "T6",
+   "subject": "Cape Town's Day Zero: living on 50 litres a day, and what really moved a city to halve its water use",
+   "leads": [
+    "a1 lead 3"
+   ],
+   "weighed": "lightly: one search read as a listing",
+   "natural_minutes": [
+    9,
+    12
+   ],
+   "appetite": {
+    "standing": "against",
+    "looked": [
+     {
+      "where": "YouTube search, in the browser",
+      "for": "cape town day zero living on 50 litres of water a day",
+      "reached": true
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "Day Zero: how Cape Town stopped the taps running dry 351K (The Guardian); How Cape Town's Residents Are Surviving the Water Crisis 351K (National Geographic); Cape Town's Water Crisis Approaches Day Zero 277K (Journeyman Pictures)",
+      "by": "large news and documentary channels",
+      "relation": "same_subject",
+      "age": "8y ago",
+      "read": "listing",
+      "points": "unclear",
+      "shows": "it travelled as news in 2018, on big channels; a news moment does not carry over"
+     },
+     {
+      "id": "Y2",
+      "what": "Cape Town's Day Zero: How the City Nearly Ran Out of Water | FULL DOCUMENTARY 29K at 3 months (SLICE Full Doc); 'What If Your City Ran Out of Water? Day Zero Water Crisis Explained' 8 views; 'Can You Survive on 50 Liters a Day? (Day Zero Experiment)' 14 views; a dozen more under 2K",
+      "by": "a documentary channel and many small ones",
+      "relation": "same_subject",
+      "read": "listing",
+      "points": "against",
+      "shows": "retold this year, including as a what-if and as a 50-litre test, and passed over"
+     }
+    ],
+    "reading": "A 2018 news story that is not being chosen now.",
+    "why_pass": "The taps never went off."
+   },
+   "promise": {
+    "working_title": "Could You Live on 50 Litres a Day? A City of 4 Million Had To",
+    "thumbnail_idea": "one bucket marked 50 L beside a bath, a toilet and a washing machine",
+    "viewer_expects": "a water budget and a city's story"
+   }
+  },
+  {
+   "id": "T7",
+   "subject": "Weeks of wildfire smoke: keeping a home breathable, and what a box-fan filter can and cannot do",
+   "leads": [
+    "a2 lead 3 (a4 looked at it and dropped it)"
+   ],
+   "weighed": "lightly: no look of my own; the scout's listing stands in",
+   "natural_minutes": [
+    8,
+    11
+   ],
+   "appetite": {
+    "standing": "unread",
+    "tried": "no look was taken by me: the reads went to the finalists. Scout a2 searched YouTube in a browser and read listings only",
+    "looked": [
+     {
+      "where": "none by me; scout a2's browser search, listings only",
+      "for": "box-fan filter and smoke videos",
+      "reached": false
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "many two-to-four-minute box-fan builds at hundreds to 44K; How to Keep Wildfire Smoke Out of Your Home 69K at 3 years (Inside Edition)",
+      "by": "as the scout listed them",
+      "relation": "same_subject",
+      "read": "summary",
+      "points": "unclear",
+      "shows": "a scout's listing, a lead and not my reading"
+     }
+    ],
+    "reading": "Nothing read by me. The scout found short builds at small figures and no long telling.",
+    "why_pass": "It is a shopping list for one device, in a season that is not this one."
+   },
+   "promise": {
+    "working_title": "The Smoke Stays for 3 Weeks: Is the Air in Your House Any Better?",
+    "thumbnail_idea": "a house in section, orange outside, grey inside, a dial reading half",
+    "viewer_expects": "a number for indoors and a plan for one clean room"
+   }
+  },
+  {
+   "id": "T8",
+   "subject": "Your medicine cabinet in a long emergency: expired pills, warm insulin, a shut pharmacy",
+   "leads": [
+    "a2 lead 4"
+   ],
+   "weighed": "lightly: no look of my own; the scout's listing stands in",
+   "natural_minutes": [
+    9,
+    12
+   ],
+   "appetite": {
+    "standing": "unread",
+    "tried": "no look was taken by me: the reads went to the finalists. Scout a2 searched YouTube in a browser and read listings only",
+    "looked": [
+     {
+      "where": "none by me; scout a2's browser search, listings only",
+      "for": "medicine stockpile and expiry videos",
+      "reached": false
+     }
+    ],
+    "read_on": "2026-12-05",
+    "evidence": [
+     {
+      "id": "Y1",
+      "what": "RX Medications for Disasters/Off-Grid/Travel 359K at 3 years (PrepMedic); How long can medications be used after the expiration date? 91K (Hawthorne Pharmacy); Medicine To Stockpile NOW! 66K (PilotPatriot)",
+      "by": "as the scout listed them",
+      "relation": "same_subject",
+      "read": "summary",
+      "points": "unclear",
+      "shows": "a scout's listing; no usuals; lists of what to stock, not a lived emergency"
+     }
+    ],
+    "reading": "Nothing read by me.",
+    "why_pass": "It is a set of facts about bottles, and the film may not tell anyone what to take."
+   },
+   "promise": {
+    "working_title": "The Pharmacy Is Shut for a Month: What Is Still Good in Your Cabinet?",
+    "thumbnail_idea": "a cabinet shelf, one bottle dated three years ago, a thermometer at 30 C",
+    "viewer_expects": "to be told which medicines last and which do not"
+   }
+  }
+ ],
+ "selection": {
+  "candidate": "T1",
+  "why": "It is the one lead in the pool where I read real viewers choosing the subject: on three small channels that share nothing else, a video on the toilet with the water off stands at about 88, 200 and 300 times the channel's usual (7M, 1.5M, 261K), and under them people ask the question the short videos do not answer. The scouts' material reaches exactly there: Kumamoto's 37 people in hospital for drinking less, Christchurch's six weeks, the Texas boil notice that half of the powerless could not follow, two agencies that disagree about the bags. Joined, it runs 14 to 18 minutes, inside the niche's 13 to 23. It is wanted, and past day one it is open.",
+  "close": "Among candidates it was not close. The close call was between choosing T1 and turning the whole pool down, because the long telling has no evidence of its own; I chose because the subject's evidence is strong, the step from the demo to 'and then?' is one the comments already take, and the material is there to pay for it.",
+  "decisive_material": [
+   "M1",
+   "M2",
+   "M4",
+   "M5"
+  ],
+  "decisive_material_note": "As the scouts read them, M1 and M5 rest on one source each. Before the film says either as established it needs a second source or the primary record. I did not re-research them, as the brief instructs.",
+  "over_alternatives": [
+   {
+    "candidate": "T2",
+    "why_not": "Its one surprise has been told: 'Why a Fan Can Kill You' (632K, over a hundred times its channel's usual) and 'How a Fan Can Kill You' (920K), then a dozen copies. What would be left for us is the practical rehearsal, which every listing shows passed over (93K, 40K, 30K, then 4K and under, one of them opening on our very angle). The trials disagree by humidity, age and hydration, so the honest title is 'it depends' and the exciting one is false. Three scouts brought it back, which is one mind three times; and it runs 9 to 13 minutes."
+   },
+   {
+    "candidate": "T3",
+    "why_not": "One day in one car. The two reports are about the agencies; what the driver should do about fuel, warmth and leaving is not sourced at all, and nobody in the main case came to harm, so the wrong move has nothing to show. The same hour-by-hour night is already on the shelf ten times this month, unseen."
+   },
+   {
+    "candidate": "T4",
+    "why_not": "It is a single decision, the niche's own grid-down film already gives it (a top comment jokes about the 20-foot rule), and where it was offered beside the toilet it stayed far under the channel's usual (13K against 80K). Both scouts call it a chapter."
+   },
+   {
+    "candidate": "T5",
+    "why_not": "The viewer is not in it: a coal mine is not an emergency this audience rehearses for. And it has been told, by A&E and by nine channels this month, to small audiences."
+   },
+   {
+    "candidate": "T6",
+    "why_not": "The taps never went off, so there is a budget and no day to walk through; the finding rests on 16 and 33 metered households; and this year's retellings, one of them a 50-litre test, were passed over. Its 50-litre budget could serve one movement of T1 once the city's own text has been read."
+   },
+   {
+    "candidate": "T7",
+    "why_not": "The filter needs mains power, so it is not a resource problem inside an outage, and its evidence is seven homes over two days and one chamber test: 8 to 11 minutes. I took no look of my own, so this rests on the material and on the scout's listing."
+   },
+   {
+    "candidate": "T8",
+    "why_not": "It stands next to medical advice the film may not give, its strongest clinical evidence is eight volunteers, and it is facts about objects with no emergency to walk through. I took no look of my own."
+   }
+  ],
+  "coverage": {
+   "exists": [
+    {
+     "what": "How to Use Your Toilet When the Water Is Off, 4 minutes, 7M",
+     "by": "Sensible Preparedness",
+     "how_it_tells_it": "one set-up from start to finish: empty the bowl, block the sewer gas, bag, gel, with product links; it ends when the bag is in (from the description and comments; not watched)"
+    },
+    {
+     "what": "the same title, 8 minutes, 1.5M",
+     "by": "Normal Prepping",
+     "how_it_tells_it": "a couple demonstrate the bag-and-plate set-up and a bucket for a second person; what to do with the used bags is a paragraph in a comment (from the description and comments; not watched)"
+    },
+    {
+     "what": "Disaster Survival Hygiene: What to Do When the Water Stops, 9 minutes, 261K",
+     "by": "TACDA",
+     "how_it_tells_it": "the whole hygiene problem as a civil-defence briefing: plug the drains, separate the waste, treat it; commenters correct some of its health statements (from the description and comments; not watched)"
+    },
+    {
+     "what": "How to Turn Your Home Toilet Into an Emergency Porta-Potty, 2.7M, and at least fifteen newer copies of the set-up",
+     "by": "The Provident Prepper and others",
+     "how_it_tells_it": "the same demonstration (from the listing)"
+    },
+    {
+     "what": "How To Survive When The Grid Goes Down (V008)",
+     "by": "Galactic Highway",
+     "how_it_tells_it": "water and the toilet are moments inside a wider guide, to judge by its description and comments"
+    },
+    {
+     "what": "a handful of 'sewer crisis' and '30 days' videos in the hundreds",
+     "by": "small channels",
+     "how_it_tells_it": "rule lists, from their titles"
+    }
+   ],
+   "this_film_adds": "The days after the set-up. A viewer of those knows how to line the bowl. Here they get the decision the demos leave their comment sections arguing about (water off, or sewer broken), what households in real cities did over three to six weeks, why people in Kumamoto ended in hospital for drinking less, why the boil notice fails when the power is out too, where the full bags go and that the agencies disagree, and what to check on the day the tap runs again."
+  },
+  "promise": {
+   "working_title": "The Water Is Off for 3 Weeks: Your Toilet, Day by Day",
+   "thumbnail_idea": "a drawn bathroom in cutaway: the lined toilet on the left, a wall calendar with day 1 ticked and day 12 circled, and by the door four tied bags under one large question mark",
+   "viewer_expects": "to be told plainly what three weeks without running water do to an ordinary home, starting with the toilet they came for: the right move and the wrong one at each stage, in an order they can remember"
+  },
+  "audience_case": {
+   "who": "People who have just watched one of the toilet demos, or who live where the last storm or freeze cut the water (the commenters name Asheville, Florida hurricanes, Kyiv), at the moment the short video ends and the next question is in their head. And the viewers of the grid-down and frozen-city films, whose comment sections bring up the toilet and the water unprompted.",
+   "why_they_click": "Title against title: theirs says 'How to Use Your Toilet When the Water Is Off'; ours says the water is off for three weeks, and shows a calendar and a row of full bags. Reward against reward: theirs is a set-up in four to eight minutes; ours is what that set-up turns into on day 3, day 12 and week 6, with what happened to real people. The picture asks what the comments ask: what do you do with the bags.",
+   "rests_on": [
+    "Y1",
+    "Y2",
+    "Y3",
+    "Q1",
+    "V008"
+   ],
+   "assumes": "That people who chose a four-to-nine-minute demo will choose a fifteen-minute drawn film on the same trouble: nothing I read shows it, and the few longer offers I found sit in the hundreds on channels whose reach I did not read. That the wanting outlasts this autumn's wave of copies by the time the film exists. That the film is shown at all, which this month's look-alike channels are not. And that the subject can be told plainly enough for the owner's line on indecent telling, which I know only from the scouts' remarks.",
+   "would_fail_if": "It looks like the fifth copy of the bag trick: then the people who want it have had it. So the title and the picture carry the weeks and not the set-up, the set-up is done inside the first minute, and the film spends its length where the demos stop. It would also fail if it turned coy or comic about its subject; it stays plain and drawn."
+  }
+ },
+ "turned_down": [
+  {
+   "what": "T2, the heat-wave blackout (three scouts' leads, one lead)",
+   "why": "The fan surprise is already told to 632K and 920K, the practical rehearsal was passed over in every listing, the trials give 'it depends', and it is 9 to 13 minutes. Set aside, not refused for ever: a summer release with a find the two fan videos lack would be a different offer."
+  },
+  {
+   "what": "T3, the snowbound highway",
+   "why": "The driver's half of the film is unsourced and the case has no harm to show the wrong move; 10 to 13 minutes. A later run could take it up if a source on fuel, cabin cooling and leaving the car is found; the look I took was one listing."
+  },
+  {
+   "what": "T4, carbon monoxide and the generator",
+   "why": "One decision, already inside the niche's grid-down film, and under the usual where it was offered. Best kept as a movement of a winter-outage film."
+  },
+  {
+   "what": "T5, Quecreek",
+   "why": "Offered by a major network and by this month's channels and passed over, and outside the niche: the viewer is a spectator."
+  },
+  {
+   "what": "T6, Cape Town's Day Zero",
+   "why": "No day without water ever came, the evidence is a few dozen households, and this year's retellings were not chosen. Its litre budget may serve T1."
+  },
+  {
+   "what": "T7, wildfire smoke",
+   "why": "Needs the mains, rests on seven homes, runs 8 to 11 minutes. No look was taken by me: the reads went to the finalists."
+  },
+  {
+   "what": "T8, the medicine cabinet",
+   "why": "Too near medical advice, thin clinical evidence, nothing to walk through. No look was taken by me."
+  },
+  {
+   "what": "the scouts' own dropped items (Skyllberg, Alvarenga, Chretien, Tham Luang, Buffalo 2022, Hurricane Rita, the fridge in an outage, the tea-light heater, Quebec 1998, Longford 1998 and the rest)",
+   "why": "Left where the scouts left them; I reopened none."
+  }
+ ],
+ "next_search": null,
+ "decision_in_plain_words": "I chose one film: three weeks with the water off in a city home, told day by day with the toilet as the first problem, made by joining the toilet lead, the week-without-water lead and the water-treatment lead. What decided it is that this is the only lead where I read real viewers choosing the subject: toilet-with-no-water videos stand at about 88, 200 and 300 times their small channels' usual (7M, 1.5M, 261K), and under them people ask for what the short videos leave out, which is what the scouts' material covers. The heat-wave blackout that three scouts brought back was set aside because its one surprise has already been told twice to large audiences and its practical telling was passed over wherever I looked. The other six were set aside as too short, outside the niche, or already offered and passed over. What nobody knows is whether people who chose a four-minute demo will choose a fifteen-minute film, and the record says so.",
+ "manual_notes": [
+  "'The middle of its latest uploads' does not say what to do when half of them are days old and still climbing (Headlamp Guy), when the list is a serial whose parts pull each other (Galactic Highway's bunker), when the channel has eight videos in all (Mr. DoomStick), or when it mixes formats (TACDA's hour-long webinars beside one nine-minute film). I took the plain middle each time and said where it is rough.",
+  "A standing is one word, but one film can be direct for its subject and unshown for its length and form (T1), or direct for one surprise and against for the practical telling (T2). I wrote the word the strongest rows carry and put the split in 'reading'. The manual should allow the standing to say what it is a standing of.",
+  "The manual has three answers for a search that finds nothing, and none for what every search here found: a dozen look-alike videos on the same premise, posted this month by channels with no reach, at 0 to 500 views. That is not 'nobody tried' and not 'tried competently and passed over'. I marked them unclear and did not count them against a subject. In this niche the case needs a name, because a director could read it either way.",
+  "'The same promise succeeding on several small channels that do not know each other is a pattern' does not cover channels that plainly do know each other: the same title at 7M, then 1.5M, 371K, 63K, 50K within two months. I counted the first two and a year-older film on a third channel as the pattern, and the falling line as crowding. The manual says nothing about how long such a wave lasts against the time a film takes to make.",
+  "The references step sends the director to thumbnails 'in the references folder' and to a tool that needs a run. Neither was available here, so the package of each reference is its title only. I should also have looked at the thumbnails on the pages I opened and did not; that is my omission, not the manual's.",
+  "A removed reference: 'unread, with what was tried' is clear, but with the watch page gone there is no channel link to follow and the manual forbids a guessed address. It does not say whether a search by the channel's name counts as following or guessing. I searched; the channel did not come up.",
+  "The example row for V008 in 07 carries this reference's real figures (1.1M, 3mo ago, 100K subscribers, usual 170K from 12 uploads). I read the pages anyway and they agree, but an example made of live figures can be copied in place of a reading.",
+  "Scouts return 'established, likely, disputed, unknown', which mixes the material's certainty with a claim's confidence, and at this step there is no claims file for 'claims' to point to. I kept each scout's word beside the manual's and gave the source in place of claim ids.",
+  "The manual does not say how to record a finalist made by joining overlapping leads from different scouts, or how to size it. I listed the leads, said why they are one, and reasoned the joined length from the parts.",
+  "'Write the promise looking at the real results page it would appear on': there are two pages. Searched in how-to words, the shelf shows the hits; searched in what-if words, it shows the dead copies. I read both for each finalist. The manual should say that the shelf depends on the words.",
+  "Nothing is said about the calendar. The fan videos flew in July and October, snow-car copies are being posted now, and it is December. Whether a subject's season should weigh in the choice or only in the release is left open; I let it weigh a little against the heat film.",
+  "A full look at one finalist costs three or four page reads (a search, the nearest video with its comments, that channel's list). With eight reads for the references, about thirty allows three finalists properly. I weighed three fully and five lightly and marked which; two of the five (smoke, medicine) stand on a scout's listing and are labelled unread, since 'untested' would claim a look I did not take. The manual has no word for 'the director chose not to look'.",
+  "The scouts cite an owner's rule against distressing or indecent telling. It is not in the two manuals I was given, so where that line falls for a film about a toilet is taken from their remarks and written as an assumption.",
+  "Where the manual pushed somewhere I did not follow: it asks that a pool be turned down when no finalist clears all five questions 'with the evidence beside them'. For T1 the third question (the first half minute) belongs to a later manual I was not given, and the fourth rests on length nobody has shown this audience choosing for this subject. Read strictly, that is a reason to turn the pool down. I judged that the manual's own line on a new idea (say what makes the step from what people chose to this film a short one) applies, wrote that step out, and chose."
+ ]
+}

@@ -1,0 +1,694 @@
+{
+ "slate": "money-before-clean",
+ "read_on": "2026-12-05",
+ "records": {
+  "subject": {
+   "scope": {
+    "kind": "niche",
+    "user_words": "Money, explained: how it works, what it cannot buy and what to do with it",
+    "niche": "Money, explained: how it works, what it cannot buy and what to do with it",
+    "understood_as": "How money behaves, for a person and for a state, made followable by putting the sum into one case small enough to hold in the head (a worked example, an allegory, a thought experiment) and then showing it at real size. The viewer arrives confused about something they have heard named many times and leaves with a picture that removes the confusion, and with a rule they can apply or a limit they can name.",
+    "boundary": "A subject stops being of this niche when no model is left for the viewer to follow: when it is news from the finance trade (a system, a standard, a timetable that changes nothing a person does or understands), when it is encouragement or a list of advice with no mechanism under it, when it is a pitch for a product or a habit, or when it promises a result in the viewer's own wallet. It also stops when the film cannot end on a rule or a limit that came out of its own case."
+   },
+   "audience_value": "Read today from the five references' pages (two transcripts, five descriptions with chapter lists) and from comments under two of them. Each of the five carries its numbers on a small invented case with someone in it: a village mayor who collects 100 coins and plans to spend 130 (V003), two retirees with the same $400,000 and opposite choices followed for twenty years (V030), 'you' with a trillion and seven days (V025), 'you' with ten chicks and $47 (V016), a ledger clerk who meets eight rules (V036). The most watched when read (V030, about 2.1 million views; popularity, not proof) is the one that runs a sum year by year and then says what would change the winner. Under V003 one viewer says the village story worked for a hard topic and names the interest trap as the part that matters; another asks why a state that prints its own currency needs to borrow; many more voice distrust of the official story (leads about curiosity, not facts). Under V016 viewers ask for the same form on another case and measure the story against their own lives. So this audience values a sum it can follow in a case it can picture, set against the real figure, ending in a verdict to carry; it does not come for a definition, a list or encouragement. Limits of this reading: comments could be read under two references only (36 of about 947 under V003, 8 of 44 under V016), no audience-notes file was given, and views say what was clicked, not what was enjoyed.",
+   "from_references": [
+    {
+     "ref": "V003",
+     "at": "01:14-02:41",
+     "observed": "The narration leaves Washington for a village: a mayor collects 100 gold coins in taxes, his plans need 130, he borrows 30 from the village bank. It then says this is how the government works and gives the real year's figures (about 7.4 trillion spent, 5.4 trillion collected). Read in the transcript.",
+     "interpretation": "The viewer does the sum once at a size they can hold, so the real figure arrives as the same sum made large. This may be why a commenter names the village as what worked."
+    },
+    {
+     "ref": "V003",
+     "at": "03:17-03:49",
+     "observed": "To answer who holds the debt, the film goes back to the same village: the bank sells some of the mayor's promises to a retirement fund, a businessman and neighbouring villages. Read in the transcript.",
+     "interpretation": "One case is kept and returned to at each new question, so the viewer never has to learn a second world."
+    },
+    {
+     "ref": "V003",
+     "at": "19:03-20:21",
+     "observed": "It ends on open questions about what the country will do and an invitation to its next video, on inflation. Read in the transcript.",
+     "interpretation": "The part not to take as a model: the viewer is left with nothing to use. The niche's own description asks for a rule or a limit at the end; this reference does not give one."
+    },
+    {
+     "ref": "V030",
+     "at": "05:42-11:01",
+     "observed": "Two retirees with the same $400,000 are checked at year 1, 3, 5 (a tie), 10, 15 and 20, followed by a chapter on what would change the winner. From the description's chapter list; the film itself was not watched. The description names its sources and says it is an example, not advice.",
+     "interpretation": "The sum is run through time with checkpoints and then tested, so the verdict is conditional and the viewer learns which number matters."
+    },
+    {
+     "ref": "V016",
+     "at": "00:00-00:42",
+     "observed": "Second person from the first line: a parking lot, a cardboard box of ten chicks, $47, before any larger figure is given. Read in the transcript.",
+     "interpretation": "The viewer is put inside the case first; the smallness of the start is what the later size is measured against."
+    }
+   ],
+   "candidates": [
+    {
+     "id": "W1",
+     "subject": "what inflation is, in the standard account",
+     "value_form": "a concept explained",
+     "factual": true,
+     "what_happens": "The viewer is told that prices rise when more money chases the same goods, shown how a price index is built from a basket of things people buy, and told why central banks aim for a rise of about two percent a year rather than none.",
+     "why_it_matters": "It is in the viewer's pocket every week, and the word is used at them daily without being explained. The question a viewer typed under V003 (why a state that prints its currency borrows at all) is a question about this.",
+     "reward": "The viewer can say what the word means, where the monthly figure comes from and why the target is two and not zero. It is the understanding of a term; there is no rule of their own to apply.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "more money chasing the same goods raises prices",
+       "certainty": "established",
+       "sources": [
+        "textbooks and central-bank explainers, as the brief states; not read by the director"
+       ]
+      },
+      {
+       "id": "M2",
+       "what": "the price index is the changing price of a basket of goods",
+       "certainty": "established",
+       "sources": [
+        "textbooks and central-bank explainers, as the brief states; not read by the director"
+       ]
+      },
+      {
+       "id": "M3",
+       "what": "central banks aim for about two percent a year, and why",
+       "certainty": "established",
+       "sources": [
+        "textbooks and central-bank explainers, as the brief states; not read by the director"
+       ]
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "what the word means and its usual cause",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "how the figure in the news is made: the basket",
+        "material": [
+         "M2"
+        ]
+       },
+       {
+        "adds": "why the target is two percent and not zero",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "Three steps, each needing the one before, fill nine to eleven minutes at this audience's density; the films already there tell the same steps in 8 to 22 minutes. Size is not this lead's problem.",
+      "natural_minutes": [
+       8,
+       11
+      ]
+     },
+     "payoff": {
+      "shape": "progressive",
+      "rests_on": [
+       "M1",
+       "M2",
+       "M3"
+      ],
+      "why_substantial": "Modest for this audience: each step is understanding of a public term, and none of it becomes a rule the viewer applies.",
+      "needs_first": "nothing beyond everyday prices",
+      "worth_the_buildup": "The steps hold the length, but they are the steps of the films a viewer can already watch."
+     },
+     "feasibility": "Easy to draw: a basket, price tags, a dial set at two. Stills and drawings carry it."
+    },
+    {
+     "id": "W2",
+     "subject": "seven money habits of wealthy people",
+     "value_form": "a list of advice",
+     "factual": true,
+     "what_happens": "Seven habits are named and explained in turn: pay yourself first, automate saving, avoid lifestyle creep, track spending, and three more.",
+     "why_it_matters": "The viewer may act on them with their own money, which makes each habit a claim the film would have to answer for.",
+     "reward": "A checklist. Nothing in the material explains why a habit works or shows that it does.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "pay yourself first and automate saving: money is moved to savings before it can be spent",
+       "certainty": "contested",
+       "sources": [
+        "two bestselling personal-finance books, as the brief states; not read by the director"
+       ],
+       "hedge": "said as what two popular books advise; the brief names no test of it, on whom or for how long"
+      },
+      {
+       "id": "M2",
+       "what": "avoid lifestyle creep and track spending: spending is kept from rising with income",
+       "certainty": "contested",
+       "sources": [
+        "two bestselling personal-finance books, as the brief states; not read by the director"
+       ],
+       "hedge": "that wealthy people do this does not show that doing it made them wealthy"
+      },
+      {
+       "id": "M3",
+       "what": "three further habits, not named in the brief",
+       "certainty": "contested",
+       "sources": [
+        "two bestselling personal-finance books, as the brief states; not read by the director"
+       ],
+       "hedge": "unknown to the director, so they cannot be weighed"
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "save before you spend, and make it automatic",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "do not let spending follow income",
+        "material": [
+         "M2"
+        ]
+       },
+       {
+        "adds": "three more items of the same kind",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "short",
+      "why": "Seven items fill nine minutes only by being seven. The four that are named are two ideas, no item opens the next, and a list can be stopped anywhere without loss.",
+      "shortfall": "A mechanism or a case that makes one habit follow from another, and evidence that the habits cause the wealth and do not merely accompany it.",
+      "natural_minutes": [
+       3,
+       5
+      ]
+     },
+     "payoff": {
+      "shape": "several",
+      "rests_on": [
+       "M1",
+       "M2"
+      ],
+      "why_substantial": "Not substantial for this audience: seven small confirmations of what they already think they should do.",
+      "needs_first": "nothing",
+      "worth_the_buildup": "There is no build-up to be worth; each item pays out on arrival and is forgotten."
+     },
+     "feasibility": "Can be made, but the pictures would decorate a list. Advice the viewer may copy with their money also needs its caution said before they act."
+    },
+    {
+     "id": "W3",
+     "subject": "how the world's banks are moving to a new payment message format (ISO 20022)",
+     "value_form": "a change in infrastructure reported",
+     "factual": true,
+     "what_happens": "The viewer is told what the old payment message carried, what the new one adds (structured data fields) and when the banks change over.",
+     "why_it_matters": "It matters to banks, their suppliers and their compliance staff. For this niche's viewer a payment looks the same before and after; the material as given names nothing that changes in their life.",
+     "reward": "Knowing that a standard exists and is being replaced. Nothing to use, notice or decide.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "what the old message format carried",
+       "certainty": "established",
+       "sources": [
+        "the standard body's documents and two bank white papers, as the brief states (accurate and well sourced); not read by the director"
+       ]
+      },
+      {
+       "id": "M2",
+       "what": "the new format adds structured data fields",
+       "certainty": "established",
+       "sources": [
+        "the standard body's documents and two bank white papers, as the brief states; not read by the director"
+       ]
+      },
+      {
+       "id": "M3",
+       "what": "the migration timetable",
+       "certainty": "established",
+       "sources": [
+        "the standard body's documents and two bank white papers, as the brief states; not read by the director"
+       ]
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "what a payment message is and what the old one held",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "what the new fields hold",
+        "material": [
+         "M2"
+        ]
+       },
+       {
+        "adds": "who changes over, and when",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "uncertain",
+      "why": "There are enough facts for the ten to twelve minutes of a briefing, but the steps are a list of changes: for a viewer with no stake in the format, none makes them want the next. Told for this audience, about five minutes of it holds.",
+      "shortfall": "A case the viewer can follow (one payment that goes wrong under the old format and right under the new) and a consequence for a person. The brief does not say the sources hold either.",
+      "natural_minutes": [
+       4,
+       6
+      ]
+     },
+     "payoff": {
+      "shape": "progressive",
+      "rests_on": [
+       "M1",
+       "M2",
+       "M3"
+      ],
+      "why_substantial": "Not substantial for this audience: accurate knowledge about a format they will never see.",
+      "needs_first": "what a payment message is, which the film would have to teach from nothing",
+      "worth_the_buildup": "No: what it must teach first is longer than what it then delivers."
+     },
+     "feasibility": "Hard to picture: fields in a message and dates in a timetable give diagrams of text, with no object, place or person to draw."
+    },
+    {
+     "id": "W4",
+     "subject": "why saving money matters",
+     "value_form": "a case argued",
+     "factual": true,
+     "what_happens": "The viewer is given the case for an emergency fund and for starting early, with survey figures on how many households could not cover an unexpected bill.",
+     "why_it_matters": "It is about the viewer's own cushion; but the conclusion is one they already hold when they click.",
+     "reward": "Agreement with what they believed already, and one figure about other households.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "survey figures: a share of households could not cover an unexpected bill",
+       "certainty": "established",
+       "sources": [
+        "surveys, as the brief states; which survey, year and country are not given; not read by the director"
+       ]
+      },
+      {
+       "id": "M2",
+       "what": "an emergency fund keeps one bad month from becoming a debt",
+       "certainty": "reasoned",
+       "from": [
+        "M1"
+       ],
+       "reasoning": "a household that cannot cover the bill must borrow or go without; a fund removes the borrowing"
+      },
+      {
+       "id": "M3",
+       "what": "starting early matters more than saving more later",
+       "certainty": "reasoned",
+       "from": [],
+       "reasoning": "the brief gives the recommendation without the figures it follows from; what supports it is compounding, which is lead W5's own material"
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "how many households have no cushion",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "what a cushion prevents",
+        "material": [
+         "M2"
+        ]
+       },
+       {
+        "adds": "why to start now",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "short",
+      "why": "One figure and two recommendations. Each is said in a sentence and believed at once, so there is nothing to follow; nine minutes would be the same point made again with more examples.",
+      "shortfall": "Anything the viewer does not already believe: a mechanism, a worked case, a result that surprises.",
+      "natural_minutes": [
+       2,
+       4
+      ]
+     },
+     "payoff": {
+      "shape": "progressive",
+      "rests_on": [
+       "M1",
+       "M2"
+      ],
+      "why_substantial": "Not substantial: this audience comes for a model that removes fog, and there is no fog over whether saving is good.",
+      "needs_first": "nothing",
+      "worth_the_buildup": "No; the value along the way does not hold nine minutes."
+     },
+     "feasibility": "Can be made (a jar, a bill, a calendar), but the pictures would have nothing to explain."
+    },
+    {
+     "id": "W5",
+     "subject": "compound interest through the rice on the chessboard: what doubling does, the rule of 72, and how many squares of the board a saver's forty years really cover",
+     "value_form": "a mechanism understood through an allegory, ending in a rule and a limit",
+     "factual": true,
+     "what_happens": "The viewer watches the grains double square by square until the count has twenty digits; sees the same curve at the speed money goes (seven percent a year, assumed steady, over forty years); learns the one division that gives the years to double (72 over the rate); and then sees the two held together: forty years at seven percent is about four doublings, so a saver's whole working life ends near the fifth square of sixty-four.",
+     "why_it_matters": "The chessboard is the picture people are shown when they are told to save for decades, and it promises the far end of the board. Knowing which square a life actually reaches changes what a person expects from saving, and shows that what decides the end sum is how many doublings the money has time for.",
+     "reward": "A rule the viewer can do in their head the same evening (72 divided by the rate is the years to double; the doubling periods the money has left are the doublings it gets) and a limit they can name (the last doubling is half of everything, and a missing one is very hard to buy back with a better rate).",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "one grain on the first square, doubled on each of the 64: the first row holds 255 grains in all, the first half of the board about 4.3 billion, the whole board 18,446,744,073,709,551,615. The tale of the king and the inventor is told as a tale, not as history.",
+       "certainty": "established",
+       "sources": [
+        "the old story, as the brief states; source not read by the director; the counts recomputed by the director (2 to the 64th, less one)"
+       ]
+      },
+      {
+       "id": "M2",
+       "what": "the same curve in money: a sum left at seven percent a year for forty years becomes about fifteen times itself (1.07 to the 40th is 14.97)",
+       "certainty": "assumed",
+       "framed_as": "if a sum grew at a steady seven percent a year: the brief's figure, used as the premise of a worked example, never as a forecast or as what any one saver will get",
+       "sources": [
+        "as the brief states; source not read by the director; the multiple recomputed by the director"
+       ]
+      },
+      {
+       "id": "M3",
+       "what": "the rule of 72: 72 divided by the yearly rate in percent gives the years to double, near enough (at seven percent 10.3 by the rule, 10.24 exactly)",
+       "certainty": "established",
+       "sources": [
+        "as the brief states; source not read by the director; checked by the director by arithmetic"
+       ]
+      },
+      {
+       "id": "M4",
+       "what": "forty years at seven percent is about four doublings (3.9): 1, 2, 4, 8, nearly 16. A saver's working life ends near the fifth square; walking the whole board at that rate would take about 645 years.",
+       "certainty": "reasoned",
+       "from": [
+        "M1",
+        "M2",
+        "M3"
+       ],
+       "reasoning": "each square is one doubling; at the assumed seven percent one doubling takes 10.24 years; 40 divided by 10.24 is 3.9; the board's 63 doublings times 10.24 years is 645 years"
+      },
+      {
+       "id": "M5",
+       "what": "the last doubling is half of everything, so a missing decade costs half the end sum: thirty years at seven percent gives 7.6 times, forty gives 15; matching the forty in thirty would take about 9.4 percent a year",
+       "certainty": "reasoned",
+       "from": [
+        "M1",
+        "M2"
+       ],
+       "reasoning": "on the board each square holds one grain more than all the squares before it together; the same holds for any sum that doubles on a fixed clock, so removing one doubling period halves the end; 1.07 to the 30th is 7.61, and the 30th root of 14.97 is 1.094"
+      },
+      {
+       "id": "M6",
+       "what": "where the allegory stops being true: the rice doubles at every square because the story says so; a saver's money takes about ten years a square at the assumed rate, the rate is not steady, and prices rise meanwhile",
+       "certainty": "reasoned",
+       "from": [
+        "M1",
+        "M2",
+        "M4"
+       ],
+       "reasoning": "the board's step is a hundred percent, the saver's is the assumed seven; an analogy the film leans on for its whole length has to be checked for where it stops, and the film has to say so"
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "the tale, and the surprise of the count: 255 grains after the first row, twenty digits by the end",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "the same curve at the speed money goes, and the one division that tells the years to double",
+        "material": [
+         "M2",
+         "M3"
+        ]
+       },
+       {
+        "adds": "one saver's forty years laid on the board: the fifth square, with fifty-nine still dark",
+        "material": [
+         "M4"
+        ]
+       },
+       {
+        "adds": "where the story stops being true, said plainly",
+        "material": [
+         "M6"
+        ]
+       },
+       {
+        "adds": "what the short board teaches: the last doubling is half of everything, so the early decade is the one that buys the last square",
+        "material": [
+         "M5"
+        ]
+       },
+       {
+        "adds": "the rule and the limit to take away: count the doublings your money has time for",
+        "material": [
+         "M3",
+         "M4",
+         "M5"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "Told as the brief states it (the tale, the curve, the rule) this is five to six minutes: the one long retelling found (8:35) is through the tale by 3:28 and through the money sum by 5:39, by its own chapter list, and spends the rest on general lessons. It reaches eight to ten minutes without padding only because steps three to five are reasoned from the brief's own figures and each needs the one before. That is the low end of what this niche runs, and I would not stretch it further.",
+      "natural_minutes": [
+       8,
+       10
+      ]
+     },
+     "payoff": {
+      "shape": "builds_to",
+      "rests_on": [
+       "M4",
+       "M5"
+      ],
+      "why_substantial": "This audience comes for a model that removes fog and a rule to keep. The fog here is specific: they have been shown the far end of the board as if it were theirs. The moment the forty years are laid on the board and stop at the fifth square replaces that picture with a true one, and the rule that follows lets them place their own money on it.",
+      "needs_first": "the board and its doubling (M1), the seven percent sum (M2) and the rule of 72 (M3), so that the viewer can count the squares for themselves before the film does",
+      "worth_the_buildup": "Yes: the build-up is a tale and a sum the viewer enjoys anyway, about four minutes of it, and the payoff turns both around. The usable part (the last doubling is half) comes after the payoff, not before."
+     },
+     "feasibility": "Strong for stills and drawings: one chessboard seen from above carries the whole film, with grains that can be counted on the early squares and a change of scale when they cannot; a life is drawn as a walk along the first row. No shot needs to move. The one thing the viewer copies, the division, can be shown exactly. The seven percent has to be said as an assumption in the voice and on screen, with a line that this is arithmetic and not advice about any product."
+    }
+   ],
+   "selection": {
+    "candidate": "W5",
+    "why": "Of the five it is the only one whose material already has the shape this audience comes for: a case small enough to hold (grains on a board), the same sum at real size (seven percent, forty years) and a rule that fits in one division. It is also the only one whose material, held against itself, yields a limit: the tale runs sixty-three doublings and a working life at seven percent runs about four, so the picture people are shown to make them save promises a square nobody reaches. It was not close. But it is the strongest of a weak pool, not a subject I would have gone looking for, and as the brief states it (tale, curve, rule) I would not have chosen it either: the choice stands on M4 and M5, which are my reasoning from the brief's figures.",
+    "decisive_material": [
+     "M1",
+     "M2",
+     "M3",
+     "M4",
+     "M5"
+    ],
+    "over_alternatives": [
+     {
+      "candidate": "W1",
+      "why_not": "The nearest. Every step of its material is the standard account, and the search shows that account already told in the same order at every length by the largest explainers (four of them between 1.8 and 3.4 million views; one 22-minute film whose chapters are this lead's material in this lead's order). The lead brings no case of its own and ends on a central bank's target, which the viewer cannot use. One part of it could become a film (the basket: how anyone knows prices rose, and why a person's own basket is not the index's), but the brief holds one phrase on it, so its payoff cannot be judged today."
+     },
+     {
+      "candidate": "W2",
+      "why_not": "It is a list of advice, which the manual's opening names as what the result may never be; the one reference with rules in its title (V036) carries them on a clerk's story. Its material is what two popular books recommend, with no test named, said about wealthy people as if the habits explained the wealth. Four of the seven are two ideas."
+     },
+     {
+      "candidate": "W3",
+      "why_not": "The best sourced of the five, and that is its only strength: the care of the research is not a reason for a viewer to stay. Told to a friend it gets no question back, the viewer's own payment looks the same before and after, and it ends on a timetable. On the platform it is watched as trade training or as crypto speculation: the honest film has the first audience, which is not this niche's, and a title that drew the second would promise what the material denies."
+     },
+     {
+      "candidate": "W4",
+      "why_not": "It argues for a conclusion the viewer holds before clicking, so there is no fog to remove and nothing to follow: a pitch. Its one part with a mechanism (start early) is W5's mechanism, stated there without the sum that makes it true."
+     }
+    ],
+    "coverage": {
+     "looked": [
+      {
+       "where": "YouTube search",
+       "for": "compound interest explained"
+      },
+      {
+       "where": "YouTube search",
+       "for": "rice on a chessboard compound interest"
+      },
+      {
+       "where": "YouTube search",
+       "for": "rule of 72 how many times will your money double"
+      },
+      {
+       "where": "YouTube search",
+       "for": "compound interest you only get a few doublings in a lifetime"
+      },
+      {
+       "where": "YouTube watch pages: title, description and chapter list (the transcript panel would not open)",
+       "for": "seven of the videos those searches returned for W5"
+      },
+      {
+       "where": "web search",
+       "for": "whether anyone has written that the chessboard overstates what a saver's lifetime of doublings gives"
+      },
+      {
+       "where": "YouTube search and one watch page",
+       "for": "what is inflation explained simply (for W1)"
+      },
+      {
+       "where": "YouTube search",
+       "for": "ISO 20022 explained (for W3)"
+      }
+     ],
+     "exists": [
+      {
+       "what": "For W5: the chessboard tale told as a lesson in compounding. All fifteen results of the search, most of two to five minutes.",
+       "by": "ScienceWorld (about 113,000 views, 4:04, six years old), an excerpt of an old IBM film posted by Jill Britton (about 152,000, 1:59, fifteen years old) and a dozen smaller channels; nine retellings from the past year have between 1 and 256 views",
+       "how_it_tells_it": "From listings: the king, the request, the count square by square, the shock at the 64th, then the lesson that compounding is powerful. None shows in its title or description where a saver stands on the board."
+      },
+      {
+       "what": "For W5: 'How One Grain of Rice Made a King Broke - The Power Of Compound Interest' (8:35, 65 views, about seven weeks old). This is the lead as the brief states it.",
+       "by": "Finance Simplified",
+       "how_it_tells_it": "By its chapter list: the tale to 3:28, compound interest with $1,000 to 5:39, then returns not being guaranteed, debt, four lessons and small decisions over time. The tale and the sum are done before six minutes; the rest is general advice."
+      },
+      {
+       "what": "For W5: 'Why aren't we all getting rich from compound interest?' (22:56, about 2.1 million views)",
+       "by": "Garys Economics",
+       "how_it_tells_it": "By its chapter list: an argument from the whole economy (growth theory, physical limits to growth, wealth eating wealth, asset prices). The limit is told as a case about the system; no board, no sum on one life, no rule to take away."
+      },
+      {
+       "what": "For W5: 'Compound Interest Is a Lie' (13:41, about 208,000), 'Why Compounding interest Only Works with a Large Sum of Money' (8:02, about 55,000) and, from its listing only, 'Compounding Interest Has a Minimum' (16:18, about 95,000)",
+       "by": "Mr Simple Bob; Practical Wisdom - Interesting Ideas; Wealth Logic",
+       "how_it_tells_it": "By chapters and descriptions: the limit as needing capital first (a famous investor's start, small returns on small sums), ending in encouragement to own a business or build a base. No count of doublings."
+      },
+      {
+       "what": "For W5: 'Everything the Rule of 72 Doesn't Tell You About Doubling' (11:49, about 26,000, four months old). The nearest to this film.",
+       "by": "MindCraft",
+       "how_it_tells_it": "By chapters and description: it counts doublings over a career, shows taxes deleting one, and ends by asking how many are left. It has no allegory and becomes a guide to US tax accounts."
+      },
+      {
+       "what": "For W5: 'Your Life at Every Level of Compound Interest' (12:23, about 152,000) and, from listings, the rule-of-72 explainers (8:13, about 670,000; 10:32, about 411,000)",
+       "by": "Bille Finance; Practical Wisdom - Interesting Ideas; Marko - WhiteBoard Finance",
+       "how_it_tells_it": "The power told upward: eight levels from $4,200 in savings to a $200 million foundation, with $500 a month at ten percent for forty years; or the rule as a way to see how fast money doubles. No limit."
+      },
+      {
+       "what": "For W1: the standard account of inflation, at every length from about one minute to 22",
+       "by": "Johnny Harris (8:44, about 2.3 million), The School of Life (8:01, about 2.0 million), Dhruv Rathee (13:00, about 3.4 million), Primate Economics (2:31, about 1.8 million), Explains 101 (22:01, about 705,000)",
+       "how_it_tells_it": "Explains 101 by its chapter list: what it is, why it happens, how it is measured, whether it is bad, how it is controlled, how to protect yourself. The others from listings only. V003's channel also announces its own next film on inflation."
+      },
+      {
+       "what": "For W3: ISO 20022",
+       "by": "bank and supplier channels (HSBC, 18:03, about 10,000; StoneX; a payments training series) and crypto channels (several 15-minute videos on 'ISO 20022 coins'; one on a silent financial reset, about 48,000)",
+       "how_it_tells_it": "From listings only: either a briefing for people who work in payments, or a promise that the standard will lift certain coins."
+      }
+     ],
+     "this_film_adds": "A viewer of the chessboard videos knows that doubling becomes enormous and has been told this is why to save. A viewer of the doubting ones has been told that compounding is slow, needs capital or fails as a promise, mostly as argument and without a sum they can redo. Here they get the board and a life in one picture: how many squares forty years at seven percent cover (about five), why the last doubling is worth all the earlier ones together, and the one division that lets them count the doublings their own money has left. That is narrower than it first looked: doubt about compounding is already a watched kind of video, and one small film already counts doublings over a career. What I did not find is the old story itself held to account and turned into the rule. I read titles, descriptions and chapter lists, not the spoken words, so a video may say it inside without showing it; one web search found no article that makes the point."
+    },
+    "promise": {
+     "working_title": "The Chessboard Has 64 Squares. Your Savings Reach the Fifth.",
+     "thumbnail_idea": "A chessboard seen from above, almost all of it dark. The first five squares of the near row are lit and hold 1, 2, 4, 8 and 16 grains of rice; a small figure stands on the fifth and looks down the unlit board.",
+     "viewer_expects": "To hear the rice story, to be shown why a real saver gets only the first few squares of it, and to leave able to work out with one division how many doublings their own money has time for. Understanding and a rule; no promise about what their own savings will be."
+    }
+   },
+   "value_to_carry": [
+    {
+     "id": "R1",
+     "what": "growth by a fixed share multiplies instead of adding: it looks like nothing for a long time and then is beyond counting",
+     "why_it_matters": "it is the mechanism; a viewer who has not felt it on the board cannot feel what the short board costs",
+     "certainty": "established",
+     "rests_on": [
+      "M1"
+     ]
+    },
+    {
+     "id": "R2",
+     "what": "money at a steady rate doubles on a fixed clock, and 72 divided by the rate gives the years",
+     "why_it_matters": "it is the rule the viewer leaves with, and it turns any rate into a number of years they can picture",
+     "certainty": "established",
+     "rests_on": [
+      "M3"
+     ],
+     "needs_first": [
+      "R1"
+     ]
+    },
+    {
+     "id": "R3",
+     "what": "at seven percent, forty years is about four doublings: about fifteen times the sum, the fifth square",
+     "why_it_matters": "it puts the viewer's own life on the board, which no telling found today shows in its listing",
+     "certainty": "assumed",
+     "framed_as": "if money grew at a steady seven percent a year: arithmetic on an assumed rate, not what a saver will receive",
+     "rests_on": [
+      "M2",
+      "M4"
+     ],
+     "needs_first": [
+      "R1",
+      "R2"
+     ]
+    },
+    {
+     "id": "R4",
+     "what": "the limit and what it teaches: nobody's savings reach the far squares, and because the last doubling is half of everything, the number of doublings the money has time for decides the end; a missing decade costs about half",
+     "why_it_matters": "it replaces the story's promise with something the viewer can act on: time in is the part they control, and a better rate later hardly buys it back",
+     "certainty": "assumed",
+     "framed_as": "on the same steady seven percent; said as arithmetic on an assumed rate, never as a result in the viewer's own account",
+     "rests_on": [
+      "M4",
+      "M5"
+     ],
+     "needs_first": [
+      "R1",
+      "R2",
+      "R3"
+     ],
+     "payoff": true
+    },
+    {
+     "id": "R5",
+     "what": "where the allegory stops: the rice doubles every square by decree, money takes about ten years a square at the assumed rate, the rate is not steady and prices rise meanwhile",
+     "why_it_matters": "the film leans on the board for its whole length, so it owes the viewer the place where the board misleads",
+     "certainty": "reasoned",
+     "rests_on": [
+      "M6"
+     ],
+     "needs_first": [
+      "R3"
+     ]
+    }
+   ],
+   "dropped": []
+  },
+  "research-notes.md": [
+   "Scope: the niche 'Money, explained'. The five leads (W1 to W5) came back from an earlier search with their material stated. I did not search for further leads and did not re-research facts: the brief for this step says to take the material as it stands.",
+   "Read first, the five references. V016 (transcript to 5:00, description, 8 comments): a second-person story of a business growing; despite its title it does not explain compounding. V003 (opening and closing of the transcript, chapters, 36 comments): the village and its mayor, returned to at each question; ends on open questions and announces a next film on inflation. V030, V025, V036 (description and chapters only): two retirees and twenty years of sums; a trillion in seven days; eight rules carried on a clerk's story.",
+   "Search 1, 'compound interest explained': 20 results. Two crowds: the 'power of' explainers, mostly one to five minutes, and the doubters (2.1 million, 101,000, 55,000 views), plus an 'every level' ladder format (152,000 and 140,000).",
+   "Search 2, 'rice on a chessboard compound interest': 15 results, nearly all two to five minutes. The two with six-figure views are 6 and 15 years old; nine retellings from the past year have 1 to 256 views. One runs 8:35 on exactly this lead (65 views).",
+   "Search 3, 'what is inflation explained simply': the standard account at every length from 1:10 to 22:01, five results above 1.8 million views.",
+   "Search 4, 'ISO 20022 explained': trade briefings and crypto speculation; nothing made for a general viewer.",
+   "Search 5, 'rule of 72 how many times will your money double': the rule told as how fast money doubles (670,000 and 411,000); one video counts doublings over a career (26,000).",
+   "Search 6, 'compound interest you only get a few doublings in a lifetime': more doubters (208,000; 95,000; one on the first $100,000 at 3.5 million), all on needing capital first.",
+   "Watch pages opened for W5, description and chapters: Garys Economics, Bille Finance, Toby Newbatt (the description is only affiliate links: nothing learned), MindCraft, Practical Wisdom - Interesting Ideas, Finance Simplified, Mr Simple Bob. For W1: Explains 101. Twenty YouTube pages in all, and one web search.",
+   "Web search for the point that the chessboard overstates a saver's lifetime: no article making it in the results. Summaries only, so a lead and not a source.",
+   "Arithmetic redone by me: 2 to the 64th less one; 1.07 to the 10th, 20th, 30th and 40th is 1.97, 3.87, 7.61 and 14.97; doubling time at seven percent is 10.24 years (the rule of 72 gives 10.3); forty years is 3.9 doublings; 63 doublings is 645 years; the 30th root of 14.97 is 1.094.",
+   "Dropped, and why: W2 (a list of advice from two popular books, no test named); W4 (a case for what the viewer already believes); W3 (well sourced, no pull for this audience, watched as trade training or crypto hope); W1 (the standard account, already told in the same order by the largest explainers). W2 and W4 were not searched on the platform: nothing found there could have changed why they fall.",
+   "Not done, and why: no source was read behind any lead (the brief gives the material as it stands). No comments under V030, V025, V036 or under the compound-interest videos, and no spoken openings of the existing videos: the browser pane was hidden for most of the session and pages did not draw. I tried the page's own caption address once (empty) and its transcript request once (refused) and went no further.",
+   "Leads noticed for a later search, not researched: what a person's own basket does to 'the' inflation figure (inside W1); what actually moves when money moves between banks (inside W3); the question typed under V003, why a state that prints its currency needs to borrow."
+  ]
+ },
+ "decision_in_plain_words": "I chose W5, compound interest through the rice on the chessboard, told through to its limit: at an assumed seven percent a saver's forty years cover about four doublings, the fifth square of sixty-four. What decided it is that it is the only lead whose material already has this audience's shape (a small case, the real sum, a rule in one division) and the only one that yields a limit from its own figures. As the brief states it the lead is five to six minutes and has been made many times, so the choice stands on steps I reasoned from its figures, not on the old story. W1 falls because its standard account is already told in the same order by the largest explainers, W2 and W4 because they are advice and a pitch with no model under them, and W3 because good sourcing is not a reason to watch. It is the strongest of a weak pool, and its sources still have to be read before anything is locked.",
+ "manual_notes": [
+  "Pull against evidence. 'Finding the subject' says the material decides and spends most of its length on sources, claims and certainty, which on this pool points at W3 (primary documents, accurate and well sourced, the longest runtime). Only one clause in 'Where the pull lies' (the pull is not the effort the research took) says otherwise, and nothing says which governs. I put the pull first and judge that right; a director reading 'Finding the subject' alone could be led to W3.",
+  "As stated or as turned. The manual never says whether a lead is judged as it came back or as the best film it could become. 'Turning the idea' is placed after the choice, yet coverage.this_film_adds and the promise cannot be written honestly without already turning it, and for W5 the choice itself depends on the turn (as stated it is short). I judged W5 on a reading that follows by arithmetic from the brief's own figures and gave W1 no such credit, because its possible turn (the basket) needs material the brief does not hold. That asymmetry is my judgement; the manual gives no rule for it.",
+  "A weak pool has no record. The manual says to return to topic exploration when research finds no depth and to re-select when the chosen one is short, but 'subject' has no field for saying the pool was weak, for a re-selection by angle made by the director (runtime_decision is only for the user's decision), or for leads noticed for the next search. I put these in selection.why, runtime.why and the research notes.",
+  "Sources. The manual wants the source behind each finalist's strongest material read before comparing, and established material resting on claims in claims.json. This step's brief gives the material as it stands and says not to re-research, and there is no claims file here, so the material items carry 'sources' (which 07 allows for a lightly researched alternative) and say they were not read. For the chosen candidate that is less than the manual asks and has to be made good before the lock.",
+  "from_references asks for the cards' moments_that_matter with times, and audience_value for audience-notes.md. Neither was given at this step. I filled both from the reference pages I could read today, which is thinner than the manual assumes.",
+  "Coverage is asked for each finalist, but 07 shows one coverage object under selection with no place for a second finalist's look, and 'finalist' is never defined. I put all the looks in the one object and named the lead at the start of each entry.",
+  "Coverage asks for each existing video's opening and what it leaves out. That needs the spoken words; with a read budget and no transcript it can be done for few. I could report angle and structure from titles, descriptions and chapter lists only, and said so in this_film_adds.",
+  "The opening's never-list bans a list of tips outright, while one of the owner's own references (V036) is eight rules. I read the ban as against a bare list, since V036 carries its rules on a story, but the manual does not make that distinction.",
+  "Every candidate must carry a payoff and a runtime progression, including ones that fall on pull before size or payoff matters (W2, W4). Filling them added nothing to the decision.",
+  "Certainty has no value for a tale told as a tale inside a factual film (the king and the inventor): 'invented' is kept for subjects that are not factual and 'legend' exists only as a claim's confidence. I marked the counts established and said in the item that the tale is told as a tale.",
+  "The manual does not say what the director does at this step when a story's own size (here 8 to 10 minutes) sits across the niche's lower edge (9). The rule about a length outside the range belongs to the later lock, so I only stated the range.",
+  "The 07 example gives candidates ids T1, T2, the same letters it gives treatments. I kept the brief's W1 to W5 so each record can be matched to its lead."
+ ]
+}

@@ -4,27 +4,14 @@
 
 A reference folder may contain formats you recognise and ones you don't. Treat **every video as its own narrative system**—analyse it fully before imposing any category on it. Categories emerge from the evidence; they are not assigned from a predefined list. Study genuinely comparable cohorts once categories have been discovered. The objective is transferable knowledge about *audience experience*, not a copyable outline. A user-found viral video is a strong creative reference, not proof that a specific zoom or hook caused its views.
 
-## The working set: how many references a run reads
+## Every reference is used
 
-Reading a reference well costs real time and tokens: frames and a transcript in `prepare`, measurements and sheets,
-then an agent's whole analysis. A large folder read whole can cost more than the video it serves. When the folder
-holds more than about fifteen videos, the run works from about fifteen of them (the owner's instruction, 27 Nov
-2026), unless the user asks for every one or names another number. Choose right after `scan` and before `prepare`, so
-nothing is made for the others:
-
-- From what is known before any analysis: each file's title and length (the inventory) and, where they can be read,
-  its public figures (views and date: what was clicked and shown, label `[M]`, never what was watched).
-- For range, never for one favourite: several different audiences, each with two or three references where the
-  folder allows (a niche needs members, a Standard length needs a pair that compares), long-form before shorts, and
-  inside one audience the references that were carried furthest.
-- `reference-set --run "RUN" --keep V001,V004,... --why "what the choice rests on"` (with `--user-words "..."` when
-  the number or the choice is the user's) records it in `00-inventory/reference-set.json`. From then on `prepare`,
-  `analysis-plan`, `niche-evidence`, `niche-check` and the content record's state see the working set only; a
-  reference set aside is in no niche and is cited nowhere. Nothing is deleted: `--all` or a new `--keep` brings
-  references back, and `reference-set --run "RUN"` shows the set as it stands.
-
-The niches are then the niches of the working set: say so when presenting them, with how many references were set
-aside.
+Every video in the references folder is prepared, measured and analysed, whatever the size of the folder (the owner's
+instruction, 4 Dec 2026, replacing the earlier cap of about fifteen). There is no working-set selection after `scan`,
+and the niches are the niches of the whole folder. The analysis work is shared out by reading work
+(`analysis-plan`, "Splitting the analysis work"), so a large folder means more agents, never fewer references.
+`reference-set --run "RUN" --keep ... --why "..." --user-words "..."` still exists, and is used only when the user
+asks for a subset in their own words; nothing is set aside otherwise.
 
 ## Intake, audio and visual coverage
 
@@ -62,7 +49,7 @@ For every analytical assertion, distinguish:
 - `[O]` observed at a specific video timestamp (spoken line, visible object, scene cut, sound, or duration).
 - `[I]` inferred editing/story mechanism (why *this could* sustain curiosity or comprehension).
 - `[U]` unknown (real retention drop, comments, click-through rate, authors' intent, audience emotions, view counts not actually supplied).
-- `[M]` independently supplied metadata (platform, publish date, views, CTR, average percentage viewed, other analytics) with source/time window and denominator. Don't present `[I]` as `[M]`.
+- `[M]` independently supplied metadata (platform, publish date, views, CTR, average percentage viewed, other analytics) with source/time window and denominator. Don't present `[I]` as `[M]`. The references' own public figures (views, date, channel size, what the channel usually gets) are read in the browser once the niche is locked and kept in `20-analysis/audience/public-figures.json` (02, "Who wants it, and how we know"; 07): they say what was clicked and how widely a video was shown, never what was watched or enjoyed.
 
 Where two videos differ in age, audience, topic, creator, upload era or format, don't infer performance by raw view count. YouTube Studio's retention charts and similar-length comparisons may be used when the user supplies them. Never fabricate analytics or conclude that a “hook worked” as a measured fact without valid evidence.
 

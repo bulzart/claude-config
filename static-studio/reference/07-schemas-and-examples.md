@@ -10,8 +10,8 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" doctor
 python "$HOME/.claude/static-studio/scripts/static_core.py" init --references "C:/videos/references" --slug history
 # Copy the returned RUN path; the following examples use literal RUN as a placeholder.
 python "$HOME/.claude/static-studio/scripts/static_core.py" scan --run "RUN"
-# A large folder: work from about fifteen of its videos (01, "The working set"); the others are set aside, not deleted.
-python "$HOME/.claude/static-studio/scripts/static_core.py" reference-set --run "RUN" --keep V001,V004,V007 --why "what the choice rests on"
+# Every reference of the folder is used. Only when the user asks for a subset in their own words (01, "Every reference is used"):
+#   python "$HOME/.claude/static-studio/scripts/static_core.py" reference-set --run "RUN" --keep V001,V004,V007 --why "..." --user-words "..."
 python "$HOME/.claude/static-studio/scripts/static_core.py" prepare --run "RUN" --dry-run
 python "$HOME/.claude/static-studio/scripts/static_core.py" prepare --run "RUN" --whisper-model medium
 # Watch the references as films: measurements + one watch sheet per minute (frames with their words).
@@ -231,7 +231,7 @@ Create `20-analysis/cards/V001.json` for every unique video in `00-inventory/ref
 transcript_words, inspect_candidates, load}], load, minutes, brief, todo, spawn_prompt}]`, with `balance` and
 `not_measured_yet`. No subject, niche or format appears in a plan.
 
-`00-inventory/reference-set.json` (written by `reference-set`, 01 "The working set"): `set_aside` `{V###: {file,
+`00-inventory/reference-set.json` (written by `reference-set`, 01 "Every reference is used"): `set_aside` `{V###: {file,
 why}}`, `why`, `decided_by` (`user` with `user_words`, or `director`), `decided_at`, `references_at_decision` and
 `history` (each earlier choice). A reference added by a later `scan` is in the working set. The niche evidence then
 carries `set_aside` (the ids) and covers the working set only.
@@ -500,17 +500,39 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
                    "verdict": "sustains", "why": "...", "natural_minutes": [9, 12]},
        "payoff": {"shape": "builds_to", "rests_on": ["M1", "M3"], "why_substantial": "...", "needs_first": "...",
                   "worth_the_buildup": "..."},
-       "feasibility": "..."},
-      {"id": "T2", "subject": "...", "...": "researched more lightly: sources may stand in for claims"}
+       "feasibility": "...",
+       "appetite": {
+         "standing": "direct | ordinary | indirect | against | untested | unread",
+         "looked": [{"where": "YouTube search, in the browser", "for": "the words a viewer would type", "reached": true}],
+         "read_on": "2026-12-05",
+         "evidence": [
+           {"id": "Y1", "what": "the video's title, or the question as people ask it", "by": "the channel, or the place",
+            "relation": "same_subject | same_promise | neighbour | question | reference",
+            "views": "4.7M", "age": "9mo ago", "channel_usual": "900K",
+            "read": "watched | page | listing | summary", "points": "for | against | unclear",
+            "shows": "what it says about wanting, and what drew it", "caveat": "what it cannot show", "url": "..."},
+           {"id": "Q1", "what": "a question people keep asking, a thread, what a search box suggests, what sells",
+            "by": "where it was read", "relation": "question", "read": "page", "points": "for",
+            "shows": "evidence of wanting is not only videos: a new idea can rest on rows like this one"}],
+         "reading": "who wants this, how we know, and how far the evidence goes",
+         "why_pass": "the strongest reason a viewer would scroll past it"}},
+      {"id": "T2", "subject": "...", "...": "researched more lightly: sources may stand in for claims",
+       "promise": {"working_title": "...", "thumbnail_idea": "...", "viewer_expects": "..."},
+       "appetite": {"standing": "...", "...": "an alternative is weighed as a video too"}}
     ],
     "selection": {"candidate": "T1", "why": "...", "decisive_material": ["M1"],
                   "over_alternatives": [{"candidate": "T2", "why_not": "..."}],
-                  "coverage": {"looked": [{"where": "YouTube search", "for": "the words a viewer would type"}],
-                               "exists": [{"what": "a 40-minute overview", "by": "a large history channel",
+                  "coverage": {"exists": [{"what": "a 40-minute overview", "by": "a large history channel",
                                            "how_it_tells_it": "hour by hour; this decision is one sentence in it"}],
                                "this_film_adds": "what a viewer of those gets here that they did not get there"},
                   "promise": {"working_title": "...", "thumbnail_idea": "the one picture, in words",
-                              "viewer_expects": "what a person who clicks on those two expects to get"}},
+                              "viewer_expects": "what a person who clicks on those two expects to get"},
+                  "audience_case": {
+                    "who": "who wants this video, and the moment they would choose it",
+                    "why_they_click": "what in the title and the picture pulls them, in their terms",
+                    "rests_on": ["Y1", "V017"],
+                    "assumes": "what is not known and must be true for this film to find them",
+                    "would_fail_if": "the strongest case against it, and what the film does about that"}},
     "value_to_carry": [{"id": "R1", "what": "...", "why_it_matters": "...", "certainty": "established",
                         "rests_on": ["M1"], "payoff": true},
                        {"id": "R2", "what": "...", "why_it_matters": "...", "certainty": "contested", "hedge": "...",
@@ -526,8 +548,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
     "unknowns": ["retention: no analytics supplied"]
   },
   "approaches": [
-    {"id": "A1", "changes": ["structure"], "pitch": "...", "strongest_case": "...", "long_form_risk": "...",
-     "challenges_reference_formula": true}
+    {"id": "A1", "changes": ["structure"], "pitch": "...", "strongest_case": "...", "long_form_risk": "..."}
   ],
   "chosen_approach": {"id": "A1", "why": "...", "runner_up": "A3", "why_not_runner_up": "...", "exploration": "..."},
   "strategy": {"why_this_idea": "...", "viewer_experience": "...", "progression": "...", "fits_and_forced": "...",
@@ -555,7 +576,21 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
 }
 ```
 
-`subject` comes first (02 "Finding the subject"): what each field holds and what the checks ask of it is there (in a run grouped by `--cohort-id`, `niche` is the cohort id or a niche its references' cards name, never the internal `__cohort__:` label). A direction locked before `subject` existed keeps working, with a warning.
+`subject` comes first (02 "Finding the subject"): what each field holds and what the checks ask of it is there (in a run grouped by `--cohort-id`, `niche` is the cohort id or a niche its references' cards name, never the internal `__cohort__:` label). A direction locked before `subject` existed keeps working, with a warning. Beside the keys shown, `subject` may carry `turned_down` (`[{"what": "...", "why": "..."}]`: the pools or finalists turned down or set aside before this one, with what was tried where a look could not be taken). `selection.coverage` takes one of three honest answers: `exists`, `none_found` (a look that reached found nothing) or `not_reached` (the place could not be opened: what was tried and what was read instead). `appetite.tried` says what was attempted when the standing is `unread`. Nothing in the record asks the owner for leave and nothing asks for a comparable hit: a page that cannot be reached is answered by other evidence that was read, or the director sets the subject aside; for the owner's own exact topic or story, what the audience case rests on is advice. No approach is asked to `challenges_reference_formula` any more: the key is accepted in older files and never read.
+
+`20-analysis/audience/public-figures.json` (02 "Who wants it, and how we know"; the director reads each page in the browser and writes the rows; `static_core.py public-figures --run "RUN"` lists the watch pages to read and shows what is on record with the sums done; nothing fetches them):
+
+```json
+{"label": "M", "read_at": "2026-12-05", "source": "each watch page and each channel's own list of videos, in the browser",
+ "references": [
+   {"ref": "V0NN", "views": "860K", "age": "5mo ago", "channel": "the channel's name", "channel_subscribers": "40K",
+    "channel_usual": "95K", "usual_from": "the middle of its 12 latest uploads that are older than two weeks",
+    "chosen_and_passed": "which of this channel's videos its audience chose, and which it passed over",
+    "package": "the title and thumbnail as a viewer meets them: what is promised"},
+   {"ref": "V0MM", "unread": "the watch page would not load, tried twice on 5 Dec"}]}
+```
+
+Figures are written as the page shows them (`"1.1M"`, or the exact count), with `published` (a date) or `age` (as shown). The sums the tools show (days, views a day, times the channel's usual) are arithmetic to read, never a score: views say what was clicked and how widely a video was shown, never what was watched or enjoyed. `20-analysis/audience/appetite-notes.md` holds what the figures show for the niche: what this audience chose, what it passed over, what it has never been offered.
 
 `30-research/video-01/sources.md`, one entry per source (the `Access` line is what the checks read):
 
@@ -569,7 +604,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
 
 `30-research/video-01/claims.json`: `{"claims": [{"id": "C01", "claim": "...", "sources": ["S1"], "confidence":
 "confirmed", "note": "...", "line_refs": ["L034"]}]}`; confidence is confirmed (a primary record, or two or more
-independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (7 on a new lock, 10 §3 says what each number brought in; kept through
+independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (8 on a new lock, 10 §3 says what each number brought in; kept through
 `--revise`; a lock stamped lower or without a stamp was approved before rules it need not follow, and those are advisory
 for it, 10 §3), `planning_migration` on such an older lock once a substantive revision reached something (`{to, sections,
 artifacts, history}`: where the current rules now apply), the treatment, whether a script already existed (`late_reason`) and the history of `--revise`, plus what production
@@ -889,7 +924,7 @@ changes.
 
 `STUDIO/data/films-ledger.json` (written at release, read when a film is cast, 00 §6):
 `{"what", "across": ["what repeated across the films without being chosen again", ...], "films": [{"run", "video",
-"title", "released_on", "length_s", "niche", "subject", "promise", "opening": {"kind", "first_words",
+"title", "released_on", "length_s", "niche", "subject", "promise", "appetite": {"standing", "assumes"} (how the chosen subject stood with viewers when it was chosen and what the choice assumed; null for an older film), "opening": {"kind", "first_words",
 "first_picture", "question_arrives_s"}, "ending": {"kind", "last_words", "last_picture",
 "returns_to_opening_picture"}, "structure", "look", "narrator": {"voice", "model", "wpm", "character"}, "devices":
 [...], "pictures": {"shots", "per_minute", "seen_again", "with_drawings", "moving"}, "sound": {"music_pieces",

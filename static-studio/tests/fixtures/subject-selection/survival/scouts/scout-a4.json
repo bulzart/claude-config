@@ -1,0 +1,138 @@
+{
+  "leads": [
+    {
+      "subject": "A heat-wave blackout: what actually pulls heat out of a human body when the power is off (fan, wet shirt, water spray, cold-water soak), judged by climate-chamber trials rather than tips lists",
+      "in_one_breath": "It is day three of a heat wave and the grid is down. The advice everyone gives is 'run a fan', but a 2024 randomized trial put people in 36 C heat for eight hours and the fan did not lower their core temperature at all. A wet cotton t-shirt did, in another chamber trial, and a tarp full of ice water is the fastest rescue when someone stops making sense; this is the order of moves, with the point where each one stops working.",
+      "pull": "A belief upset that turns straight into a skill. The belief is that a fan cools you; the trials say it mostly cools the feeling, not the body, once the air is hotter than skin (roughly 33-35 C), and in very dry heat it can make older bodies worse. The thing finally understood is how sweat actually works as the body's only radiator, and why a wet shirt helps (it does the evaporating that old skin does poorly) while a fan on a wet shirt wastes it. The viewer is given a ranked list they can hold in their head. This is a different season and a different physics from the cold and flood films already made.",
+      "viewer_has_afterwards": "An ordered answer for a hot, powerless home: block sun and keep the heat out first, drink, wet the skin and clothes rather than lean on a fan, use a fan only when the air is cooler than the body or the room is humid, move the person to the coolest room, and know the one case where you stop and cool aggressively (ice-water soak) and call for help. Plus the plain unwelcome truth that comfort and core temperature are not the same thing, and that the evidence is thin for the very old and the medicated.",
+      "best_material": [
+        {
+          "what": "Randomized crossover trial of electric fans in older adults: 18 people aged 65-85 (median 72), three 8-hour sessions at 36 C and 45% humidity (no fan, fan at 2 m/s, fan at 4 m/s), light stepping 10 minutes each hour. Peak core temperature was 38.3 C in all three; the fan lowered discomfort by about 6 mm on a scale but core temperature at the end only about 0.1 C and heart rate about 4 beats a minute at the slow speed, below the authors' own 'clinically meaningful' marks. Authors conclude a fan is not a stand-alone cooling measure above roughly 33-35 C. Note: the article text and its table disagree on some discomfort numbers; Science News says 65-72, the paper says 65-85.",
+          "source": {"title": "Electric fan use for cooling older adults in extreme indoor heat (JAMA Research Letter, 2024)", "who": "O'Connor, Meade, Kenny and colleagues (Griffith University / Ottawa)", "url": "https://jamanetwork.com/journals/jama/fullarticle/2825091"},
+          "read": "the page",
+          "confidence": "established"
+        },
+        {
+          "what": "Nine healthy older adults (about 68) in a 42 C chamber for 120 minutes wore a dry cotton t-shirt, the same shirt soaked with about 500 ml of water, or the wet shirt with a fan at about 2.4 m/s. The wet shirt alone held core temperature about 0.2 C lower than dry and lower than wet-plus-fan, and cut sweat's share of evaporation by half; wet-plus-fan was no better than dry after the first 30 minutes and lost more body water (evaporation 7.0 g/min vs 3.9 for wet alone vs 2.6 for dry). The authors' own limits: nine healthy people, one humidity (about 34%), shirt not re-wetted, effect may fade in higher humidity or above 42 C.",
+          "source": {"title": "Keeping older individuals cool in hot and moderately humid conditions: wetted clothing with and without an electric fan", "who": "Cramer, Huang, Moralez, Crandall; Journal of Applied Physiology, 2020", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7099436"},
+          "read": "the page",
+          "confidence": "likely"
+        },
+        {
+          "what": "Earlier chamber trial at 42 C with humidity climbing from 30% to 70%: a fan at about 4 m/s raised heart rate by about 5 beats and core temperature by about 0.2 C in older adults (young adults showed no clear effect). Many intervals cross zero and it was one extreme condition, so the authors treat it as a warning, not a rule.",
+          "source": {"title": "Age modulates physiological responses during fan use under extreme heat and humidity", "who": "Journal paper, 2017 (author list not captured in my read)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5645224"},
+          "read": "the page",
+          "confidence": "likely"
+        },
+        {
+          "what": "The rescue move: in a randomized crossover trial, 16 young volunteers heated to about 39.3 C core cooled at 0.14 C a minute when ice water (about 151 litres at 2 C) was poured around them on a tarp and the tarp was rocked, against 0.04 C a minute lying on a dry tarp. Authors call that acceptable for emergency use; they note water only to the hip, no real heat-stroke patients, and exertional (not the older, passive kind seen in heat-wave blackouts).",
+          "source": {"title": "Cooling effectiveness of a modified cold-water immersion method after exercise-induced hyperthermia (tarp-assisted cooling, TACO)", "who": "Luhring et al., Journal of Athletic Training, 2016", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5224736"},
+          "read": "the page",
+          "confidence": "likely"
+        },
+        {
+          "what": "Follow-up work I only saw reported secondhand: a 2025 crossover trial of 20 older adults at 47 C and 15% humidity where whole-body water spraying every 10 minutes lowered the rise in core temperature by about 0.24 C against no cooling, while the fan made things worse; a JAMA Network Open secondary analysis (including 45 C dry heat) and a dehydration paper (strain 2.0-2.5 times greater when dehydrated, with or without a fan). One news write-up of the spray result contradicts the abstract's number, so this needs the full papers before it is used on screen.",
+          "source": {"title": "Farooqi, McKenna, Atkins, Gideon, Crandall (2025) and the JAMA Network Open secondary analyses of the fan trial", "who": "as named; found through a search summary", "url": "https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2837486"},
+          "read": "a quotation of it elsewhere",
+          "confidence": "unknown"
+        }
+      ],
+      "can_be_seen": "Better watched than described: the core-temperature trace of the same body under no fan, fan, wet shirt (three lines that stay together or split apart is the whole argument in one drawing); a shirt dripping and then drying; sweat on skin evaporating versus running off; air hotter than skin blowing across a body (arrows turning the 'cooling' arrow into a 'heating' arrow). Stills: the climate chamber with a seated figure, thermometer probe, stepping exercise; the tarp rocked with ice water; a dim apartment with a blind pulled down and a bucket of water. Shots that move: water soaking a cotton shirt; a thermometer needle or a drawn graph line climbing.",
+      "already_on_youtube": [
+        {"what": "How to stay cool with no air conditioning in a heat wave", "by": "Big Fox News", "how_it_tells_it": "news-segment tips list (title and channel confirmed; I could not view the content)"},
+        {"what": "Apartment Prepping 101: Surviving Extreme Heat Without Electricity", "by": "The Provident Prepper", "how_it_tells_it": "prepper checklist for apartments (title and channel confirmed; content not viewed)"},
+        {"what": "The 3,000-Year-Old Secret to Cool a Room for $5 FOREVER (No AC)", "by": "Primal Methods", "how_it_tells_it": "single trick, clickbait promise (title and channel confirmed; content not viewed)"}
+      ],
+      "left_undone": "From titles and search snippets, the popular videos are tips and gadget lists. I found none that sets the controlled-trial results against the standard advice (fans, wet cloth, spray, ice-water) or says where each stops working; none that gives an ordered day-by-day plan for a long outage; none that explains why feeling cooler is not being cooler. I could not watch these videos, so this is from titles and snippets only.",
+      "what_would_go_wrong": "The trials are small (9 to 20 people), short (2 to 8 hours, not days), and in chambers, in a few fixed conditions; the fan result is for 36 C/45% humidity and 42 C, not every heat wave, and the same researchers argue fans do help younger adults and at lower temperatures, so the script must not say 'fans are useless'. The wet-shirt finding rests on nine healthy people at about 34% humidity and the spray result on secondhand reporting. The ice-water soak is from healthy young exercisers, not frail older adults in a blackout, and a viewer could misapply it; the film must say plainly when to call emergency services and that it is not medical advice. The subject touches deaths of older people: it can be told with graphs and plain statements and no victims, and must be kept that way. A real home in a multi-day outage (heat soak of walls, humidity, nights) is not in these studies; the house-warming part would be reasoned, not measured.",
+      "how_long_it_runs": "9 to 12 minutes: a three-day scenario with a decision each day (day one keeping heat out and water; day two the body trials; day three the one rescue move), each trial told as a short watched experiment. More than that would stretch thin evidence."
+    },
+    {
+      "subject": "A generator in a long blackout: how carbon monoxide moves through a house, what distance and what door positions the NIST tests found, and what the newer shut-off generators change",
+      "in_one_breath": "Day four of the blackout you finally get a generator running. NIST built a test house, ran generators in the kitchen, the garage and outdoors, and logged the gas room by room: some set-ups peaked above 10,000 parts per million inside the house, others under 10. This is where to put it, which doors and windows matter, why 'outside' can still fail, and why a cheaper-looking old unit and a new unit with a shut-off sensor behave very differently.",
+      "pull": "Something finally understood plus a skill. A gas you cannot see or smell becomes visible as a curve on a graph that fills one room, then the next, then lingers after the engine stops; once you have seen that, you will not place a generator near a window again. The surprise inside it is that the common rule of thumb (10 ft from windows) was found too short in NIST's model, and that outdoors 'near an open window' is how many failures happen. A calm, quantified treatment is the pull; it is not a fear piece.",
+      "viewer_has_afterwards": "A placement rule they can say aloud (far from every opening, exhaust pointing away, never in a garage even with the big door open, never in the house), a CO alarm check as the first thing done before the lights come on, the knowledge that CO lingers after shutdown so you air the space and do not go back in to 'see', and how to tell whether their own generator has an automatic shut-off sensor.",
+      "best_material": [
+        {
+          "what": "Test-house series with a stock generator in an attached garage across seven door and fan set-ups: peak house CO from under 10 ppm to over 10,000 ppm; worst case was garage bay door closed and the house door open 5 cm; the best set-up (door closed, garage door open 0.6 m, low-emission prototype) cut house CO by 85 to 98 percent; a stock generator emitted roughly 500 to 4,000 grams of CO an hour depending on oxygen and load. The authors say results apply only to the units tested.",
+          "source": {"title": "NIST Technical Note 1781: Modeling and Measuring the Effects of Portable Gasoline Powered Generator Exhaust on Indoor Carbon Monoxide Level", "who": "Emmerich, Persily, Wang; NIST, 2013", "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.1781.pdf"},
+          "read": "the page (full abstract and the results passages that give peak figures; not all 141 pages)",
+          "confidence": "established"
+        },
+        {
+          "what": "Four commercially sold generators with automatic CO shut-off, run in kitchen, garage and near the test house: in the first kitchen test (window cracked 10 cm) the shut-off tripped after about 4 minutes. The report also sets out the two industry standards (shut off at a rolling 10-minute average of 400 ppm or 800 ppm instantly for one standard; 150 ppm average or 400 ppm instantly and a 150 g/h emission cap for the other), and calculates how the blood's CO load builds for simulated occupants. CPSC records in its introduction: at least 753 consumer deaths from generator CO in 2010-2020, usually in enclosed or partly enclosed spaces or outdoors near an open door, window or vent.",
+          "source": {"title": "NIST Technical Note 2200: Carbon Monoxide Concentrations and Carboxyhemoglobin Profiles from Commercially Available Portable Generators Equipped with a CO Hazard Mitigation System", "who": "Zimmerman, Emmerich, Brookman; NIST with CPSC, 2022", "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2200.pdf"},
+          "read": "the page (abstract, introduction and the first kitchen results; not the full 92 pages)",
+          "confidence": "established"
+        },
+        {
+          "what": "Distance study (computer model of CO transport coupled to the air-flow in and around a generic two-story house): the generator needs to be farther than 15 ft; at 30 ft with the exhaust pointing away, peak CO at the house wall fell to 17 percent of the pointing-toward case and indoor CO to 3 percent; but at one wind speed (5 m/s) indoor CO could still reach 107 mg per cubic metre because the wind pushed the plume down without diluting it. The first phase on a one-story house found 15 ft from open windows was not enough, and stagnant air was the worst case.",
+          "source": {"title": "NIST Technical Note 1666: Modeling the Effects of Outdoor Gasoline Powered Generator Use on Indoor Carbon Monoxide (Phase II) and the 2009 NIST news release on Phase I", "who": "NIST for CDC, 2010; NIST news 2009", "url": "https://cdc.gov/carbon-monoxide/media/pdfs/2024/09/NIST_PhaseII_TN1666.pdf"},
+          "read": "the page (abstract of TN 1666 and the 2009 news page)",
+          "confidence": "likely"
+        }
+      ],
+      "can_be_seen": "Better watched than described: the house in plan view with a coloured gas spreading kitchen to dining room to bedrooms over minutes, then fading far more slowly than it rose; the generator moved from garage to 5 ft to 15 ft to 30 ft with the plume curling back toward a window when the wind is slow; the same house with the exhaust turned away. A drawn graph of parts per million against time with the engine-off moment marked is the memorable image. Stills: a test house with sensors in each room, the sensor 1 to 2 inches above the engine, a red shut-off light, an alarm on a hallway wall.",
+      "already_on_youtube": [
+        {"what": "How Close is Too Close for Portable Generators?", "by": "National Institute of Standards and Technology", "how_it_tells_it": "official short explainer of the distance study (title and channel confirmed; content not viewed)"},
+        {"what": "CPSC PSA: One portable generator produces the same amount of Carbon Monoxide as hundreds of cars", "by": "MultiVu (CPSC public service announcement)", "how_it_tells_it": "short public-service message"},
+        {"what": "House filled with carbon monoxide during power outage. Home Standby Generator", "by": "FRUGAL WITH JOHN", "how_it_tells_it": "one home's meter reading"},
+        {"what": "Running generator in garage", "by": "IFixThings", "how_it_tells_it": "one person's garage test"}
+      ],
+      "left_undone": "From titles and snippets: short warnings and one-house demonstrations. None found that walks the viewer through the NIST house room by room over time, shows the two placement results together (the garage with door open, the distance model), explains what a shut-off sensor does and does not fix, or sets it inside a multi-day plan for fuel and noise. I could not watch these videos.",
+      "what_would_go_wrong": "The distance numbers come from computer models of generic houses, not field measurements, and NIST itself says the safe distance depends on house, weather and unit. The indoor garage tests are one manufactured test house and a few generator units. The 2022 shut-off tests cover four models, and older or imported units have no sensor. I found no solid measurement for charcoal or gas stoves indoors (my search returned nothing), so the film must not extend the numbers to them without a source. It touches deaths: the strongest framing is the graph and the placement rule, with the CPSC count said once, plainly, and no victims or scenes; if that cannot be held, drop it. The previous grid-down blackout guide may already have a generator segment, which this would deepen rather than repeat; that is unchecked.",
+      "how_long_it_runs": "8 to 11 minutes: the scenario of choosing a spot (three or four decisions, each answered by a measurement), then the shut-off update and the alarm check. The measured material is deep for this length."
+    },
+    {
+      "subject": "Safe water through a weeks-long outage when taps and kettles are not enough: boil, bleach, sunlight, filter, ordered by what the trials show and what fuel and clear water you really have",
+      "in_one_breath": "The tap says boil it. Does it have to roll for ten minutes? A 2025 CDC review says one minute is plenty, even at altitude, and agencies still disagree. Sunlight in a bottle works, but only on clear water and with weaker numbers than the posters claim; bleach doses double when the water is cloudy; and across 55 real-world trials the filter out-performed chemicals mostly because people actually used it.",
+      "pull": "A skill with a belief or two upset on the way (the long boil, the poster claims for solar disinfection, the idea that the best method on paper is best at home). It is the most practical of the three leads and the least spectacular: its pull is an ordered answer a viewer can use tomorrow.",
+      "viewer_has_afterwards": "A sequence for the week the water goes bad: clear it first (cloth, settling), then choose by what you have (boil one minute at a rolling boil if fuel allows, bleach at the label-checked dose and double for cloudy or cold water, sunlight only for clear water and with the right bottle and a full day or more, a filter if you have one), why fuel and bleach strength matter, and why using any method every time beats the perfect method sometimes.",
+      "best_material": [
+        {
+          "what": "CDC comparison of boil-water guidance from CDC, EPA, Health Canada, DHS and WHO, with a simple model from pasteurization data: at boiling, common germs reach a 3 to 5 log (99.9 to 99.999 percent) reduction in a minute or less at sea level up to 10,000 ft; boiling point falls about 0.5 C per 150 m; WHO lets you take water off once it is at a rolling boil while others say one minute (and three above 6,500 ft); spores survive but are treated as a tolerable risk. It is an opinion piece with a model, not a systematic review, and the authors say data near boiling are scarce.",
+          "source": {"title": "Boil water advisories: variation in guidance (Emerging Infectious Diseases dispatch, Aug 2025)", "who": "Dorris, Miko, Kunz, Hill; CDC", "url": "https://wwwnc.cdc.gov/eid/article/31/8/25-0208_article"},
+          "read": "the page",
+          "confidence": "likely"
+        },
+        {
+          "what": "Cochrane review of 55 trials (over 84,000 people): home chlorine products about 23 percent fewer diarrhoea cases (low-quality evidence), flocculant-disinfectant sachets about 31 percent, solar disinfection about 38 percent in low-income settings (moderate), home filters about half (moderate; ceramic strongest). The authors say effects grow with how consistently people use them, and cannot rank the methods; most trials are in low-income settings with self-reported diarrhoea and no blinding.",
+          "source": {"title": "Interventions to improve water quality for preventing diarrhoea (Cochrane review, 2015)", "who": "Clasen and colleagues; Cochrane", "url": "https://www.cochrane.org/evidence/CD004794_interventions-improve-water-quality-and-prevent-diarrhoea"},
+          "read": "the page (the plain-language results summary, not the full review)",
+          "confidence": "established"
+        },
+        {
+          "what": "Lab study of solar disinfection in Ethiopia: 2 NTU water reached 0.93 log reduction in 3 hours while 81 NTU reached only 0.05; shallow water (5.5 cm) 2.91 log; best combined set-up 2.55 log in 3 hours; weak sunlight (0.6 kWh per square metre) only 0.2 log. Its own abstract overstates ('complete' kill) against its numbers, and the 'optimized' set-up used the depth that tested worst, so it is a cautionary reading.",
+          "source": {"title": "Solar disinfection of drinking water: experimental study, Jimma, Ethiopia (Dessie et al., 2014)", "who": "J Environmental Health Science and Engineering", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3895732"},
+          "read": "the page",
+          "confidence": "disputed"
+        },
+        {
+          "what": "Bleach dosing in emergencies (8 drops per gallon clear, 16 if cloudy; double if cloudy, coloured or very cold per EPA), bleach loses strength with heat and age (one maker: about 20 percent loss a year), diluted bleach degrades within about a day. I saw these only as search summaries of CDC, EPA and a manufacturer statement; no measured dose-correction for aged bleach was found.",
+          "source": {"title": "How to Make Water Safe in an Emergency", "who": "CDC (with EPA emergency disinfection guidance)", "url": "https://www.cdc.gov/water-emergency/about"},
+          "read": "a quotation of it elsewhere",
+          "confidence": "likely"
+        }
+      ],
+      "can_be_seen": "Better watched: bubbles climbing a pot to the rolling boil with a clock; a turbid jar and a clear jar side by side in sun with the 'log kill' bars; drops of bleach clouding and clearing; a graph of water temperature versus pathogen kill time falling away as temperature rises (the pasteurization curve). Stills: clear PET bottles on a roof, a cloth over a bucket, a canister stove with a drawn fuel gauge. The fuel dimension (how many grams to boil a litre, how a breeze doubles it) could be drawn but I found only general stove-test statements, no clean figure.",
+      "already_on_youtube": [
+        {"what": "Many 'how to purify water in an emergency' guides; I did not retrieve specific titles or channels for this lead", "by": "not captured", "how_it_tells_it": "unknown"}
+      ],
+      "left_undone": "I did not search YouTube for this lead specifically, so I cannot say what is left undone beyond: this is the most crowded of the three leads and anything told as a list of methods is already common. What I did not find in the sources is a telling that sets the new boil-time finding, the solar-disinfection reality and the adherence result together in one decision order.",
+      "what_would_go_wrong": "It is the most crowded and least visual lead. The Cochrane figures are from low-income households and diarrhoea counts, not a blackout in a rich city, and the SODIS study is a single-city lab test with an overstated abstract. The boil-time idea is a CDC model, not a measured trial, so the film must not tell viewers to boil less than their own health authority says without that context. Fuel and bleach-age numbers are thin. Without a fresh angle (for example the one-minute versus rolling-boil disagreement as the spine) it will be a competent list.",
+      "how_long_it_runs": "8 to 10 minutes; the evidence behind each method is shallow enough that longer would pad."
+    }
+  ],
+  "best": [
+    "Heat-wave blackout and the body: strongest lead for this lens. A real belief upset (fans) backed by controlled trials with numbers, a wet-shirt skill, and a rescue move; one season and one physics away from the cold and flood films already made; the key moments are core-temperature curves a picture can show at a glance.",
+    "Generator and carbon monoxide: the best-sourced one (NIST measured whole-house data, a 2022 update on shut-off units) and the most watchable process, a gas filling a house room by room; needs careful non-graphic handling and a check that the existing blackout guide has not already used it.",
+    "Safe water through a long outage: useful and real, but crowded and less visual; pitch only with the boil-time disagreement as the spine."
+  ],
+  "looked_at_and_dropped": [
+    {"subject": "Food in the fridge and freezer during a multi-day outage (4-hour, 48-hour rules)", "why": "I found no measured food-temperature trial; the 4-hour/48-hour numbers are agency guidance, not a study. The only measured data are vaccine-storage fridge tests (a fridge with 10 to 15 percent of its volume filled with water bottles held 2-8 C for about 4 to 6 hours unpowered, versus roughly 1 to 2 hours with none; two fridges, vaccines not food). That is a good five-minute segment, not a film."},
+    {"subject": "Keeping one room warm without power (flowerpot and tea-light heaters, one-room shelter)", "why": "Overlaps the frozen-city film already made, and the evidence is weak: the Lund University house measurements say real houses cooled more slowly than models predicted but I only read an abstract with no rates; the Passive House 'hours of safety' brief was blocked to me; the tea-light heater evidence is anecdotal tests plus a student calculation (a tea light is around 10 to 40 W against a room needing far more). The tea-light myth is a nice 90-second belief upset inside another film."},
+    {"subject": "Wildfire-smoke season and the DIY box-fan filter (Corsi-Rosenthal box)", "why": "Real measurements exist (Seattle field study of seven homes: a HEPA air cleaner cut indoor PM2.5 by 48 to 78 percent; indoor/outdoor ratio about 0.56 with windows closed and no cleaner; one DIY box test at 59 percent), but YouTube is full of box builds and tests, it needs mains power so it is not a blackout problem, and the field study is seven homes over two days."},
+    {"subject": "Ice that will or will not bear a load, and fire starting in wet conditions", "why": "Physical and watchable, but they are wilderness-travel problems, not the resource problems of a viewer sitting in a long emergency at home; I did not search them in depth."},
+    {"subject": "Stove fuel needed to boil water", "why": "Only general stove-test statements found (wind of a few mph and lids change fuel use by grams per boil); no clean grams-per-litre source. Kept as a small supporting thread inside the water lead."}
+  ]
+}

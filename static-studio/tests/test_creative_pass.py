@@ -97,7 +97,7 @@ class StoryLengthTests(base.StaticStudioTests):
         ll = read(vd / 'length-lock.json')
         self.assertEqual((ll['mode'], ll['rule']), ('story', self.load_core().STORY_LENGTH_RULE))
         self.assertTrue(cli('direction-lock', '--run', self.run, '--video', 1)['ok'])
-        self.assertEqual(read(vd / 'direction-lock.json')['planning_rules'], 7)
+        self.assertEqual(read(vd / 'direction-lock.json')['planning_rules'], 8)
 
     def test_a_story_length_follows_the_written_story_until_something_is_recorded(self):
         vd, _doc, _first = self.planned()

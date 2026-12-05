@@ -4,9 +4,9 @@
 
 A video is exceptional when a stranger is glad they clicked, stays because they want to, follows it without effort, and tells someone about it afterwards. That is decided mostly before production, by five things this manual and 10 work on in turn: material found by looking harder than the other videos on the subject did; an idea that gives the film a shape of its own; a path on which each step makes the viewer want the next; moments that land because they were prepared and staged; and words and pictures a person enjoys, as from a friend who knows the subject and likes it. Depth and enjoyment pull the same way: a viewer who is enjoying themselves takes in more.
 
-Niches differ in density, humour and narrator distance, and subjects inside one niche differ again. So nothing in this manual is a recipe. **Each method below is a possibility, to be used where the subject invites it and left alone where it does not**; none is a required structure, and no check asks for one. What the result is never allowed to be: a ten-minute encyclopedia paraphrase, a documentary of fake suspense, a row of image prompts read aloud, a list of tips, a pitch, or a school assignment.
+Niches differ in density, humour and narrator distance, and subjects inside one niche differ again. So nothing in this manual is a recipe. **Each method below is a possibility, to be used where the subject invites it and left alone where it does not**; none is a required structure, and no check asks for one. What the result is never allowed to be: a ten-minute encyclopedia paraphrase, a documentary of fake suspense, a row of image prompts read aloud, a bare list of tips with nothing carrying it (a counted list done well is a form some audiences reward), a pitch, or a school assignment.
 
-The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows, two at least (there is no fixed number to fill): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first; explain then do vs do then explain), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). At least one candidate should challenge the most obvious reference formula. Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): what each `changes` (perspective, scale, structure, voice, visualization; between them at least three of these), its `pitch`, its `strongest_case`, its `long_form_risk`, and whether it `challenges_reference_formula` (at least one does). Then `chosen_approach` with its `runner_up` and why it lost, and its `exploration`: what range of ways to tell it was considered and why these approaches cover it. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by what its leading pull asks for ("Where the pull lies": for an inquiry, a genuine open question; for a how-to, how surely and how soon the viewer can use it; for a marvel, how much there is to look at; for a life or a place, how good the company is), and then by richness of evidence, how long it genuinely runs when told well, what it means for people, visual potential, unique viewpoint, feasibility and an ending that is earned.
+The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows, two at least (there is no fixed number to fill): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first; explain then do vs do then explain), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). The form this audience already rewards, done better, is one of them and may be the right one: no approach is asked to break with the references (the test is "Turning the idea": better for the viewer, never different). Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): what each `changes` (perspective, scale, structure, voice, visualization; between them at least three of these), its `pitch`, its `strongest_case` and its `long_form_risk`. Then `chosen_approach` with its `runner_up` and why it lost, and its `exploration`: what range of ways to tell it was considered and why these approaches cover it. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by what its leading pull asks for ("Where the pull lies": for an inquiry, a genuine open question; for a how-to, how surely and how soon the viewer can use it; for a marvel, how much there is to look at; for a life or a place, how good the company is), and then by richness of evidence, how long it genuinely runs when told well, what it means for people, visual potential, unique viewpoint, feasibility and an ending that is earned.
 
 No title, hook or narrator performance can save a premise with only three minutes of substance. If research finds no depth, return to topic exploration *before recording*. Never add invented “facts,” pointless facts, filler, machine-gun rhetorical questions or theatrical fake stakes to reach the duration.
 
@@ -18,20 +18,22 @@ Before a subject is weighed, know what a viewer would get from it, in its own te
 ways, and the first mistake is to force one kind of pull onto all of them. Some kinds, as examples and not a list to
 choose from:
 
-- **a belief upset:** the bird on every pavement is not a wild bird;
-- **a marvel looked at closely:** what is inside a mechanical watch; how a web holds a raindrop;
 - **something finally understood:** why the tide comes twice a day; how a zip closes; why bread rises;
 - **a skill or a use gained:** a knife sharpened so that it stays sharp; how to read a weather map;
+- **a marvel looked at closely:** what is inside a mechanical watch; how a web holds a raindrop;
 - **a world entered:** a night at a fish market; a day in a medieval kitchen;
 - **a life or a thing followed through time:** one coin from the mint to the hoard; a river from spring to sea;
 - **a what-if followed honestly:** a year of rain, worked out from what is known;
 - **a process watched:** glass blown; a bridge span floated into place;
 - **a problem and how people beat it; a mystery and how far it has been solved;**
-- **a true absurdity enjoyed:** what somebody once solemnly wrote down.
+- **a true absurdity enjoyed:** what somebody once solemnly wrote down;
+- **a belief upset:** the bird on every pavement is not a wild bird.
 
-Most good subjects have more than one, and one of them leads. Name it in a sentence, as what the viewer gets ("you
-will never look at a pigeon the same way"; "after this you can sharpen any knife in the house"; "eleven minutes
-inside a machine you own and have never seen"). The leading pull decides most of what follows: what the research
+The order means nothing, and no kind is the model for the others: in particular, a subject is not stronger for
+having a belief to overturn, and most good ones have none. Most good subjects have more than one pull, and one of
+them leads. Name it in a sentence, as what the viewer gets ("after this you can sharpen any knife in the house";
+"eleven minutes inside a machine you own and have never seen"; "you will never look at a pigeon the same way"). The
+leading pull decides most of what follows: what the research
 digs for, what the opening offers, what holds the middle, what the ending is. A film that treats a marvel as a
 mystery withholds what it should be showing; one that treats a how-to as a revelation delays what the viewer came to
 do; one that treats a quiet subject as a thriller sounds false inside a minute.
@@ -50,11 +52,140 @@ What the pull is not: fame, size, a death toll, a shocking claim, or the effort 
 sensationalism", below). A quiet pull honestly named beats a loud one dressed up, and a subject does not need a twist
 to be worth a viewer's time.
 
+## Who wants it, and how we know (appetite)
+
+A subject can be true, deep and well made, and still be a film nobody chooses. The material is half of the question.
+The other half is whether a real person, scrolling past a hundred other videos, would pick this one and be glad they
+did. That half is reasoned from evidence too, and it is the half a director most easily fools itself about, because
+it is always interested in the subject it has just researched.
+
+**What counts as evidence, and what does not.** Evidence is what real viewers did or said: which videos they chose
+when offered, in what numbers beside what that channel usually gets; what they are still finding years later; what
+they thank for, ask for and complain about in comments; the questions they type. It is found wherever those
+viewers are: on the platform first, and also in forums, in what a search box suggests, in what sells and what the
+press keeps returning to. Not evidence: the director's own
+interest; a simulated reader's click (the shelf, a paper cut: 06); several of our own agents agreeing; how hard the
+research was; and the fact that nothing exists on the subject. Each of those is a reason to look, never a result.
+
+**Start with the references: they are proof, not only models.** The owner chose them because they travelled. Once
+the niche is locked, read each member's public standing in the browser (`static_core.py public-figures --run "RUN"`
+lists their watch pages and shows what is on record, with the sums done): its views and date, its channel's size,
+and, from the channel's own list of videos (follow the channel link on the watch page, never a guessed address;
+where the page is gone, a search for the channel's exact name is following, not guessing), what
+that channel usually gets (the middle of its latest uploads, leaving out those too young to have settled; say how
+many and how old. An older video is set beside what its channel got around its own time, read from the uploads
+next to it on the list, never beside this month's; where that cannot be read, say it is measured against today's
+usual and count it as above or below by an amount not known. A channel that uploads daily, is only weeks old, has only a
+handful of videos, or changed its subject has no simple "usual":
+say so, and say what the video is measured against instead). Write the rows in
+`20-analysis/audience/public-figures.json` (07), label `[M]`, with the day they were read; a page that cannot be
+read gets `unread` with what was tried. Nothing in the studio fetches these: they are read as a person reads them.
+Then write what they show in `20-analysis/audience/appetite-notes.md`, once for the niche:
+
+- *What this audience chose.* Which references stand far above their own channel's usual, and what those share that
+  the others lack: the subject, the promise, the picture, the question in the title.
+- *What the same audience passed over.* On each channel's list, the videos that fell far below its usual teach as
+  much as the ones that flew: the same maker, the same craft, the same subscribers, and a subject or a promise people
+  did not pick. (A sequel at a tenth of the original says the promise was the event, not the series.) Lean on
+  this only where the same followers were clearly offered both kinds. Where a channel's whole list but its one hit
+  sits in the hundreds, hardly any of it was shown to anyone and its "passed over" says almost nothing: read
+  several such one-hit references together, as one pattern across channels that do not know each other.
+- *What it has never been offered.* Promises of the kind it chose that nobody on these channels has made. This is
+  where an opportunity no popular video has demonstrated lives: not in "what the references don't do", which is
+  endless, but in what the evidence says this audience wants and has not been given.
+
+Look at each reference's title and thumbnail together, as the viewer met them (the thumbnails are in the references
+folder): what is promised, what is shown, what is held back, and which packages travelled furthest. A package read
+by its title alone, because the picture was not seen, is said to be that.
+
+**Reading a figure.** A view count is the easiest number in the world to misread. Read each one:
+
+- *Against its own channel, never against another channel's raw count.* A video at six times its channel's usual
+  travelled on its subject and its package. The same count on a channel ten times the size is an ordinary day.
+- *With its age.* Views a day, and where the video is in its life: a week-old one is still climbing; an old one still
+  found every day has a long life, which is what appetite for a skill or a lasting question usually looks like (many
+  modest videos that never stop being watched, rather than one giant).
+- *With what drew it.* The subject; the package (title and picture); a format or a series; the maker's fame; a news
+  moment; a collaboration; a Short (never compared with a long video). Only the first two carry over to our film. A
+  channel that is itself the draw proves little about its subjects.
+- *With its honesty.* A title and picture that promise what the video does not give can draw millions. That is
+  evidence for the pull of the promise and against the telling, never for both. The comments say which (thanks and
+  lines quoted back, or complaints and "saved you ten minutes"), and so does whether the channel's next videos held.
+- *As one case.* One outlier is an anecdote. The same promise succeeding on several small channels that do not know
+  each other is a pattern. Channels copying one title in the same weeks are one wave, not separate cases: count
+  the first, read the falling line of the copies as the shelf filling up, and ask whether the wanting will outlast
+  the wave by the time our film exists.
+- *In its season.* A figure made in a subject's season (heat in July, snow in January, an anniversary, a news week)
+  says less outside it. Say when our film would come out and whether the wanting is seasonal.
+- *For whether it was really offered.* A video that got nothing on a channel nobody follows was hardly shown to
+  anyone, and says little against its subject. "Offered and passed over" needs an offer that reached people: a
+  channel whose other videos travel, or several separate attempts on channels that do. Even then a hit's near-twin
+  can fail on its own channel: chance and the platform's push are in every figure, in both directions. A dozen
+  look-alike videos on one premise, posted in the same weeks by channels with no reach and seen by almost nobody,
+  are neither "nobody tried" nor "tried and passed over": they say nothing about the wanting, and they do say the
+  shelf is filling with that form, so ours must not look like one more of them.
+- *For what it cannot say.* Views show what was clicked and how widely a video was shown. They never show how much
+  of it was watched or whether it was enjoyed, they are not retention, and they do not forecast our film.
+
+**When the search finds nothing.** An empty field is a question with three answers, and they lead to opposite
+decisions: nobody has tried it (unknown: look at what is near it for whether anyone would want it); it was tried,
+competently, and passed over (evidence against); or the look did not reach (nothing is known yet). "Nobody has made
+this" is never, by itself, a reason to make it. A crowded field is no reason to drop a subject either: it proves the
+wanting and leaves one question, why a viewer would pick ours from that row. The answer is not always something
+new ("Choose a video, not a subject", below).
+
+**When a page cannot be reached.** A page that will not open is an obstacle to work around, never a verdict on the
+subject and never a question for the owner. Say plainly that it was not reached (`reached: false`), then read what
+can be reached: the questions people ask about it and how often; the threads where they argue about it; what a
+search box suggests after its first words; whether books, courses or products on it sell; what the press keeps
+coming back to; what this same audience chose nearby (the references' figures already on record). Evidence of that
+kind can carry a strong case, and often says more about wanting than one view count does. Then decide yourself: if
+what was read makes the case, the subject stands on it, with what remains unknown said in `assumes`; if it does
+not, set the subject aside (with what was tried, so a later run can take the look) and choose another. Never guess
+what the unread page would have said, and never fill the gap with a simulated reader.
+
+**The standing of a finalist's appetite** is said in one word, as a claim's confidence is
+(`candidates[].appetite.standing`):
+
+- `direct`: this subject, or this promise, was offered and chosen: real videos, read, standing well above their own
+  channels' usual, for reasons that carry over;
+- `ordinary`: it was offered by channels that reach people and landed at about their usual: taken when it comes
+  from someone they already follow, neither lifted nor passed over. It shows a subject a channel can carry, and
+  does not show one that travels by itself;
+- `indirect`: nothing shows people choosing this itself, but what is near it points to it: the same promise on other
+  subjects, the neighbouring subject, questions people ask, requests under the references;
+- `against`: it was offered competently and passed over;
+- `untested`: a look that reached found nothing competent. Unknown;
+- `unread`: neither the platform nor anything else that shows wanting could be read (`tried` says what was
+  attempted). Nothing is concluded. Read other evidence first ("When a page cannot be reached"); a subject that
+  still has nothing read behind it is set aside by the director, not sent to the owner.
+
+One film can stand differently for its subject, its promise, its form and its length (people chose the subject as
+a four-minute demonstration; nobody has been shown choosing it at fifteen; they chose the place with a person
+standing in it and passed over the narrated explanation): the word is for the film this lead describes, its promise
+in its form, and the reading says what was chosen in another shape. Where no word fits, take the nearest and say
+the plain case in the reading: the word files the record, the reading is the judgement. A lead set aside before any look was taken is `unread`, with `tried`
+saying that no look was taken and why.
+
+A standing describes the evidence and decides nothing. `direct` is not permission: the field may be full, or what drew
+those viewers may not carry over. `untested` and `indirect` are not refusal: the strongest films are sometimes the
+first of their kind, chosen because everything near them points the same way, and an original idea needs no
+look-alike hit to stand on. And no standing is a reason by itself: writing "untested" or "a bet" beside a weak
+subject leaves it exactly as weak ("Choose a video, not a subject", below).
+
+**Appetite looks different in different subjects,** and no kind is the model for the others (examples, never
+categories): for a skill, people looking for the problem year after year; for a story, the same kind of story
+travelling on channels that do not know each other; for a mechanism or a marvel, the "how it works" and "inside it"
+videos that outran their channels; for a what-if, the family of premises it belongs to; for something calm, long
+lives and comments that say what people use it for; for comedy, a premise or a format that keeps returning. A subject
+does not have to overturn a belief, and it does not have to have been a hit already.
+
 ## Finding the subject (topic discovery)
 
-Before any approach or treatment, find the strongest subject the user's scope allows, and write the reasoning in
+Before any approach or treatment, find the strongest video the user's scope allows, and write the reasoning in
 `direction.json` → `subject` (07). A weak subject is rarely rescued by production; an ordinary-looking one may hold an
-exceptional explanation. The material decides this, not polish, fame or drama.
+exceptional explanation. Two things decide this together, never one alone: the material (what is true, deep and can
+be shown) and the appetite (who wants it, and how we know). Not polish, fame or drama.
 
 - **Scope first.** The user gave a niche, a subject inside it, an exact topic, or an exact story or concept
   (`scope.kind`; their own words in `user_words`; the locked niche in `niche`). Inside a niche the subject is ours to
@@ -75,7 +206,9 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   a comedy its premise and timing (examples, not categories). Read also what real viewers of these videos say
   under them and ask elsewhere (`audience-notes.md`): what they repeat back is what they valued, and the questions
   they type are already in the next viewer's head. A comment is a lead about curiosity, never a fact and never a
-  measure of watching. Write it in `audience_value`.
+  measure of watching. And read what this audience has really chosen and passed over (the references' public
+  figures and their channels' lists: "Who wants it, and how we know"). Write it in `audience_value`: what this
+  audience comes for, and what shows it.
 - **References as evidence.** Each card's `moments_that_matter` (01) records, with times, what a reference does to make a
   development matter (observed) and why that may work (interpretation, kept apart). `from_references` names those that
   shaped the search. They show where value may lie; they never confine us to their subjects, and a technique seen in a
@@ -87,14 +220,19 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   alternative that loses only because it was never read was never compared. The checks name one ruled out on search
   summaries alone, and refuse an open scope where every alternative was. Comparable depth matters more than many
   candidates.
-- **Leads from more than one place.** One mind searching from memory returns what it already half knew. Widen the
-  search by where leads come from, not by how many there are: what this audience already rewards and what the
-  existing videos on the scope leave undone; what the field has found in the last few years; what people really
-  ask; the thing in the viewer's own home or street; what can be seen and watched happening; what a specialist tells
-  friends at dinner. Where the scope is open and the choice matters this much, separate scouts with different
-  lenses find what one search does not (`templates/subject-scout-brief.md`; 00 §7): as many as the scope needs,
-  and none for a narrow scope or an exact topic. Every lead comes back as what the viewer would get ("Where the
-  pull lies"), with a source read and a look at what already exists on it.
+- **Leads from both sides.** One mind searching from memory returns what it already half knew, and a search that
+  starts only from the research returns what is interesting to research. Widen the search by where leads come
+  from, not by how many there are. From the side of the viewer: what this audience has chosen and never been
+  offered (the appetite notes); what people really ask and look for; what the viewers of the nearest videos were
+  left wanting; the thing in the viewer's own home or street. From the side of the material: what the field has
+  found in the last few years; what can be seen and watched happening; what a specialist tells friends at dinner;
+  what the existing videos on the scope leave undone. Where the scope is open and the choice matters this much,
+  separate scouts with different lenses find what one search does not (`templates/subject-scout-brief.md`; 00 §7):
+  as many as the scope needs, at least one of them starting from the viewer's side, and none for a narrow scope or
+  an exact topic. Each brief's `{{APPETITE}}` slot takes the appetite notes (or says plainly that they are not
+  written yet). Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
+  who would want it and what shows that, and an honest word on whether the platform was really reached. Scouts that
+  agree are one mind agreeing with itself: a lead is confirmed by evidence, never by a count of scouts.
 - **Research the material, not titles.** For each promising candidate (an event, a mechanism, a phenomenon, a problem
   and its solution, a method, a question, a relationship, a transformation, a concept), find what genuinely makes it worth a
   viewer's time: `what_happens` (what is discovered, explained, shown, experienced or done), `why_it_matters` (within this
@@ -164,36 +302,139 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   is written to it.
 - **Can we make it?** `feasibility`: whether stills, drawings, maps, shots that move, voice and music can carry it;
   and, for anything the viewer will copy, whether it can be shown exactly (04, "Choosing the instrument").
-- **How many.** No fixed number: research until a strong decision is supported, and stop there. An open scope (a niche,
+- **How many.** No fixed number: research until a strong decision is supported, and stop there. Leads that
+  overlap (two scouts' versions of one trouble, a subject and one of its chapters) are joined into one finalist,
+  said to be joined, and sized from their parts. An open scope (a niche,
   a subject, an exact topic's angles) needs at least one researched alternative, because a choice with nothing to choose
   from is the first idea that came up. Compare genuinely different alternatives, not five versions of one idea.
+- **Weigh each finalist as a video, while you are still choosing.** A subject is never chosen; a video is. For each
+  finalist (the scouts do part of it as they go; the director takes the look for the finalists itself, in the
+  browser, which reaches the platform where web search and fetch do not; where even that fails, "When a page cannot
+  be reached" says what to read instead):
+  - *Look.* Search the platform for the words a viewer would type, in more than one wording (the how-to words and
+    the what-if words bring up different shelves). Read what comes up: who made each video and
+    when, its figures beside its own channel's usual, how it tells the subject (its angle, its opening, what it
+    leaves out), and, under the nearest ones, what the comments thank for, ask for and complain about (where they
+    would not load, say so and claim nothing about what viewers say). What those videos leave undone is a lead for
+    the idea ("Turning the idea"), which is why the look comes before the choice. A results page, a watch page and
+    a channel's list are read as page text; when the text comes back with little more than the player, the page
+    has not drawn its lists (a hidden browser pane does this), and the same figures are read from the page's own
+    data with the browser's inspection tool or from its accessibility tree. Say which was used. Comments and
+    pictures are not in that data: they draw only while the pane is on screen. Bring it on screen first where you
+    can (`mcp__ccd_view__show_pane`, pane `preview`); where you cannot, say they were not seen.
+  - *Record its appetite* (`candidates[].appetite`, 07): `looked` (where, for which words, and whether the look
+    `reached`); `evidence`, one row for each real thing found (`what` it is and `by` whom; its `relation` to this
+    video: `same_subject`, `same_promise`, `neighbour`, `question`, or a `reference`; its figures as the page showed
+    them, with `channel_usual` or what else they are `measured_against`; how it was `read`: `watched`, its `page`, a
+    `listing`, or only a search `summary`, which is a lead and never a reading; the day (`read_on`, on the row or
+    once for the whole reading); which way it `points`: `for`,
+    `against` or `unclear`; what it `shows` and its `caveat`; its `url` where there is one, so that anyone can open
+    it); the `standing` those rows give; the `reading` in words (who wants this, how we know, how far the evidence
+    goes); and `why_pass`, the strongest reason a viewer would scroll past it. Rows against are written down like
+    rows for. `static_core.py public-figures --run "RUN" --video NN` shows every row with the sums done.
+  - *Give it its promise* (`promise` on each finalist; the chosen one's is `selection.promise`): a `working_title`, a
+    `thumbnail_idea` (the one picture, in words) and `viewer_expects` (what a person who clicks on those two expects
+    to get). Write it looking at the real results page it would appear on, and turn the subject once or twice first
+    ("Turning the idea"), so that each finalist is compared at its best and not as a topic heading. A turn that
+    needs material nobody has read yet is a lead to research before it is a finalist: read its source, then weigh
+    it. For advice, the
+    promise is what the viewer will do and understand, never a result in their own body, home or wallet. A title
+    that sets two true things side by side so that one seems to cause the other promises that cause: what the
+    material does not say, the title may not imply. A subject
+    you cannot write an honest, specific promise for is a subject not yet understood.
+  An alternative with no promise and no appetite reading was compared as a subject, never as a video: the checks
+  refuse an open scope where every alternative was, and name each one that was. Depth follows the decision: a lead
+  that falls at the first look gets one results page, its promise and its standing, and that is enough to turn it
+  down honestly; the leads the choice lies between get the full look, with the channels' usual read for the rows
+  the decision turns on (a row whose channel was not read says `measured_against` what, or that nothing was). Where
+  no one word fits a lightly read lead, take the nearest and let the reading say which way its rows lean.
+- **What already exists on the chosen one.** `selection.coverage` (07): `exists` (each one: `what`, `by`,
+  `how_it_tells_it`; one known only from its title, description and chapters says so there: "not watched"), or `none_found` in a sentence when a look that reached found nothing, or `not_reached` (what
+  was tried, and what was read instead) when the place could not be opened, and `this_film_adds`:
+  what a viewer who has seen those gets here that they did not get there (the same thing done better counts, when
+  you can say what a viewer would notice). The look itself is written once, in the candidate's `appetite.looked`.
+  Copy nothing you find; the point is to know where this film stands.
+- **Choose a video, not a subject.** A finalist is chosen only when all five of these can be said honestly, in words
+  a stranger would accept, with the evidence beside them:
+  1. *Someone wants it.* Who, and what they chose or asked for that tells us.
+  2. *They would pick it.* The title and the picture say something specific and true, and beside the real videos it
+     would sit among there is a reason to click this one.
+  3. *The first half minute proves the click right* (10 §4).
+  4. *It keeps paying.* The material fills its own size with something in every stretch (its `runtime`, its `payoff`).
+  5. *They leave with something the nearest videos did not give them,* or with the same thing done better in a way
+     they would notice.
+  These are questions, never a score: a finalist strong on four and empty on one is turned again (another angle,
+  another promise) or dropped, not averaged. What usually makes one weak: it is **generic** (its title would fit a
+  hundred videos and its promise names no viewer); it is **crowded with nothing to add** (the viewer has had this
+  promise from bigger channels and ours gives no reason to pick it from the row); it is **ours, not theirs** (fascinating once
+  explained, with no reason to click before the explanation); it is **thin**; or its honest title is dull and its
+  exciting title is false. How the common cases are weighed, as judgement and never as a table: *wanted and open*
+  is the strongest ground there is; *unproven and open* can be the best film of all or nobody's, and rests on
+  what is near it (the same promise chosen on other subjects, the question people already ask); *offered and
+  passed over* is dropped unless you can show what the earlier videos got wrong in the offer and that people wanted
+  the thing itself. *Wanted and crowded* depends on what kind of wanting it is, and the two kinds are weighed
+  differently:
+  - *An answer* (why, where from, what really happened). One good telling uses the question up for whoever saw it.
+    Ours has to give what those left open: the part they skipped, the question their own viewers asked under them,
+    the correction, the deeper or closer look.
+  - *A want that comes back, or viewers who renew* (a skill to learn, a problem to fix, a routine to follow, a
+    thing to make, something to enjoy again). Nobody has "already seen it": new people arrive every week, and many
+    who watched the classic are still stuck. A full shelf there is standing demand. The question is not what is new
+    but why this one from the row, and the answer has to be visible before the click: who exactly it is for; the
+    sticking point it gets them past; a clearer, more complete or more honest way through; a plan they can follow
+    and check; a form that shows what was only ever talked through. No surprise, finding or twist is needed for
+    that, and none is asked. "Better made" is no answer while it is only our opinion of our own film; it is one as
+    soon as you can say what a viewer sees in the title and the picture that tells them so.
+
+  For both, read whether newcomers still travel there: a recent video from a channel of ordinary reach standing
+  well above its usual says the door is open; a run of recent ones at or under their usual says the subject now
+  carries a channel and no longer lifts one. A subject is never turned down for being plain, familiar or without a
+  surprise: only for being unwanted, or for giving no one a reason to choose ours.
+- **Write the audience case, for every choice.** `selection.audience_case` (07): `who` wants this video and the
+  moment they would choose it; `why_they_click`, in their terms; what that `rests_on` (rows of the chosen subject's
+  appetite, or references whose figures were read: at least one thing that was read and points to wanting, which
+  may be a question people keep asking or what they chose nearby as well as a video; a row known only from a
+  search summary is a lead, and carries nothing until a page behind it is opened); what it `assumes` that is not
+  known (with direct evidence, that what drew those viewers carries over to our film; without it, everything the
+  neighbours cannot show); and `would_fail_if`, the strongest case against it and what the film does about that.
+  Where a near video exists, set ours beside it in `why_they_click`, title against title and reward against reward.
+  Where the idea is new, no comparable hit is asked for: say what in the evidence makes the step from what people
+  already chose or asked to this film a short one, and why they would take it. That reasoning is the case, and it
+  is held to a higher standard than a count would be, not a lower one. The case is asked whatever the standing,
+  because figures never prove a choice and a label never excuses one. It has to convince someone who does not care
+  about the subject. If you cannot write it without wishing, the finalist is not chosen.
+- **Turn a pool down when none deserves a film.** If no finalist clears the five questions, none is produced: a
+  subject is never chosen because it was the best of a weak pool, and never because its missing evidence was written
+  down. A pool that came back as topic labels (no viewer, no reward, nothing looked at) is not yet a pool: it goes
+  back to the search before it is weighed. Say what was turned down and why in `research-notes.md` (and `subject.turned_down` when a direction is
+  written later), keep the evidence (the appetite rows of what was set aside, and the best turn found for it, so
+  that a later search does not take the same look again), and search again from the other side (from the viewer's side if the first
+  search came from the material, or the reverse), not through the same lenses. A second pool that also fails means
+  the search was too narrow, not that the scope is empty: widen it inside the scope (other corners of the niche,
+  other kinds of pull, other viewers of it) and keep the bar where it is. This is the director's own work from
+  start to finish: the owner is not asked to pick among weak ideas, and the bar is never lowered to end the search.
+  One case is different. The owner's own exact topic or story is theirs: it is developed at its strongest angle and
+  promise, never refused and never held up. If its appetite reads weak or could not be read, the audience case says
+  so honestly (the checks hear that as advice there), and the plan they approve and the release sheet say it once,
+  in a plain line. Turning a pool down is a result of the work. The expensive mistake is the film nobody chose.
 - **Choose in words, on the evidence.** `selection`: the candidate, `why` it is the strongest opportunity in scope, the
   material the choice rests on (`decisive_material`), and for each alternative why not (`over_alternatives`: one entry
-  per candidate, each its own reason). Say when it was close. No scores, weights or thresholds. Put every reason through
+  per candidate, each its own reason). Say when it was close. No scores, weights or thresholds, on either side: no
+  view count, multiple or share decides anything. Put every reason through
   the swap test: if it would still be true with another candidate's name in it ("it changes how the viewer sees X"), it
   explains nothing, and the checks refuse reasons two candidates share. Signs of a shallow choice, to catch in yourself:
   the first plausible search result; fame doing the work; a reference's title repeated without further research; a
   sensational claim preferred over better-supported material; conflict or a climax assumed where the subject offers
-  understanding; material that can't fill the length.
-- **Look at what already exists, while you are still choosing.** For each finalist (the scouts and candidate
-  researchers do it as they go), search the platform and the web for what a viewer can already watch on it: the videos
-  that come up for the words a viewer would type, who made them, and how each tells it (its angle, its opening, what it
-  leaves out). What they leave undone is a lead for the idea ("Turning the idea"), which is why the look comes before
-  the choice and not after it. Write it
-  in `selection.coverage` (07): `looked` (where, and for which words), `exists` (each one: `what`, `by`,
-  `how_it_tells_it`), or `none_found` in a sentence when the search found nothing, and `this_film_adds`: what a viewer
-  who has seen those gets here that they did not get there. A crowded subject is not a reason to drop it and an empty
-  one is not a reason to choose it: the question is what this film gives. View counts say what was clicked, never what
-  was watched to the end or enjoyed: note them as popularity if you like, never as proof that a way of telling works.
-  Copy nothing you find; the point is to know where this film stands. The checks ask only that the look was taken and
-  written down: no count, score or share decides anything.
-- **What it will be clicked for.** With the subject, write the promise the film will be chosen by (`selection.promise`):
-  a `working_title`, a `thumbnail_idea` (the one picture, in words) and `viewer_expects` (what a person who clicks on
-  those two expects to get). It is a working promise, revised freely as the film takes shape, and it is what the
+  understanding; material that can't fill the length; an empty field read as an opening; a simulated reader's click,
+  or scouts agreeing, read as demand; a big channel's raw count read as appetite for its subject; your own interest
+  standing in for the viewer's; something new preferred to something wanted done better; a label ("untested", "a
+  bet") written where a reason should be; a good subject dropped, or sent to the owner, only because one page would
+  not open; a new idea refused only because nobody has made its twin; a plain, familiar subject dropped only
+  because it holds no surprise.
+- **What it will be clicked for.** The chosen finalist's promise becomes the film's working promise
+  (`selection.promise`), revised freely as the film takes shape. It is what the
   treatments, the opening and the readers are held to: the script's cold reader is given the title and says by which
-  line the film's offer was clear (06). For advice, the promise is what the viewer will do and understand, never a
-  result in their own body, home or wallet. A subject you cannot write an honest, specific promise for is a subject not yet
-  understood.
+  line the film's offer was clear (06).
 - **Carry the value forward.** `value_to_carry`: the findings the film must deliver (`what`, `why_it_matters`,
   `certainty`; `rests_on`: the material ids it stands on, never said more surely than they allow; `needs_first`: the
   values the viewer must hold before it). Each is carried by a beat (`carries` in the beat map), after what it needs
@@ -215,8 +456,11 @@ exceptional explanation. The material decides this, not polish, fame or drama.
   notes feed nothing.
 
 `direction-lock`, `plan-check`, `shot-check` and the media gate check that this reasoning exists, is specific, rests on
-read sources, keeps the scope and reaches the beat map, the script and the pictures. Whether the subject is worth a
-viewer's time, and whether a source deserves trust, is the director's judgement, not theirs.
+read sources, keeps the scope and reaches the beat map, the script and the pictures. On the appetite side they check
+that the look was taken and said honestly, that a standing claims no more than its rows carry, and that the choice
+rests on something that was read (planning rules 8: a direction locked before them hears them as advice, 10 §3).
+Whether the subject is worth a viewer's time, whether the audience case convinces, and whether a source deserves
+trust, is the director's judgement, not theirs: a record that passes the checks is not thereby a good choice.
 
 ## Opening the subject up (research that finds what fascinates)
 
@@ -225,11 +469,12 @@ worth a viewer's time is usually one layer further down, and a video cannot be m
 for it. Ways of getting there, to be used as the subject invites:
 
 - **Ask the questions that open this kind of subject.** They differ by kind, and a subject is often two kinds at once:
-  - *an origin, a history, a piece of science:* what does nearly everyone believe that is wrong or only half right,
-    and where did that belief start; **how does anyone know** (the method is often the best story in the subject);
-    who found out, what were they looking for, and what surprised them; the oddest piece of evidence; the number that
-    changes the scale, and what it compares to; what is still argued, and by whom; what it was like to be there (the
-    place, the object in the hand); what it cost, and for whom;
+  - *an origin, a history, a piece of science:* **how does anyone know** (the method is often the best story in the
+    subject); who found out, what were they looking for, and what surprised them; the oddest piece of evidence; the
+    number that changes the scale, and what it compares to; what is still argued, and by whom; what it was like to be
+    there (the place, the object in the hand); what it cost, and for whom; and, where there is one, what most people
+    believe that is wrong or only half right, and where that belief started (many good subjects have no such belief,
+    and none is needed);
   - *a mechanism, how something works:* what would go wrong without each part; what is the clever bit an engineer
     admires; what does the usual explanation get wrong; where is it in the viewer's own house; what did the first
     version look like, and why did it fail;
@@ -245,6 +490,9 @@ for it. Ways of getting there, to be used as the subject invites:
   - *a light or comic piece:* what is true and absurd; what somebody solemnly wrote down; who was sure and wrong;
   - *any of them:* what a specialist tells friends at dinner; what a viewer could check for themselves tomorrow; the
     absurd true detail.
+- **Ask what the viewers of the nearest videos were left wanting.** Their comments (`audience-notes.md`) name the
+  question nobody answered, the part that went too fast, the claim they did not believe, the thing they wished had
+  been shown. Each is a hunt, and a film that answers them gives its viewer what the others did not.
 - **Dig where you were surprised.** Your own surprise while reading is the best instrument available. Follow it to
   the source. A surprise that survives the primary source is a find; one that dissolves there was a rumour, and that
   is worth knowing too (the film can say "the story everyone tells is not in the record").
@@ -266,7 +514,8 @@ for it. Ways of getting there, to be used as the subject invites:
   in full by the director before the script is written, not through a summary: what a reader will later miss is
   usually already in the primary paper.
 - **Separate searchers find different gold** (`templates/research-hunter-brief.md`, one hunt written for each; as
-  many as the subject needs). What two of them return independently matters; what one of them alone found is often
+  many as the subject needs; its `{{APPETITE}}` slot takes the chosen subject's appetite reading and audience case,
+  so that the hunt serves the viewer the film was chosen for). What two of them return independently matters; what one of them alone found is often
   the best thing in the film.
 
 The story bank (`30-research/video-NN/story-bank.md`) holds the result: each find with its source, how sure it is,
@@ -300,10 +549,22 @@ different.** Difference for its own sake is as much a formula as imitation, and 
 a new one chosen to be new. What the existing videos leave undone is a lead; so is whatever our own earlier films
 did by habit (the films ledger, 00 §6). Neither is a rule.
 
+**From subject to concept.** A concept is the subject, turned, with its promise: what the film is about, what it
+does with that, and what it is clicked for, said so that the three are one thing. Finalists are turned before the
+choice and not after it, so that each is compared at its best ("Finding the subject"). Before trusting a concept,
+follow its promise all the way down: the title and the picture make an offer; the first half minute proves the click
+right (10 §4); every movement pays something toward the offer or beside it; the end gives what was offered and a
+little more. A concept that cannot be followed down that line (a title the material cannot open on, a middle that
+only delays, an ending that gives less than the picture promised) is not ready, whatever its subject. And original
+means that the viewer gets here what the nearest videos did not give them: a better question (often one they typed
+under those videos), deeper material, a clearer or closer way of showing it. It never means unfamiliar.
+
 The ideas worth a real comparison become the `approaches` (above). Where a second mind would turn the material
 differently, a treatment writer can be asked for an idea before being asked for a treatment (10).
 
-A worked case, as an illustration of the work and not a pattern to copy. First research on the city pigeon returned
+A worked case, as an illustration of the work and not a pattern to copy (a subject named anywhere in this manual
+is an example and never a lead: when one turns up in a pool it is weighed like the others, on what is read today,
+and earns nothing from having been printed here). First research on the city pigeon returned
 the obvious film: tamed long ago, kept for meat, dung and messages, then let go, now called a pest. Turned: it
 becomes the viewer's own (start on their street, with something they can check tomorrow: wild animals of one kind
 look alike, and no two birds in this flock do), the question changes (from "where did pigeons come from" to "what
@@ -342,7 +603,7 @@ Each profile should capture, with reference IDs and timestamps:
 - **Narrator personality:** what voice characteristics appear to suit this audience and why.
 - **Visual and cinematic language:** what the references accomplish visually, and where they fall short.
 - **Pacing and breathing room:** where references slow down and speed up, and whether the rhythm appears intentional.
-- **Originality gap:** what these references don't do that could be genuinely compelling to the same audience.
+- **Open appetite:** what this audience has shown it wants and has not been given, or has been given badly, with what shows it (the references' public figures and their channels' lists, read as "Who wants it, and how we know" says; `[M]` for a figure, `[I]` for what is read into it). What the references merely don't do is not a gap until something shows a viewer would want it.
 - **What to avoid copying:** distinctive aesthetic choices, structural devices, or voice identities that belong to those creators.
 - **How picture, voice and sound work together** in these videos, from their watch sheets and measurements (`av-profile`, 01): the rhythm of cuts against sentences, where the voice lifts or settles, where music sits, what each does when the story turns. Label measured `[O]` and inferred `[I]`; note what makes them enjoyable, not only what they contain.
 
@@ -361,7 +622,7 @@ Before writing complete narration, write the episode-specific creative strategy 
 - How factual information becomes an enjoyable experience rather than an information delivery.
 - What visual storytelling contributes beyond illustrating spoken words.
 - How the narration should sound and breathe for this story: its register, where it slows or quickens, and the few moments (if any) that must land in silence. Read this against the references' measured delivery (`pace-profile`: their pace and how they pause), not copied from it. 03's pauses and 05's voice and tag choices carry out what this says; they never invent their own.
-- What makes the execution distinct from the references.
+- What it keeps from the form this audience already rewards, what it changes, and what the viewer gains from each (`distinct_from_references`: distinct is never the aim by itself).
 
 A quiet, reflective video can be exceptional. So can a playful, energetic one. Humour, tension, an emotional beat or a question to the viewer belong where this material offers them, and nowhere because a format expects them.
 

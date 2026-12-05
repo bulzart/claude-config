@@ -183,7 +183,8 @@ No numbers decide this. Two things do:
    treatment unfolds (its movements, without your marks of where the promise is delivered) and says when it would
    first get what the video promises and whether the middle would hold it. `review-record` seals its findings. Answer each one.
 2. **Your decision, with reasons.** Which treatment sustains the whole runtime (not the best first 30 seconds),
-   fits the subject's truth and the audience's purpose, and is most distinct from the references; and what you take
+   fits the subject's truth and the audience's purpose, and keeps the promise the subject was chosen on (distinct from
+   the references where that serves the viewer, never for its own sake); and what you take
    from the others. Write it in `decision`, with `carries_payoff`: how the chosen treatment makes the payoff land;
    `promise_and_delivery`: how it keeps the opening's promise (where it is delivered, what the viewer gets while
    waiting, and what the blind reader said about it); and `length_fit`: how its telling compares with the format,
@@ -202,7 +203,9 @@ treatment's movements and the narrators `pacing` marks relevant (03). Tell the u
 narration.
 
 Then `direction-lock` (it needs a length lock). The script and the beat directions are written from the locked treatment. A new lock is
-stamped `planning_rules: 7`, kept through `--revise` (7, the owner's rule of 2026-11-30: the film opens on 10 to 15
+stamped `planning_rules: 8`, kept through `--revise` (8, the owner's brief of 2026-12-05: each finalist's appetite
+reading and promise, the choice's audience case, and the public figures of the niche's references, 02 "Who wants
+it, and how we know"; 7, the owner's rule of 2026-11-30: the film opens on 10 to 15
 seconds of shots that move, 04; a direction locked before it is not asked, and its film is checked as it was; 3, the
 storytelling rules of 2026-11-24: each treatment's
 movements with its promise marked, the decision's `promise_and_delivery` and `length_fit`, and a key moment's
@@ -211,9 +214,9 @@ dependency never called a mystery unless it is withheld, 03; 4, the pacing rules
 and `selection.promise`, 02; what a script that grew past its first whole draft carries, and how a key line words a
 claim the research did not confirm, 03; 6, the craft rules of the same day: the chosen subject's own size,
 `runtime.natural_minutes`, 02; the opening contest, §4; a reason where the film lies outside every one of its models,
-§1). A lock stamped 2 to 6 keeps its plan the same way: the rules added after it reach it as advisories
+§1). A lock stamped 2 to 7 keeps its plan the same way: the rules added after it reach it as advisories
 except where a substantive revision reaches (one that changes what production must do, recorded in
-`planning_migration`; the pacing rules when that revision also changes the decision; the subject rules of 5 when
+`planning_migration`; the pacing rules when that revision also changes the decision; the subject rules of 5 and of 8 when
 the subject is chosen again, its script rules when the script is sent back to work; of 6, the size with the subject,
 the contest with the script, the craft reasons with the shot plan, the stills, the music or the edit). A revision of reasons alone
 brings no newer rule. A lock without the stamp was approved before 2026-11-24, and it

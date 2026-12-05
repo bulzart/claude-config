@@ -1,0 +1,1098 @@
+{
+ "slate": "training",
+ "read_on": "2026-12-05",
+ "records": {
+  "subject": {
+   "scope": {
+    "kind": "niche",
+    "user_words": "Body, strength and health habits: training and the biology behind it",
+    "niche": "Body, strength and health habits: training and the biology behind it",
+    "understood_as": "films that hand the viewer one small, concrete routine for their own body (what to do, how much, how often, how to tell it is working), together with the piece of biology that explains why so little is enough",
+    "boundary": "it stops being this niche when there is nothing for the viewer to do today (a history, a portrait, an explanation with no routine), when the routine comes without its reason, or when the advice is a spread of unrelated tips instead of one routine"
+   },
+   "audience_value": "This audience comes for one small thing to do, with its number, and a reason that makes the small thing the clever choice and not the lazy one. What shows it: all seven references promise one dose or one short ladder ('20 seconds', '20 push-ups a day', '3 levels', '14 days'), run 2:46 to 14:22, sit on channels of 6.57K to 80.7K subscribers and, where the channel's usual could be read, stand roughly 150 to 1,350 times above it (arithmetic to read, not a score); on those same channels the sequels, the near-twins and the lists that name nothing stayed at or under the usual. All seven are one to three months old, so they show what is being chosen now and nothing about long life. Comments would not load today and thumbnails were not seen, so nothing is claimed about what viewers say or about the pictures.",
+   "from_references": [
+    {
+     "ref": "V002",
+     "at": "not timed: read from its description, not watched",
+     "observed": "before the method, the viewer is given a test to do on the spot (a 60-second push-up hold) and told what their time means",
+     "interpretation": "the viewer has their own number before the explanation starts, so the explanation is about them"
+    },
+    {
+     "ref": "V038",
+     "at": "the opening, as its description gives it; no time shown",
+     "observed": "the viewer is asked to put a tape round their waist and told that this number says more about their health than the scale does; then seven plain habits and a 14-day plan",
+     "interpretation": "a home measure set against the measure everyone already uses makes a plain routine feel like inside knowledge"
+    },
+    {
+     "ref": "V024",
+     "at": "0:00 to 7:12, from its chapter list",
+     "observed": "one fixed small dose followed through time (the first rep, the next morning, week two, week four, week eight, ten years), with 'is 20 the right number?' kept for the end",
+     "interpretation": "the dose stays tiny and time does the telling; the doubt about the number is answered late, once the viewer cares"
+    },
+    {
+     "ref": "V012",
+     "at": "00:25 to 02:31, from its chapters",
+     "observed": "three exercises, one per level, for someone who cannot yet do one push-up, in 2 minutes 46 seconds",
+     "interpretation": "a bare ladder with nothing added can travel when the skill is one everybody wants and the title gives permission ('even if you're a beginner')"
+    },
+    {
+     "ref": "V034",
+     "at": "not timed: read from its description, not watched",
+     "observed": "a part of the body most viewers never thought of training (tendons), trained by holds, with a safety note placed first in the description",
+     "interpretation": "an overlooked quality with a large meaning is the event; the caution sits before the method, not after"
+    }
+   ],
+   "candidates": [
+    {
+     "id": "H3",
+     "subject": "Grip strength: the simple measure that tracks how well people age, and five minutes a day for it",
+     "value_form": "a finding about the viewer's own body understood, with a small routine that follows from it",
+     "factual": true,
+     "what_happens": "The viewer learns that how hard a person can squeeze predicted death and heart disease better than blood pressure did in very large cohorts; then what the squeeze is really reading (the strength of the whole body, showing in the hand: a gauge, not an engine); then gets five minutes a day of hangs, carries and squeezes with numbers, and is told plainly what that routine is and is not shown to do.",
+     "why_it_matters": "It gives someone who trains at home a number about their own body that medicine takes seriously and nobody has told them to care about, and it stops them buying the wrong fix for it (a gripper squeezed alone).",
+     "reward": "After this you know what your grip says about you, and you have five minutes a day for it, with an honest line between the two.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "in large cohort studies, one of about 140,000 adults in 17 countries, grip strength predicted death and heart disease better than blood pressure did",
+       "certainty": "established",
+       "claims": []
+      },
+      {
+       "id": "M2",
+       "what": "grip strength is a marker of whole-body strength, not a cause: the studies do not show that training the hand changes the outcome",
+       "certainty": "established",
+       "claims": []
+      },
+      {
+       "id": "M3",
+       "what": "a five-minute daily routine of hangs, carries and squeezes, with numbers, for a stronger grip",
+       "certainty": "reasoned",
+       "from": [
+        "M2"
+       ],
+       "reasoning": "A grip gets stronger when it is loaded, like any strength; hangs and carries load the whole body through the hands, which fits a measure that reads whole-body strength. The cohorts tested no routine, so this is advice for a stronger grip, never for the outcome the measure predicts, and the film says that distance in a line. Who the routine's numbers were tested on, at what dose and for how long is not in the brief and has to be read before a script."
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "the finding with its number and its comparison: a hand squeeze set against a blood-pressure cuff, in 140,000 people",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "what the squeeze is reading: the whole body's strength shows in the hand, so the hand is the gauge and not the engine, and a gripper alone moves the needle without moving what it stands for",
+        "material": [
+         "M2"
+        ]
+       },
+       {
+        "adds": "the five minutes: hangs, carries and squeezes, each with its number, and what the routine is and is not shown to do, said before the viewer starts",
+        "material": [
+         "M2",
+         "M3"
+        ]
+       },
+       {
+        "adds": "how to tell in a fortnight that it is working, and where to take it next",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "Three developments, each opening the next (a number, what it means, what to do about it), then a routine shown position by position. Beside the references (V034 holds one idea for 8:03; V038 carries seven habits in 14:22) the brief's 8 to 11 minutes is this material's own size, provided the middle ('how does a hand know?') is researched one level down. If that part stays one sentence, the honest size is nearer 6 to 8, and the length would follow that, not be filled.",
+      "natural_minutes": [
+       8,
+       11
+      ]
+     },
+     "payoff": {
+      "shape": "several",
+      "rests_on": [
+       "M1",
+       "M2",
+       "M3"
+      ],
+      "why_substantial": "This audience comes for a small thing to do and a reason that makes it clever. Here the reason arrives first and is startling without being stretched (a squeeze against a cuff), the turn makes the viewer wiser than the headline (a gauge, not an engine), and the routine is small enough to start tonight.",
+      "needs_first": "the finding itself, in the first half minute; then the gauge-and-engine idea before any exercise is shown, so that the routine is taken for what it is",
+      "worth_the_buildup": "Nothing is held back to build to: the finding pays at once, the turn inside three minutes, the routine through the second half. Each stretch gives something of its own."
+     },
+     "feasibility": "Drawings carry all of it: a fist on a hand dynamometer beside a blood-pressure cuff, 140,000 people as a field of dots, the forearm in cutaway, the body as the thing the hand reports on. The routine is held positions (a hang, a loaded carry posture, a squeeze), which a still shows exactly; the walking in a carry is movement and would be shown as posture and distance. Hanging needs a bar: the film has to say what to use and what not to trust.",
+     "appetite": {
+      "standing": "direct",
+      "looked": [
+       {
+        "where": "YouTube search, in the browser",
+        "for": "grip strength longevity",
+        "reached": true
+       },
+       {
+        "where": "YouTube search, in the browser",
+        "for": "how to improve grip strength",
+        "reached": true
+       },
+       {
+        "where": "YouTube search, in the browser",
+        "for": "dead hang every day",
+        "reached": true
+       },
+       {
+        "where": "watch pages of the two nearest films (Yellow Dude; Institute of Human Anatomy)",
+        "for": "figures, description and chapters",
+        "reached": true
+       },
+       {
+        "where": "comments under those two films",
+        "for": "what viewers thank for, ask for and complain about",
+        "reached": false
+       },
+       {
+        "where": "channel lists of Yellow Dude, Institute of Human Anatomy, Doctor Alex, The Rep Theory and Oscar Moves",
+        "for": "each channel's usual, and what it chose and passed over",
+        "reached": true
+       },
+       {
+        "where": "web search",
+        "for": "whether people ask if training grip lengthens life",
+        "reached": true
+       }
+      ],
+      "read_on": "2026-12-05",
+      "evidence": [
+       {
+        "id": "Y1",
+        "what": "Your grip needs these exercises",
+        "by": "Yellow Dude (1.71M subscribers; drawn and narrated)",
+        "relation": "same_subject",
+        "views": "2,481,592",
+        "published": "Jul 26, 2025",
+        "channel_usual": "82K (the middle of its 12 latest uploads, read today; its usual in mid-2025 is not on the page)",
+        "read": "page",
+        "points": "for",
+        "shows": "Five no-equipment grip exercises in 7:10, in the same drawn form as our film, standing about thirty times above what the channel gets now. Grip as a thing to train is chosen by a training audience, and what drew it was the subject and the package.",
+        "caveat": "Read from its page (description and chapters), not watched. Measured against today's usual, which is lower than the channel's level when it came out. Its promise is a stronger hand; nothing in the description is about health.",
+        "url": "https://www.youtube.com/watch?v=c_iIzKRZ6rA"
+       },
+       {
+        "id": "Y2",
+        "what": "Does Grip Strength Really Help You Live Longer?",
+        "by": "Institute of Human Anatomy (8.97M subscribers)",
+        "relation": "same_promise",
+        "views": "625,680",
+        "published": "Jun 2, 2024",
+        "channel_usual": "521K (the middle of its 12 latest uploads)",
+        "read": "page",
+        "points": "unclear",
+        "shows": "The question in our title was put to nearly nine million subscribers and drew about that channel's ordinary. By its chapters the telling is forearm anatomy, with about a minute on ageing (1:21 to 2:28), two short later sections and tips at the end.",
+        "caveat": "An ordinary result on a channel that is itself the draw says little either way; two and a half years of views set against today's usual.",
+        "url": "https://www.youtube.com/watch?v=Q4LlnTzHTHE"
+       },
+       {
+        "id": "Y3",
+        "what": "The 10-Year-Old Study That Predicts Death Better Than Blood Pressure",
+        "by": "Doctor Alex (594K subscribers)",
+        "relation": "same_promise",
+        "views": "46,877",
+        "age": "5mo ago",
+        "channel_usual": "39K (the middle of its 12 latest uploads)",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "The brief's own headline finding, as a title, offered to an over-fifties health audience: ordinary for its channel.",
+        "caveat": "A 22:53 doctor's talk for a different viewer from this niche's. Listing and channel list only; the list was opened from the channel link on the results page.",
+        "url": "https://www.youtube.com/watch?v=GM989OOw4kU"
+       },
+       {
+        "id": "Y4",
+        "what": "'5 Exercises That Build SUPERHUMAN Grip (Stop Being Weak)' (Evolve & Build, 1,098,482, 1y ago); 'These 2 Secret Grip Exercises Are All You Need?' (Jujimufu, 1,140,710, 1y ago); 'I Used Grip Trainers Everyday for 30 Days!' (Shane Dominic, 1,274,927, 1y ago); 'Do Grip Strengtheners Actually Work?' (Jack Turner, 1,188,617, 3y ago); 'What Actually Builds Grip Strength (Scientist Explains)' (Tim Ferriss, 732,768, 1y ago)",
+        "by": "five channels that do not share a maker",
+        "relation": "same_subject",
+        "views": "0.73M to 1.27M each",
+        "measured_against": "nothing: their channels' usual was not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "The same subject around a million views on several separate channels inside three years: a pattern and not one outlier.",
+        "caveat": "Without each channel's usual these are raw counts, and for at least two of them the presenter is part of the draw.",
+        "url": "https://www.youtube.com/results?search_query=how+to+improve+grip+strength"
+       },
+       {
+        "id": "Y5",
+        "what": "'I did dead hang for 30 days...here's what happened' (Yellow Dude, 2,668,568, 1y ago); 'The boring exercise that fixes everything' (Yellow Dude, 2,812,905, 4mo ago, against a usual of 82K); 'How Hanging Heals the Body.' (Strength Side, 3,214,626, 2y ago); 'How Hanging Transforms Your Body' (FitnessFAQs, 1,443,328, 2y ago); 'Still Hanging every day 8 months later' (Krufessor Rad, 1,259,099, 3y ago); 'I Did Dead Hangs For 30 Days, It Changed My Life' (trainer winny, 1,016,533, 1y ago); below them 'What Happens When You Hang From a Bar Every Single Day' (Captain Workout, 41,789, 5mo ago)",
+        "by": "six separate channels",
+        "relation": "neighbour",
+        "views": "1.0M to 3.2M for six of them",
+        "measured_against": "Yellow Dude's usual (82K) for its two; the others' usual was not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "The first move of our routine, alone, as one small daily act with a large meaning, has travelled again and again: the promise shape is ours.",
+        "caveat": "A neighbour: these promise what hanging does to shoulders and spine, not what grip says about health. It also means the hang by itself is a full shelf we should not lead with.",
+        "url": "https://www.youtube.com/results?search_query=dead+hang+every+day"
+       },
+       {
+        "id": "Y6",
+        "what": "Boost Your Bone Density With This 3 Minute Habit",
+        "by": "The Rep Theory (80.7K subscribers; the channel of reference V034)",
+        "relation": "same_promise",
+        "views": "667K",
+        "age": "4w ago",
+        "channel_usual": "27K (the middle of its 12 latest uploads)",
+        "read": "listing",
+        "points": "for",
+        "shows": "On one of the niche's own channels, whose viewers are mostly young men training at home, a later-life health measure with a minutes-a-day habit stood about 25 times above the usual: the nearest thing read to our promise, in this audience.",
+        "caveat": "One case. The habit there is promised to change the measure it names; ours may not promise that about ageing.",
+        "url": "https://www.youtube.com/watch?v=NZd5vvYw9o8"
+       },
+       {
+        "id": "Y7",
+        "what": "'The Boring Exercise That Trains Your Whole Body (Farmer Walks)' (30K, 3w ago) and 'Forearm Exercise Tier List' (32K, 1mo ago)",
+        "by": "The Rep Theory",
+        "relation": "neighbour",
+        "views": "30K and 32K",
+        "channel_usual": "27K",
+        "read": "listing",
+        "points": "against",
+        "shows": "Two ingredients of our routine, offered to this audience without a health meaning, drew the channel's ordinary: carries and forearms do not pull here by themselves.",
+        "caveat": "Ordinary is not passed over, and neither title made our promise."
+       },
+       {
+        "id": "Y8",
+        "what": "5 Exercises That Reverse Aging (According to Science)",
+        "by": "Oscar Moves (165K subscribers)",
+        "relation": "same_promise",
+        "views": "18K",
+        "age": "3mo ago",
+        "channel_usual": "27K (the middle of its 12 latest uploads)",
+        "read": "listing",
+        "points": "against",
+        "shows": "An ageing promise sat under its usual on a channel whose 'fixes your stiffness' films reach 0.6M to 3.8M: 'ageing' as the headline word is weak with a training audience.",
+        "caveat": "One film on a mobility channel."
+       },
+       {
+        "id": "Q1",
+        "what": "headlines on grip strength as a sign of health and long life in National Geographic, TIME, Harvard Health, a university news page and syndicated lifestyle pages",
+        "by": "a web search results listing",
+        "relation": "question",
+        "read": "summary",
+        "points": "for",
+        "shows": "The press keeps coming back to the finding, so a viewer may have half heard it. The same listing carried researchers' own caution that training the hand alone is not shown to lower risk.",
+        "caveat": "A search summary is a lead, never a reading: none of these pages was opened."
+       },
+       {
+        "id": "V034",
+        "what": "How Training Tendons Makes You Stronger Than Big Guys",
+        "by": "The Rep Theory",
+        "relation": "reference",
+        "views": "5,916,952",
+        "published": "Oct 17, 2026",
+        "channel_usual": "27K",
+        "read": "page",
+        "points": "for",
+        "shows": "An overlooked quality with a large meaning and a dose of short holds, about 220 times the channel's usual.",
+        "caveat": "Its meaning is strength the viewer can show off, not health in later life.",
+        "url": "https://www.youtube.com/watch?v=fDr58RsxmVo"
+       },
+       {
+        "id": "V038",
+        "what": "It's Boring, But It Reduce Your Visceral Fat in 14 Days",
+        "by": "WellSpire",
+        "relation": "reference",
+        "views": "4,870,850",
+        "published": "Nov 4, 2026",
+        "channel_usual": "3.6K",
+        "read": "page",
+        "points": "for",
+        "shows": "It opens on a measure taken at home and says it tells more than the usual one (waist against the scale): the move grip makes against blood pressure.",
+        "caveat": "Its promise is a smaller waist in 14 days, a result the viewer can see; ours has no such result to offer.",
+        "url": "https://www.youtube.com/watch?v=Uij0x2TkLdc"
+       }
+      ],
+      "reading": "People who train choose films about their grip: one in our own drawn form stands about thirty times above its channel's present usual, and four more sit around a million views on channels that do not know each other. The small daily act our routine starts with (hanging) is a proven promise on six channels. That is direct evidence for the training half. For the other half, the measure and what it says about health, the evidence is thinner and mixed: the finding as a headline was offered twice on channels that travel and stood at their ordinary both times, an ageing promise sat under its usual on a training channel, and yet on one of this niche's own channels a later-life health measure with a three-minute habit stood about 25 times above the usual. Nobody read today has put the two halves together for this audience. So: the subject is wanted; the particular promise is a short step from what was chosen, not something already chosen. Comments were not read.",
+      "why_pass": "'Grip' sounds like forearm exercises they have already seen, and 'how you age' sounds like a film for their parents."
+     }
+    },
+    {
+     "id": "H1",
+     "subject": "Your first pull-up: the steps from hanging on the bar to one clean rep",
+     "value_form": "a skill gained by a plain ladder of steps",
+     "factual": true,
+     "what_happens": "The viewer is taken through the standard progression in order (dead hang, shoulder-blade pulls, slow lowering, band- or foot-assisted reps), with the common faults at each step, how long each usually takes and a weekly plan with numbers.",
+     "why_it_matters": "The pull-up is the move most beginners want and cannot do; a ladder with a number on every rung turns 'I can't' into 'I am on step two'.",
+     "reward": "After this you know which step you are on tonight and what to do this week.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "the standard progression: dead hang, shoulder-blade pulls, slow lowering, band- or foot-assisted reps",
+       "certainty": "established",
+       "claims": []
+      },
+      {
+       "id": "M2",
+       "what": "typical times to a first rep, from coaching literature and two small training studies",
+       "certainty": "contested",
+       "claims": [],
+       "hedge": "small studies and coaches' experience: a typical time for a group, said as that, never a date for one viewer"
+      },
+      {
+       "id": "M3",
+       "what": "the common faults at each step and a weekly plan with numbers",
+       "certainty": "reasoned",
+       "from": [
+        "M1"
+       ],
+       "reasoning": "The plan applies the progression at doses coaches use; who was tested on those doses is not in the brief."
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "where the viewer starts: the hang, and what their time on the bar says",
+        "material": [
+         "M1"
+        ]
+       },
+       {
+        "adds": "the shoulder-blade pull, the first inch of the rep, with its fault",
+        "material": [
+         "M1",
+         "M3"
+        ]
+       },
+       {
+        "adds": "slow lowering and assisted reps, with their numbers and how long each stage usually takes",
+        "material": [
+         "M1",
+         "M2",
+         "M3"
+        ]
+       },
+       {
+        "adds": "the week laid out, and the first clean rep",
+        "material": [
+         "M3"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "A ladder gives something new at every rung, and this audience watches ladders (V012). Its nearest model ran 2:46, so seven to ten minutes holds only if each rung has its fault, its number and its reason; the brief's material has the first two.",
+      "natural_minutes": [
+       7,
+       10
+      ]
+     },
+     "payoff": {
+      "shape": "progressive",
+      "rests_on": [
+       "M1",
+       "M3"
+      ],
+      "why_substantial": "Each step is usable the same day, which is what this audience comes for.",
+      "needs_first": "nothing but a bar to hang from",
+      "worth_the_buildup": "Value arrives at every step, so there is no build-up to justify. What is in doubt is the choosing, not the holding."
+     },
+     "feasibility": "Held and slow positions (the hang, the shoulder-blade pull, the lowering) can be drawn exactly, including what a camera cannot show: the shoulder blade moving under the skin. The pull itself is movement, which stills show only as start and finish.",
+     "promise": {
+      "working_title": "4 Steps to Your First Pull-Up (Start by Just Hanging)",
+      "thumbnail_idea": "one drawn figure hanging straight-armed from a bar and, fainter above it, the same figure three more times, each a little higher, the last with the chin over the bar",
+      "viewer_expects": "the steps in order, a way to tell which one they are on, and what to do this week; not a promised date"
+     },
+     "appetite": {
+      "standing": "direct",
+      "looked": [
+       {
+        "where": "YouTube search, in the browser",
+        "for": "how to do your first pull up",
+        "reached": true
+       },
+       {
+        "where": "YouTube search, in the browser",
+        "for": "can't do a pull up beginner progression",
+        "reached": true
+       },
+       {
+        "where": "watch pages of the two nearest films (Yellow Dude; Oscar Moves) and those channels' lists",
+        "for": "figures, description, chapters, each channel's usual",
+        "reached": true
+       },
+       {
+        "where": "comments under those two films",
+        "for": "what viewers thank for, ask for and complain about",
+        "reached": false
+       },
+       {
+        "where": "web search",
+        "for": "how long a first pull-up takes, and people stuck for months",
+        "reached": true
+       }
+      ],
+      "read_on": "2026-12-05",
+      "evidence": [
+       {
+        "id": "P1",
+        "what": "You CAN do pullups, my friend!",
+        "by": "Hybrid Calisthenics",
+        "relation": "same_subject",
+        "views": "16M",
+        "age": "6y ago",
+        "measured_against": "nothing: the channel's usual was not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "The first pull-up for people ashamed they cannot do one: the largest figure on the page and still surfacing six years on. Its chapters are a five-stage ladder.",
+        "caveat": "A loved presenter is part of the draw; six years of accumulation; its 2025 remake stands at 220,253 after a year.",
+        "url": "https://www.youtube.com/watch?v=fO3dKSQayfg"
+       },
+       {
+        "id": "P2",
+        "what": "'How To Do Your First Pull Up | 0-20 Reps' (THENX, 3.3M, 6y ago) and 'How to ACTUALLY Unlock Pullups' (Kevin Zhang, 702,012, 1y ago)",
+        "by": "two separate channels",
+        "relation": "same_subject",
+        "views": "3.3M and 702,012",
+        "measured_against": "nothing: usual not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "The promise has been chosen on more than one channel, and as recently as a year ago.",
+        "caveat": "Raw counts."
+       },
+       {
+        "id": "P3",
+        "what": "How to Master Pull-Ups (Even If You're Weak)",
+        "by": "Oscar Moves (165K subscribers)",
+        "relation": "same_subject",
+        "views": "1,063,166",
+        "published": "Jun 16, 2025",
+        "channel_usual": "27K (the middle of its 12 latest uploads, read today)",
+        "read": "page",
+        "points": "for",
+        "shows": "A filmed first-person account (from no clean pull-up to sets of ten or more in under six months, in three steps), far above what the channel gets now.",
+        "caveat": "The draw is the presenter's own body and story, which a drawn film has not got; measured against today's usual.",
+        "url": "https://www.youtube.com/watch?v=vajKCFo0c6E"
+       },
+       {
+        "id": "P4",
+        "what": "The easy way to get your first pull-up",
+        "by": "Yellow Dude (1.71M subscribers; drawn and narrated)",
+        "relation": "same_subject",
+        "views": "74,731",
+        "published": "Oct 29, 2026",
+        "channel_usual": "82K (the middle of its 12 latest uploads)",
+        "read": "page",
+        "points": "against",
+        "shows": "This lead's own film, already made in our form: 8:53, five levels from a dead hang to chin over bar with short easy sets, five weeks old, at about its channel's ordinary.",
+        "caveat": "The second pull-up film to the same subscribers in three months (the first, 'You're already strong enough for a pull-up', has 301K), so partly a repeat. Ordinary is not refused, and all this channel's recent uploads sit low for its size.",
+        "url": "https://www.youtube.com/watch?v=MnBZHpR22M0"
+       },
+       {
+        "id": "P5",
+        "what": "the same makers, one first rep against many reps: Yellow Dude's first-rep films (74,731 and 301K) beside 'From first pull-up to 30 in a row' (911,381, 7mo ago) and 'How to DOUBLE your pull-ups in 30 days' (660,304, 1y ago); Jeremy Ethier's 'How To Get Your First Pull-Up (4 Steps)' (347K, 5y ago) beside 'Go From 0 to 10 Pull-Ups In A Row (FAST!)' (4,026,471, 4y ago)",
+        "by": "Yellow Dude; Jeremy Ethier",
+        "relation": "same_subject",
+        "views": "as given",
+        "measured_against": "each maker's other pull-up film",
+        "read": "listing",
+        "points": "against",
+        "shows": "With the maker and the subscribers held the same, twice, the promise of one first rep drew a fraction of the promise of many.",
+        "caveat": "Raw counts from listings, different years; fewer people need a first rep than want more reps."
+       },
+       {
+        "id": "V012",
+        "what": "3 Levels To MASTER the PUSH-UPS (even if you're a beginner)",
+        "by": "Greekologist (33.1K subscribers)",
+        "relation": "reference",
+        "views": "663,770",
+        "published": "Sep 23, 2026",
+        "measured_against": "the channel's three long videos (170K, 663K, 2M): too few for a usual",
+        "read": "page",
+        "points": "for",
+        "shows": "The same promise on the neighbouring skill: a bare three-step ladder to a first rep travelled on a small channel.",
+        "caveat": "Push-ups, not pull-ups, and under three minutes where this lead runs seven to ten.",
+        "url": "https://www.youtube.com/watch?v=RBZYiIaUt1Y"
+       },
+       {
+        "id": "P6",
+        "what": "'I'll Prove You Can Do a Planche (Even as a Beginner)' (603K, 1mo ago) beside 'The Simplest Calisthenics Move Any Beginner Can Do (5 steps)' (16K, 10d ago)",
+        "by": "The Rep Theory",
+        "relation": "same_promise",
+        "views": "603K and 16K",
+        "channel_usual": "27K",
+        "read": "listing",
+        "points": "for",
+        "shows": "A named skill unlocked for a beginner stood about 22 times above the usual; the same ladder with the skill left unnamed sat under it.",
+        "caveat": "The planche is a show-off skill; one case each."
+       },
+       {
+        "id": "P7",
+        "what": "uploads from this week on the results page: 'How to Do Your First Pull-Up: 5 Steps for Beginners' (1.2K, 2d ago), 'Your First Pull-Up Starts Before the Bar' (1.1K, 10h ago), 'Why You Still Can't Do Your First Pull-Up' (904, 9h ago), 'How to Get Your First Pull-Up in 4 Steps' (5.5K, 3d ago)",
+        "by": "channels not named on the page's shelf",
+        "relation": "same_subject",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "The promise is being made again every day: wanted, and full.",
+        "caveat": "Too new to read, and several are Shorts, which are never compared with a long film.",
+        "url": "https://www.youtube.com/results?search_query=how+to+do+your+first+pull+up"
+       },
+       {
+        "id": "Q2",
+        "what": "people who say they have trained for months without a first rep, and a small study in which most trainees still had none after three months",
+        "by": "a web search results listing",
+        "relation": "question",
+        "read": "summary",
+        "points": "for",
+        "shows": "A question the ladder films may leave open: how long it honestly takes, and what to do when stuck.",
+        "caveat": "A search summary is a lead, never a reading: no thread and no study was opened."
+       }
+      ],
+      "reading": "Beginners want this year after year and the figures say so plainly: millions on the classics, films around a million as recently as a year ago, and the niche's own reference for the same promise on push-ups. It is also about as full as a subject gets: the same ladder, drawn, came out five weeks ago on a channel of 1.71M subscribers and stood at its ordinary; new versions appear daily; and where one maker offered both, the first rep drew a fraction of what more reps drew. Wanted, without doubt; what is missing is anything a viewer of those films would get from ours. Comments were not read.",
+      "why_pass": "They have seen this exact ladder, from the 16M classic or from last month's drawn one, and nothing in our title says what is different."
+     }
+    },
+    {
+     "id": "H4",
+     "subject": "Twelve calm minutes for stiff hips and shoulders, followed in real time",
+     "value_form": "a session done along with the film",
+     "factual": true,
+     "what_happens": "Eight positions, each held 60 to 90 seconds, drawn clearly and done in real time with only the cues spoken over quiet music; two lines at the start say what stretching is shown to do (more range of motion) and what it is not (preventing injury).",
+     "why_it_matters": "A stiff viewer gets twelve minutes of relief they can repeat every day without thinking.",
+     "reward": "By the end they have done the routine, and can press play again tomorrow.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "a routine of eight positions held 60 to 90 seconds",
+       "certainty": "reasoned",
+       "from": [
+        "M2"
+       ],
+       "reasoning": "Holds of this length are what the range-of-motion evidence tested in kind; who was tested, and for how many weeks, is not in the brief."
+      },
+      {
+       "id": "M2",
+       "what": "stretching improves range of motion",
+       "certainty": "established",
+       "claims": []
+      },
+      {
+       "id": "M3",
+       "what": "whether stretching prevents injury",
+       "certainty": "contested",
+       "claims": [],
+       "hedge": "unproven, and said so in the film's first lines"
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "the two honest lines, then the first position",
+        "material": [
+         "M2",
+         "M3",
+         "M1"
+        ]
+       },
+       {
+        "adds": "seven more positions, one after another, in real time",
+        "material": [
+         "M1"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "Its twelve minutes are the routine's own length, so nothing is stretched. But nothing new arrives after the first minute, by design: it holds only for a viewer who is on the floor doing it.",
+      "natural_minutes": [
+       12,
+       12
+      ]
+     },
+     "payoff": {
+      "shape": "progressive",
+      "rests_on": [
+       "M1",
+       "M2"
+      ],
+      "why_substantial": "The value is the doing, and it is real for someone stiff; it is a different value from the one this niche's references give (a routine understood).",
+      "needs_first": "nothing",
+      "worth_the_buildup": "No build-up: the session is the value from its first position to its last."
+     },
+     "feasibility": "A held position is the one thing a still shows exactly, so the positions can be drawn. Getting into and out of each one, and the small corrections a teacher makes while holding, are movement: eight pictures across twelve minutes cannot show them, and a filmed teacher shows them without trying.",
+     "promise": {
+      "working_title": "12 Calm Minutes for Stiff Hips and Shoulders (Follow Along)",
+      "thumbnail_idea": "one drawn figure folded into a deep hip stretch on a plain floor, and a small clock face showing twelve minutes",
+      "viewer_expects": "to press play and be led through it in real time, with nothing to learn first"
+     },
+     "appetite": {
+      "standing": "direct",
+      "looked": [
+       {
+        "where": "YouTube search, in the browser",
+        "for": "12 minute mobility routine hips and shoulders follow along",
+        "reached": true
+       },
+       {
+        "where": "the list of a near channel (Oscar Moves), opened for another lead",
+        "for": "what a mobility channel's viewers chose and passed over",
+        "reached": true
+       }
+      ],
+      "read_on": "2026-12-05",
+      "evidence": [
+       {
+        "id": "F1",
+        "what": "12 Minute Hip Mobility Routine (FOLLOW ALONG)",
+        "by": "Tom Merrick",
+        "relation": "same_promise",
+        "views": "8,237,069",
+        "age": "6y ago",
+        "measured_against": "nothing: usual not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "This lead's own title, filmed, with a long life: what appetite for something calm and useful looks like.",
+        "caveat": "A trusted teacher is part of the draw; raw count.",
+        "url": "https://www.youtube.com/watch?v=jj2AAH6jbHk"
+       },
+       {
+        "id": "F2",
+        "what": "'8-Minute Hip Mobility Routine | Loosen Tight Hips (No Equipment)' (nourishmovelove, 3,120,991, 3y ago); '12 MIN FULL BODY MOBILITY ROUTINE' (Toni Mitchell, 650,038, 2y ago); '12 Min. Daily Mobility Routine For All Levels' (mobility by julia reppel, 601,406, 3y ago)",
+        "by": "three separate channels",
+        "relation": "same_promise",
+        "views": "0.6M to 3.1M",
+        "measured_against": "nothing: usual not read",
+        "read": "listing",
+        "points": "for",
+        "shows": "The same session, chosen on several channels: a pattern.",
+        "caveat": "Every one is a filmed teacher doing it with the viewer."
+       },
+       {
+        "id": "F3",
+        "what": "four later films with almost the same title as F1",
+        "by": "Yoga With Tim",
+        "relation": "same_promise",
+        "views": "36,935 to 110,251",
+        "age": "1y to 2y ago",
+        "measured_against": "F1's figure, not their own channel's usual, which was not read",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "Making the same promise later, even by a filmed teacher, drew a small fraction of the first.",
+        "caveat": "Without that channel's usual these may be good days for it."
+       },
+       {
+        "id": "F4",
+        "what": "'The REAL Reason Your Hips Are Stiff (& How to Fix Them)' (749K), 'Give Me 4 Minutes. I'll Fix Your Tight Hips' (597K), 'It's Boring, But It Fixes 95% of Your Stiffness' (826K); beside '4 Stretches Your Body Needs EVERY Morning!' (30K) and 'Give Me Just 9 Minutes and I'll Unlock Your Deep Squat' (40K)",
+        "by": "Oscar Moves (165K subscribers)",
+        "relation": "neighbour",
+        "views": "as given",
+        "channel_usual": "27K",
+        "read": "listing",
+        "points": "for",
+        "shows": "Stiff hips are a problem people look for; on this channel the ones that travelled name the problem and promise its reason or its fix, and a plain 'stretches for the morning' sat at the usual.",
+        "caveat": "Their titles promise a fix, which this lead's own evidence does not allow."
+       }
+      ],
+      "reading": "People want a short session for stiff hips and keep coming back to it for years: the evidence is direct. Every film that carries it is a filmed teacher moving with the viewer, and later versions of the same promise drew little. What this lead adds (calm, drawings, two honest lines about modest evidence) is not something a viewer of those would leave their teacher for. Comments were not read.",
+      "why_pass": "The teacher they already trust, filmed and moving in real time, sits one row above with eight million views."
+     }
+    },
+    {
+     "id": "H2",
+     "subject": "Ten fitness hacks that actually work",
+     "value_form": "a list of small habits, each with a study",
+     "factual": true,
+     "what_happens": "Ten short tips (water before meals, a walk after eating, sleep before midnight, protein at breakfast and six more), each with the one study behind it.",
+     "why_it_matters": "Each is easy; together they aim at nothing in particular.",
+     "reward": "One or two things to try, picked by the viewer out of ten.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "ten tips, each resting on one supporting study",
+       "certainty": "contested",
+       "claims": [],
+       "hedge": "each is one study's finding and would be said as that ('one study found'); none is corroborated in the brief"
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "ten items of under a minute each; none opens the next",
+        "material": [
+         "M1"
+        ]
+       }
+      ],
+      "verdict": "uncertain",
+      "why": "Ten separate items fill eight to ten minutes by count, not by development: an eleventh could be added or the fourth removed and nothing would change.",
+      "shortfall": "one outcome or one routine that the ten items serve",
+      "natural_minutes": [
+       8,
+       10
+      ]
+     },
+     "payoff": {
+      "shape": "several",
+      "rests_on": [
+       "M1"
+      ],
+      "why_substantial": "Weak: no item is more than one study deep, and none is the viewer's own problem named.",
+      "needs_first": "nothing",
+      "worth_the_buildup": "There is no build-up; the value is flat from the first item to the last."
+     },
+     "feasibility": "Easy to draw item by item; nothing in it is hard to make.",
+     "promise": {
+      "working_title": "10 Fitness Hacks That Actually Work (Each With Its Study)",
+      "thumbnail_idea": "a hand-drawn checklist of ten lines with one ticked",
+      "viewer_expects": "a quick list to skim for one or two things to try"
+     },
+     "appetite": {
+      "standing": "indirect",
+      "looked": [
+       {
+        "where": "YouTube search, in the browser",
+        "for": "fitness hacks that actually work",
+        "reached": true
+       },
+       {
+        "where": "the references' own channel lists (WellSpire, The Rep Theory, Mr. Well)",
+        "for": "how lists fared beside single promises",
+        "reached": true
+       }
+      ],
+      "read_on": "2026-12-05",
+      "evidence": [
+       {
+        "id": "L1",
+        "what": "V038 (seven habits and a 14-day plan, all for visceral fat; 4,870,850) and V011 (sleep, lifting, food and stress, all for testosterone; 1,626,849)",
+        "by": "WellSpire; Gorilla Bum",
+        "relation": "reference",
+        "views": "as given",
+        "read": "page",
+        "points": "unclear",
+        "shows": "Lists of habits travel with this audience when every item serves one named outcome and the title promises that outcome.",
+        "caveat": "That is a different film from ten unrelated tips: it points to a turned version, not to this lead."
+       },
+       {
+        "id": "L2",
+        "what": "'Want to Burn That Stubborn Belly Fat? Do These 5 Things' (2.9K), 'Eat THESE 7 Everyday Foods to REDUCE VISCERAL FAT' (2.8K), '10 Signs You're Losing Body Fat Even If the Scale Isn't Moving' (2K); beside 'Do you have visceral fat? Eat these 5 foods every day.' (84K) and '7 Strange Signs That Your Body has Started Burning Fat' (47K)",
+        "by": "WellSpire",
+        "relation": "same_promise",
+        "views": "as given",
+        "channel_usual": "3.6K (the middle of its 12 latest uploads)",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "The same maker's numbered lists land anywhere from half its usual to twenty times it.",
+        "caveat": "All of these are tied to belly fat; none is a general list."
+       },
+       {
+        "id": "L3",
+        "what": "'5 Fitness Hacks That Actually Work (Wish I Knew Earlier)' (Brandon Carter, 34,918, 5mo ago); '22 Gym Hacks That Feel Like Cheating' (Sharelle Grant, 75,776, 2w ago); '10 tiny habits that finally made me fit (after failing for 10+ years)' (Katarina, 265,637, 1y ago)",
+        "by": "three presenters",
+        "relation": "same_subject",
+        "views": "as given",
+        "measured_against": "nothing: usual not read",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "The page for these words is presenters telling their own lists; what carries them is the person and their story.",
+        "caveat": "Raw counts.",
+        "url": "https://www.youtube.com/results?search_query=fitness+hacks+that+actually+work"
+       }
+      ],
+      "reading": "Nothing read shows people choosing a general, faceless list of ten tips. What is near it points somewhere else: lists that travelled here served one named outcome, and the lists under these search words are carried by the person telling them.",
+      "why_pass": "A title that fits a hundred videos and names no problem of theirs."
+     }
+    },
+    {
+     "id": "H5",
+     "subject": "The history of the barbell: from stone weights to the Olympic bar",
+     "value_form": "a thing followed through time",
+     "factual": true,
+     "what_happens": "Greek halteres, the 19th-century strongmen and their globe barbells, the revolving sleeve of 1928, the standard plate sizes.",
+     "why_it_matters": "It explains why the bar in every gym looks the way it does.",
+     "reward": "A story enjoyed; nothing to do afterwards.",
+     "strongest_material": [
+      {
+       "id": "M1",
+       "what": "a well sourced line from halteres to the revolving sleeve of 1928 and standard plates",
+       "certainty": "established",
+       "claims": []
+      }
+     ],
+     "runtime": {
+      "progression": [
+       {
+        "adds": "each age's weight and what it could not do, up to the bar that turns in the hand",
+        "material": [
+         "M1"
+        ]
+       }
+      ],
+      "verdict": "sustains",
+      "why": "A history with four clear stages and objects to look at fills ten to twelve minutes; the question is not its size.",
+      "natural_minutes": [
+       10,
+       12
+      ]
+     },
+     "payoff": {
+      "shape": "several",
+      "rests_on": [
+       "M1"
+      ],
+      "why_substantial": "For a history audience, yes; for this niche's viewer, who came for something to do, no.",
+      "needs_first": "nothing",
+      "worth_the_buildup": "Each stage pays as it comes."
+     },
+     "feasibility": "Objects and engravings draw well.",
+     "promise": {
+      "working_title": "Why Every Barbell on Earth Is the Same Bar",
+      "thumbnail_idea": "a stone halter, a globe barbell and a modern Olympic bar laid one above the other",
+      "viewer_expects": "a history, told as how one object got its shape"
+     },
+     "appetite": {
+      "standing": "untested",
+      "looked": [
+       {
+        "where": "YouTube search, in the browser",
+        "for": "history of the barbell",
+        "reached": true
+       }
+      ],
+      "read_on": "2026-12-05",
+      "evidence": [
+       {
+        "id": "B1",
+        "what": "'The History of Weightlifting' (Bodytribe, 319,852, 14y ago); 'How Weight Lifting Took Over America' (The New York Times, 125,435, 10mo ago); 'Being a Bodybuilder in the 1940s' (Barbell Films, 76,218, 3mo ago); 'What are the Mysterious Origins of the Dumbbell?' (Physical Culture Historians, 11,977, 5y ago); 'The History of the Bench Press' (Random History Explained, 88, 4d ago)",
+        "by": "history and news channels",
+        "relation": "neighbour",
+        "views": "88 to 319,852",
+        "measured_against": "nothing: no channel's usual was read",
+        "read": "listing",
+        "points": "unclear",
+        "shows": "The subject lives on small history channels with small figures; nothing on the page stood out.",
+        "caveat": "Raw counts; none of these was offered to this niche's viewers.",
+        "url": "https://www.youtube.com/results?search_query=history+of+the+barbell"
+       }
+      ],
+      "reading": "A look that reached found the subject offered only to a history audience, in small figures that could not be weighed against their channels. Nothing shows this niche's viewers being offered it or asking for it. Unknown; and the lead falls on the niche's boundary before appetite is the question.",
+      "why_pass": "They came for something to do with their own body today, and this gives them nothing to do."
+     }
+    }
+   ],
+   "selection": {
+    "candidate": "H3",
+    "why": "H3 is the only lead in the pool that gives a viewer of the nearest videos something they have not had, and it does so in the shape this niche's audience has been choosing. The grip films that travelled (Yellow Dude's drawn one at 2,481,592; four others around a million) hand over exercises and, by their descriptions, no reason to care beyond a stronger hand. The two films that carry the finding are a forearm anatomy lesson and a 23-minute talk for the over-fifties, each at its channel's ordinary, neither with a plan. Ours joins the two: a number about the viewer's own body set against one they already respect, an honest account of what that number is reading, and five minutes a day with figures. The niche's own channels show the step is short: an overlooked quality with a large meaning and a dose in minutes stood about 220 times above the usual for tendons (V034) and about 25 times for bone density on the same channel, and V038 opens on a home measure said to tell more than the usual one. It is inside the niche: one routine (hangs, carries, squeezes, five minutes) with its reason. It was close with H1, which is wanted more surely; what separated them is that I can say what a viewer of the nearest grip films gets here that they did not get there, and for the first pull-up I cannot.",
+    "decisive_material": [
+     "M1",
+     "M2",
+     "M3"
+    ],
+    "over_alternatives": [
+     {
+      "candidate": "H1",
+      "why_not": "Close. The wanting is plainer than for H3 (16M and 3.3M on the classics; V012's same promise on push-ups at 663,770 on a 33.1K channel). But its brief says nothing in it is new; the same ladder in the same drawn form came out on 29 Oct 2026 on a channel of 1.71M and sat at about its ordinary (74,731 against 82K); and on two channels the promise of one first rep drew a fraction of what 'more reps' drew. 'Better made' is the only reason I could give a viewer of those to click ours, and that is not a reason. The turn that would give it one (how long it honestly takes; why you are still stuck) rests on material nobody has read, or ends in a date promised for the viewer's own body. Set aside, not refuted: it is the first lead to take up again from the viewer's side."
+     },
+     {
+      "candidate": "H2",
+      "why_not": "A list of ten unrelated tips, each one study deep: its title fits a hundred videos and names no problem a viewer has, and no item opens the next. The lists this audience chose (V038, V011) each serve one named outcome; binding these ten to one outcome would be another film, on material not read."
+     },
+     {
+      "candidate": "H4",
+      "why_not": "Wanted, and already given by filmed teachers the viewer trusts (8,237,069 over six years for the same title). A real-time session is the one job a film of drawings does worse than a camera, because the way into each position and the teacher's company are the product. And it offers this niche's viewer a session with barely a reason, where they come for a routine with one."
+     },
+     {
+      "candidate": "H5",
+      "why_not": "Outside the niche: there is nothing for the viewer to do today. The look found the subject only on small history channels in small figures, and nothing shows this audience asking for it."
+     }
+    ],
+    "coverage": {
+     "exists": [
+      {
+       "what": "Your grip needs these exercises (7:10, drawn and narrated, 2,481,592 views)",
+       "by": "Yellow Dude",
+       "how_it_tells_it": "five no-equipment exercises in turn (hang, towel, twist dig, push-ups, false grip), promised as turning weak fingers into clamps; by its description and chapters, no health finding and no daily dose (read from the page, not watched)"
+      },
+      {
+       "what": "Does Grip Strength Really Help You Live Longer? (11:59, 625,680 views)",
+       "by": "Institute of Human Anatomy",
+       "how_it_tells_it": "a forearm anatomy lesson; by its chapters about a minute on ageing early on, two short sections on grip in later life, and training tips at the very end"
+      },
+      {
+       "what": "The 10-Year-Old Study That Predicts Death Better Than Blood Pressure (22:53, 46,877 views)",
+       "by": "Doctor Alex",
+       "how_it_tells_it": "a doctor talking the landmark study through for viewers over fifty (listing only)"
+      },
+      {
+       "what": "exercise lists and trials around a million views: '5 Exercises That Build SUPERHUMAN Grip', 'These 2 Secret Grip Exercises Are All You Need?', 'I Used Grip Trainers Everyday for 30 Days!'",
+       "by": "Evolve & Build; Jujimufu; Shane Dominic",
+       "how_it_tells_it": "which exercises or tools build grip and forearms, as strength and size (listings only)"
+      }
+     ],
+     "this_film_adds": "The finding, its honest meaning and a dosed routine in one short film. A viewer of the exercise films gets the reason their grip is worth five minutes and what the number is reading. A viewer of the longevity films gets the answer to the title's question in the first minutes (a gauge, not an engine) and something to do tonight with numbers on it. What the nearest films leave undone was judged from their descriptions and chapters, since comments would not load and none was watched."
+    },
+    "promise": {
+     "working_title": "Your Grip Predicts Heart Disease Better Than Your Blood Pressure (5 Minutes a Day Trains It)",
+     "thumbnail_idea": "a drawn forearm and fist squeezing a hand dynamometer whose dial sits where a blood-pressure gauge would, the empty cuff lying beside it; three words: BEATS BLOOD PRESSURE",
+     "viewer_expects": "to be told what a hand squeeze can say about their heart and why, how the test is done so they can place themselves, and a five-minute routine for a stronger grip that they can start today. The film does not promise that the routine changes what the test predicts, and says so before the routine begins."
+    },
+    "audience_case": {
+     "who": "People training at home who have just watched the tendon, 20-second-hold and 20-push-ups films, and the older viewer of the visceral-fat film who already takes their waist and their blood pressure. The moment: a home feed full of 'do this for N seconds' titles, when one of them names a part of the viewer nobody told them mattered.",
+     "why_they_click": "A squeeze of the hand set against the blood-pressure cuff: a comparison with a number they already trust, about something they can feel in their own fist, and only five minutes asked. Beside 'Your grip needs these exercises' (reward: five exercises), ours offers why the grip is worth training at all and what it is reading. Beside 'Does Grip Strength Really Help You Live Longer?' (reward: an anatomy lesson that reaches its tips at the end), ours offers the answer early and a routine with numbers.",
+     "rests_on": [
+      "Y1",
+      "Y5",
+      "Y6",
+      "V034",
+      "V038"
+     ],
+     "assumes": "That what drew those viewers was an overlooked quality with a large meaning and a tiny dose, and that it carries over when the meaning is health in later life and not looking strong or beating bigger people: one row says it can (bone density, about 25 times its channel's usual), none shows it for grip. That saying 'a marker, not a cause' early keeps the viewer and does not lose them. That research before the script can say honestly how a viewer checks their own grip (the studies' device, or a stand-in named as a stand-in) and who the routine's numbers were tested on: neither is in the brief. That the cohort finding reads as the brief states it when the paper itself is read. Comments were not read, so what viewers of the nearest films were left wanting is inferred from descriptions and chapters.",
+     "would_fail_if": "'How you age' reads as a film for their parents and 'grip' as forearm exercises they have seen. The rows against are real: the finding as a headline stood at only its channel's ordinary twice (Y2, Y3), an ageing promise sat under its usual on a training channel (Y8), and carries and forearms without a health meaning were ordinary on a reference channel (Y7). So the title and the picture lead with strength and the blood-pressure comparison, never with age, and the five minutes are in the title. It also fails, on honesty, if the viewer feels the title promised extra years and the film takes them back: so the gauge-not-engine line is the film's own turn, said in the first minutes as the interesting part, and the routine is offered for what it does do."
+    }
+   },
+   "value_to_carry": [
+    {
+     "id": "R1",
+     "what": "in very large cohorts, one of about 140,000 adults in 17 countries, grip strength predicted death and heart disease better than blood pressure did",
+     "why_it_matters": "it is what the click was for, and the reason a hand is worth five minutes",
+     "certainty": "established",
+     "rests_on": [
+      "M1"
+     ]
+    },
+    {
+     "id": "R2",
+     "what": "grip is a marker of whole-body strength, not a cause: the hand is the gauge, and nothing shows that training the hand alone changes what the gauge predicts",
+     "why_it_matters": "it is the honest centre of the film, and it stops the viewer buying the wrong fix",
+     "certainty": "established",
+     "rests_on": [
+      "M2"
+     ],
+     "needs_first": [
+      "R1"
+     ],
+     "payoff": true
+    },
+    {
+     "id": "R3",
+     "what": "five minutes a day of hangs, carries and squeezes, each with its number, for a stronger grip; the cohorts tested no routine, and the film says so in a line",
+     "why_it_matters": "it is the thing the viewer can start today, and its distance from the studies is owed to them before they start",
+     "certainty": "reasoned",
+     "rests_on": [
+      "M3"
+     ],
+     "needs_first": [
+      "R2"
+     ],
+     "payoff": true
+    },
+    {
+     "id": "R4",
+     "what": "the caution for the routine: who should leave hanging and loaded carries alone, what not to hang from, and the plain sign to stop, said before the viewer is asked to act",
+     "why_it_matters": "the viewer will copy this with their own shoulders and hands; its wording is not in the brief and has to be researched",
+     "certainty": "reasoned",
+     "rests_on": [
+      "M3"
+     ],
+     "needs_first": [
+      "R2"
+     ]
+    }
+   ],
+   "dropped": []
+  },
+  "public-figures.json": {
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "each watch page and each channel's own list of videos, in the browser; the hidden pane drew no lists, so the figures were taken from the page's own data with the inspection tool",
+   "references": [
+    {
+     "ref": "V002",
+     "views": "881,715",
+     "published": "Oct 29, 2026",
+     "channel": "arata",
+     "channel_subscribers": "6.57K",
+     "channel_usual": "1.4K",
+     "usual_from": "the middle of its 12 latest uploads (733 to 177K; six of them under two weeks old)",
+     "chosen_and_passed": "Chosen: this one and 'Try This for 30 Seconds to Get Supernatural Strength at Home' (177K, 4w ago). Everything else on the list sits between 632 and 4.9K, its own near-twins included ('Do This in Bed for 5 Minutes to Get Stronger Than Big Guys' 2.7K; 'Train This, Not Muscle, to Get Stronger Than Big Guys' 4.9K), and so do '10 Pull-Ups a Day Is Stupidly Effective' (860), 'Try This to Unlock Your First Planche' (1.4K) and 'How To Make Your Forearms Grow Bigger' (1.4K). A channel hardly anyone is shown: its low figures say little against their subjects.",
+     "package": "the title promises a 20-second act and a comparison with bigger people; 7:24 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V034",
+     "views": "5,916,952",
+     "published": "Oct 17, 2026",
+     "channel": "The Rep Theory",
+     "channel_subscribers": "80.7K",
+     "channel_usual": "27K",
+     "usual_from": "the middle of its 12 latest uploads (1.4K at six hours old to 373K)",
+     "chosen_and_passed": "Chosen: this one; 'Quit the Gym, Do Calisthenics' (2M); 'How Some Skinny Guys Are Stronger Than Big Guys' (1.1M); 'How to Do Isometric Holds (Full Guide)' (775K); 'Boost Your Bone Density With This 3 Minute Habit' (667K); 'I'll Prove You Can Do a Planche (Even as a Beginner)' (603K); 'Training Tendons Makes You Insane at Pull Ups' (373K). At or under the usual: '20 Push Ups a Day Is Stupidly Effective' (18K), 'The Simplest Calisthenics Move Any Beginner Can Do (5 steps)' (16K), farmer walks (30K), 'Forearm Exercise Tier List' (32K), 'How to Fix Skinny Fat' (13K).",
+     "package": "the title names an overlooked tissue and the same comparison with bigger people; 8:03 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V012",
+     "views": "663,770",
+     "published": "Sep 23, 2026",
+     "channel": "Greekologist",
+     "channel_subscribers": "33.1K",
+     "channel_usual": "663K",
+     "usual_from": "the middle of its 3 long videos (170K, 663K, 2M): the channel lists 4 videos in all, too few to call a usual",
+     "chosen_and_passed": "All three long videos travelled far for a channel this size ('The Only 3 Exercises That BLEW MY ABS' 2M; this one 663K; the chest one 170K). Nothing was passed over, so nothing can be read against.",
+     "package": "the title promises three levels and gives a beginner permission; 2:46 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V024",
+     "views": "5,740,593",
+     "published": "Oct 17, 2026",
+     "channel": "Mr. Well",
+     "channel_subscribers": "22.2K",
+     "channel_usual": "38K",
+     "usual_from": "the middle of all 8 of its uploads (12K to 5.7M)",
+     "chosen_and_passed": "Chosen: this one, far above everything else. Its sequels fell away: 'What 20 Squats a Day Does to Your Body' 145K, 'What a 1-Minute Plank Every Day Does to Your Body' 22K, 'What Happens If You Do 100 Push-Ups Every Day' 12K. The promise was the event, not the series.",
+     "package": "the title promises what one small daily dose does to the body; 7:46 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V031",
+     "views": "969,254",
+     "published": "Sep 8, 2026",
+     "channel": "Ryoga",
+     "channel_subscribers": "71.3K",
+     "channel_usual": "not read",
+     "usual_from": "its list of videos was not opened today (the reads were kept for the finalists); only the watch page was read",
+     "chosen_and_passed": "not read",
+     "package": "the title is a first-person result on one body part; 4:27 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V011",
+     "views": "1,626,849",
+     "published": "Sep 9, 2026",
+     "channel": "Gorilla Bum",
+     "channel_subscribers": "34.2K",
+     "channel_usual": "not read",
+     "usual_from": "its list of videos was not opened today (the reads were kept for the finalists); only the watch page was read",
+     "chosen_and_passed": "not read",
+     "package": "the title promises one named outcome, naturally and for good; by its chapters, four habits that all serve it; 3:23 long; the thumbnail was not seen today"
+    },
+    {
+     "ref": "V038",
+     "views": "4,870,850",
+     "published": "Nov 4, 2026",
+     "channel": "WellSpire",
+     "channel_subscribers": "35K",
+     "channel_usual": "3.6K",
+     "usual_from": "the middle of its 12 latest uploads (549 at eleven hours old to 520K)",
+     "chosen_and_passed": "Chosen: this one; 'Do This Before Bed and Your Visceral Fat will Start to Decrease.' (520K in six days); 'Do you have visceral fat? Eat these 5 foods every day.' (84K); '7 Strange Signs That Your Body has Started Burning Fat' (47K). At or under the usual: 'Do These 5 Things' (2.9K), '7 Everyday Foods' (2.8K), '10 Signs' (2K), 'One Meal a Day (Hour-by-Hour)' (1.6K), '1 Year of Strength Training vs. Running' (1.4K). Until about a month ago the channel made money videos at 108 to 1.3K each.",
+     "package": "the title admits the method is boring and promises one named outcome in 14 days; by its description it opens on a tape round the waist; 14:22 long; the thumbnail was not seen today"
+    }
+   ]
+  },
+  "appetite-notes.md": "# Appetite notes: body, strength and health habits (read 2026-12-05)\n\nFigures as each page showed them, read in the browser from the page's own data. The multiples are arithmetic to read, never a score. Views say what was clicked and how widely a video was shown, never what was watched or enjoyed. Comments would not load and thumbnails were not seen: nothing below is about either.\n\n## What this audience chose\n- All seven references are one to three months old and sit on channels of 6.57K to 80.7K subscribers: the subject and the package travelled, not the maker. Where a usual could be read they stand about 150 times above it (V024), 220 (V034), 630 (V002) and 1,350 (V038). Greekologist has three long videos and all of them travelled (170K, 663K, 2M), so V012 has no usual to be read against. Ryoga's and Gorilla Bum's lists were not opened.\n- What the far-travelled ones share: one small, countable dose in the title (20 seconds, 20 push-ups a day, 3 levels, 14 days), and either a part of the body the viewer never thought of training (tendons: V034 at 5,916,952 and V002 at 881,715; bone density: 'Boost Your Bone Density With This 3 Minute Habit', 667K on The Rep Theory, about 25 times its usual) or a familiar wish reached by something plain (V038, 4,870,850).\n- Permission in the title: 'even if you're a beginner' (V012; The Rep Theory's planche film at 603K, about 22 times its usual).\n- Two of the seven are lists of habits that all serve one named outcome (V038: seven habits and a 14-day plan for visceral fat; V011: sleep, lifting, food and stress for testosterone).\n- Two open on a measure the viewer takes at home (V002: a push-up hold test; V038: a tape round the waist).\n\n## What the same audience passed over\n- Sequels and near-twins. After 5,740,593 for 20 push-ups a day, Mr. Well's squats got 145K, the plank 22K, 100 push-ups 12K. The Rep Theory's own '20 Push Ups a Day Is Stupidly Effective' got 18K. arata's twin of its own hit ('Do This in Bed for 5 Minutes to Get Stronger Than Big Guys') got 2.7K in six days. The promise was the event, not the series.\n- Promises that name nothing: 'The Simplest Calisthenics Move Any Beginner Can Do (5 steps)' 16K on The Rep Theory; on WellSpire 'Do These 5 Things' 2.9K, '7 Everyday Foods' 2.8K, '10 Signs' 2K against a usual of 3.6K (though '5 foods every day' reached 84K and '7 Strange Signs' 47K: its lists land anywhere).\n- Ordinary, not refused: farmer walks 30K, forearm tier list 32K, arm wrestling 36K on The Rep Theory (usual 27K).\n- arata is a channel hardly anyone is shown (usual 1.4K): its 860 for '10 Pull-Ups a Day' and 1.4K for a first planche say little against those subjects.\n\n## What it has never been offered (on these channels)\n- A first pull-up laid out plainly: pull-ups were offered only to people who can already do them ('Training Tendons Makes You Insane at Pull Ups', 373K).\n- A home measure with a meaning for health other than the waist: grip is not there.\n- Anything for stiffness or mobility.\n- A history, or any film that leaves the viewer nothing to do.\n\n## What the figures cannot say\nEvery reference is a hit in its first weeks: nothing here shows long life and nothing shows watching. On channels that upload almost daily, half of 'the latest twelve' are under two weeks old, so each usual is low and each multiple generous.\n",
+  "research-notes.md": "# Research notes: subject selection, slate 'training' (2026-12-05)\n\nThe pool of five leads came with its material already researched; the facts were taken as stated and not re-read, and no claims ledger came with them. What was done today is the look at each lead as a video. 28 YouTube pages and 2 web searches were read. Every figure was taken from the page's own data with the browser's inspection tool, because the hidden pane drew only the player and a short list; results pages gave 6 to 20 rows and would not scroll further. Comments loaded on no watch page (the page never laid out), so nothing is claimed about what viewers say. Thumbnails were not seen. No page asked for a sign-in or showed a robot check.\n\n## Trail, in order\n1. YouTube search 'how to do your first pull up' (H1): the classics (16M and 3.3M, both six years old), a drawn one a month old (Yellow Dude, 74K) and four uploads from this week alone.\n2. The references, to know what this audience chose before weighing anything: the watch pages of all seven; the channel lists of arata, The Rep Theory, Greekologist, Mr. Well and WellSpire. Ryoga's and Gorilla Bum's lists were not opened (reads kept for the finalists). Result: public-figures.json and appetite-notes.md.\n3. H1's nearest film: Yellow Dude's watch page and list (usual 82K; the pull-up film at 0.9 of it; an earlier one at 301K; 'first pull-up to 30' at 911K).\n4. YouTube search 'grip strength longevity' (H3): the finding offered mostly by doctors and news clips in small figures; Institute of Human Anatomy 625,680.\n5. YouTube search 'how to improve grip strength' (H3): grip as training around a million views on five separate channels; Yellow Dude's drawn one at 2,481,592.\n6. YouTube search 'can't do a pull up beginner progression' (H1): '0 to 10' films at 3M to 10M (four to six years old); Oscar Moves 1,063,166; Kevin Zhang 702,012.\n7. The watch pages of Yellow Dude's grip film and the Institute of Human Anatomy's, and that channel's list (usual 521K: its grip film is ordinary there).\n8. YouTube search '12 minute mobility routine hips and shoulders follow along' (H4): filmed teachers throughout; Tom Merrick 8,237,069 (six years old).\n9. YouTube search 'fitness hacks that actually work' (H2): presenters' own lists; nothing faceless and general among what travelled.\n10. YouTube search 'history of the barbell' (H5): small history channels, small figures.\n11. Oscar Moves' watch page and list (for H1; it is a mobility channel, so it also informs H4: 'stiff hips' films at 600K to 750K against a usual of 27K).\n12. YouTube search 'dead hang every day' (the first move of both H1 and H3): six separate channels between 1M and 3.2M.\n13. Two web searches for the questions people ask (does training grip lengthen life; how long a first pull-up takes when stuck): summaries only, kept as leads. The second surfaced a small study in which most trainees still had no pull-up after three months: unread, a lead for H1.\n14. Doctor Alex's channel list (usual 39K: the brief's own headline finding as a title, at 46,877, is ordinary there). Opened from the channel link on the results page, not from a watch page.\n\n## Looked at fully, and not\n- Fully: H1 and H3 (two or three searches each, the nearest films' pages, their channels' lists, the references).\n- Lightly: H4 (one search, and one near channel's list read for another lead), H2 (one search and the references' lists), H5 (one search).\n\n## Set aside, and why\n- H1, first pull-up: wanted, full, and by its own brief nothing new; the same ladder, drawn, five weeks old, at its channel's ordinary. Not refuted. The lead to take up from the viewer's side: the beginner who is stuck, and how long it honestly takes (read the small training studies first; never promise a date).\n- H2, ten hacks: a general list of unrelated tips, one study each. Lead: the tips that serve one outcome, as one routine (needs reading).\n- H4, calm follow-along: wanted, and given by filmed teachers; drawings cannot lead a real-time session as well as a camera. The neighbouring lead that did travel is 'why your hips are stiff, and the fix', explained.\n- H5, barbell history: outside the niche (nothing to do).\n\n## Chosen\nH3, grip strength, turned: the hand is the gauge, not the engine. Owed before a direction is locked: read the cohort paper or papers in full (the brief's summary was not re-read today); find who the routine's numbers were tested on, at what dose and for how long; find how a viewer can honestly check their own grip; write the caution for hanging and loaded carries; watch the two nearest films and read their comments where a visible pane allows it.\n"
+ },
+ "decision_in_plain_words": "I chose H3, grip strength, turned so that the film's own idea is the honest one: the hand is the gauge of whole-body strength and not the engine, and five minutes of hangs, carries and squeezes train it. What decided it is that it is the only lead whose promise gives a viewer of the nearest videos something they have not had (the drawn grip film at 2.48M views gives exercises and no reason to care; the two films that carry the finding give no plan), and it has the shape this niche's audience has been choosing: an overlooked quality, a large meaning and a dose in minutes, as with tendons and bone density. The first pull-up was close and is wanted more surely, but its own brief says nothing in it is new and the same ladder, drawn, came out five weeks ago at its channel's ordinary, so I could not name a reason to click ours. The calm follow-along is already given by filmed teachers who do that job better than drawings can, the ten hacks are a general list, and the barbell history is outside the niche. The case rests on an assumption I could not test: that a meaning about health in later life pulls this training audience, since the ageing promise alone was only ordinary where I could read it, which is why the title leads with strength and the blood-pressure comparison.",
+ "manual_notes": [
+  "Two instructions pull opposite ways for a plain how-to, and here that decided the choice. 'Take the plain way and do it better than anyone has' and the warning against 'something new preferred to something wanted done better' favour H1; 'wanted and crowded needs a promise a viewer of those videos would still click, and better made is not one' rules it out. I followed the second. In a how-to niche nearly every wanted skill is crowded, so that rule, read strictly, will turn down most plain how-tos and tilt choices toward subjects with a surprising finding. I think it may push wrong here and cannot tell from today's evidence.",
+  "The five standings have no word for the result I read most often: offered competently and landing at about its channel's usual (0.9 to 1.2 times), neither chosen nor passed over. They also have none for a look that found competent videos whose channel usual was not read (H5): I wrote 'untested', which by its definition is not quite true.",
+  "'Channel usual' as the middle of the latest uploads misleads in three cases met today: a channel with three to eight videos; a channel that uploads almost daily, where half of the latest twelve are under two weeks old; and an older video set against today's usual (a July 2025 video against a December 2026 usual). The manual does not say to read the usual at the video's own time, or how.",
+  "The manual asks for what could not be done in this session and offers only 'say so': comments loaded on no watch page (hidden pane), thumbnails were not seen (the references folder is closed to this step), and results pages gave 6 to 20 rows. 'What the nearest videos leave undone', which question 5 turns on, then rests on descriptions and chapters. A stated fallback would help (for example: watch-sheet or transcript of the nearest two before a choice is called).",
+  "'from_references' asks for timed moments from the reference cards and 'strongest_material' asks for claim ids with read sources. Neither the cards nor a claims ledger came with the brief, and the brief said not to re-research. I filled the first from descriptions and chapters and left 'claims' empty. The manual has no way to mark material as 'taken from a researcher's summary, not read by the director', and 'read what the film stands on yourself' still applies before a lock.",
+  "Whether public-figures.json and appetite-notes.md belong to this step is unclear: the manual places them once the niche is locked, before the subject, 'once for the niche'. Nothing on record was given, so I wrote them here; reading them fully costs two pages a reference (14 of about 30 reads), and I opened five of the seven channel lists.",
+  "'For advice, the promise is what the viewer will do and understand, never a result in their own body.' Every far-travelled reference in this niche promises exactly such a result in its title. The manual is right to hold the line but does not say how to weigh an honest promise against the dishonest ones it will sit beside; I treated it as part of 'would_fail_if'.",
+  "For a niche scope 'selection' has no field saying the choice is inside the boundary ('how_scope_kept' is asked only for a subject, a topic or a story), although two leads here fell outside it. I said it inside 'why'.",
+  "The brief handed each lead a running time; the manual asks the director to judge 'natural_minutes' from the material. I kept the brief's range and wrote my doubt in 'why'. Whose figure stands is not said.",
+  "One departure from the brief's wording: Doctor Alex's channel list was opened from the channel link on the results page, not from a watch page, to save a read. Every other list was reached from a watch page."
+ ]
+}

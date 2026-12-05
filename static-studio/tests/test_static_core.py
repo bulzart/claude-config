@@ -82,6 +82,12 @@ class StaticStudioTests(unittest.TestCase):
              'confidence':'confirmed','line_refs':['L041']},
             {'id':'C02','claim':'The survey sheet put the valley a mile too far north.','sources':['S2'],
              'confidence':'likely','line_refs':[]}]})
+        # the references' public standing, as a director reads it in the browser (planning rules 8)
+        save(self.run/'20-analysis/audience/public-figures.json',{'label':'M','read_at':'2026-12-05',
+            'source':'each watch page and each channel\'s own list of videos, read in the browser',
+            'references':[{'ref':f'V{i:03}','views':v,'age':a,'channel':f'Channel {i}','channel_usual':u,
+                           'usual_from':'its 12 latest uploads'} for i,(v,a,u) in
+                          enumerate((('1.1M','3mo ago','170K'),('640K','1y ago','90K'),('48K','2w ago','50K')),1)]})
 
     def test_prepare_index_and_images_dry_run(self):
         self.assertTrue(cli('prepare','--run',self.run,'--ids','V001','--skip-whisper','--reason','the test references carry no narration worth transcribing')['ok'])
@@ -218,7 +224,19 @@ class StaticStudioTests(unittest.TestCase):
                     'feasibility':say('maps and period artifacts can show every step'),
                     'payoff':{'shape':'builds_to','rests_on':['M1'],'why_substantial':say('the viewer sees a quiet order decide a loud outcome'),
                               'needs_first':'what the army needed in order to move',
-                              'worth_the_buildup':say('each step of the build-up is a discovery of its own')}}
+                              'worth_the_buildup':say('each step of the build-up is a discovery of its own')},
+                    # who wants it (planning rules 8): each finalist weighed as a video, on real evidence that was read
+                    'promise':{'working_title':f'The Story of {subject.title()}',
+                               'thumbnail_idea':f'one picture of {material}, with an army waiting',
+                               'viewer_expects':say('to see',what)},
+                    'appetite':{'standing':'indirect',
+                                'looked':[{'where':'YouTube search, in the browser','for':f'{subject} explained','reached':True}],
+                                'evidence':[{'id':'Y1','what':f'a video about {material}','by':'a small history channel',
+                                             'relation':'neighbour','views':'410K','age':'4mo ago','channel_usual':'60K',
+                                             'read':'listing','read_on':'2026-12-05','points':'for',
+                                             'shows':f'this audience chose {subject} when it was offered plainly'}],
+                                'reading':say('viewers of this niche chose a video where',what),
+                                'why_pass':say('at a glance',why,'can read as homework')}}
         subject={'scope':{'kind':'niche','user_words':'military history','niche':'military history',
                           'understood_as':'wars, campaigns and the decisions and logistics that shaped them',
                           'boundary':'a story whose subject is not a war or a campaign, only told with its techniques'},
@@ -245,7 +263,13 @@ class StaticStudioTests(unittest.TestCase):
                                           'this_film_adds':say('the order itself as the story, read from the depot ledgers')},
                               'promise':{'working_title':'The Order That Won the Battle',
                                          'thumbnail_idea':'a clerk signing one order while an army waits',
-                                         'viewer_expects':say('to see how one quiet order decided a famous battle')}},
+                                         'viewer_expects':say('to see how one quiet order decided a famous battle')},
+                              # the audience case (planning rules 8): who wants this video and what the choice rests on
+                              'audience_case':{'who':say('a viewer of this niche looking for a decision they can follow'),
+                                               'why_they_click':say('one quiet order set against a famous battle'),
+                                               'rests_on':['Y1','V001'],
+                                               'assumes':say('that the pull of the famous battle carries to its quiet cause'),
+                                               'would_fail_if':say('the title reads as logistics, so the picture puts the battle first')}},
                  'value_to_carry':[{'id':'R1','what':'the supply decision decided the battle',
                                     'why_it_matters':'without it the army could not have moved',
                                     'certainty':'established','rests_on':['M1'],'payoff':True}]}
@@ -573,19 +597,53 @@ class StaticStudioTests(unittest.TestCase):
         d=self.direction_doc()
         for a in d['approaches']:
             a['changes']=['structure']                 # five subjects told the same way are one approach
-            a['challenges_reference_formula']=False
+            a['challenges_reference_formula']=False    # no longer asked (2026-12-05): better for the viewer, not different
         d['treatments']=d['treatments'][:1]
         d['treatments'][0]['samples']['quiet_middle']['narration']='Too short to judge.'
         d['evidence']['references']=['V001','V003']    # V003 was never measured
         save(vd/'direction.json',d)
         issues=core.direction_facts(self.run,1)['issues']
-        for issue in ('approaches_differ_on_fewer_than_3_axes','no_approach_challenges_the_reference_formula',
+        for issue in ('approaches_differ_on_fewer_than_3_axes',
                       'direction_needs_2_to_4_distinct_treatments',
                       'treatment_T1_sample_quiet_middle_narration_under_50_words',
                       'direction_evidence_without_av_profile:V003'):
             self.assertIn(issue,issues)
+        # novelty is never forced: no approach has to challenge the references' form
+        self.assertFalse([x for x in issues if 'challenges_the_reference_formula' in x])
         self.assertIn('direction_needs_2_to_4_distinct_treatments',cli('direction-lock','--run',self.run,'--video',1,expected=2)['details'])
         save(vd/'direction.json',self.direction_doc())
+        self.assertEqual(core.direction_facts(self.run,1)['issues'],[])
+
+    def test_the_references_public_standing_is_read_before_a_subject_is_chosen(self):
+        # Who this audience is comes from what it really chose: the locked niche's references have their public figures
+        # on record (read in the browser, never fetched), or the record says why a page could not be read. The sums
+        # are arithmetic the director reads; nothing in them decides anything.
+        core=self.load_core()
+        self.measure_refs(); self.lock_niche()
+        vd=self.run/'40-plans/video-01'
+        save(vd/'direction.json',self.direction_doc())
+        df=core.direction_facts(self.run,1)
+        self.assertEqual(df['issues'],[])
+        self.assertEqual([(r['ref'],r['times_channel_usual']) for r in df['appetite']['references']],
+                         [('V001',6.5),('V002',7.1)])
+        figs=self.run/'20-analysis/audience/public-figures.json'
+        doc=json.loads(figs.read_text(encoding='utf-8'))
+        figs.unlink()
+        missing=[x for x in core.direction_facts(self.run,1)['issues']
+                 if x.startswith('subject_needs_the_references_public_figures')]
+        self.assertEqual(len(missing),1); self.assertIn(':V001,V002:',missing[0])
+        self.assertIn('subject_needs_the_references_public_figures',
+                      ' '.join(cli('direction-lock','--run',self.run,'--video',1,expected=2)['details']))
+        # a page that could not be read is said so, and then carries nothing
+        save(figs,{'references':[{'ref':'V001','unread':'the video was private when we looked'},doc['references'][1]]})
+        iss=core.direction_facts(self.run,1)['issues']
+        self.assertFalse([x for x in iss if x.startswith('subject_needs_the_references_public_figures')])
+        self.assertTrue(any('rests_on_V001_which_is_neither' in x for x in iss),iss)
+        save(figs,doc)
+        out=cli('public-figures','--run',self.run,'--video',1)
+        self.assertEqual(([r['ref'] for r in out['references']],out['not_on_record']),(['V001','V002'],[]))
+        self.assertEqual(out['candidates'][0]['rows'][0]['times_channel_usual'],6.8)
+        self.assertIn('never how much of it was watched',out['reading'])
         self.assertEqual(core.direction_facts(self.run,1)['issues'],[])
 
     def test_reviews_cannot_be_bypassed(self):
@@ -1561,7 +1619,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIsNone(issue); self.assertIn('Set aside for this film by the owner: "keep this opening still"',said)
         (vd/'craft-choices.json').unlink()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],7)
+        self.assertEqual(lock['planning_rules'],8)
         save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
         self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
         self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
@@ -2955,7 +3013,7 @@ class StaticStudioTests(unittest.TestCase):
         # sent back to re-plan: those checks become advisories. Its other checks stay as they are.
         vd=self.write_plan()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],7)               # a new lock is stamped (7: the moving opening, 2026-11-30)
+        self.assertEqual(lock['planning_rules'],8)               # a new lock is stamped (8: who wants it, 2026-12-05)
         b=json.loads((vd/'blueprint.json').read_text(encoding='utf-8')); b.pop('audience_knows'); save(vd/'blueprint.json',b)
         self.assertTrue(any(x.startswith('blueprint_missing_audience_knows') for x in
                             cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']))
@@ -6547,6 +6605,18 @@ class TopicDiscoveryTests(unittest.TestCase):
                        'why_substantial': f'the viewer finally sees what {subject} changes for people like them',
                        'needs_first': 'what the situation was before it',
                        'worth_the_buildup': 'every step on the way is a small discovery that the payoff then explains'}
+        # who wants it (planning rules 8): a real row that was read, the reading in this candidate's own words
+        c['appetite'] = {'standing': 'indirect',
+                         'looked': [{'where': 'YouTube search, in the browser', 'for': f'{subject} explained', 'reached': True}],
+                         'evidence': [{'id': 'Y1', 'what': f'a video near {subject}', 'by': 'a small channel',
+                                       'relation': 'neighbour', 'views': '410K', 'age': '4mo ago', 'channel_usual': '60K',
+                                       'read': 'listing', 'read_on': '2026-12-05', 'points': 'for',
+                                       'shows': 'this audience chose its neighbour when it was offered plainly'}],
+                         'reading': f'viewers of this kind chose the neighbour of {subject}, as row {cid} of the look shows',
+                         'why_pass': f'at a glance {subject} can read as homework, which is the risk for {cid}'}
+        c['promise'] = {'working_title': f'The Story Behind {subject.title()}',
+                        'thumbnail_idea': f'one picture of {subject}, with one thing out of place',
+                        'viewer_expects': f'to understand {subject} and what it changes for them'}
         c.update(kw)
         return c
 
@@ -6585,6 +6655,12 @@ class TopicDiscoveryTests(unittest.TestCase):
                            'promise': {'working_title': 'Why This Place Works The Way It Does',
                                        'thumbnail_idea': 'the place from above with one thing out of place',
                                        'viewer_expects': 'to understand why it works that way and what it changes'},
+                           # the audience case (planning rules 8)
+                           'audience_case': {'who': 'someone who watches this niche to understand how a place works',
+                                             'why_they_click': 'a familiar place with one thing out of place, and a why',
+                                             'rests_on': ['Y1'],
+                                             'assumes': 'that the neighbour was chosen for its subject and not its maker',
+                                             'would_fail_if': 'the title sounds like a lesson; the picture carries the oddity instead'},
                            **(sel_extra or {})},
              'value_to_carry': values if values is not None else [
                  {'id': 'R1', 'what': 'the core finding of the chosen subject', 'why_it_matters': 'it changes how the viewer sees it',
@@ -7003,6 +7079,276 @@ class TopicDiscoveryTests(unittest.TestCase):
         self.assertEqual(c.sample_label(samples, 'turning_point'), 'strongest moment')
         self.assertEqual(c.sample_label({'turning_point': {}}, 'turning_point'), 'turning point')
 
+    # ---- who wants it (planning rules 8, 2026-12-05): a subject is chosen as a video, on evidence that was read
+    def desert(self):
+        return self.subj([self.cand('T1', 'why a desert has rivers under it', 'a mechanism understood',
+                                    'water moves under the sand for a thousand miles',
+                                    'it explains the oases every map shows',
+                                    'seeing the hidden river system at last'), self.alt()])
+
+    def test_a_choice_is_weighed_as_a_video_on_evidence_that_was_read(self):
+        v8 = self.core.PLANNING_RULES_V8
+        self.assertEqual(self.check(self.desert())[0], [])
+        # the audit's probe: a subject with a promise and nothing anyone looked at no longer passes
+        s = self.desert(); s['candidates'][0].pop('appetite'); s['selection'].pop('audience_case')
+        iss = self.check(s)[0]
+        self.assertTrue(any(x.startswith('subject_candidate_T1_needs_its_appetite_read') for x in iss), iss)
+        self.assertTrue(any(x.startswith('subject_selection_needs_its_audience_case') for x in iss), iss)
+        self.assertTrue(all(v8.match(x) for x in iss), iss)
+        # a standing never claims more than its rows carry
+        s = self.desert(); ap = s['candidates'][0]['appetite']; row = ap['evidence'][0]
+        ap['standing'] = 'direct'                                # a neighbour is not this subject or this promise
+        self.assertTrue(any('appetite_direct_needs_a_row_on_this_subject_or_promise' in x for x in self.check(s)[0]))
+        row['relation'] = 'same_promise'                         # read, with its figures and its channel's usual
+        self.assertEqual(self.check(s)[0], [])
+        row['read'] = 'summary'                                  # a search engine's summary is a lead, never a reading
+        self.assertTrue(any('appetite_direct_needs' in x for x in self.check(s)[0]))
+        row['read'] = 'page'; row.pop('channel_usual')           # a raw count with nothing to measure it against
+        self.assertTrue(any('appetite_direct_needs' in x for x in self.check(s)[0]))
+        row['measured_against'] = 'the other uploads of that channel sit near sixty thousand'
+        self.assertEqual(self.check(s)[0], [])
+        row.pop('age')                                           # a count with no date cannot be read at all
+        self.assertTrue(any('appetite_direct_needs' in x for x in self.check(s)[0]))
+        row['published'] = 'Aug 1, 2026'                         # the day as the page shows it
+        self.assertEqual(self.check(s)[0], [])
+        row['channel_usual'] = 'about 60K (the middle of its 12 latest uploads)'; row.pop('measured_against')
+        self.assertEqual(self.check(s)[0], [])                   # a figure as a person writes it down
+        ap['standing'] = 'popular'
+        self.assertTrue(any('appetite_standing_must_be:direct/ordinary/indirect/against/untested/unread' in x
+                            for x in self.check(s)[0]))
+        # Offered by channels that reach and landed at about their usual (the commonest thing the exercises of
+        # 2026-12-05 met, in three niches, with no word for it): a standing of its own, needing a read row on this
+        # subject or promise with its figures, whichever way that row points. It is never a reason by itself.
+        ap['standing'] = 'ordinary'; row['points'] = 'unclear'
+        self.assertEqual(self.check(s)[0], ['subject_selection_audience_case_rests_on_nothing_read_that_points_to_wanting:'
+                                            'nothing_found_and_a_row_against_are_not_reasons_to_choose:'
+                                            'read_other_evidence_choose_another_or_set_this_one_aside'])
+        s['selection']['audience_case']['rests_on'] = ['V001']    # carried by what this audience chose elsewhere
+        self.assertEqual(self.check(s)[0], [])
+        row['relation'] = 'neighbour'                            # a neighbour at its usual says nothing of this one
+        self.assertTrue(any('appetite_ordinary_needs_a_row_on_this_subject_or_promise_that_was_read_with' in x
+                            for x in self.check(s)[0]))
+        row['relation'] = 'same_promise'; row['points'] = 'for'
+        s['selection']['audience_case']['rests_on'] = ['Y1']
+        # offered and passed over is a standing too, and never a reason to choose
+        ap['standing'] = 'against'
+        self.assertTrue(any('appetite_against_needs' in x for x in self.check(s)[0]))    # its row points the other way
+        row['points'] = 'against'
+        self.assertEqual(self.check(s)[0], ['subject_selection_audience_case_rests_on_nothing_read_that_points_to_wanting:'
+                                            'nothing_found_and_a_row_against_are_not_reasons_to_choose:'
+                                            'read_other_evidence_choose_another_or_set_this_one_aside'])
+        s['selection']['audience_case']['rests_on'] = ['V001']    # what this audience chose elsewhere: a reference
+        self.assertEqual(self.check(s)[0], [])
+        # every row says what it is, how it was read, which way it points and what it shows
+        s = self.desert(); row = s['candidates'][0]['appetite']['evidence'][0]
+        for k in ('relation', 'read', 'points', 'shows', 'read_on'):
+            row.pop(k)
+        self.assertIn('subject_candidate_T1_appetite_evidence_1_needs:relation,read,points,shows,read_on', self.check(s)[0])
+        s['candidates'][0]['appetite']['read_on'] = '2026-12-05'  # the day may be said once for the whole reading
+        self.assertIn('subject_candidate_T1_appetite_evidence_1_needs:relation,read,points,shows', self.check(s)[0])
+
+    def test_nothing_found_is_not_an_opening_and_an_unreached_page_blocks_nothing_by_itself(self):
+        s = self.desert(); ap = s['candidates'][0]['appetite']; ac = s['selection']['audience_case']
+        ap.update(standing='untested', evidence=[])               # looked properly, nobody has offered it
+        iss = self.check(s)[0]
+        self.assertTrue(any(x.startswith('subject_selection_audience_case_rests_on_Y1_which_is_neither') for x in iss), iss)
+        ac['rests_on'] = []                                       # an empty field is not a reason
+        self.assertTrue(any(x.startswith('subject_selection_audience_case_rests_on_nothing:') for x in self.check(s)[0]))
+        # an untested subject can still be chosen, on what this audience has really chosen elsewhere: the ability to
+        # see an opportunity no popular video has demonstrated is kept, and no look-alike video is asked for
+        ac['rests_on'] = ['V001']
+        self.assertEqual(self.check(s)[0], [])
+        figs = {'V001': {'unread': 'the watch page would not load in the browser twice'}}
+        iss = self.core.subject_issues(s, self.LEDGER, 600, ('V001',), 'geography', self.CLAIMS, figs)[0]
+        self.assertTrue(any('which_is_neither_a_row_of_the_chosen_subject_nor_a_reference_whose_figures_were_read' in x
+                            for x in iss), iss)                   # a reference nobody could read carries nothing
+        figs = {'V001': {'views': '1.1M', 'age': '3mo ago'}}
+        self.assertEqual(self.core.subject_issues(s, self.LEDGER, 600, ('V001',), 'geography', self.CLAIMS, figs)[0], [])
+        ap['looked'][0]['reached'] = False                        # a look that did not reach saw nothing
+        self.assertTrue(any('appetite_untested_needs_a_look_that_reached_the_platform' in x for x in self.check(s)[0]))
+        ap['looked'][0].pop('reached')
+        self.assertTrue(any('appetite_looks_must_say_whether_each_reached' in x for x in self.check(s)[0]))
+        # the audit's second probe: "none found" by a search that never reached the platform
+        ap['looked'][0]['reached'] = False
+        adds = 'It adds a clear telling that the other videos do not give.'
+        s['selection']['coverage'] = {'looked': [{'where': 'YouTube', 'for': 'any video about it'}],
+                                      'none_found': 'The search tool could not reach YouTube so nothing was checked.',
+                                      'this_film_adds': adds}
+        self.assertTrue(any(x.startswith('subject_selection_says_none_found_but_no_look_reached:') for x in self.check(s)[0]))
+        # The owner, 2026-12-05: a page that cannot be reached blocks nothing by itself and asks nobody's leave. The
+        # record says the place was not reached, and other evidence that was read carries the case.
+        s['selection']['coverage'] = {'looked': [{'where': 'YouTube', 'for': 'any video about it'}],
+                                      'not_reached': 'YouTube would not open twice; two forum threads were read instead',
+                                      'this_film_adds': adds}
+        ap.update(standing='indirect', read_on='2026-12-05',
+                  looked=[{'where': 'YouTube, in the browser', 'for': 'rivers under the desert', 'reached': False},
+                          {'where': 'a geography forum', 'for': 'how oases get their water', 'reached': True}],
+                  evidence=[{'id': 'Q1', 'what': 'a long thread asking where oasis water comes from', 'by': 'a forum',
+                             'relation': 'question', 'read': 'page', 'points': 'for',
+                             'shows': 'people ask this in their own words and get poor answers'}])
+        ac['rests_on'] = ['Q1']
+        self.assertEqual(self.check(s), ([], []))
+        # nothing at all could be read: the director says what was tried and sets the subject aside or reads other
+        # evidence. The gap is named; no issue sends the question to the owner.
+        ap.update(standing='unread', evidence=[], tried='the browser would not open the platform, tried twice')
+        ac['rests_on'] = []
+        iss = self.check(s)[0]
+        self.assertEqual(iss, ['subject_selection_audience_case_rests_on_nothing:name_what_was_read_that_it_rests_on(rests_on)'])
+        self.assertFalse([x for x in iss if 'user' in x or 'owner' in x or 'decision' in x])
+        ap.pop('tried')
+        self.assertTrue(any('appetite_unread_needs_what_was_tried' in x for x in self.check(s)[0]))
+        ap['tried'] = 'the browser would not open the platform, tried twice'
+        ac['rests_on'] = ['V001']                                 # what this audience chose elsewhere still carries it
+        self.assertEqual(self.check(s)[0], [])
+        # the owner's own exact topic is developed, never refused: there the same gap is advice
+        ac['rests_on'] = []
+        s['scope'].update(kind='topic', user_words='rivers under the desert',
+                          understood_as='a video about the water that moves under a desert and where it surfaces',
+                          boundary='a video about deserts in general or about one oasis town would be another topic')
+        s['selection'].update(keeps_user_scope=True,
+                              how_scope_kept='every beat stays on the water under the sand and where it comes up')
+        iss, warn = self.check(s)
+        self.assertEqual(iss, [])
+        self.assertIn('subject_selection_audience_case_rests_on_nothing:name_what_was_read_that_it_rests_on(rests_on)', warn)
+
+    def test_an_alternative_is_compared_as_a_video_too(self):
+        s = self.desert(); s['candidates'][1].pop('appetite'); s['candidates'][1].pop('promise')
+        iss, warn = self.check(s)
+        self.assertEqual(iss, ['subject_alternatives_were_compared_as_subjects_never_as_videos:weigh_at_least_one_with_'
+                               'its_promise_and_who_wants_it(candidates[].promise_and_appetite)'])
+        self.assertTrue(any(w.startswith('subject_candidate_T2_needs_its_appetite_read') for w in warn), warn)
+        self.assertTrue(any(w.startswith('subject_candidate_T2_needs_its_promise') for w in warn), warn)
+        # one alternative weighed is a comparison; another's gap is said, never hidden
+        s = self.subj([self.desert()['candidates'][0], self.alt('T2', 0), self.alt('T3', 1)])
+        s['candidates'][2].pop('appetite')
+        iss, warn = self.check(s)
+        self.assertEqual(iss, [])
+        self.assertTrue(any(w.startswith('subject_candidate_T3_needs_its_appetite_read') for w in warn), warn)
+        # A lead turned down at the first look is read for presence, not held to the chosen subject's standard: a
+        # results page summed up in one row, the nearest standing word, a short plain reason to pass (the exercises
+        # of 2026-12-05 wrote exactly these, honestly, and were refused).
+        s = self.desert(); ap = s['candidates'][1]['appetite']
+        ap.update(standing='against', why_pass='They agree already.',
+                  evidence=[{'id': 'L1', 'what': 'the results page for the plain title', 'by': 'YouTube search',
+                             'relation': 'same_promise', 'views': "'What Is It?' 22 at 3mo; the same title 3 at 7d",
+                             'read': 'listing', 'read_on': '2026-12-05', 'points': 'against',
+                             'shows': 'the offer as written was made twice lately and shown to nobody'}])
+        self.assertEqual(self.check(s), ([], []))
+        s['selection']['candidate'] = 'T2'                        # chosen, the same record is held to what it claims
+        self.assertTrue(any('appetite_against_needs' in x for x in self.check(s)[0]))
+        s = self.desert(); ap = s['candidates'][1]['appetite']
+        ap.update(standing='unread', evidence=[], reading='Nothing read.', tried='no look was taken: the reads went to the finalists')
+        self.assertEqual(self.check(s), ([], []))                 # set aside before any look, and said so
+        # a reading that would fit either candidate explains neither
+        s = self.desert()
+        for c in s['candidates']:
+            c['appetite']['reading'] = 'people have clicked on this kind of thing before, so they will again'
+        self.assertTrue(any('share_the_same_appetite_reading' in x for x in self.check(s)[0]))
+
+    def test_no_kind_of_subject_is_asked_for_a_twist_a_hit_a_gap_or_a_lookalike(self):
+        # A familiar skill with a long steady life, a calm process nobody has offered this audience, a what-if resting
+        # on its neighbours, an idea nobody has made that rests on what people ask: each is weighed in its own terms,
+        # and none is asked for a belief to overturn, a view count to reach, an empty field or a comparable hit.
+        asked = {'id': 'Q1', 'what': 'people asking how a city would feed itself', 'by': 'a forum and search suggestions',
+                 'relation': 'question', 'read': 'page', 'read_on': '2026-12-05', 'points': 'for',
+                 'shows': 'the question is asked again and again and never answered at length'}
+        long_life = {'id': 'Y1', 'what': 'How to sharpen a kitchen knife', 'by': 'a cooking channel',
+                     'relation': 'same_subject', 'views': '10M', 'age': '9y ago',
+                     'measured_against': 'most of that channel sits far below it, and it is still found every day',
+                     'read': 'listing', 'read_on': '2026-12-05', 'points': 'for',
+                     'shows': 'people keep looking for this skill years after it was posted'}
+        for niche, subject, form, what, why, reward, standing, rows, rests in (
+                ('how-to', 'a kitchen knife sharpened so that it stays sharp', 'a skill gained',
+                 'the viewer sharpens one knife on one stone and tests it on paper',
+                 'a dull knife is the most common kitchen frustration there is',
+                 'a knife the viewer sharpened and can keep sharp', 'direct', [long_life], ['Y1']),
+                ('craft', 'a mechanical watch assembled, watched through', 'a process watched',
+                 'a watchmaker builds one movement part by part with no hurry',
+                 'the viewer finally sees inside a thing they have worn for years',
+                 'eleven calm minutes inside a machine they own', 'untested', [], ['V001']),
+                ('what if', 'a year without the Moon, worked out honestly', 'a what-if followed',
+                 'the tides fall to a third and the nights go dark in the first week',
+                 'each consequence follows from known physics, and the film says where knowledge stops',
+                 'the consequences in the order they would really come', 'indirect', None, ['Y1']),
+                ('cities', 'one city fed from its own rooftops, worked out', 'an idea followed through',
+                 'the film counts the roofs, the crops and the mouths of one real city',
+                 'nobody has made it, and people keep asking whether it could work',
+                 'a plain answer with the sums shown, city block by city block', 'indirect', [asked], ['Q1'])):
+            c = self.cand('T1', subject, form, what, why, reward)
+            if rows is not None:
+                c['appetite'].update(standing=standing, evidence=rows)
+            s = self.subj([c, self.alt()], user_words=niche, niche=niche)
+            s['selection']['audience_case'].update(rests_on=rests)
+            iss, _warn = self.check(s, niche=niche)
+            self.assertEqual(iss, [], (niche, iss))
+
+    def test_public_figures_are_arithmetic_and_never_a_verdict(self):
+        core = self.core
+        self.assertEqual([core.as_count(x) for x in ('1.1M', '95K', '4,700,000', 1106882, '4.7 million', 'many', None)],
+                         [1100000.0, 95000.0, 4700000.0, 1106882.0, 4700000.0, None, None])
+        # figures and days as a director really wrote them down in the exercises of 2026-12-05
+        self.assertEqual([core.as_count(x) for x in ('about 170K', '~35K', '35K (the middle of its 12 latest)',
+                                                     "'The Crossover Point' 895K at 11mo")],
+                         [170000.0, 35000.0, 35000.0, None])
+        self.assertEqual([str(core._day(x)) for x in ('2026-10-10', 'Oct 10, 2026', '10 October 2026', 'Sept 3, 2026',
+                                                      'last autumn')],
+                         ['2026-10-10', '2026-10-10', '2026-10-10', '2026-09-03', 'None'])
+        self.assertEqual(core.figure_sums({'views': '2,112,584', 'published': 'Oct 10, 2026', 'channel_usual': 'about 2.6K'},
+                                          read_on='2026-12-05')['times_channel_usual'], 812.5)
+        self.assertEqual([core.age_days(x) and round(core.age_days(x)) for x in
+                          ('3mo ago', '2 weeks ago', '5y ago', '6h ago', 'last spring')], [91, 14, 1826, 1, None])
+        sums = core.figure_sums({'views': '1.1M', 'age': '3mo ago', 'channel_usual': '170K'})
+        self.assertEqual((sums['days'], sums['views_a_day'], sums['times_channel_usual']), (91, 12061, 6.5))
+        sums = core.figure_sums({'views': 3258611, 'published': '2025-04-18'}, read_on='2026-11-27 (about 03:45 local)')
+        self.assertEqual((sums['days'], sums['views_a_day'], sums['times_channel_usual']), (588, 5542, None))
+        self.assertEqual(core.figure_sums({}), {'views': None, 'days': None, 'views_a_day': None,
+                                                'times_channel_usual': None})
+        self.assertTrue(core.figure_row_read({'views': '95K', 'age': '3w ago'}))
+        self.assertTrue(core.figure_row_read({'unread': 'the video was private when we looked'}))
+        self.assertFalse(core.figure_row_read({'views': '95K'}))                  # a count with no date
+        facts = core.appetite_facts(self.desert(), {'V001': {'views': '1.1M', 'age': '3mo ago', 'channel_usual': '170K'}},
+                                    ['V001', 'V002'])
+        self.assertEqual([(r['ref'], r.get('times_channel_usual'), r.get('not_on_record')) for r in facts['references']],
+                         [('V001', 6.5, None), ('V002', None, True)])
+        row = facts['candidates'][0]['rows'][0]
+        self.assertEqual((facts['candidates'][0]['standing'], row['views_a_day'], row['times_channel_usual']),
+                         ('indirect', 3372, 6.8))
+        self.assertNotIn('score', json.dumps(facts)); self.assertNotIn('rank', json.dumps(facts))
+
+    def test_a_direction_locked_before_these_rules_hears_them_as_advice(self):
+        core = self.core
+        new = ['subject_candidate_T1_needs_its_appetite_read:x', 'subject_candidate_T1_appetite_standing_must_be:y',
+               'subject_selection_needs_its_audience_case:x', 'subject_selection_audience_case_missing_who',
+               'subject_alternatives_were_compared_as_subjects_never_as_videos:x',
+               'subject_selection_says_none_found_but_no_look_reached:x',
+               'subject_selection_audience_case_rests_on_nothing:x', 'subject_needs_the_references_public_figures:V001:x',
+               'subject_candidates_T1_and_T2_share_the_same_why_pass:x']
+        old = ['subject_selection_missing_why', 'subject_selection_coverage_missing_what_this_film_adds',
+               'subject_selection_needs_its_promise:x', 'subject_candidate_T1_needs_its_payoff_assessed',
+               'subject_choice_rests_on_M1_whose_claims_are_not_confirmed:C02:x',
+               'subject_candidates_T1_and_T2_share_the_same_reward:x']
+        self.assertTrue(all(core.PLANNING_RULES_V8.match(x) for x in new))
+        self.assertFalse([x for x in old if core.PLANNING_RULES_V8.match(x)])
+        self.assertFalse([x for x in new if core.PLANNING_RULES_V5.match(x) or core.NEW_PLANNING_RULES.match(x)])
+        self.assertEqual(core.PLANNING_RULES, 8)
+        with tempfile.TemporaryDirectory() as t:
+            rd = Path(t); vd = core.video_dir(rd, 1); vd.mkdir(parents=True, exist_ok=True)
+            save(vd / 'direction-lock.json', {'planning_rules': 7})                # approved before the rules
+            iss, warn = new + old[:1], []
+            self.assertEqual(core.older_plan_advisory(rd, 1, iss, warn), new)
+            self.assertEqual(iss, old[:1]); self.assertEqual(len(warn), len(new))
+            self.assertTrue(all(w.startswith('advisory') for w in warn))
+            save(vd / 'direction-lock.json', {'planning_rules': 8})                # approved under them: they hold
+            iss = list(new)
+            self.assertEqual(core.older_plan_advisory(rd, 1, iss, []), []); self.assertEqual(iss, new)
+            # an older direction whose subject is chosen again is held to them where that reaches
+            save(vd / 'direction-lock.json', {'planning_rules': 7, 'planning_migration': {
+                'to': 8, 'sections': ['subject.selection.candidate'], 'artifacts': []}})
+            save(vd / 'direction.json', {})
+            iss = list(new)
+            self.assertEqual(core.older_plan_advisory(rd, 1, iss, []), []); self.assertEqual(iss, new)
+
+
 class TopicPathTests(unittest.TestCase):
     """The whole path with real research (2026-11-24). Each recorded exercise in tests/fixtures/topic-research/<scope>
     is a fresh agent's topic discovery by the manual alone, with live web searches, for one user scope: its ledger,
@@ -7112,6 +7458,8 @@ class TopicPathTests(unittest.TestCase):
             # go on; no coverage is invented for research that never looked.
             before = h.load_core().subject_issues(subject, (rp / 'sources.md').read_text(encoding='utf-8'), 600,
                                                   ('V001', 'V002'), niche, claims)[0]
+            # (what planning rules 8 ask of them is counted further down, on its own)
+            before = [x for x in before if not h.load_core().PLANNING_RULES_V8.match(x)]
             self.assertEqual(before, [
                 'subject_selection_needs_coverage:what_already_exists_on_this_subject_where_you_looked_and_what_this_film_adds',
                 'subject_selection_needs_its_promise:working_title_thumbnail_idea_and_what_the_viewer_expects'], (name, before))
@@ -7124,6 +7472,33 @@ class TopicPathTests(unittest.TestCase):
                               'thumbnail_idea': f'one picture of {ch["subject"]}, as a stand-in',
                               'viewer_expects': str(ch.get('reward') or ch.get('why_it_matters'))}
             rep['predates_planning_rules_5'] = True
+        if not isinstance(ch0.get('appetite'), dict) and 'audience_case' not in sel:
+            # the recorded exercises predate the appetite reading and the audience case (planning rules 8, 2026-12-05):
+            # as recorded they miss exactly those and nothing else. Stand-ins that say what they are let the path go on;
+            # no appetite is invented for research that never looked for one.
+            core8 = h.load_core()
+            before8 = core8.subject_issues(subject, (rp / 'sources.md').read_text(encoding='utf-8'), 600,
+                                           ('V001', 'V002'), niche, claims)[0]
+            self.assertTrue(before8 and all(core8.PLANNING_RULES_V8.match(x) for x in before8), (name, before8))
+            for c in subject['candidates']:
+                c['appetite'] = {
+                    'standing': 'indirect',
+                    'looked': [{'where': 'nowhere (a stand-in)', 'for': 'this exercise predates the look', 'reached': True}],
+                    'evidence': [{'id': 'Y0', 'what': 'a stand-in row', 'by': 'nobody', 'relation': 'reference',
+                                  'read': 'listing', 'read_on': '2026-12-05', 'points': 'for',
+                                  'shows': 'a stand-in: nobody read this audience for this exercise'}],
+                    'reading': f'a stand-in for candidate {c["id"]}: this exercise was recorded before the appetite reading',
+                    'why_pass': f'a stand-in for candidate {c["id"]}: nobody asked why a viewer would pass on it'}
+                c.setdefault('promise', {'working_title': f'A film about {c["subject"]}',
+                                         'thumbnail_idea': f'one picture of {c["subject"]}, as a stand-in',
+                                         'viewer_expects': str(c.get('reward') or c.get('why_it_matters'))})
+            sel['audience_case'] = {
+                'who': 'a stand-in: this exercise was recorded before the audience case existed',
+                'why_they_click': 'a stand-in: nobody weighed the click for this recorded exercise',
+                'rests_on': ['Y0'],
+                'assumes': 'a stand-in: nothing about its audience was ever assumed or tested',
+                'would_fail_if': 'a stand-in: nobody asked how this one could fail with viewers'}
+            rep['predates_planning_rules_8'] = True
         iss, warn = h.load_core().subject_issues(subject, (rp / 'sources.md').read_text(encoding='utf-8'), 600,
                                                  ('V001', 'V002'), niche, claims)
         rep['subject_issues'], rep['subject_warnings'] = iss, warn
@@ -7344,6 +7719,162 @@ class TopicPathTests(unittest.TestCase):
         # the same history brief, run again once the manual asked for a wide survey first, read finalists, an ending
         # from the subject's own material and single-source key moments attributed or corroborated
         self.run_path('history-r2')
+
+
+class SubjectSelectionExerciseTests(unittest.TestCase):
+    """Choosing a subject on evidence that was really read (2026-12-05, the owner's brief on who wants a video). Each
+    folder of tests/fixtures/subject-selection is one fresh reader's work at one step, discovery to selection, from
+    the manuals alone and the browser: the packet it was given and the record it returned, kept exactly as returned
+    (README.md there says how each was made). Five niches on the manuals of that day, and one pool also on the
+    manuals as they stood before. What is pinned here is what the mechanism decided and that the checks accept an
+    honest record as a person wrote it: figures as the page showed them, a lightly read lead, a pool turned down.
+    Nothing here scores a subject: the checks ask that the evidence was read and that the choice rests on it."""
+
+    FIX = ROOT / 'tests' / 'fixtures' / 'subject-selection'
+    # slate -> the lead chosen (None: the whole pool was turned down)
+    CHOSEN = {'survival': 'T1', 'money': None, 'origins': 'T1', 'climates': 'C3', 'training': 'H3'}
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('static_core_exercises', TOOL)
+        cls.core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.core)
+
+    def load(self, slate):
+        """(record, subject, {ref: public figures row}). Two shapes were returned: every record under the file name
+        the manual gives it (`records`), or the same fields flat."""
+        rec = json.loads((self.FIX / slate / 'record.json').read_text(encoding='utf-8'))
+        recs = rec['records'] if isinstance(rec.get('records'), dict) else rec
+        subj = refs = None
+        for k, v in recs.items():
+            if isinstance(v, dict) and isinstance(v.get('subject'), dict):
+                subj = v['subject']
+            elif k == 'subject' and isinstance(v, dict):
+                subj = v
+            elif 'public-figures' in k and isinstance(v, dict):
+                refs = v
+        subj = recs if subj is None else subj
+        if refs is None and isinstance(recs.get('references'), list):
+            refs = {'read_at': rec.get('read_on'), 'references': recs['references']}
+        figs = {str(r.get('ref')).upper(): {**r, 'read_on': r.get('read_on') or r.get('read_at') or refs.get('read_at')}
+                for r in (refs or {}).get('references') or [] if isinstance(r, dict)}
+        return rec, subj, figs
+
+    def rules8(self, subj, figs):
+        iss = self.core.subject_issues(subj, sources_text='', refs=list(figs), figures=figs or None)[0]
+        return [x for x in iss if self.core.PLANNING_RULES_V8.match(x)]
+
+    def test_every_record_written_from_the_manuals_passes_as_it_was_returned(self):
+        c = self.core
+        for slate, want in self.CHOSEN.items():
+            with self.subTest(slate=slate):
+                rec, subj, figs = self.load(slate)
+                # the references were read against their own channels, or the row says why it could not be
+                self.assertGreaterEqual(len(figs), 4)
+                self.assertEqual([k for k, r in figs.items() if not c.figure_row_read(r)], [])
+                self.assertTrue([k for k, r in figs.items() if c.figure_sums(r)['times_channel_usual']], slate)
+                # the whole subject check finds nothing to say about who wants it
+                self.assertEqual(self.rules8(subj, figs), [])
+                sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
+                self.assertEqual(sel.get('candidate'), want)
+                cands = {str(x.get('id')): x for x in subj['candidates']}
+                self.assertGreaterEqual(len(cands), 5)
+                for cid, cand in cands.items():           # every lead was weighed as a video, the chosen one strictly
+                    self.assertEqual(c.appetite_issues(cid, cand, cid == want), [], (slate, cid))
+                    self.assertIn(cand['appetite']['standing'], c.APPETITE_STANDINGS)
+                if want is None:
+                    continue
+                ch = cands[want]
+                self.assertEqual(c.audience_case_issues(sel, ch, list(figs), figs), ([], []))
+                self.assertEqual(c.selection_promise_issues(sel.get('promise')), [])
+                self.assertEqual(c.coverage_issues({**sel['coverage'], 'looked': ch['appetite']['looked']}), [])
+                # the case rests on something read that points to wanting, and says what it does not know
+                rows = {str(r.get('id')): r for r in c.appetite_rows(ch)}
+                rests = [str(x) for x in sel['audience_case']['rests_on']]
+                self.assertTrue([x for x in rests if x in figs or (rows.get(x) or {}).get('points') == 'for'], rests)
+                self.assertGreaterEqual(len(sel['audience_case']['assumes'].split()), 8)
+                # each lead set aside has its own reason
+                whys = [x.get('why_not') for x in sel['over_alternatives']]
+                self.assertEqual(len(set(whys)), len(cands) - 1)
+
+    def test_what_decided_each_pool(self):
+        c = self.core
+        # Scouts agreeing is not evidence: the heat-wave lead came back from three of four scouts and was set aside,
+        # because its answer has been told already; the chosen lead is the one real viewers were read choosing.
+        rec, subj, figs = self.load('survival')
+        cands = {x['id']: x for x in subj['candidates']}
+        self.assertEqual((cands['T1']['appetite']['standing'], cands['T2']['appetite']['standing']), ('direct', 'direct'))
+        self.assertIn('three scouts', json.dumps(rec['turned_down'][0]).lower())
+        self.assertEqual(len(list((self.FIX / 'survival' / 'scouts').glob('scout-*.json'))), 4)
+        # The richest material does not decide: the lead with the fullest research was read as offered and passed
+        # over, and the choice went to the one whose own viewers asked for the film.
+        rec, subj, figs = self.load('climates')
+        cands = {x['id']: x for x in subj['candidates']}
+        self.assertEqual(cands['C1']['appetite']['standing'], 'against')
+        self.assertIn('question', [r['relation'] for r in c.appetite_rows(cands['C3'])])
+        # A choice can stand on what is near it, and says so: no video of the chosen story had travelled.
+        rec, subj, figs = self.load('origins')
+        ch = next(x for x in subj['candidates'] if x['id'] == 'T1')
+        self.assertEqual(ch['appetite']['standing'], 'indirect')
+        self.assertFalse([r for r in c.appetite_rows(ch) if r['relation'] == 'same_subject' and r['points'] == 'for'])
+        # A plain how-to nobody could find a twist in was weighed as a video like the others, with its own evidence.
+        rec, subj, figs = self.load('training')
+        h1 = next(x for x in subj['candidates'] if x['id'] == 'H1')
+        self.assertEqual((h1['appetite']['standing'], c.appetite_issues('H1', h1, True)), ('direct', []))
+        # A weak pool is turned down, each lead for its own reason, with the look kept and the next search named.
+        rec, subj, figs = self.load('money')
+        self.assertIsNone(subj['selection'])
+        self.assertEqual(len({x['why'] for x in rec['turned_down']}), len(subj['candidates']))
+        self.assertTrue(rec['next_search'])
+        self.assertTrue(all(c.appetite_rows(x) for x in subj['candidates']))
+
+    def test_the_same_weak_pool_on_the_earlier_manuals_was_chosen_from(self):
+        # The contrast the work was for. Given the same five money leads and a neutral brief, a reader on the manuals
+        # as they stood before chose "the strongest of a weak pool" (its own words), with nothing read about who
+        # wants it. The checks now name exactly that: no appetite reading, no audience case, alternatives compared
+        # as subjects.
+        rec, subj, figs = self.load('money-earlier-manuals')
+        self.assertEqual(subj['selection']['candidate'], 'W5')
+        self.assertIn('strongest of a weak pool', subj['selection']['why'])
+        got = self.rules8(subj, figs)
+        for name in ('subject_selection_needs_its_audience_case', 'subject_candidate_W5_needs_its_appetite_read',
+                     'subject_alternatives_were_compared_as_subjects_never_as_videos'):
+            self.assertTrue([x for x in got if x.startswith(name)], (name, got))
+
+    def test_a_plain_how_to_can_win_on_the_same_evidence(self):
+        # The training pool again, after manual 02 stopped saying that "better made" is no reason to click (read
+        # strictly, that turns down most plain how-tos and favours a surprising finding: the first reader said so).
+        # The same rows with the first reader's conclusions removed, and no browsing. The first reader chose the
+        # finding with a routine (H3); this one chose the plain how-to (H1), turned into a week-by-week plan for
+        # the person still at zero, with no surprise in it, and wrote down what the film cannot answer. Both called
+        # it close. What is pinned is that the plain subject is weighed as a want that comes back, never excluded.
+        c = self.core
+        rec = json.loads((self.FIX / 'training-retest' / 'record.json').read_text(encoding='utf-8'))
+        leads = {x['id']: x for x in rec['leads']}
+        self.assertEqual(rec['selection']['candidate'], 'H1')
+        self.assertEqual({k: v['standing'] for k, v in leads.items()},
+                         {'H1': 'ordinary', 'H2': 'indirect', 'H3': 'ordinary', 'H4': 'indirect', 'H5': 'untested'})
+        self.assertTrue(all(v['standing'] in c.APPETITE_STANDINGS for v in leads.values()))
+        self.assertEqual([k for k, v in leads.items() if c.selection_promise_issues(v['promise'])], [])
+        case = rec['selection']['audience_case']
+        self.assertEqual([k for k in c.AUDIENCE_CASE_KEYS if len(str(case.get(k) or '').split()) < 6], [])
+        self.assertTrue(set(case['rests_on']) & {'P3', 'V012'})          # a newcomer lifted, and the niche's own model
+        self.assertIn('comes back', rec['selection']['why'])
+        self.assertEqual(self.load('training')[1]['selection']['candidate'], 'H3')    # the first reading
+
+    def test_no_record_scores_ranks_or_thresholds_a_subject(self):
+        def keys(x):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    yield str(k).lower()
+                    yield from keys(v)
+            elif isinstance(x, list):
+                for v in x:
+                    yield from keys(v)
+        for slate in self.CHOSEN:
+            rec, subj, figs = self.load(slate)
+            bad = [k for k in keys(subj) if re.search(r'score|rank|rating|weight|threshold|percent', k)]
+            self.assertEqual(bad, [], slate)
 
 
 class NicheDiscoveryTests(unittest.TestCase):

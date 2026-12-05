@@ -1,0 +1,193 @@
+{
+  "scout": "a2",
+  "lens": "What people really ask and argue about, and what the existing videos leave undone",
+  "method_notes": {
+    "forums": "reddit.com is blocked to the search tool, and the one Reddit mirror that came up loaded an empty page. So the repeated questions below come from search-result summaries of forum threads (r/TwoXPreppers, survivalblog, trueprepper, ar15 forum), from what the YouTube shelf itself shows people asking (titles, descriptions, view counts), and from the questions agencies answer on their own pages. No thread was read in full. Treat 'people really ask this' as likely, not measured.",
+    "youtube": "YouTube was searched in the browser pane; only result titles, channel names, view counts, chapter lists and short descriptions were read. No video was watched or its transcript read, so 'how it tells it' is from titles, descriptions and chapters only.",
+    "sources_read": "Every lead has at least one source whose page or full text was opened. Where only an abstract, a university news release or a search-summary quotation was seen, the 'read' field says so."
+  },
+  "leads": [
+    {
+      "subject": "Weeks without a working toilet: what a household does on day 1, day 3, week 2 and week 6 when the water or sewer is out",
+      "in_one_breath": "After a big quake or flood the taps and the sewer can be out for weeks, and the thing nobody plans is the toilet. The after-disaster record says the first real harm is not cholera but people quietly drinking less so they will not have to go, and the second is a plan that never says where the full bags go. Walk a household through the weeks with the move that works and the move that feels sensible and fails.",
+      "pull": "A thing finally understood plus a belief upset. The belief: the danger of no toilet is disease outbreak. The record: Christchurch, with most of its water and sewer pipes broken, saw only a small rise in stomach illness, while in the 2016 Kumamoto shelters, older people and women drank less to avoid the toilet and 37 were hospitalised with economy-class syndrome. The unwelcome truth is plain and usable: drink as normal, make the toilet easy before you make it perfect. It is also the one resource problem every viewer has but no video walks through past 'put a bag in the bowl'.",
+      "viewer_has_afterwards": "An ordered list they can hold in their head: what to have, what to do in the first hours, what to do when a bag is full and it is day ten, where waste must never go, and why not drinking is the mistake. Also a sense of the real timeline (days vs weeks vs six weeks) instead of the 72-hour frame most guides use.",
+      "best_material": [
+        {
+          "what": "Kumamoto 2016 shelters: outdoor toilets dark, dirty and hard for old people to use; many older people and women limited their fluids to avoid going; 37 people hospitalised with economy-class syndrome (blood clots from low fluid and cramped sitting), cases continuing after water service returned; a norovirus outbreak in one shelter. A volunteer nurse proposed the sealed-film toilets used after 2011; the first unit arrived 20 April and the Nippon Foundation then funded 500 units, a record for Japan.",
+          "source": {"title": "Making Life under Evacuation Sanitary (Behind the Headlines series on the Kumamoto earthquakes)", "who": "nippon.com (Nippon Communications Foundation)", "url": "https://www.nippon.com/en/behind/l00156"},
+          "read": "the page",
+          "confidence": "established"
+        },
+        {
+          "what": "Christchurch 2010 and 2011: the food-safety response paper reports that after February 2011 about 80% of water and sewer systems were severely damaged; over 2,000 portable and 5,000 chemical toilets were brought in with 20,000 more ordered; households dug latrines; a boil-water notice ran about six weeks; stomach illness in the first weeks ran only 18 cases above the average for the same period of the three previous years, and food-borne illness never added pressure to hospitals. Residents also used swimming pools, rainwater and untreated tanks as water, and 80+ E. coli contaminations were found in 2,000+ samples. Printed flyers beat web advice because the power was out.",
+          "source": {"title": "Shake, Rattle and Roll: risk assessment and management for food safety during two Christchurch earthquakes", "who": "Sally Johnston, NZ Ministry for Primary Industries; Western Pacific Surveillance and Response Journal, 2012", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3729075"},
+          "read": "the page (the whole article; it is about food safety, so sanitation appears through water and sewage, and it gives no toilet-specific health figures)",
+          "confidence": "established"
+        },
+        {
+          "what": "Two-bucket method as official extension guidance: separate pee and poo buckets, urine is the main source of odour so keep it out of the poo bucket, half a cup of dry carbon material (sawdust, shavings, shredded paper) over each deposit, poo bucket no more than half full, double-bag, store in a lidded container away from food, plan for two weeks or more; do not flush until officials confirm sewer lines are safe because street pipes can break while house pipes are fine; do not bury within 100 ft of water.",
+          "source": {"title": "Survival Basics: Sanitation and Waste Management (EM 9334)", "who": "Oregon State University Extension", "url": "https://extension.oregonstate.edu/catalog/pub/em9334"},
+          "read": "the page",
+          "confidence": "established"
+        },
+        {
+          "what": "Agencies disagree on the step after the bag is full. Oregon State says to store waste bags until the sewer is repaired and not to put them in household garbage or landfill. Washington State Department of Health treats the double-bagged waste as ordinary trash after storage away from children, pets and wildlife. Neither says what a person on the 14th floor does with weeks of bags, which is the question the forums ask and nobody answers well.",
+          "source": {"title": "If my toilet doesn't work, how do I go to the bathroom?", "who": "Washington State Department of Health", "url": "https://doh.wa.gov/node/5926"},
+          "read": "the page (read beside the Oregon State page above)",
+          "confidence": "established"
+        },
+        {
+          "what": "Japan's December 2024 shelter-guideline update after the Noto earthquake sets one toilet per 20 people, and a 2025 Cabinet Office survey found only about 27.5% of households had a portable or emergency toilet. This came only as a search-tool summary of Japan Times and Adnkronos reports; the Japan Times page itself refused to load.",
+          "source": {"title": "Shelter guidelines update (Japan Times, 13 Dec 2024); Household Disaster Supplies in Japan Found Inadequate (Adnkronos, 17 Oct 2025)", "who": "Japan Times; Adnkronos", "url": "https://japantimes.co.jp/news/2024/12/13/japan/shelter-guidelines-update"},
+          "read": "a quotation of it elsewhere (search summary only; the page would not open)",
+          "confidence": "likely"
+        }
+      ],
+      "can_be_seen": "A cut-away apartment block with the sewer line broken at the street, the bowl, the bag, the two-bucket station, the lidded bin: all drawable as plain, clean, almost technical stills. Wall calendar days filling in. The 'drinking less' trap shown as a glass left untouched across a day. A shot that really moves: the stack (bucket, liner, carbon cover) being assembled step by step, and the water/waste budget (litres in, bags out) accumulating over two weeks. Everything can be drawn without showing anything indecent; the plain, clinical register is the point.",
+      "already_on_youtube": [
+        {"what": "How to Turn Your Home Toilet Into an Emergency Porta-Potty (about 6 min, 2.7M views, 2 years old)", "by": "The Provident Prepper", "how_it_tells_it": "one method demonstrated: shut water, empty bowl, bag the bowl, add absorbent"},
+        {"what": "How to Use Your Toilet When the Water Is Off (7M views, 2 months old)", "by": "Sensible Preparedness", "how_it_tells_it": "same bag-in-the-bowl method, step by step"},
+        {"what": "Why You Should NEVER Flush Your Toilet During a Power Outage (Off Grid Toilet) (about 15 min, 9K views)", "by": "Prepper Base", "how_it_tells_it": "off-grid prepper framing, equipment-led"},
+        {"what": "No Water? The 2-Bucket Emergency Toilet That Actually Works; No Yard, No Flush? The Apartment Emergency Toilet (Part 3); many Shorts", "by": "several small channels", "how_it_tells_it": "short how-tos, mostly under 6K views"}
+      ],
+      "left_undone": "Every top result teaches one set-up in a few minutes and ends there. None of the titles or chapter lists reaches the timeline (what changes between day 1 and day 14), the health evidence (what actually happened in Christchurch and Kumamoto, including not drinking), the bag-disposal conflict between agencies, the hand-washing station, the apartment problem, or the fact that sewage may be coming up in low drains. It is also a lot of 'hack' voice and little 'here is what happened to real people'.",
+      "what_would_go_wrong": "(1) Tone: the subject sits near the owner's line on indecent or graphic telling, so the whole film must stay clinical and drawn; a single joke at the subject's expense or a close, graphic picture breaks it. (2) The evidence is about disasters in Japan and New Zealand with grid, tap water and trucks coming back within weeks; for a six-month collapse there is no data, so the film must say it stops at about six weeks. (3) The Christchurch health data is a food-safety paper with a small, indirect signal (18 extra cases), not a toilet study; do not state it as proof that bucket toilets prevent disease. (4) The agencies conflict on where bags go; the film can only report the conflict and say local rules decide. (5) Health claims about hand-washing and urine/faeces separation rest on agency guidance and field practice, not trials. (6) 'Do not flush' depends on whether the sewer is intact; this is a judgement call the film has to explain, not a rule.",
+      "how_long_it_runs": "11 to 15 minutes. It has a natural spine (hours, days, week 2, week 6) and four or five real decisions, and holds without padding if the Kumamoto 'drinking less' story and the Christchurch numbers carry the middle."
+    },
+    {
+      "subject": "A heat wave and the power goes out: what really cools a body when the room cannot be cooled, and why the fan advice keeps flipping",
+      "in_one_breath": "For thirty years health agencies said do not use a fan above about 35 degrees C, and the internet now says either 'fans kill' or 'fans are fine'. The newest lab trials say both are wrong in a specific way: it depends on how dry the air is, how old you are and whether you have been drinking, and the cheapest thing that worked in the hottest dry chamber was keeping the skin wet. Rehearse a three-day heat blackout in a flat, step by step, with the right move and the wrong one.",
+      "pull": "A belief upset and a skill gained. The confident rule is not simply wrong or right; it is correct for one air and backwards for another, which is exactly the kind of thing a viewer can then use. 'Where it stops being true' is the content, not a footnote.",
+      "viewer_has_afterwards": "A short ordered method they can use tonight: drink steadily, wet the skin and keep it wet, soak forearms or feet when you cannot cool the room, use a fan only when the air is humid-hot rather than very-hot-dry (and treat older people and people on certain medicines as needing something else), and the danger signs that mean leave. Plus a cleaner picture of why a room without air conditioning can be hotter than the street.",
+      "best_material": [
+        {
+          "what": "Cramer, Huang, Moralez, Crandall (2020): nine healthy older adults (average 68; five women) sat two hours at about 42 C and 34% humidity in a dry shirt, a water-soaked shirt, or a soaked shirt with a fan. The soaked shirt alone kept core temperature about 0.2 C lower and cut sweat loss about half; adding the fan removed the benefit and raised water loss. Limits stated by the authors: tested only at that heat and humidity, healthy people only, about 40% of body covered, water not re-applied.",
+          "source": {"title": "Keeping older individuals cool in hot and moderately humid conditions: wetted clothing with and without an electric fan", "who": "Cramer MN et al., Journal of Applied Physiology 128(3):604-611", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7099436"},
+          "read": "the page (full text)",
+          "confidence": "established"
+        },
+        {
+          "what": "Ravanelli and Jay's own account of their first fan trials (eight young healthy men in a chamber at 36 C and 42 C with rising humidity): at 36 C the fan pushed the humidity at which heart rate began to rise from about 62% to about 83%, and core temperature rose in 2 of 8 with the fan versus 7 of 8 without; the benefit was smaller at 42 C; sweat loss was greater with the fan. The authors say it may not hold in very dry air or in older people.",
+          "source": {"title": "Electric fans can improve cardiovascular and thermal strain in simulated heat waves", "who": "Ravanelli NM, Jay O, Temperature 2016 (summary of their JAMA 2015 trial)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5079223"},
+          "read": "the page (a short 'discovery' article, not the original paper)",
+          "confidence": "established"
+        },
+        {
+          "what": "Graham, Hospers, Jay (JAMA Network Open, Aug 2025): 20 young healthy adults, 3 hours at 39 C and 49% humidity, fan vs no fan, with and without dehydration. Hydrated: the fan made people feel cooler but changed neither core temperature nor heart rate. Dehydrated: heart rate was 5 beats a minute higher with the fan and the comfort benefit vanished; dehydration alone raised the heat strain 2 to 2.5 times regardless of fan. No dry-heat condition and no older people.",
+          "source": {"title": "Electric Fan Use With Dehydration in Extreme Heat and Humidity: A Randomized Crossover Trial", "who": "Graham C, Hospers L, Jay O; JAMA Network Open 2025;8(8):e2526701", "url": "https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2837486"},
+          "read": "the page (full text of a short research letter)",
+          "confidence": "established"
+        },
+        {
+          "what": "Penn State (Experimental Physiology): twelve healthy adults over 65 sat two hours at 93 F and 77% humidity, described as simulating an outage with no AC and no fan. Soaking hands and forearms in about 68 F tap water for 10 minutes, twice, lowered heart rate and held core temperature about half a degree F lower. The lead author says it will not keep anyone safe indefinitely and is a backup behind getting to cooler air and drinking.",
+          "source": {"title": "Submerging forearms in water may help protect older adults during heat waves", "who": "Penn State Health and Human Development (Cottle, Kenney)", "url": "https://www.psu.edu/news/health-and-human-development/story/submerging-forearms-water-may-help-protect-older-adults-during"},
+          "read": "the page (a university news release, not the paper)",
+          "confidence": "likely"
+        },
+        {
+          "what": "Gagnon-led 2025 secondary analysis (adults 65+, some with heart disease): at 100 F and 60% humidity fans lowered heart strain slightly; at 104 F fans alone showed signs of rising body temperature, while fan plus skin wetting reduced heart workload. Parent trial concluded fans are not an efficacious stand-alone cooling method for older adults. Practical advice reported: keep skin wet, sip about 8 oz of water an hour. Also: the 2021 Lancet Planetary Health modelling study from Jay's group proposed fan limits of 39 C for young healthy adults, 38 C for healthy over-65s, 37 C for anticholinergic users, and said fans should not routinely be recommended in very hot, arid places.",
+          "source": {"title": "Fans Can Help in High Heat, but Only If You Use Them Right; Air conditioning unnecessary in majority of heatwave conditions", "who": "WebMD report of JAMA Netw Open 2025; University of Sydney news release on the Lancet Planetary Health study", "url": "https://www.webmd.com/a-to-z-guides/news/20250801/cm/fans-help-high-heat-if-used-right"},
+          "read": "a quotation of it elsewhere (news pages; the original JAMA paper by Gagnon et al. and the Lancet paper were not opened)",
+          "confidence": "likely"
+        }
+      ],
+      "can_be_seen": "A flat with a thermometer, the shut shutters, the wet t-shirt and a spray bottle, the forearm basin, the fan placed or not, drawn sweat and evaporation as a simple two-state picture (humid air: sweat stays on the skin; very dry air: it dries faster than you make it). The chamber trials are drawable as simple comparison panels. Best watched happening: a wet cloth drying over time (the reason you have to keep re-wetting) and the hour-by-hour room temperature climbing past the street's.",
+      "already_on_youtube": [
+        {"what": "How we survived 120 degrees WITHOUT air-conditioning (566K views, 5 years old)", "by": "Melissa K. Norris - Modern Homesteading", "how_it_tells_it": "homestead house-cooling: close windows, open up at night, cook outdoors"},
+        {"what": "How to Survive A Summer Power Outage and Stay Cool (93K views, 3 years old)", "by": "City Prepping", "how_it_tells_it": "prepper checklist of practical steps"},
+        {"what": "Why a Fan Can Kill You (632K views, 5 months old)", "by": "Whymentary", "how_it_tells_it": "explainer built on the 35 C threshold and wet-bulb; chapters include 'Scientists were wrong' and 'The wall'"},
+        {"what": "Why a Fan Can Kill You in Extreme Heat (The Science) (8 views, 2 weeks old)", "by": "Mind To Shift", "how_it_tells_it": "description says a fan relieves in a dry room at 40 C but can push you over in hot humid air, which is the opposite of what the Jay group's chambers found"},
+        {"what": "No AC, No Power: How to Survive a Deadly Heatwave (2.7K views)", "by": "Visual S.O.S.", "how_it_tells_it": "grid-failure and lethal-home framing"}
+      ],
+      "left_undone": "The big videos either teach house cooling (the room) or the fan scare (the threshold). None, by title or chapter, walks the body-cooling evidence trial by trial, says what each trial did and did not test, covers skin wetting and forearm/foot soaking, or puts hydration at the centre. The fan scare video's own description appears to have the humid/dry split backwards compared with the chamber trials, so a careful version corrects a popular story.",
+      "what_would_go_wrong": "(1) The evidence is thin and from small laboratory chambers: 8 to 20 people per trial, mostly young healthy men, a few older adults, no real outage in a real flat. The honest line is 'this is what the chambers found'. (2) The answers conflict by condition and keep changing; a viewer wanting one rule will not get it, so the film needs a simple decision order that is true to the numbers. (3) Thermal limits are by air temperature and humidity, which a viewer can only read with a cheap hygrometer; the film must say how to check. (4) It overlaps the blackout guide in setting, though the problem (heat on a body) is different; the film should stay on the body. (5) Where heat is life-threatening (heat stroke, confusion, fainting), the advice is to leave and get medical help, so the film must not read as a way to stay in place. (6) Cooling-centre and 'go to AC' advice is the official first line; the film is what to do when that is not possible, and should say so.",
+      "how_long_it_runs": "9 to 13 minutes. A three-day structure with five or six body-cooling moves and four small trials to explain; shorter if the fan question is told as one clean reversal."
+    },
+    {
+      "subject": "Weeks of wildfire smoke: how to keep a home breathable when the air outside is the problem, and what a DIY box-fan filter can and cannot do",
+      "in_one_breath": "A smoke episode can sit on a city for days to weeks, and the instruction everyone gives is 'close the windows'. Measured in real homes in Seattle, closed windows left indoor smoke at about half the outdoor level, a HEPA cleaner cut it by half to three quarters, and a box-fan filter made for under 50 dollars worked well until it filled with smoke, when its airflow in one chamber test fell from about 111 to about 4 cubic feet a minute. Run a week of it: the room, the filter, the mask, and when to change the filter.",
+      "pull": "A world entered and a thing finally understood: the number between 'indoors is safe' and 'indoors is the same as out'. The surprising find is the filter wearing out, which the quick DIY videos never mention.",
+      "viewer_has_afterwards": "A concrete one-room plan: seal and recirculate, one clean room, a purifier or a box-fan filter placed and sized for the room, a plan for replacement filters, no gas-burner or vacuum smoke sources, and what a mask can and cannot do.",
+      "best_material": [
+        {
+          "what": "Seattle, 16-18 September 2020: seven homes with windows shut. Outdoor PM2.5 averaged 64 micrograms per cubic metre; indoors it ran about 47 without a cleaner and about 14 with a HEPA unit in auto mode. The indoor/outdoor ratio without a cleaner ran from 0.33 to 0.76 (mean 0.56); cleaners cut indoor smoke 48 to 78%. A box fan with a MERV 13 filter in one extra home gave a ratio of 0.72 and a 59% reduction. In one home, an hour with windows open pushed the ratio to about 0.92. Limits: seven mostly volunteer homes, one city, one to two days, low-cost sensors.",
+          "source": {"title": "Field measurements of PM2.5 infiltration factor and portable air cleaner effectiveness during wildfire episodes in US residences", "who": "Xiang J et al., University of Washington; Science of the Total Environment 773:145642 (2021)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8026580"},
+          "read": "the page (full text)",
+          "confidence": "established"
+        },
+        {
+          "what": "US EPA chamber tests of DIY box-fan cleaners against simulated wildfire smoke: one 1-inch MERV 13 filter on a fan gave 111 cubic feet a minute of clean air; a shroud raised it about 40%, a 4-inch filter about 123%, and the four-filter Corsi-Rosenthal box with shroud about 261% (about 401). MERV 11 delivered about 43% less. Filters preloaded with smoke fell to about 4 cubic feet a minute (dust-loaded: about 23). The DIY units draw about 77 W vs about 41 W for the commercial unit tested. Limits: chamber, few fan models, replicates varied about 30%, the smoke loading was heavy, the electrostatic explanation was not tested.",
+          "source": {"title": "Impact of do-it-yourself air cleaner design on the reduction of simulated wildfire smoke in a controlled chamber environment", "who": "Holder AL, Halliday HS, Virtaranta L; Indoor Air 2022; 32(11): e13163 (US EPA)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9828579"},
+          "read": "the page (full text)",
+          "confidence": "established"
+        },
+        {
+          "what": "A February 2026 evidence review (National Collaborating Centre for Environmental Health) tabulates infiltration and cleaner studies; per the search summary, the median indoor/outdoor ratio for smoke is 0.75, a PurpleAir analysis of 1,400+ California buildings found the ratio fell on fire days to about 0.2 but mean indoor PM2.5 still nearly tripled, and a NIST 2025 study found steady-state cleaner effectiveness of only 45 to 70% during continuous smoke infiltration. The PDF would not read as text, so these numbers are unchecked.",
+          "source": {"title": "Wildfire Smoke Indoor/Outdoor Evidence Review", "who": "NCCEH, 2 Feb 2026", "url": "https://ncceh.ca/sites/default/files/2026-02/NCCEH%20%E2%80%93%20Wildfire%20Smoke%20Indoor%20Outdoor%20Evidence%20Review%2020260202.pdf"},
+          "read": "a quotation of it elsewhere (search summary only; PDF unreadable)",
+          "confidence": "unknown"
+        }
+      ],
+      "can_be_seen": "A house in section with the smoke infiltrating through gaps, the dial of outdoor vs indoor particle level, the box-fan filter built part by part (this is a pleasing watched process), the filter turning from white to grey across days, the room labelled 'clean room'. The orange sky itself. Best watched happening: assembling the box, and the filter change.",
+      "already_on_youtube": [
+        {"what": "Many short DIY box-fan filter videos (hundreds to 44K views)", "by": "many small channels, TV stations, colleges (ABC10, WISN, The Weather Network, Okanagan College, CBC BC)", "how_it_tells_it": "a 2 to 4 minute how-to-build with a brief reason"},
+        {"what": "How to Keep Wildfire Smoke Out of Your Home (69K views, 3 years old)", "by": "Inside Edition", "how_it_tells_it": "news explainer during the 2023 Canadian smoke"},
+        {"what": "How To Protect Your Home from Wildfire Smoke (9 chapters)", "by": "Filterbuy", "how_it_tells_it": "product-company explainer: how far smoke travels, what filter to use"}
+      ],
+      "left_undone": "These are build videos and news explainers measured in minutes of one device. None, by title or chapters, runs the problem across days or weeks, says what closing windows actually leaves, or covers filter loading and the replacement plan, or what happens if the power goes off (no power, no filter).",
+      "what_would_go_wrong": "(1) Quite close to a how-to-build video, so it could drift into a shopping or product list. (2) The most striking number (filter airflow falling to about 4 cubic feet a minute) comes from a heavy-loading chamber test the authors say is likely harsher than home use; it must be reported as a warning about loading, not a prediction. (3) The Seattle study has seven homes over one to two days; the ratios will vary house to house. (4) No health-outcome trials were found in these searches, only exposure measurements. (5) Respirator and mask evidence was not read, so the mask part of the film is not yet supported. (6) 'Weeks' is the real long case but the data are mostly 1 to 3 day episodes. (7) A power outage on top of the smoke removes the filter; the film would need a different answer for that, which was not researched.",
+      "how_long_it_runs": "8 to 11 minutes. One thin evidence base told well; it does not carry much more unless the mask and clean-room evidence are found."
+    },
+    {
+      "subject": "Your medicine cabinet in a long emergency: what is known about expired pills, warm insulin and a pharmacy that is shut, and what is only a story",
+      "in_one_breath": "The confident prepper rules are 'never use expired medicine' and 'insulin dies without a fridge', and the confident prepper counter-rule is 'expiry dates are a scam'. The records say each is half true: a military programme found most stockpiled drugs lasted years past their dates, a lab test of decades-old sealed pills found 12 of 14 still potent, a Cochrane review found unopened human insulin held for months at room temperature, and the exceptions are specific (liquids, inhalers, local anaesthetic, old tetracycline). Walk someone through what to know before the day the pharmacy closes, without the film giving anyone a dose.",
+      "pull": "A belief upset with a real, usable consequence, plus an ordered list of exceptions. Quiet but high stakes: for people with a chronic condition, the unplanned resource problem is not food but a pill bottle.",
+      "viewer_has_afterwards": "Which things can be kept past a date and why the date is set where it is, which have a short life even before it, how long unopened human insulin tolerates a warm house according to the review, what to prepare as information (a list, a doctor's note, a refill gap) rather than as doses, and what to ask a pharmacist.",
+      "best_material": [
+        {
+          "what": "Cochrane review (17 studies plus manufacturers' data): unopened short- and intermediate-acting human insulin vials and cartridges may be kept up to 25 C for up to six months, or up to 37 C for up to two months, without clinically relevant loss of potency; fluctuating 25 to 37 C for up to three months showed no loss; two studies found up to 18% loss after 1 to 28 days at 37 C; simple clay-pot cooling lowered storage temperature; the only clinical data were eight healthy volunteers over six weeks, graded very-low certainty; no data on pumps, cold climates, or newer analogue insulins beyond the cited tests. The authors say this does not establish safe storage outside official recommendations.",
+          "source": {"title": "Thermal stability and storage of human insulin", "who": "Richter B, Bongaerts B, Metzendorf M-I; Cochrane Database of Systematic Reviews 2023, Issue 11 (CD015385)", "url": "https://www.cochrane.org/CD015385"},
+          "read": "the page (the Cochrane plain summary and review text as served)",
+          "confidence": "likely"
+        },
+        {
+          "what": "ProPublica's account of the military Shelf Life Extension Program: begun in 1986 at the Air Force's request, it tests stockpiled drugs in batches; a 2006 study of 122 drugs found about two-thirds stable in every tested lot with dates extended by more than four years on average; failures included the albuterol inhaler, diphenhydramine spray and lidocaine-with-epinephrine; Lee Cantrell's team found 12 of 14 compounds in decades-old sealed bottles still near full strength; of 40 donated expired EpiPens, 24 kept at least 90% of epinephrine and all kept 80%. Caveats: controlled storage in the programme; liquids are less stable; Cantrell says they did not recommend using expired drugs. The search tool's note that 88% of lots were extended refers to the same 2006 paper and is a different measure than 'two thirds stable in every lot'; use the paper itself before quoting a figure.",
+          "source": {"title": "The Myth of Drug Expiration Dates", "who": "ProPublica (Marshall Allen), 2014; underlying: Lyon RC et al., Stability profiles of drug products extended beyond labeled expiration dates, J Pharm Sci 2006", "url": "https://www.propublica.org/article/the-myth-of-drug-expiration-dates"},
+          "read": "the page (a journalism piece; the 2006 paper's PubMed page would not open, so its abstract was not read)",
+          "confidence": "likely"
+        },
+        {
+          "what": "Expired old-formula tetracycline and kidney damage (Fanconi syndrome): case reports from 1963 to 1981 are real, but the chemistry is for old tetracycline degradation products and the search found no incidence figures and nothing on doxycycline, even though a popular prepper video's description says doxycycline 'can become toxic after expiration'.",
+          "source": {"title": "Case reports on degraded tetracycline and Fanconi syndrome (search listing: JAMA 1963, Annals of Internal Medicine 1963, BMJ 1981 etc.); MSD Manual 'Fanconi Syndrome'", "who": "various; MSD Manuals", "url": "https://www.msdmanuals.com/professional/nephrology/renal-transport-abnormalities/fanconi-syndrome"},
+          "read": "a quotation of it elsewhere (search listing only; none of the case reports was opened)",
+          "confidence": "disputed"
+        }
+      ],
+      "can_be_seen": "A cabinet shelf with bottles and dates, a timeline from date-on-label to tested life, the cooler/clay-pot, a thermometer in a warm room against the 25 and 37 degree lines, the pharmacy shutters down. Not much is better watched than drawn; this is a mostly still film.",
+      "already_on_youtube": [
+        {"what": "RX Medications for Disasters/Off-Grid/Travel (about 16 min, 359K views, 3 years old)", "by": "PrepMedic", "how_it_tells_it": "medic's kit list, including a claim in the description about doxycycline toxicity after expiry"},
+        {"what": "Medicine To Stockpile NOW! / SHTF Survival Medication (about 15 min, 66K views)", "by": "PilotPatriot", "how_it_tells_it": "list: OTC, antibiotics, prescriptions, home remedies, a chapter on expiration dates"},
+        {"what": "How to Stock Up on a One-Year Supply of Prescription Medications (25K views); How long can medications be used after the expiration date? (91K views)", "by": "The Provident Prepper; Hawthorne Pharmacy", "how_it_tells_it": "doctor or pharmacist answers; how to get supplies"},
+        {"what": "Many 2025 Shorts on emergency meds, refrigerated medicines in an outage", "by": "various small", "how_it_tells_it": "tips under a minute"}
+      ],
+      "left_undone": "Each video is a list of what to stock or a pharmacist's one-line answer. None, by title and chapter, shows the actual testing that sets the expiry beliefs, separates what is shown for solid pills from liquids and inhalers, gives the insulin review with its limits, or deals with the 'doxycycline is toxic' story.",
+      "what_would_go_wrong": "(1) This is medical territory: the film can report what a review and a programme found but must not tell anyone to change a dose or swap a medicine; that can make the film feel hedged. (2) The stronger sources are a news article and a review of lab data; the strongest clinical evidence (insulin) is eight healthy volunteers. (3) Some conflicting numbers (88% vs two-thirds) need the 2006 paper read directly before filming. (4) It is a list of facts about objects rather than a lived emergency; fitting the 'what would you do' form takes a day-by-day device (the refill that cannot be filled). (5) The doxycycline claim is unresolved: do not assert it either way without a toxicology source. (6) Some of the audience will act on this; the film needs the 'ask your pharmacist about your own medicine' line to be real rather than ritual.",
+      "how_long_it_runs": "9 to 12 minutes. Three clean sections (expiry, warm insulin, the shut pharmacy) with a few strong numbers each; thinner than the toilet or heat leads."
+    }
+  ],
+  "best": [
+    "Weeks without a working toilet: the one lead I would make myself. Every viewer has the problem, the two biggest views on the topic only teach one set-up, and the real record (Kumamoto people drinking less, Christchurch's small illness rise, agencies disagreeing on where the bags go) gives it a plain timeline and an unwelcome truth.",
+    "Heat wave plus blackout, and what really cools a body: the cleanest belief upset, with 2020 to 2025 trials that disagree by condition; it is visual and usable, but the evidence is lab-only and small so the film must be honest about that.",
+    "Wildfire smoke for weeks: a good measured, building process (the box-fan filter) and an unexpected find (filter wearing out), but a narrower film and still needs mask evidence read.",
+    "Medicine cabinet in a long emergency: a true belief upset on both sides, but it sits next to medical advice and is thinner as a lived emergency."
+  ],
+  "looked_at_and_dropped": [
+    {"subject": "Hurricane Rita evacuation: 'bug out' versus staying put", "why": "Real and argued about, with a 18 to 30 hour traffic jam and a figure of 107 evacuation deaths (only from Wikipedia, the National Hurricane Center report would not open). The story's centre is the nursing-home bus fire that killed 23 elderly evacuees, which is distressing and falls on the owner's rule against it; and the evidence for 'what to do' is weak (no study comparing leaving with staying was found)."},
+    {"subject": "Carbon monoxide from generators, stoves and grills in a long outage", "why": "NIST test-house work and CDC reports on post-storm poisonings are strong, but it sits inside the grid-down blackout guide and the frozen-city film already made, and I read only search-result summaries, not the reports. Left to the director if a blackout video later needs a CO centrepiece."},
+    {"subject": "Earthquake: drop-cover-hold versus 'triangle of life'", "why": "A well known belief fight but it is a minute-long event, not a long emergency with resource problems."},
+    {"subject": "Canned food really lasting decades", "why": "Nice belief upset (not read at all in this pass) but it belongs to a pantry film, not 'what would you do' inside an emergency; weak fit for the niche."},
+    {"subject": "How to reach family when phones fail", "why": "Frequently asked and a gap in videos, but I did not find or read a strong primary source (network reports, battery-backup limits), and it has little to be seen. Could be researched later."},
+    {"subject": "Insulin and refrigerated medicine as its own film", "why": "Folded into the medicine-cabinet lead; on its own it is too narrow and carries a medical-advice risk."}
+  ]
+}

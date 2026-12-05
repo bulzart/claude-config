@@ -1,0 +1,1208 @@
+{
+ "slate": "climates",
+ "read_on": "2026-12-05",
+ "records": {
+  "20-analysis/audience/public-figures.json": {
+   "label": "M",
+   "read_at": "2026-12-05",
+   "source": "each watch page and each channel's own list of videos (reached through the channel link on the watch page), in the browser; the pane was hidden and drew no lists, so every figure was read from the page's own data with the browser's inspection tool",
+   "references": [
+    {
+     "ref": "V013",
+     "views": "2,122,287",
+     "published": "2026-09-24",
+     "age": "2mo ago",
+     "channel": "GRENY",
+     "channel_subscribers": "3.23K",
+     "channel_usual": "10K",
+     "usual_from": "the middle of all 10 of its uploads (it falls between 8K and 12K); the reference is one of the ten",
+     "chosen_and_passed": "Chosen: this film alone. Passed over: every other upload, its near-twins included: 'How Ancient Egypt Cooled Water in 50°C Desert Heat' 22K, 'Why Ancient Egyptian Food Never Spoiled in the Desert' 21K, 'Why Ancient Egyptians Wore MORE Clothes in the Desert Heat' 16K, 'Why This Mongolian Tent Stayed Warmer Than a Castle' 12K. Lowest on the list are its cold films ('How Did Medieval People Sleep in Freezing Stone Castles?' 4.5K, 'How Did Vikings Survive Freezing Seas Without Fire?' 2.6K) and 'Why Did Old American Factories Build Roofs Like Giant Saw Teeth?' 2.6K.",
+     "package": "On the watch page today the title reads 'How Ancient Egyptians Survived 122°F Heat Without Air Conditioning' (the brief gives it with 50°C). Promise: a whole people living through heat we need a machine for, and how they did it. Thumbnail not seen: the hidden pane drew no pictures."
+    },
+    {
+     "ref": "V020",
+     "unread": "the watch page says 'Private video' and asks to sign in (5 Dec); I stopped there. A search for its title found no video by inkly, only look-alike names ('Inkly Q', 'INKLY ANCIENT') and same-title copies, so its channel's list could not be reached without guessing an address."
+    },
+    {
+     "ref": "V010",
+     "views": "8,429,678",
+     "published": "2026-10-11",
+     "age": "1mo ago",
+     "channel": "GoDocs",
+     "channel_subscribers": "81.2K",
+     "channel_usual": "120K",
+     "usual_from": "the middle of its 30 latest uploads (it falls between 112K and 128K); the newest two are 2 and 5 days old and still climbing",
+     "chosen_and_passed": "Chosen far above its middle: this film (8.4M), 'How a 3,000-Year-Old Obsession Built the Suez Canal' 5.3M, 'How America Supplies Water to 40 Million People in the Desert' 1.2M, 'How Libya Built a $25 Billion Underground River in the Sahara' 1M, 'Why China Forced Its Rivers to Flow Backward' 943K. Passed over, under its middle: 'How Israel Engineered A River That Flows Backwards Through The Desert' 75K, 'How Japan Built a 400 km Concrete Wall to Stop Tsunamis' 59K, 'Why Finland Built A 100,000-Year Nuclear Tomb Designed Never To Be Found' 60K, 'How The Soviets Accidentally Turned A Giant Lake Into A Desert' 45K, 'Why Billion-Dollar Chip Factories Buy Recycled Toilet Water In Singapore' 37K. 'Why The Svalbard Doomsday Seed Vault Flooded (And How Engineers Saved It)' stands at 62K after 9 days.",
+     "package": "'How a Country With Zero Rivers Drinks Water (Saudi Arabia)': an impossibility said as a number, about a need everyone has, with the place in brackets. Thumbnail not seen."
+    },
+    {
+     "ref": "V015",
+     "views": "2,460,121",
+     "published": "2026-10-29",
+     "age": "1mo ago",
+     "channel": "Headlamp Guy",
+     "channel_subscribers": "27.3K",
+     "channel_usual": "110K",
+     "usual_from": "the middle of its 18 latest uploads (it falls between 100K and 119K); the newest three are 1 to 6 days old",
+     "chosen_and_passed": "Before it the channel told zombie-survival stories at 15K to 100K. This film reached 2.4M. Its sequels hold about a tenth of that ('24 Hours Survival... (Part 2)' 334K, 'Part 3' 228K, 'Final Part' 169K, 'Full Story' 240K). Its heat twin 'Boiling Point: 5 Days Survival' reached 983K and that series' later parts 56K to 221K. 'The Heat Went Off in the Whole City, Except Your Apartment' has 186K after 6 days.",
+     "package": "'Absolute Zero: 100 Hours Survival in a Frozen City': a countdown and one apartment. By its own description a stickman survival short movie and a what-if (minus 100°C tonight), not an explanation of a real place. Thumbnail not seen."
+    }
+   ]
+  },
+  "20-analysis/audience/appetite-notes.md": "# Appetite notes: how people and places beat harsh climates (read 5 Dec 2026)\n\nThree of the four references were read. V020 is now a private video and stays unread.\n\n## What this audience chose\n\n- V013 stands at 2.1M on a channel whose middle is 10K. V010 stands at 8.4M against 120K. V015 stands at 2.4M against 110K. All three were carried by subject and title: none of these channels is a draw in itself (3K, 81K and 27K subscribers).\n- What the three share: an extreme said as a number (122°F, zero rivers, 100 hours), a need of the body (keeping cool, drinking, keeping warm), and a 'how' with the modern crutch taken away ('without air conditioning', 'zero rivers').\n- Heat and water in dry places lead. On GoDocs the other films above 900K are also water against a desert or a continent (USA, Libya, China).\n- The same promise travelled on a channel that knows none of these: NEXA, 2K subscribers, first upload, 'How Persians Made ICE in 50°C Desert With NO Electricity', 450K against a middle of 277.\n- In the comments people bring their own house (a village in India, a mud house near Marrakesh, a mother opening the upstairs windows), repeat back concrete parts (the mortar recipe, 651 likes), and correct the physics when it is stretched ('Plumber here', 850 likes; 'minus 100°C is not absolute zero', 1.4K; 'the Persians were NOT able to make ice year-round', 244). Only the top 6 to 13 comments of each page loaded.\n\n## What it passed over\n\n- The near-twin. GRENY's three Egyptian follow-ups stayed near a hundredth of the hit (16K to 22K). NEXA's 'How Ice Stays Frozen in 40°C Desert Heat?' got 276. Headlamp Guy's sequels hold a tenth. The promise was the event, not the series.\n- The copied title. V020's exact title sits on eighteen other videos made in about two months. The highest of them has 18.6K and most have under 7K.\n- Cold told as an explanation. GRENY's castle and Viking films are the lowest on its list. Urban Atlas (218K subscribers) offered 'How Yakutsk Survives its Brutal Geography' and drew 40K against a middle of 104K. Seventeen small-channel films on Yakutsk's pipes, stilts and water stand between 3 and 860 views. Cold was chosen where a person is in it: V015's story, and outside the references a local's and a travel couple's films from Yakutia.\n- Water schemes that are not a whole country drinking: Israel's backward river 75K, the Aral Sea 45K, Singapore's recycled water 37K on GoDocs.\n\n## What it has never been offered\n\n- The honest and deeper telling of a marvel it already chose. Under each hit the liked comments are corrections, and no video found today answers them: every result for the Persian ice house makes the same claim again.\n- A real cold place told with a person and a clock in it, as V015 does for an invented one. This is a lead for a later search, not a finding.\n\n## Titles and pictures\n\nTitles were read as the pages give them. No thumbnail was seen: the browser pane was hidden and drew no pictures, and no references folder was supplied.\n\n## What the figures cannot say\n\nThey show what was clicked and how widely a video was shown, nothing about how much was watched. Every hit here stands beside a twin that failed on the same channel, so chance and the platform's push are in each of them.",
+  "30-research/video-01/research-notes.md": "# Research notes: choosing the subject, slate 'climates' (5 Dec 2026)\n\nNo run folder was opened. The material side of the five leads was taken as the brief states it.\n\n## How pages were read\n\nYouTube pages were read in the browser, in a tab of my own, closed at the end. The pane was hidden, so results pages, watch pages and channel lists came back without their lists drawn. Figures were read from each page's own data with the browser's inspection tool. Comments were read from the page after scrolling; only the top 6 to 13 loaded each time. No film was watched and no transcript could be opened (the panel did not draw). About 25 YouTube page loads, 3 web fetches and 2 web searches were used.\n\n## What was searched, in order, and what it gave\n\n1. The four references and their channels' lists. V013, V010 and V015 read. V020 is private and asks for sign-in: stopped, unread.\n2. One results page per lead, for the words a viewer would type.\n   - C1 'how yakutsk gets water in winter pipes permafrost': vlogs from the place stand high (Kiun B 785K and 1.4M, Matt and Julia 11M); the narrated explainers are a swarm of small channels under 900 views; Urban Atlas 40K.\n   - C3 'how ancient persians made ice in the desert yakhchal': Leaf of Life 1.8M (5y), Today I Found Out 686K (2y), AnthroLogic 148K, NEXA 450K (3mo), and same-title copies under 5K.\n   - C4 'building that cools itself like a termite mound': National Geographic 4.0M (8y, 3:42); nothing else above 20K.\n   - C5 'fog catcher nets water from air desert': Adam Danyal 10.5M (5y, 3:16), Plasma Channel 2.1M and 651K (builds), DUSTUPS 315K (a test), DW 379K, France 24 376K.\n   - C2 'how air conditioning works': 8.3M, 3.9M, 2.6M, 2.3M, 1.1M and more, most 5 to 19 years old; the ones from this year stand at 2K to 27K.\n3. Two more looks for C1 in other words ('why are pipes above ground in siberia', 'city built on permafrost engineering explained'): the same picture, seventeen small explainers, none above 900.\n4. Closer reads: Urban Atlas (page, comments, list), NEXA (page, comments, chapters, list), Today I Found Out (page, comments), Adam Danyal (page, comments, list).\n5. Two more looks for C3 ('did persians really make ice in the desert how yakhchal actually worked', 'how persians made ice in the desert'): no video offers the correction; Bright Side's plain telling has 56K.\n6. A search for V020's title, to find its channel: eighteen same-title copies, no inkly.\n7. One source for the turn of C3 (when and where the ice was really made): Wikipedia's page (does not give the season) and the Max Fordham article by the engineer who modelled it (does). The PLEA paper behind it was found and not yet read.\n\n## How deeply each lead was looked at\n\n- Fully: C3 and C1 (the platform in two or three wordings, the nearest video's page and comments, its channel's middle; for C3 also a source).\n- Partly: C5 (one results page, the top video's page, comments and channel list).\n- Lightly: C4 and C2 (one results page each, read as a listing).\n\n## Set aside, and why\n\n- C2: the field is full of the same explanation from large channels, the stated material is that same explanation, and it is about a machine, not a harsh place.\n- C4: one clip travelled, eight years ago, on National Geographic's reach; the corrected telling exists on a small channel at 79 views; the viewer does not hold the belief the film would overturn.\n- C5: the 10.5M hit was drawn by a hopeful number; the stated material says a few litres per square metre and most projects abandoned.\n- C1: the strongest material of the five. Set aside on the appetite side only: the narrated explainer of it was passed over on the one channel that reaches and went nowhere seventeen times on small ones. What was tried is in its appetite rows, so a later run can retake the look, for instance with a person and a clock in it.\n\n## Not reached, or not read\n\n- V020 (private). Thumbnails (not drawn). The films themselves (not watched). Channel middles of Leaf of Life, Today I Found Out, AnthroLogic, Bright Side, Kiun B, Matt and Julia, National Geographic, Plasma Channel, DUSTUPS, DW and France 24.\n\n## Leads for opening the chosen subject up\n\n- Read Pochee, Gunstone and Wilton (PLEA 2017) in full: the season, the air temperature on freezing nights, the pond's depth, a night's yield, what the storage model assumes.\n- Read Hosseini and Namazian (2012) for the wall, the pond and the mortar.\n- Whether the pond froze while the air stayed above zero (M9), and its everyday twin, frost on grass or a car roof on a clear night: a search summary of a blog says so. Unread. An analogy to check like a claim.\n- A viewer's question under NEXA's film: how does the cold air stay down and the hot air leave?\n- The people: who cut and carried the ice, who owned it, who bought it. Not looked for yet.",
+  "30-research/video-01/sources.md": "### S1. The slate's own research on the Persian ice house (unnamed archaeology and building-physics papers), as given in the brief, 2026\n- Secondary to me: an earlier researcher's summary of papers the brief says not to re-read. URL: none given.\n- Access: indirect (the brief's summary only)\n- Supports: C01, C02, C06, C07 as stated. Counterevidence: S2 on C07.\n- Status: taken as stated; to be replaced by the papers themselves before the script.\n\n### S2. Hareth Pochee (Max Fordham LLP), The Physics of Freezing at the Iranian Yakhchal, Max Fordham journal, 27 March 2018\n- Secondary: the engineer's own account of his modelling study with Oliver Wilton (UCL Bartlett); the study is S4. URL: https://www.maxfordham.com/practice-people/journal/the-physics-of-freezing-at-the-iranian-yakhchal\n- Access: indirect (fetched on 5 Dec; the fetch tool quoted back the passages on season, mechanism, quantities, storage and the dome; the whole page was not in front of me)\n- Supports: C02, C03, C04, C05, C09. Against C07: night ventilation 'can't be realised with the sizes of vents that are included in the structure'. Counterevidence: the authors call their own ice quantity 'a little on the low side'.\n- Status: one credible source, a building physicist on his own study; not independent of S4.\n\n### S3. Wikipedia, Yakhchal, as it stood on 5 December 2026\n- Popular. URL: https://en.wikipedia.org/wiki/Yakhch%C4%81l\n- Access: indirect (fetched; passages quoted back by the fetch tool)\n- Supports: C01, C02, C06, C08 (the mortar recipe, cited there to a Persian-language web page). It does not give the season of ice making. On C07 it says cooling waters spiral down the side of the Kerman ice house.\n- Status: popular; a pointer to Hosseini and Namazian 2012 (METU JFA 29(2)), Mahdavinejad and Javanrudi 2012 (Asian Culture and History 4(2)) and S4.\n\n### S4. H. Pochee, J. Gunstone, O. Wilton, New insight on passive ice making and seasonal storage of the Iranian Yakhchal and their potential for contemporary applications, PLEA 2017, Edinburgh\n- Primary: the modelling study. URL: https://discovery-pp.ucl.ac.uk/10087896/1/PLEA%202017%20paper%20Pochee%20Gunstone%20Wilton.pdf\n- Access: snippet (its abstract, through a search summary)\n- Supports: nothing yet. C03, C04, C05 and M9 stand or fall on it.\n- Status: found, not read. The first thing to read next.",
+  "30-research/video-01/claims.json": {
+   "claims": [
+    {
+     "id": "C01",
+     "claim": "The ice was made outdoors, in shallow channels or ponds lying in the shadow of a long wall; the domed building stored it and froze nothing.",
+     "sources": [
+      "S1",
+      "S3"
+     ],
+     "confidence": "confirmed",
+     "note": "Confirmed on the brief's word that its research read the papers (S1); S3 agrees. Not read in a primary source by me."
+    },
+    {
+     "id": "C02",
+     "claim": "The pond lost its heat mainly by radiation to the clear night sky, helped by evaporation into dry air.",
+     "sources": [
+      "S1",
+      "S2",
+      "S3"
+     ],
+     "confidence": "confirmed",
+     "note": "S1 states night-sky radiation; S2: 'the dominant cooling mechanism was heat loss by radiation from the pond to the night sky', with evaporation 'also important'."
+    },
+    {
+     "id": "C03",
+     "claim": "The ice was made over the winter season; the store was full by about January and drawn on through the summer.",
+     "sources": [
+      "S2"
+     ],
+     "confidence": "likely",
+     "note": "One source, in part ('one winter season'; the storage model 'begins full in January', which is the model's starting assumption). S3 gives no season. Viewers say the same under the nearest video, which is a lead, not a source. To be said as that study's account until S4 is read."
+    },
+    {
+     "id": "C04",
+     "claim": "One heat model predicts about 50 cubic metres of ice from one pond in a winter, about three million ice cubes, a figure its authors call a little low.",
+     "sources": [
+      "S2"
+     ],
+     "confidence": "likely",
+     "note": "Said as one study's model, with the authors' own doubt."
+    },
+    {
+     "id": "C05",
+     "claim": "With half a metre of adobe and half a metre of thatch, the same study predicts about a fifth of the ice lost by September.",
+     "sources": [
+      "S2"
+     ],
+     "confidence": "likely",
+     "note": "Said as one study's model."
+    },
+    {
+     "id": "C06",
+     "claim": "The store is a dome of thick insulating mortar over a deep pit.",
+     "sources": [
+      "S1",
+      "S3"
+     ],
+     "confidence": "confirmed",
+     "note": "As stated in the brief; S3 agrees."
+    },
+    {
+     "id": "C07",
+     "claim": "The store was cooled by wind catchers and underground canals.",
+     "sources": [
+      "S1",
+      "S2",
+      "S3"
+     ],
+     "confidence": "disputed",
+     "note": "S1 states it. S2's model found the dome's openings too small for night ventilation. S3 describes cooling water at one ice house (Kerman)."
+    },
+    {
+     "id": "C08",
+     "claim": "The mortar was made of sand, clay, lime, ash, goat hair and egg whites.",
+     "sources": [
+      "S3"
+     ],
+     "confidence": "legend",
+     "note": "Popular only: Wikipedia, citing a Persian-language web page. Widely repeated (a comment quoting it has 651 likes under one video). To be read in Hosseini and Namazian before it is said plainly."
+    },
+    {
+     "id": "C09",
+     "claim": "The study's authors hypothesise that the hole at the top of the dome was a skylight for work inside, not a vent, and that domes may have been covered with thatch in summer.",
+     "sources": [
+      "S2"
+     ],
+     "confidence": "likely",
+     "note": "Likely as a report of what they propose; the proposal itself is a hypothesis."
+    }
+   ]
+  },
+  "40-plans/video-01/direction.json": {
+   "video": 1,
+   "subject": {
+    "scope": {
+     "kind": "niche",
+     "user_words": "How people and places beat harsh climates: the engineering of heat, water and cold",
+     "niche": "How people and places beat harsh climates: the engineering of heat, water and cold",
+     "understood_as": "Films that explain, as physics small enough to retell, how people made liveable a place that heat, drought or cold should have closed to them: one place or one device, how it works, and the new problem each fix brought with it.",
+     "boundary": "It stops being this niche when the harsh place drops out and only a machine is left (a general appliance explainer); when the place is scenery for a travel diary or a survival story and no mechanism is explained; or when the film is policy or history with the physics as a footnote."
+    },
+    "audience_value": "They come to understand one mechanism at last and to carry away a model they can repeat to someone. What shows it: the three references that could be read stand far above their channels' middle on titles that promise a 'how' against an extreme number; and under them people repeat back concrete parts (a mortar recipe, 651 likes), bring their own house or village, and correct the physics when it is stretched (244, 850 and 1.4K likes on three such corrections). They care that the mechanism is right.",
+    "from_references": [
+     {
+      "ref": "V013",
+      "at": "watch page, comments and channel list, read 5 Dec; the film was not watched and no reference card was supplied",
+      "observed": "The title sets a people against a temperature and takes away the machine ('Without Air Conditioning'). It stands at 2.1M on a channel whose other nine uploads sit between 2K and 22K. Comments bring a village in India and a mud-walled house near Marrakesh; one says thick walls only delay the heat.",
+      "interpretation": "The pull may be 'how did they manage without the thing I depend on', tested by the viewer against a house they know. A telling that survives that test may be worth more to them than a bigger claim."
+     },
+     {
+      "ref": "V010",
+      "at": "watch page, comments and channel list, read 5 Dec; not watched",
+      "observed": "'Zero Rivers' and 'Drinks Water' in one title; 8.4M against a channel middle of 120K. The same channel's other desert-water films passed 1M while its Israel and Aral Sea films stayed under 80K. A viewer from the country says the premise is exaggerated (181 likes).",
+      "interpretation": "An impossibility said as a number about a need everyone has. Here too the audience answers back when the premise is stretched."
+     },
+     {
+      "ref": "V015",
+      "at": "watch page, comments and channel list, read 5 Dec; not watched",
+      "observed": "A countdown story in one apartment; 2.4M against a channel middle of 110K. The most-liked comments argue the physics and the plumbing.",
+      "interpretation": "Cold is chosen here as a story with a person in danger. The mechanism is what viewers then argue about, which suggests they want it to be right."
+     },
+     {
+      "ref": "V020",
+      "at": "not reached: private video",
+      "observed": "Its exact title has been reused on eighteen other videos in about two months; the highest stands at 18.6K.",
+      "interpretation": "A hit's title, repeated, may stop being a promise within weeks."
+     }
+    ],
+    "candidates": [
+     {
+      "id": "C3",
+      "subject": "How the Persian ice house really worked: ice made outside, at night, in winter, by a wall and the sky, then kept through a desert summer under a dome that never froze anything",
+      "value_form": "a mechanism finally understood, entered through a claim the viewer has already met",
+      "factual": true,
+      "what_happens": "The film takes the sentence on every thumbnail (ice in a 50°C desert) and sorts it: the ice was real, it was not made at 50°C, and the dome made none of it. Then it shows the two machines in turn: the pond behind the wall that freezes under a clear night sky, and the pit under the dome that keeps a winter until September.",
+      "why_it_matters": "Among harsh-climate fixes it has the cold source nobody thinks of, the sky. And it is two problems, not one: making ice is a cold night's work, keeping it for eight months is the engineering.",
+      "reward": "A model in three parts the viewer can redraw for someone else (the sky takes the heat, the wall keeps the sun off, the pit keeps the winter), and a claim they have seen and half doubted, settled.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "the ice was made outdoors, in shallow channels or ponds in the shadow of a long wall; the dome only stored it",
+        "certainty": "established",
+        "claims": [
+         "C01"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "what froze the water was mainly its own heat radiating to the clear night sky, helped by evaporation into dry air",
+        "certainty": "established",
+        "claims": [
+         "C02"
+        ]
+       },
+       {
+        "id": "M3",
+        "what": "the store: a dome of thick insulating mortar over a deep pit",
+        "certainty": "established",
+        "claims": [
+         "C06"
+        ]
+       },
+       {
+        "id": "M4",
+        "what": "the store is usually said to be cooled by wind catchers and underground canals; one modelling study found the dome's openings too small for that",
+        "certainty": "contested",
+        "claims": [
+         "C07"
+        ],
+        "hedge": "told as the usual account and the modellers' objection side by side; the film does not rule"
+       },
+       {
+        "id": "M5",
+        "what": "the freezing was winter work and never happened at 50°C: the pit was full by about January and emptied through the summer",
+        "certainty": "reasoned",
+        "from": [
+         "M1",
+         "M2"
+        ],
+        "reasoning": "A pond cooled by radiation to the sky sits only a few degrees below the air over it, so it freezes on cold nights and not on hot ones; and a store built to last months only makes sense if making and using are seasons apart. One study's own account says 'one winter season' (C03).",
+        "claims": [
+         "C03"
+        ]
+       },
+       {
+        "id": "M6",
+        "what": "one study's heat model: about 50 cubic metres of ice in a winter (some three million ice cubes), which its authors call low; about a fifth lost by September under half a metre of adobe and half a metre of thatch",
+        "certainty": "established",
+        "claims": [
+         "C04",
+         "C05"
+        ]
+       },
+       {
+        "id": "M7",
+        "what": "the hole at the top of the dome may have been a skylight for the workers, and the domes may have been thatched in summer",
+        "certainty": "speculative",
+        "framed_as": "the modellers' own hypothesis, in their words ('giant hairy haystacks')",
+        "claims": [
+         "C09"
+        ]
+       },
+       {
+        "id": "M8",
+        "what": "the mortar recipe as it is usually told: sand, clay, lime, ash, goat hair, egg whites",
+        "certainty": "contested",
+        "claims": [
+         "C08"
+        ],
+        "hedge": "said as 'the recipe as it is usually given' until a paper is read; today it rests on a popular page only"
+       },
+       {
+        "id": "M9",
+        "what": "the pond can freeze while the air above it stays a little above zero",
+        "certainty": "reasoned",
+        "from": [
+         "M2"
+        ],
+        "reasoning": "If the pond's main heat loss is radiation to a sky far colder than the air, its surface can fall below the air's temperature. By how much at these sites has not been read; the film may not lean on this until the PLEA paper is read in full."
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "the claim everyone has seen, and the two things wrong with it",
+         "material": [
+          "M1",
+          "M5"
+         ]
+        },
+        {
+         "adds": "where the ice was really made: a long wall and a hand-deep pond in its shadow",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "why the pond freezes: it gives its heat to the night sky faster than the still dry air gives it back",
+         "material": [
+          "M2",
+          "M9"
+         ]
+        },
+        {
+         "adds": "why this is winter work, and how small one night's harvest is beside a season's",
+         "material": [
+          "M5",
+          "M6"
+         ]
+        },
+        {
+         "adds": "the second machine, the store: mass, depth and shade against a summer",
+         "material": [
+          "M3",
+          "M8"
+         ]
+        },
+        {
+         "adds": "what the famous parts did not do: the hole in the dome, the wind towers",
+         "material": [
+          "M4",
+          "M7"
+         ]
+        },
+        {
+         "adds": "the count in September, and what a pit of ice bought in a desert town",
+         "material": [
+          "M6"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "Seven steps, each answering the question the one before raises. The brief's research puts the material at 9 to 12 minutes, and the correction and the model's figures add steps, not padding. The nearest hit gives the ice 80 seconds of its 6 minutes, by its own chapter list.",
+       "natural_minutes": [
+        9,
+        12
+       ]
+      },
+      "payoff": {
+       "shape": "several",
+       "rests_on": [
+        "M2",
+        "M3",
+        "M6"
+       ],
+       "why_substantial": "This audience comes for a mechanism it can retell. It gets two: why water freezes under a clear sky, and why a pit under a mud dome still holds most of its ice in September. Each is the answer to a correction viewers themselves wrote under the nearest video.",
+       "needs_first": "that the pond, not the dome, is where the ice is made, and that those nights were cold nights",
+       "worth_the_buildup": "Yes. Nothing is held back to reach it: the correction pays in the first minute and each later step is its own answer."
+      },
+      "feasibility": "Stills and drawings can carry all of it. The site is three shapes (wall, pond, dome) that can be drawn in section and built up a layer at a time; the exchange with the night sky is a drawing with arrows; the model's figures are simple counts. No person has to be shown and nothing here is copied by the viewer. The freezing and the store in use cannot be shown from life and are drawn as reconstruction, with M4, M7 and M8 drawn as uncertain.",
+      "promise": {
+       "working_title": "How Persians Really Made Ice in the Desert (It Wasn't the Dome)",
+       "thumbnail_idea": "Night. A long mud wall, and in its shadow a shallow pool skinning over with ice under a field of stars; the famous dome small and dark behind it. Three words: NOT THE DOME.",
+       "viewer_expects": "to be shown where and when the ice was really made, why water freezes there, how it lasted the summer, and what the videos they have seen got wrong"
+      },
+      "appetite": {
+       "standing": "direct",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser",
+         "for": "how ancient persians made ice in the desert yakhchal",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser",
+         "for": "did persians really make ice in the desert how yakhchal actually worked",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser",
+         "for": "how persians made ice in the desert",
+         "reached": true
+        },
+        {
+         "where": "the watch pages, comments and channel lists of the nearest videos",
+         "for": "what viewers thank for, ask and complain about; each channel's middle",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How Persians Made ICE in 50°C Desert With NO Electricity (6:01)",
+         "by": "NEXA, 2.11K subscribers",
+         "relation": "same_subject",
+         "views": "450,554",
+         "age": "3mo ago (2026-08-09)",
+         "channel_usual": "277 (the middle of all 11 of its uploads)",
+         "read": "page",
+         "points": "for",
+         "shows": "On a channel nobody followed, as its first upload, this subject under this promise was picked far beyond anything else it made. Subject and package drew it. Its chapter list gives wind catchers and evaporative cooling the first 3:39 and 'Making ice with yakhchals' 80 seconds.",
+         "caveat": "Its near-twin a week later ('How Ice Stays Frozen in 40°C Desert Heat?') got 276, so chance and the platform's push are in this figure. The title promises ice made at 50°C, which its own top comment disputes: evidence for the pull of the promise, not for the telling. Not watched.",
+         "url": "https://www.youtube.com/watch?v=tAX92goDQfE"
+        },
+        {
+         "id": "Q1",
+         "what": "the top comment under Y1 (244 likes): the Persians could not make ice year-round, they stored ice made in winter, and the video stretches what was possible",
+         "by": "comments under Y1, read on the page",
+         "relation": "question",
+         "read": "page",
+         "points": "for",
+         "shows": "The people who clicked the hit say what it failed to give them. That correction is the film proposed here.",
+         "caveat": "A comment is a lead about curiosity, never a fact and never a measure of watching. 11 of 531 comments loaded."
+        },
+        {
+         "id": "Q2",
+         "what": "two more under Y1: 'How they forced hot air to go down and cold air to rise?' (10 likes); and a viewer from South Australia on shallow water freezing overnight only when still and cloudless (75 likes)",
+         "by": "comments under Y1, read on the page",
+         "relation": "question",
+         "read": "page",
+         "points": "for",
+         "shows": "The physics is what they are left asking about, and some already hold a piece of the true answer.",
+         "caveat": "Two comments."
+        },
+        {
+         "id": "Y2",
+         "what": "Ancient Ice-Making Machines Found In Persian Desert, The Yakhchal (2:25)",
+         "by": "Leaf of Life",
+         "relation": "same_subject",
+         "views": "1,833,002",
+         "age": "5y ago",
+         "measured_against": "not read: only its count and age, on the results page",
+         "read": "listing",
+         "points": "for",
+         "shows": "The subject has been found for five years.",
+         "caveat": "The channel's middle and what drew the video were not read. A two-minute clip.",
+         "url": "https://www.youtube.com/watch?v=tnJms_3Gbuk"
+        },
+        {
+         "id": "Y3",
+         "what": "The Ancient World's Ingenious Ice Making Air Conditioning System (11:12)",
+         "by": "Today I Found Out, 3.25M subscribers",
+         "relation": "same_subject",
+         "views": "685,883",
+         "age": "2y ago (2024-04-03)",
+         "measured_against": "its 3.25M subscribers; its list of videos was not read",
+         "read": "page",
+         "points": "unclear",
+         "shows": "The one long telling on a channel that reaches. Its description sells cooling without electricity and the revival of wind catchers. Comments repeat the mortar recipe (651 likes) and bring HVAC school and a mother's window routine.",
+         "caveat": "Beside 3.25M subscribers this count may be an ordinary day. Not watched.",
+         "url": "https://www.youtube.com/watch?v=ta940DX_zko"
+        },
+        {
+         "id": "Y4",
+         "what": "The Genius Design of the Ancient Persian Yakhchal (6:41)",
+         "by": "AnthroLogic",
+         "relation": "same_subject",
+         "views": "148,203",
+         "age": "2y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Another telling that found viewers.",
+         "caveat": "Nothing known about its channel.",
+         "url": "https://www.youtube.com/watch?v=uAGgtamEk0I"
+        },
+        {
+         "id": "Y5",
+         "what": "Ice in the Desert: How Ancient People Did It (9:30)",
+         "by": "BRIGHT SIDE",
+         "relation": "same_subject",
+         "views": "56,507",
+         "age": "2y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "A plain version of the promise on a general channel drew a modest count.",
+         "caveat": "Its channel's middle was not read, so nothing is concluded.",
+         "url": "https://www.youtube.com/watch?v=NZb0ZgMBf1w"
+        },
+        {
+         "id": "Y6",
+         "what": "six more videos under the same sentence, made in the last six months: LAMA 4,842; Genstyk 3,956; Midnight Archives Portal 806; BEFORE WE HAD IT 417; Born_In_Persia 256; Cutaway Curious 27",
+         "by": "six small channels",
+         "relation": "same_promise",
+         "read": "listing",
+         "points": "against",
+         "shows": "One more telling under the standard title gets nothing. That promise is taken.",
+         "caveat": "Small channels, hardly shown. It speaks against the standard package, not against the subject."
+        },
+        {
+         "id": "V013",
+         "what": "How Ancient Egyptians Survived 122°F Heat Without Air Conditioning",
+         "by": "GRENY (a reference)",
+         "relation": "reference",
+         "views": "2,122,287",
+         "age": "2mo ago",
+         "channel_usual": "10K",
+         "read": "page",
+         "points": "for",
+         "shows": "The same family of promise (old builders, desert heat, no machine) chosen on another channel that nobody followed.",
+         "caveat": "Its own near-twins on that channel stayed near a hundredth of it."
+        },
+        {
+         "id": "Y7",
+         "what": "eighteen videos carrying V020's exact title ('Why Desert People Wear More Clothes in Extreme Heat'), made in about two months; the highest 18,602",
+         "by": "small channels, on one results page",
+         "relation": "neighbour",
+         "read": "listing",
+         "points": "against",
+         "shows": "In this niche a hit's title is copied within weeks and the copies are passed over.",
+         "caveat": "It speaks against a copied title only."
+        }
+       ],
+       "reading": "Who wants it: people who click 'how did they do that in the desert without electricity'. We know because a first upload on a 2K channel reached 450K on exactly this subject three months ago, a five-year-old clip still stands at 1.8M, and a reference with the same kind of promise reached 2.1M on another unknown channel. How far it goes: it shows people clicking the marvel. That they would click its correction rests on one comment with 244 likes and on the habit, seen under three other videos, of rewarding corrections of the physics. Nothing here shows watching.",
+       "why_pass": "They have met 'Persians made ice in the desert' several times and take ours for one more copy; or the correction sounds like someone taking the wonder away."
+      }
+     },
+     {
+      "id": "C1",
+      "subject": "How a city on permafrost keeps its water running at minus 50: pipes in the air, mains that must never stop, houses on legs",
+      "value_form": "a problem and how people beat it, each fix forcing the next",
+      "factual": true,
+      "what_happens": "Three fixes shown as one chain. Bury the pipe and the ground thaws and swallows it, so the pipe goes up in the air. In the air it freezes in hours if the water stands still, so water and heat travel together and never stop. And the warm buildings would melt their own footing, so they stand on piles over a gap of air.",
+      "why_it_matters": "It is the niche's own sentence, each fix creating the next problem, with nothing added.",
+      "reward": "A chain of three causes the viewer can retell in one breath.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "a buried pipe thaws the permafrost and sinks; a still pipe freezes in hours",
+        "certainty": "established",
+        "sources": [
+         "the brief: engineering papers and city utility documents, as stated"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "water and heat run together above ground in insulated boxes, and the water is kept moving in loops",
+        "certainty": "established",
+        "sources": [
+         "the brief, as stated"
+        ]
+       },
+       {
+        "id": "M3",
+        "what": "buildings stand on piles with an air gap so their own warmth does not melt what holds them up",
+        "certainty": "established",
+        "sources": [
+         "the brief, as stated"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "why the pipe cannot go in the ground",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "why the water may never stand still, and what a loop is",
+         "material": [
+          "M1",
+          "M2"
+         ]
+        },
+        {
+         "adds": "why the warm house is the next threat",
+         "material": [
+          "M3"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "The brief's research puts it at 10 to 13 minutes, and each step is forced by the one before.",
+       "natural_minutes": [
+        10,
+        13
+       ]
+      },
+      "payoff": {
+       "shape": "progressive",
+       "rests_on": [
+        "M1",
+        "M2",
+        "M3"
+       ],
+       "why_substantial": "Each link is a small 'of course' and the chain is the reward.",
+       "needs_first": "that the ground is frozen soil that must stay frozen",
+       "worth_the_buildup": "The value arrives step by step; nothing is saved up."
+      },
+      "feasibility": "Cutaway drawings of ground, pipe and pile can carry it; streets with pipes arching over the road give the look.",
+      "promise": {
+       "working_title": "Why This City's Water Is Never Allowed to Stop (Minus 50°C)",
+       "thumbnail_idea": "A street in ice fog, fat silver pipes on legs arching over the road like a gate, one small figure walking under them; an arrow on the pipe and the word HOURS.",
+       "viewer_expects": "to learn what happens if the water stops moving, and to be walked through the three fixes, each forced by the last"
+      },
+      "appetite": {
+       "standing": "against",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser",
+         "for": "how yakutsk gets water in winter pipes permafrost",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser",
+         "for": "why are pipes above ground in siberia",
+         "reached": true
+        },
+        {
+         "where": "YouTube search, in the browser",
+         "for": "city built on permafrost engineering explained",
+         "reached": true
+        },
+        {
+         "where": "the watch page, comments and channel list of the nearest explainer on a channel that reaches",
+         "for": "its figures beside its channel's middle; what viewers say",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How Yakutsk Survives its Brutal Geography. (13:03)",
+         "by": "Urban Atlas, 218K subscribers",
+         "relation": "same_subject",
+         "views": "40,165",
+         "age": "1y ago (2025-08-05)",
+         "channel_usual": "104K (the middle of its 30 latest uploads)",
+         "read": "page",
+         "points": "against",
+         "shows": "A narrated explainer of this city, on a channel whose videos travel, drew under half that channel's middle. The 13 comments that loaded are about having been there and about cold; none asks about pipes.",
+         "caveat": "One case. Its title offers geography, not a question about water. The channel was smaller sixteen months ago. Not watched.",
+         "url": "https://www.youtube.com/watch?v=Sil7G4s02hE"
+        },
+        {
+         "id": "Y2",
+         "what": "seventeen narrated films on Yakutsk's pipes, stilts, water or sinking ground, most made in the last three months, for example 'Why Yakutsk Keeps Its Heating Pipes Above Ground' 137, 'Why Yakutsk Hasn't Sunk Into Its Frozen Ground' 127, 'The Coldest City on Earth Is Afraid of Heat' 279, 'How Arctic Towns Keep Water Flowing at -50°C' 79; the highest is 860",
+         "by": "seventeen small channels, on three results pages",
+         "relation": "same_promise",
+         "read": "listing",
+         "points": "against",
+         "shows": "This exact film has been offered again and again this year and never picked up.",
+         "caveat": "Channels nobody follows: each was hardly shown, which by itself says little. But on channels of the same kind the copies of V020's title reached 2K to 18K, and NEXA and GRENY broke out with heat."
+        },
+        {
+         "id": "Y3",
+         "what": "Where We Get Drinking Water at -71°C (5:03) and How to Get Drinking Water in Yakutia (2:22)",
+         "by": "Kiun B",
+         "relation": "same_subject",
+         "views": "785,180 and 1,420,611",
+         "age": "3y ago and 4y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "for",
+         "shows": "People do want to see how water is got in the coldest inhabited place.",
+         "caveat": "Drawn by a person who lives there showing it with her own hands; that does not carry over to a narrated film of drawings. Her channel's middle was not read."
+        },
+        {
+         "id": "Y4",
+         "what": "Life in the COLDEST PLACE on Earth (14:40)",
+         "by": "Matt and Julia",
+         "relation": "neighbour",
+         "views": "11,360,600",
+         "age": "3y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The place itself draws.",
+         "caveat": "A travel diary: the makers' presence is the draw."
+        },
+        {
+         "id": "V015",
+         "what": "Absolute Zero: 100 Hours Survival in a Frozen City",
+         "by": "Headlamp Guy (a reference)",
+         "relation": "reference",
+         "views": "2,460,121",
+         "age": "1mo ago",
+         "channel_usual": "110K",
+         "read": "page",
+         "points": "unclear",
+         "shows": "A frozen city was chosen, and its most-liked comments argue radiators and pipes.",
+         "caveat": "An invented story told as a countdown. Its draw is the person in danger, which this lead does not have."
+        },
+        {
+         "id": "Y5",
+         "what": "the cold films on a reference's own channel: medieval castles 4.5K, Vikings 2.6K, Mongolian tent 12K",
+         "by": "GRENY",
+         "relation": "neighbour",
+         "channel_usual": "10K",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Beside the same maker's heat films, cold explanations did no better and mostly worse.",
+         "caveat": "A tiny channel; three videos."
+        }
+       ],
+       "reading": "The place is wanted when a person is standing in it: a local's two short films on fetching water, a travel couple's diary, the niche's own frozen-city story. The film this lead describes, a narrated explanation of the pipes and the piles, was passed over on the one channel that reaches and went nowhere seventeen times on small ones. The evidence is clicks only, and one case on a reaching channel is thin; it is still the only kind of evidence there is about this film, and it points one way.",
+       "why_pass": "'How a cold city's pipes work' sounds like a lesson about someone else's plumbing: no claim to settle and no person to fear for."
+      }
+     },
+     {
+      "id": "C5",
+      "subject": "Drinking the fog: the nets that pull water out of the air, how little and how much that is, and why most were abandoned",
+      "value_form": "a problem and how far people got with it",
+      "factual": true,
+      "what_happens": "A mesh on a ridge catches fog droplets; on a good day that is a few litres per square metre. The film shows where that is enough, and why most projects in Chile, Peru and Morocco were given up: upkeep, wind damage, and who owns the water.",
+      "why_it_matters": "It tests a hopeful idea against what happened to it.",
+      "reward": "Knowing what a fog net can and cannot do.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "mesh panels on ridges collect fog droplets, a few litres per square metre on a good day",
+        "certainty": "established",
+        "sources": [
+         "the brief: field studies and project reports, as stated"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "most projects were abandoned, for upkeep, wind damage and disputes over who owns the water",
+        "certainty": "established",
+        "sources": [
+         "the brief, as stated"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "how a net takes water from fog, and how much",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "the places it worked, then the reasons it stopped",
+         "material": [
+          "M1",
+          "M2"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "The brief's research puts it at 9 to 11 minutes; the mechanism is one step and the rest is what happened to the projects.",
+       "natural_minutes": [
+        9,
+        11
+       ]
+      },
+      "payoff": {
+       "shape": "builds_to",
+       "rests_on": [
+        "M2"
+       ],
+       "why_substantial": "The answer to 'if it works, why did they stop' is real, but it is about upkeep and ownership more than physics.",
+       "needs_first": "how small the daily yield is",
+       "worth_the_buildup": "Doubtful for this audience: the ending is a letting-down."
+      },
+      "feasibility": "Drawings of mesh, droplet and gutter, and maps of the ridges, can carry it.",
+      "promise": {
+       "working_title": "These Nets Pull Water Out of Fog. So Why Were Most of Them Abandoned?",
+       "thumbnail_idea": "A torn fog net flapping on a bare ridge above a dry village, one whole panel beside it dripping into a gutter.",
+       "viewer_expects": "to see how a net catches fog, how much water that really is, and the true reasons the projects died"
+      },
+      "appetite": {
+       "standing": "direct",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser",
+         "for": "fog catcher nets water from air desert",
+         "reached": true
+        },
+        {
+         "where": "the top video's watch page, comments and channel list",
+         "for": "its figures beside its channel's middle; what viewers say",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "Desert Fog Nets Catch 10,000 Liters Of Water Daily (3:16)",
+         "by": "Adam Danyal, 349K subscribers",
+         "relation": "same_subject",
+         "views": "10,543,206",
+         "age": "5y ago (2021-02-14)",
+         "channel_usual": "about 500K (the middle of the 17 uploads of that period that were read)",
+         "read": "page",
+         "points": "for",
+         "shows": "Far above its channel's middle. Drawn by a number (10,000 litres a day) and by hope: the comments that loaded thank the builders, call it noble, and tell of fog dripping from trees.",
+         "caveat": "A three-minute good-news clip. What drew it is a big daily figure; the stated material says a few litres per square metre and most projects abandoned. Evidence for the promise, not for an honest telling.",
+         "url": "https://www.youtube.com/watch?v=YxRONAZoMDk"
+        },
+        {
+         "id": "Y2",
+         "what": "Bamboo Tower Harvests 100 Liters Of Water Daily",
+         "by": "Adam Danyal",
+         "relation": "same_promise",
+         "views": "1.7M",
+         "age": "4y ago",
+         "channel_usual": "about 500K",
+         "read": "listing",
+         "points": "for",
+         "shows": "Water out of the air, chosen a second time on that channel.",
+         "caveat": "The same hopeful package."
+        },
+        {
+         "id": "Y3",
+         "what": "Solving Desert Water Shortages Using 20,000 Volts (16:02) and Turning Desert Fog into Fresh Water Using 50,000 volts (22:11)",
+         "by": "Plasma Channel",
+         "relation": "neighbour",
+         "views": "2,074,705 and 651,078",
+         "age": "1y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Fog harvesting draws when someone builds a device.",
+         "caveat": "The build is the draw."
+        },
+        {
+         "id": "Y4",
+         "what": "I Tried Desert Moisture Farming with A Fog Net... 'Free Water Forever' (29:13)",
+         "by": "DUSTUPS",
+         "relation": "same_subject",
+         "views": "315,649",
+         "age": "11mo ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "A sceptical test found viewers.",
+         "caveat": "A person trying it on his own land; the channel's middle was not read."
+        },
+        {
+         "id": "Y5",
+         "what": "How Ancients Extracted Water From Thin Air (Zero Electricity)",
+         "by": "NEXA",
+         "relation": "same_promise",
+         "views": "277",
+         "age": "3mo ago",
+         "channel_usual": "277",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "On the small channel whose ice film reached 450K, water from air got nothing.",
+         "caveat": "Hardly shown."
+        }
+       ],
+       "reading": "Many people chose 'water out of thin air' when it came as good news with a big number. Nothing read shows them choosing the sober account, and the sober account is what the material holds.",
+       "why_pass": "The honest title offers a disappointment about a thing the viewer never owned, and the thrilling title is the one the material takes back."
+      }
+     },
+     {
+      "id": "C4",
+      "subject": "The office block in Harare that cools itself with night air, masonry and chimneys, built on a belief about termite mounds that later turned out wrong",
+      "value_form": "a mechanism understood, with a belief upset inside it",
+      "factual": true,
+      "what_happens": "A 1996 office block uses night air, heavy masonry and chimneys in place of most air conditioning. Its architects took the idea from termite mounds; later research found the mounds do not work that way, and the film has to say so.",
+      "why_it_matters": "A modern building beating heat with no machine, in a hot city.",
+      "reward": "How a large building can stay cool on night air, and what the termites were really doing.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "the building cools with night air, heavy masonry and chimneys in place of most air conditioning",
+        "certainty": "established",
+        "sources": [
+         "the brief: the engineers' papers, as stated"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "termite mounds do not work the way the architects believed",
+        "certainty": "established",
+        "sources": [
+         "the brief: the later biology, as stated"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "how the building breathes over a day and a night",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "what the mounds really do, and why the building works anyway",
+         "material": [
+          "M2"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "The brief's research puts it at 9 to 12 minutes.",
+       "natural_minutes": [
+        9,
+        12
+       ]
+      },
+      "payoff": {
+       "shape": "builds_to",
+       "rests_on": [
+        "M2"
+       ],
+       "why_substantial": "The turn is real, but it lands only on a viewer who already believed the termite story.",
+       "needs_first": "the termite story itself, which the film must first teach in order to take back",
+       "worth_the_buildup": "Uncertain."
+      },
+      "feasibility": "Two cutaways side by side, building and mound, can carry it.",
+      "promise": {
+       "working_title": "The Building That Copied Termites Got the Termites Wrong. It Works Anyway.",
+       "thumbnail_idea": "A cutaway of the office block with its chimneys beside a cutaway termite mound, the arrows inside the mound crossed out.",
+       "viewer_expects": "how a big office stays cool on night air and masonry, and what termite mounds really do"
+      },
+      "appetite": {
+       "standing": "indirect",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser",
+         "for": "building that cools itself like a termite mound",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "See How Termites Inspired a Building That Can Cool Itself (3:42)",
+         "by": "National Geographic",
+         "relation": "same_subject",
+         "views": "4,001,602",
+         "age": "8y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "The plain termite story was watched widely once.",
+         "caveat": "National Geographic's own reach, eight years to gather it, a three-minute clip.",
+         "url": "https://www.youtube.com/watch?v=620omdSZzBs"
+        },
+        {
+         "id": "Y2",
+         "what": "everything since: 'The Powerful Cooling Technique We Learned From Termites' 19,682 (2y); 'How Termites Taught a Building to Keep Cool (Eastgate Centre)' 603 (2mo); 'The Truth About Termite-Inspired Cooling' 79 (2mo); 'The Termite Tower That Cools Itself Without Electricity' 9 (10d)",
+         "by": "four small channels",
+         "relation": "same_promise",
+         "read": "listing",
+         "points": "unclear",
+         "shows": "Nothing on this subject has travelled since, the corrected telling included.",
+         "caveat": "Small channels, hardly shown."
+        },
+        {
+         "id": "V013",
+         "what": "How Ancient Egyptians Survived 122°F Heat Without Air Conditioning",
+         "by": "GRENY (a reference)",
+         "relation": "reference",
+         "views": "2,122,287",
+         "channel_usual": "10K",
+         "read": "page",
+         "points": "for",
+         "shows": "'Cool without air conditioning' is a promise this audience chose.",
+         "caveat": "There it was an ancient people, not a 1996 office block."
+        }
+       ],
+       "reading": "The nearest promise (cool without the machine) is wanted; this building under it has one old count on a famous brand and nothing since.",
+       "why_pass": "The viewer has never heard of the building or of the belief the film overturns, so the title corrects something they never thought."
+      }
+     },
+     {
+      "id": "C2",
+      "subject": "How air conditioning works: the refrigeration cycle, why it dries the air, and a short history from 1902",
+      "value_form": "a mechanism explained",
+      "factual": true,
+      "what_happens": "Compressor, condenser, expansion valve, evaporator, in turn; why cooled air drops its water; how the machine came about.",
+      "why_it_matters": "It is the machine most of the niche's other subjects are measured against.",
+      "reward": "The refrigeration loop, part by part.",
+      "strongest_material": [
+       {
+        "id": "M1",
+        "what": "the four-part refrigeration cycle and why it dries the air",
+        "certainty": "established",
+        "sources": [
+         "the brief: textbooks and manufacturer explainers, as stated"
+        ]
+       },
+       {
+        "id": "M2",
+        "what": "a short history from 1902",
+        "certainty": "established",
+        "sources": [
+         "the brief, as stated"
+        ]
+       }
+      ],
+      "runtime": {
+       "progression": [
+        {
+         "adds": "the loop, one part at a time",
+         "material": [
+          "M1"
+         ]
+        },
+        {
+         "adds": "where it came from",
+         "material": [
+          "M2"
+         ]
+        }
+       ],
+       "verdict": "sustains",
+       "why": "The brief's research puts it at 9 to 11 minutes.",
+       "natural_minutes": [
+        9,
+        11
+       ]
+      },
+      "payoff": {
+       "shape": "progressive",
+       "rests_on": [
+        "M1"
+       ],
+       "why_substantial": "Real, but it is the payoff a dozen large videos already give.",
+       "needs_first": "nothing",
+       "worth_the_buildup": "The value comes step by step."
+      },
+      "feasibility": "Diagram-led; easy to draw.",
+      "promise": {
+       "working_title": "Your Air Conditioner Doesn't Make Cold: Where the Heat Actually Goes",
+       "thumbnail_idea": "A cutaway of a wall unit, blue on the room side, red pouring out of the back into the street.",
+       "viewer_expects": "the loop inside the machine, in a way they could repeat"
+      },
+      "appetite": {
+       "standing": "direct",
+       "looked": [
+        {
+         "where": "YouTube search, in the browser",
+         "for": "how air conditioning works",
+         "reached": true
+        }
+       ],
+       "read_on": "2026-12-05",
+       "evidence": [
+        {
+         "id": "Y1",
+         "what": "How does your AIR CONDITIONER work? (7:43); How does the air conditioner work? (7:26); How Air Conditioning Works (3:53); How the heck does A/C actually cool air? (11:50); How does an air conditioner actually work? (4:54)",
+         "by": "Sabin Civil Engineering; Mscope; Matt Rittman; Donut; TED-Ed",
+         "relation": "same_subject",
+         "views": "8,263,593; 3,891,524; 2,642,667; 1,126,618; 632,742",
+         "age": "8y, 5y, 6y, 8y and 2y ago",
+         "measured_against": "not read",
+         "read": "listing",
+         "points": "for",
+         "shows": "The question is typed year after year and its answers have long lives.",
+         "caveat": "Large explainer channels; the answer already exists many times, animated."
+        },
+        {
+         "id": "Y2",
+         "what": "this year's tellings: 'How Air Conditioner Works animation' 26,727 (5mo); 'How HVAC Works in a House From Start to Finish' 15,521 (3mo); 'How Air Conditioner Works?' 1,687 (2mo)",
+         "by": "three smaller channels",
+         "relation": "same_promise",
+         "read": "listing",
+         "points": "against",
+         "shows": "A new telling of the same thing now gets little.",
+         "caveat": "Their channels' middles were not read."
+        }
+       ],
+       "reading": "People want this answer and already have it, many times over, from channels far larger than ours.",
+       "why_pass": "They have had this exact explanation, animated, from videos with millions of views, and the title gives no reason to take it again."
+      }
+     }
+    ],
+    "selection": {
+     "candidate": "C3",
+     "why": "It is the one lead of the five where all five things can be said. Someone wants it: a first upload on a 2K channel reached 450K on this subject three months ago, and a reference with the same kind of promise reached 2.1M. They would pick it: the shelf holds the same sentence many times over, and its own viewers' most-liked comment says that sentence is wrong, so a title that settles it gives a reason the copies cannot. The first half minute can prove the click right: the ice was real, the 50°C was not, the dome made none of it, and here is the pond. It keeps paying: seven steps, each answering the last, where the nearest hit gives the ice 80 seconds. And they leave with what those videos did not give: where and when the ice was made, why water freezes under a clear sky, and how much of a winter was still there in September. It was close with C1, which has the richer material; the appetite side decided it.",
+     "decisive_material": [
+      "M1",
+      "M2",
+      "M5"
+     ],
+     "over_alternatives": [
+      {
+       "candidate": "C1",
+       "why_not": "Its narrated explainer has already been offered: under half the channel's middle on the one channel that reaches, and seventeen times on small ones with nothing above 860. What people chose from that city had a person in it, which this lead does not. I cannot show what those offers got wrong without wishing, so it is set aside, with what was tried on record."
+      },
+      {
+       "candidate": "C5",
+       "why_not": "What drew its ten million was a hopeful daily figure, and the stated material takes that figure back: a few litres per square metre, most projects abandoned. Its honest ending is about upkeep and ownership, which is not the mechanism this audience comes for."
+      },
+      {
+       "candidate": "C4",
+       "why_not": "The only count behind it is one three-minute clip from 2018 on National Geographic's reach; nothing since has passed 20K. And its turn corrects a termite story the viewer has to be taught first."
+      },
+      {
+       "candidate": "C2",
+       "why_not": "It is a machine explained, with no harsh place in it, so it sits at the niche's edge; and the stated material is the same loop that videos with 8.3M, 3.9M and 2.6M views already draw."
+      }
+     ],
+     "coverage": {
+      "exists": [
+       {
+        "what": "How Persians Made ICE in 50°C Desert With NO Electricity (6:01, 450K)",
+        "by": "NEXA",
+        "how_it_tells_it": "Not watched. By its chapter list: wind catchers first, then evaporative cooling, then 80 seconds on making ice, then modern buildings. By its top comment it leaves the viewer thinking ice was made in the heat."
+       },
+       {
+        "what": "The Ancient World's Ingenious Ice Making Air Conditioning System (11:12, 686K)",
+        "by": "Today I Found Out",
+        "how_it_tells_it": "Not watched. A presenter to camera; by its description, how Persians beat the heat without electricity and the return of wind catchers in modern architecture. Its title joins ice making and air conditioning into one system."
+       },
+       {
+        "what": "Ancient Ice-Making Machines Found In Persian Desert, The Yakhchal (2:25, 1.8M)",
+        "by": "Leaf of Life",
+        "how_it_tells_it": "Not watched. A two-minute clip; by its title the building itself is the ice-making machine."
+       },
+       {
+        "what": "at least eight more under the same sentence, 27 to 148K",
+        "by": "small channels and BRIGHT SIDE",
+        "how_it_tells_it": "Not watched. The same promise in the same words."
+       }
+      ],
+      "this_film_adds": "The correction their own viewers asked for (where and when the ice was really made), the reason water freezes under a night sky, and the storage figures from an engineer's model. None of this is offered by those videos' titles, descriptions or chapter lists. Whether parts of it are said inside them is not known, because none was watched."
+     },
+     "promise": {
+      "working_title": "How Persians Really Made Ice in the Desert (It Wasn't the Dome)",
+      "thumbnail_idea": "Night. A long mud wall, and in its shadow a shallow pool skinning over with ice under a field of stars; the famous dome small and dark behind it. Three words: NOT THE DOME.",
+      "viewer_expects": "to be shown where and when the ice was really made, why water freezes there, how it lasted the summer, and what the videos they have seen got wrong"
+     },
+     "audience_case": {
+      "who": "People who clicked 'how did they do that in the desert without electricity' in the last months, at the moment a title tells them the famous version was wrong; and people who have seen none of it and meet ice under a night sky for the first time.",
+      "why_they_click": "Beside 'How Persians Made ICE in 50°C Desert With NO Electricity', the same sentence on several thumbnails, ours says the ice was real and the dome did not make it. Title against title: theirs repeats a marvel, ours settles it. Reward against reward: theirs is 'they were clever', with 80 seconds on the ice; ours is a three-part model you can redraw on a napkin and a figure for how much ice saw September.",
+      "rests_on": [
+       "Y1",
+       "Q1",
+       "V013"
+      ],
+      "assumes": "That a correction pulls as the marvel did: the evidence shows people clicking the marvel and liking a correction, not clicking a correction. That the nearest films leave the ice as thin as their chapter lists and descriptions suggest: none was watched. That the winter season and the storage figures hold when the PLEA paper is read in full: today they rest on its author's own summary, read through a fetch. That the thumbnails on this shelf look alike: the pane drew none, so the picture was written from titles.",
+      "would_fail_if": "The title reads as spoiling the fun ('so they only stored winter ice') or as one more copy. The film answers the first by making the true version the bigger marvel from its first line: a pond that gives its heat to the sky, and a pit that still holds most of a winter in September. It answers the second with a picture no copy has: the wall and the pond at night, the dome pushed to the back."
+     }
+    },
+    "value_to_carry": [
+     {
+      "id": "R1",
+      "what": "The ice was made outside, at night, in a shallow pond in the shadow of a wall. The dome never froze anything.",
+      "why_it_matters": "It replaces the picture every other telling leaves behind, and everything after stands on it.",
+      "certainty": "established",
+      "rests_on": [
+       "M1"
+      ]
+     },
+     {
+      "id": "R2",
+      "what": "The cold came from the sky: on a clear dry night the pond gives up more heat to the sky than the air gives back.",
+      "why_it_matters": "It is the mechanism the viewer came to understand and can repeat.",
+      "certainty": "established",
+      "rests_on": [
+       "M2"
+      ],
+      "needs_first": [
+       "R1"
+      ],
+      "payoff": true
+     },
+     {
+      "id": "R3",
+      "what": "It was winter work. Nobody made ice at 50°C; the store exists because making and using were seasons apart.",
+      "why_it_matters": "It settles the claim the viewer arrived with.",
+      "certainty": "reasoned",
+      "rests_on": [
+       "M5"
+      ],
+      "needs_first": [
+       "R2"
+      ]
+     },
+     {
+      "id": "R4",
+      "what": "Keeping it was the harder feat: a pit under a thick dome, full in January, with about four-fifths of the ice still there in September by one study's model.",
+      "why_it_matters": "It is the second machine and the figure the viewer takes away.",
+      "certainty": "established",
+      "rests_on": [
+       "M3",
+       "M6"
+      ],
+      "needs_first": [
+       "R3"
+      ],
+      "payoff": true
+     },
+     {
+      "id": "R5",
+      "what": "The famous parts may have done less than the tellings say: the hole in the dome was perhaps a skylight for the workers, and whether wind towers cooled the store is argued.",
+      "why_it_matters": "It answers the question viewers ask about the air in the dome, and keeps the film honest about what is not known.",
+      "certainty": "contested",
+      "hedge": "said as the modellers' hypothesis set against the usual account; the film shows both and does not rule",
+      "rests_on": [
+       "M4",
+       "M7"
+      ],
+      "needs_first": [
+       "R4"
+      ]
+     }
+    ],
+    "dropped": []
+   }
+  }
+ },
+ "decision_in_plain_words": "I chose C3, the Persian ice house, turned into the film its own viewers asked for: how the ice was really made (outside, at night, in winter, by a wall and the sky, not by the dome at 50°C) and how it lasted the summer. What decided it was the appetite side: on a 2K-subscriber channel the plain version reached 450K three months ago, its most-liked comment says the telling was wrong, and later copies of the same title got almost nothing, so the wanting is shown and the open place is the honest, deeper version. C1 (water at minus 50) has the richest material and fits the niche best, but its narrated explainer drew under half the usual on the one channel that reaches and nothing on seventeen small ones, so I set it aside. C5's hit rests on a hopeful number the stated material takes back, C4 has no video that travelled since a 2018 National Geographic clip, and C2 is a textbook explainer that large channels have made many times and is hardly about a harsh place. The choice assumes a correction pulls as the marvel did, and that the season and storage figures hold when the PLEA 2017 paper is read in full, which is the first thing to do next.",
+ "manual_notes": [
+  "The brief and the manual pull apart on one point. The manual says a turn that needs unread material is read before it becomes a finalist, and that decisive material said as established must be confirmed. The brief says not to re-research the facts. I read one source for the turn of C3 (when and where the ice was made) and nothing else, and marked what rests on it as one study's account.",
+  "from_references asks for timed moments from reference cards. At this step I had no cards and watched nothing, so I wrote what the watch pages show and said so in the 'at' field. The manual does not say what to write when there are no cards.",
+  "The manual asks to look at the references' thumbnails in the references folder and to write each promise looking at the real results page. With the browser pane hidden, the pages' pictures never drew. The manual covers reading figures from page data in that case, but not pictures. The thumbnail ideas were written from titles.",
+  "'How it tells the subject (its angle, its opening, what it leaves out)' cannot be read from a watch page. I had titles, descriptions, chapter lists, lengths and comments. coverage.exists[].how_it_tells_it has no way to say 'not watched', so I wrote it into the text.",
+  "One word of standing could not hold C1's evidence: chosen as a lived scene, passed over as a narrated explainer. The manual does not say which form governs. I gave the standing of the film the lead describes ('against') and put the rest in the reading.",
+  "'Offered and passed over needs an offer that reached people.' The manual says one unseen video says little and several attempts count on channels that travel. It does not say what seventeen attempts on channels that do not travel add up to. I treated them as weak evidence against, read beside what channels of the same size got with other promises.",
+  "'The middle of its latest uploads' misleads when the newest uploads are days old (GoDocs, Headlamp Guy) or when the video is old and the channel has changed since (Adam Danyal's latest three uploads stand at 487 to 13K, its uploads from the hit's own time near 500K). I used the uploads of the video's own period there and said which. The manual does not cover this.",
+  "Material certainty has no word for 'one credible source' or 'popular and unverified'; claims have (likely, legend). I wrote a model's prediction as established as that study's finding, with its claims marked likely, and the mortar recipe as contested with a hedge.",
+  "audience-notes.md is named as something to read, but the part of the manual I was given does not say who writes it or when. I had none, and put the comments I read into the appetite notes and rows.",
+  "The record paths carry a video number (video-NN) and the public-figures tool needs a run. This step had neither. I used video-01 as a placeholder name and did the sums by hand.",
+  "A reference went private after the owner chose it (V020). The manual gives 'unread' for the row but does not say whether the figures of its many copies may stand in. I kept them as rows of their own and concluded nothing about the original."
+ ]
+}

@@ -20,6 +20,10 @@ This is a starting point, not a cage: if the material shows you a better way in 
 
 - The subject and what the video must carry: `{{DIRECTION}}` (`subject`: the chosen candidate, `value_to_carry`,
   `selection.promise`; `strategy`, with `strategy.craft`: the desks that lead this video and the works that set its bar).
+- Who wants this video, and what they have already been offered: in the same file, the chosen candidate's `appetite`
+  (the real videos and questions that were found, and what each shows) and `selection.audience_case` (who clicks and
+  why, what the choice assumes, how it could fail). Your telling gives that viewer what the nearest videos did not, or
+  the same thing better in a way they would notice, and it answers the reason a viewer would pass (`why_pass`).
 - The story bank: `{{STORY_BANK}}` (every find worth a viewer's time, ranked; the best are the spine).
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
 - The claims and how sure each is: `{{CLAIMS}}`. A claim marked disputed or legend is told as one.
@@ -85,7 +89,9 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   anything, and what is heard besides the voice; for the opening, its first 10 to 15 seconds shot by shot: what each
   shot shows happening and the words it is cut on). Talk them before you write them: say each sample to one person
   across a table, then set that down.
-- `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for.
+- `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for. They keep
+  the promise the subject was chosen on (`selection.promise`); where you found a stronger honest one, give it and say
+  in `departures` what it offers the same viewer that the first did not.
 - `why_a_stranger_stays`: three sentences: why they click, what holds them through the middle, what they tell someone
   afterwards.
 

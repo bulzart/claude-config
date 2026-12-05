@@ -14,6 +14,8 @@ find matters.
 
 What the film is meant to give its viewer, as far as it is decided: {{PROMISE}}
 
+Who wants it, what they have already watched on it, and what those videos left them wanting: {{APPETITE}}
+
 ## Your hunt
 
 {{HUNT}}
@@ -21,15 +23,18 @@ What the film is meant to give its viewer, as far as it is decided: {{PROMISE}}
 (The director writes this paragraph differently for each hunter. Some ways to split a subject, as examples only: the
 people and their decisions against the mechanism and its numbers; the accepted account against the disputes and the
 record's gaps; what happened against what it looked, sounded and felt like; how anyone knows against what it means
-for the viewer; the story itself against what viewers of similar videos ask and doubt.)
+for the viewer; the story itself against what viewers of the nearest videos asked for, doubted and were left
+wanting.)
 
 ## What counts as a find
 
-Something a viewer would repeat to someone else. Kinds, as examples; a subject offers some and not others:
+Something a viewer would repeat to someone else. Kinds, as examples and in no order; a subject offers some and not
+others, and none of them is required:
 
-- the fact that changes what most people assume, with where that assumption came from;
 - **how anyone knows**: the method, the instrument, the lucky object, the experiment. It is often the best story in
   the subject;
+- the answer to what viewers of the nearest videos asked and were not told;
+- the fact that changes what most people assume, where there is one, with where that assumption came from;
 - the person who found it out: what they were looking for, what they expected, what surprised them;
 - the telling detail (a name, an object, a habit, a price, a sentence someone really wrote or said);
 - a decision made under pressure, with what the person knew and did not know;

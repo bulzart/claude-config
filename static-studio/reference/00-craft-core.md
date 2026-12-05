@@ -113,10 +113,11 @@ important moments have to be staged alike. Use what this subject invites and lea
 Owns the material the video is made of. A video cannot be more interesting than what was found for it.
 - Go to the thing itself: the document, the dataset, the paper, the object, the person's own words. Read it. A summary
   is a lead.
-- Know where the subject's pull lies before digging (02, "Where the pull lies"): a belief upset, a marvel, a thing
-  finally understood, a skill, a world entered, a process watched. It decides what is worth finding.
-- Hunt for gold, by kind: the true fact that changes an assumption; how anyone knows (the method is often the best
-  story); the person who found out and what surprised them; the telling detail (small, concrete, of the senses: a
+- Know where the subject's pull lies before digging (02, "Where the pull lies"): a thing finally understood, a skill,
+  a marvel, a world entered, a process watched, a belief upset. It decides what is worth finding, and no kind is
+  the model for the others.
+- Hunt for gold, by kind (in no order): how anyone knows (the method is often the best
+  story); the true fact that changes an assumption, where there is one; the person who found out and what surprised them; the telling detail (small, concrete, of the senses: a
   price, a phrase someone really wrote); the decision a person made under pressure; the mechanism that explains,
   step by step; the number that changes the scale, with what to compare it to; the question experts still argue
   about; the true absurd detail; what a viewer could check tomorrow; the thing that can be shown.
@@ -162,6 +163,11 @@ Bar: *would I miss this minute, and does the ending land?*
 
 ### Audience desk (YouTube Audience-Retention Strategist, Audience-Psychology and Cognitive-Load Specialist)
 Owns the click, the decision to stay, and how easy the video is to follow.
+- Know who wants the video before anyone makes it (02, "Who wants it, and how we know"): what this audience has
+  really chosen and passed over, read from the references' public figures and their channels' own lists; each
+  finalist's appetite, said only as surely as it was read; and the audience case the choice rests on. A simulated
+  reader's click is never that evidence, a view count is never proof, and an empty field is never an opening by
+  itself. A pool with no convincing case is turned down.
 - Title, thumbnail and first half-minute are one promise, designed together and early, as a real picture seen at
   the size a phone shows it among real neighbours (`director_kit.py shelf`), and looked at again beside the finished
   video before it is published. The video opens by proving the promise is real.
