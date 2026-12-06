@@ -370,6 +370,55 @@ class MotionPilot(KitCase):
         self.assertIsNone(out['stdout_tail'])
         self.assertTrue((self.kit.vis / 'pilots' / 'clock.json').is_file())     # the job stays, to be run again
 
+    def test_a_take_that_continues_another_starts_on_its_last_frame(self):
+        # The owner's rule (2026-12-06): takes of one continuous scene are connected. The kit cuts the source take's real
+        # last frame out, makes the continuing take wait for its source, and makes it again when the source is made again.
+        import subprocess
+        stills = self.kit.vis / 'stills'
+        words = 'The camera glides slowly forward over the flat roofs while the dust drifts.'
+        put(self.kit.vis / 'shot-plan.json', {'shots': [
+            {'id': 'S001', 'frame_prompt': 'Roofs.', 'medium': 'clip', 'motion': {'prompt': words, 'seconds': 4}},
+            {'id': 'S002', 'frame_prompt': 'A tower.', 'medium': 'clip',
+             'motion': {'prompt': words, 'seconds': 4, 'mode': 'flf', 'start_from': 'S001'}}]})
+        self.kit = dk.Kit(self.run, 1)
+        clips = dk.Clips(self.kit, python_cmd='none.cmd', root='none')
+        for sid in ('S001', 'S002'):
+            (stills / f'{sid}.png').parent.mkdir(parents=True, exist_ok=True)
+            (stills / f'{sid}.png').write_bytes(b'png')
+        self.assertEqual(clips.todo(), ['S001'])                          # S002 waits for the take it continues
+        with self.assertRaises(dk.KitError):
+            clips.start_frame('S002')
+        raw = self.kit.vis / 'clips' / 'raw' / 'S001.a.mp4'
+        raw.parent.mkdir(parents=True, exist_ok=True)
+        # a take whose frames count up in brightness: the last frame is the brightest
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
+                        "color=c=black:s=64x36:r=30,geq=lum='min(255,N*8)':cb=128:cr=128", '-t', '1', '-pix_fmt', 'yuv420p', str(raw)],
+                       check=True)
+        sc = dk._core()
+        rec = {'raw': str(raw), 'motion_sha256': sc.motion_sha(self.kit.plan['S001'])}
+        put(self.kit.vis / 'clips-provenance.json', {'video': 1, 'clips': {sc._pkey(sc.clip_path(self.run, 1, 'S001')): rec}})
+        frame = clips.start_frame('S002')
+        from PIL import Image
+        self.assertGreater(Image.open(frame).convert('L').getpixel((5, 5)), 228)     # the last frame (232), not one before it (224)
+        doc = json.loads(frame.with_suffix('.json').read_text(encoding='utf-8'))
+        self.assertEqual(doc['source_raw_sha256'], dk._file_sha(raw))
+        self.assertEqual(clips.start_frame('S002'), frame)                 # the same take: not cut again
+        self.assertEqual(clips.write_jobs(), ['S001', 'S002'])
+        job = json.loads((clips.jobs / 'clip-S002.json').read_text(encoding='utf-8'))['clips'][0]
+        self.assertEqual((job['mode'], job['image'], job['end_image']),
+                         ('flf', str(frame), str(stills / 'S002.png')))     # starts on the last frame, ends on its own still
+        job1 = json.loads((clips.jobs / 'clip-S001.json').read_text(encoding='utf-8'))['clips'][0]
+        self.assertEqual(job1['image'], str(stills / 'S001.png'))
+        # S002 made from this take; then the source is made again: S002 follows an older take
+        put(self.kit.vis / 'clips-provenance.json', {'video': 1, 'clips': {
+            sc._pkey(sc.clip_path(self.run, 1, 'S001')): rec,
+            sc._pkey(sc.clip_path(self.run, 1, 'S002')): {'raw': str(raw), 'motion_sha256': sc.motion_sha(self.kit.plan['S002']),
+                                                           'start_take_sha256': dk._file_sha(raw)}}})
+        self.assertNotEqual(clips.state()['S002'], 'older start')
+        raw.write_bytes(raw.read_bytes() + b'x')                           # another take of S001
+        self.assertEqual(clips.state()['S002'], 'older start')
+        self.assertIn('S002', clips.todo())
+
     def test_a_refused_or_stopped_take_says_what_to_do(self):
         # a take was refused because its job still asked for the seconds the plan had before, and another was stopped by
         # the memory guard: both came back with only a code name or the guard's words (2026-11-30)

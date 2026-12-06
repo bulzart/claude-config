@@ -1594,6 +1594,88 @@ class StaticStudioTests(unittest.TestCase):
                 'seconds':4,'fps':30,'width':384,'height':216,'seed':1,'raw_out':str(place.parent/'raw'/'S2.t1.mp4'),
                 'conform':{'out':str(place),'shot_s':dur,'lead_hold_s':0},**change}
 
+    def test_a_take_may_continue_the_last_frame_of_another(self):
+        # The owner's rule (2026-12-06): takes of one continuous scene are connected, never cut or jumped: take 2 starts on
+        # take 1's last frame and ends on its own still (first and last frame). Planned as "start_from", checked here.
+        vd,d,core,shots,stills=self.moving_shot_run()
+        s1={**shots[0],'medium':'clip','motion':{'prompt':self.MOTION,'seconds':4}}
+        s2={**shots[1],'motion':{'prompt':self.MOTION,'seconds':4,'mode':'flf','start_from':'S1'}}
+        planned=lambda *sh: core.clip_plan_facts(list(sh),[])[0]
+        self.assertEqual(planned(s1,s2),[])                                  # its own still is where it ends: nothing to name
+        self.assertEqual(core.end_still_id(s2),'S2')
+        self.assertEqual(core.end_still_id({**s2,'motion':{**s2['motion'],'end_still':'S1'}}),'S1')
+        self.assertEqual(core.end_still_id(s1),'')
+        s2i={**s2,'motion':{**s2['motion'],'mode':'i2v'}}
+        self.assertTrue(planned(s1,s2i)[0].startswith('shot_S2_motion_start_from_needs_mode_flf'))
+        self.assertTrue(planned(s1,{**s2,'motion':{**s2['motion'],'start_from':'S2'}})[0].startswith('shot_S2_motion_start_from_needs_another_clip'))
+        self.assertTrue(planned(shots[0],s2)[0].startswith('shot_S2_motion_start_from_needs_another_clip'))   # S1 is a still here
+        s1c={**s1,'motion':{**s1['motion'],'mode':'flf','start_from':'S2'}}
+        self.assertIn('shot_S1_motion_start_from_goes_round_in_a_circle',planned(s1c,s2))
+        # a plan without start_from is made and recorded as before (its sha is unchanged); with it, another take
+        old=core.motion_sha(s1)
+        self.assertEqual(old,core.canonical_sha({'prompt':core._norm(self.MOTION),'mode':'i2v','end_still':'','seconds':4.0,'fps':30}))
+        self.assertNotEqual(core.motion_sha(s2),core.motion_sha({**s2,'motion':{k:v for k,v in s2['motion'].items() if k!='start_from'}}))
+        # the start frame: cut by the kit from the source's take as it is now, unchanged, for this shot
+        vis=self.run/'60-visuals/video-01'
+        raw=vis/'clips/raw/S1.t1.mp4'; raw.parent.mkdir(parents=True,exist_ok=True)
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=s=384x216:r=30','-t','1',str(raw)],check=True)
+        prov={core._pkey(core.clip_path(self.run,1,'S1')):{'raw':str(raw)}}
+        start=core.clip_start_frame_path(self.run,1,'S2'); start.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy(stills/'S1.png',start)
+        self.assertTrue(core.clip_start_issues(self.run,1,'S2','S1',str(stills/'S1.png'),prov,'x')[0][0].startswith('x_must_be_the_start_frame'))
+        doc={'source_shot':'S1','source_raw_sha256':core.file_sha256(raw),'frame_sha256':core.file_sha256(start)}
+        save(start.with_suffix('.json'),doc)
+        found,rec=core.clip_start_issues(self.run,1,'S2','S1',str(start),prov,'x')
+        self.assertEqual((found,rec['frame_sha256']),([],doc['frame_sha256']))
+        shutil.copy(raw,vis/'clips/raw/S1.t2.mp4'); raw.write_bytes(raw.read_bytes()+b'x')         # the source take was made again
+        self.assertEqual(core.clip_start_issues(self.run,1,'S2','S1',str(start),prov,'x')[0],['x_start_frame_is_from_an_older_take_of_shot_S1'])
+        start.write_bytes(start.read_bytes()+b'x')                                                    # a frame that is not the one the kit cut
+        self.assertIn('x_start_frame_is_not_the_one_the_kit_cut_from_shot_S1_take',core.clip_start_issues(self.run,1,'S2','S1',str(start),prov,'x')[0])
+        self.assertEqual(core.clip_start_issues(self.run,1,'S2','S1',str(start),{},'x')[0][-1],'x_shot_S1_has_no_take_to_continue')
+
+    def test_a_take_that_continues_another_is_gated_and_follows_its_source(self):
+        vd,d,core,shots,stills=self.moving_shot_run()
+        shots=[{**shots[0],'medium':'clip','motion':{'prompt':self.MOTION,'seconds':4}},
+               {**shots[1],'motion':{'prompt':self.MOTION,'seconds':4,'mode':'flf','start_from':'S1'}}]
+        vis=self.run/'60-visuals/video-01'
+        save(vis/'shot-plan.json',{'video':1,'shots':shots})
+        cli('retime-shots','--run',self.run,'--video',1)
+        self.look_at_pictures([stills/'S1.png',stills/'S2.png'])
+        head='Use the provided start image as the first frame. '
+        def item(sid,**kw):
+            place=core.clip_path(self.run,1,sid)
+            return {'shot_id':sid,'mode':'i2v','image':str(stills/f'{sid}.png'),'prompt':head+self.MOTION,'seconds':4,'fps':30,
+                    'width':384,'height':216,'seed':1,'raw_out':str(place.parent/'raw'/f'{sid}.t1.mp4'),**kw}
+        def gate(it): return core.media_gate({'op':'generate','run':str(self.run),'video':1,'clips':[it]},'clips')
+        def make(sid,it):
+            g=gate(it); self.assertTrue(g['ok'],g['issues'])
+            raw=Path(it['raw_out']); raw.parent.mkdir(parents=True,exist_ok=True)
+            subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=4',
+                            '-pix_fmt','yuv420p',str(raw)],check=True)
+            core.record_media(self.run,1,'clips',[{'out':g['records'][0]['clip'],**g['records'][0],'mode':it['mode'],'seconds':4.0,
+                                                     'fps':30,'seed':1,'raw':str(raw),'raw_sha256':core.file_sha256(raw)}])
+            return raw
+        raw1=make('S1',item('S1'))
+        # the continuing take is refused until its start frame is the one cut from the source's take
+        start=core.clip_start_frame_path(self.run,1,'S2')
+        item2=item('S2',mode='flf',image=str(start),end_image=str(stills/'S2.png'))
+        self.assertTrue(gate(item2)['issues'][0].startswith('item_1_image_start_frame_not_cut_yet'))
+        self.assertTrue(gate({**item2,'image':str(stills/'S1.png')})['issues'][0].startswith('item_1_image_must_be_the_start_frame'))
+        start.parent.mkdir(parents=True,exist_ok=True)
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-sseof','-0.1','-i',str(raw1),'-update','1',str(start)],check=True)
+        save(start.with_suffix('.json'),{'source_shot':'S1','source_raw_sha256':core.file_sha256(raw1),'frame_sha256':core.file_sha256(start)})
+        g=gate(item2); self.assertTrue(g['ok'],g['issues'])
+        rec=g['records'][0]
+        self.assertEqual((rec['start_from'],rec['end_still'],rec['start_take_sha256']),('S1','S2',core.file_sha256(raw1)))
+        self.assertEqual(rec['still_sha256'],core.file_sha256(stills/'S2.png'))               # its own still, which it ends on
+        # an end still of another shot is still allowed; the end image must be the one the plan names
+        self.assertTrue(gate({**item2,'end_image':str(stills/'S1.png')})['issues'][0].startswith('item_1_end_image_is_not_the_current_still_of_shot_S2'))
+        make('S2',item2)
+        mark='clips_continue_a_take_that_was_made_again'
+        self.assertFalse([x for x in core.clips_facts(self.run,1)['issues'] if x.startswith(mark)])
+        raw1.write_bytes(raw1.read_bytes()+b'x')                                       # S1's take is made again
+        self.assertTrue([x for x in core.clips_facts(self.run,1)['issues'] if x.startswith(mark)])
+
     def test_the_film_opens_moving(self):
         # The owner's rule (2026-11-30): the first 10 to 15 s are shots that move. A fact and a place to look at the shot
         # plan, a gate at release, the owner's own words to set it aside, and nothing at all for an older direction.

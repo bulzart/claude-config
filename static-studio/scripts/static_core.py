@@ -5472,14 +5472,33 @@ def take_frames(seconds, fps):
     return max(1, int(round(float(seconds) * fps / 8))) * 8 + 1
 
 
+def motion_start_from(shot):
+    """The shot whose take this one continues ("start_from"), or '': the owner's rule of 2026-12-06 (manual 04, "Takes that
+    connect"): a take of one continuous scene starts on the last frame of the take before it."""
+    return str(motion_of(shot).get('start_from') or '')
+
+
+def end_still_id(shot):
+    """The shot whose still a first-and-last-frame take ends on: the motion's "end_still", or, for a take that continues
+    another ("start_from") and names none, the shot's own still."""
+    e = str(motion_of(shot).get('end_still') or '')
+    return e or (str((shot or {}).get('id') or '') if motion_start_from(shot) else '')
+
+
 def motion_sha(shot):
-    """What a take is made from, in the plan: the motion's words, its mode, where it ends, its length and rate. A take is
-    made again only when one of these changes; the lead hold, the kept sound and the shot's length are cut from the same
-    take (video_worker conform: no GPU)."""
+    """What a take is made from, in the plan: the motion's words, its mode, where it ends, its length and rate (and the take
+    it continues, when it does). A take is made again only when one of these changes; the lead hold, the kept sound and the
+    shot's length are cut from the same take (video_worker conform: no GPU)."""
     m = motion_of(shot)
     return canonical_sha({'prompt': _norm(m.get('prompt')), 'mode': str(m.get('mode') or 'i2v'),
                           'end_still': str(m.get('end_still') or ''), 'seconds': round(motion_seconds(m), 3),
-                          'fps': motion_fps(m)})
+                          'fps': motion_fps(m), **({'start_from': motion_start_from(shot)} if motion_start_from(shot) else {})})
+
+
+def clip_start_frame_path(rd, video, shot_id):
+    """The first frame of a take that continues another: the last frame of that take, cut out by the kit when the take is run
+    (clips/start/<shot>.png, with its record <shot>.json beside it)."""
+    return rd / '60-visuals' / f'video-{int(video):02d}' / 'clips' / 'start' / f'{shot_id}.png'
 
 
 def clip_path(rd, video, shot_id):
@@ -5492,6 +5511,8 @@ def clip_plan_facts(shots, themes):
     facts is None when no shot is a clip."""
     issues, warnings, flags, rows = [], [], [], []
     ids = {str(s.get('id')) for s in shots if isinstance(s, dict)}
+    clip_ids = {str(s.get('id')) for s in shots if is_clip(s)}
+    follows = {str(s.get('id')): motion_start_from(s) for s in shots if is_clip(s) and motion_start_from(s)}
     vs = video_settings()
     for s in shots:
         if not isinstance(s, dict) or s.get('medium') in (None, ''):
@@ -5509,13 +5530,31 @@ def clip_plan_facts(shots, themes):
             continue
         if n_words(m.get('prompt')) < 8:
             issues.append(f'shot_{sid}_motion_missing_prompt:what_happens_in_the_shot,_in_a_sentence_or_more')
-        mode, end = str(m.get('mode') or 'i2v'), str(m.get('end_still') or '')
+        mode = str(m.get('mode') or 'i2v')
+        end = end_still_id(s) if mode == 'flf' else str(m.get('end_still') or '')
+        sf = motion_start_from(s)
         if mode not in CLIP_MODES:
             issues.append(f'shot_{sid}_motion_mode_must_be:' + '/'.join(CLIP_MODES))
         elif mode == 'flf' and end not in ids:
             issues.append(f'shot_{sid}_motion_flf_needs_end_still:a_shot_of_this_plan_whose_still_the_take_ends_on')
         elif mode != 'flf' and end:
             issues.append(f'shot_{sid}_motion_end_still_needs_mode_flf')
+        if sf:
+            if mode != 'flf':
+                issues.append(f'shot_{sid}_motion_start_from_needs_mode_flf:the_take_that_continues_another_ends_on_a_still_'
+                              '(its own when end_still_is_not_given)')
+            elif sf == str(sid) or sf not in clip_ids:
+                issues.append(f'shot_{sid}_motion_start_from_needs_another_clip_shot_of_this_plan:the_shot_whose_take_this_one_continues')
+            else:
+                seen, cur = {str(sid)}, sf
+                while cur in follows and cur not in seen:
+                    seen.add(cur)
+                    cur = follows[cur]
+                if cur in seen:
+                    issues.append(f'shot_{sid}_motion_start_from_goes_round_in_a_circle')
+                elif len(seen) > 3:
+                    warnings.append(f'{sid} continues a chain of {len(seen)} takes: each link starts where the last one ended, so '
+                                    'read the look on every motion sheet (detail, darkness, steps) and cut the chain where it drifts')
         secs, fps = motion_seconds(m), motion_fps(m)
         if secs <= 0:
             issues.append(f'shot_{sid}_motion_needs_seconds:how_long_the_take_runs')
@@ -5607,6 +5646,29 @@ def clip_source_issues(rd, video, lock, shots, sid, given, label, stills_now=Non
     return out, path, sha
 
 
+def clip_start_issues(rd, video, sid, src_id, given, prov, label):
+    """A take that continues another starts on the last frame of the take before it, as the kit cut it out when it was run
+    (clips/start/<shot>.png and its record): the file is the one the shot's start frame is, unchanged, cut from the take
+    that the source shot's clip record names now. Returns (issues, the start frame's record)."""
+    want = clip_start_frame_path(rd, video, sid)
+    gp = _run_file(rd, given) if given else None
+    if gp is None or _pkey(gp) != _pkey(want):
+        return [f'{label}_must_be_the_start_frame:{want}_(director_kit_clips_run_cuts_it_from_the_last_frame_of_shot_{src_id}_take)'], {}
+    if not gp.is_file():
+        return [f'{label}_start_frame_not_cut_yet:run_the_take_through_director_kit_clips_run_(shot_{src_id}_first)'], {}
+    doc = read_json(want.with_suffix('.json'))
+    src = prov.get(_pkey(clip_path(rd, video, src_id))) or {}
+    raw = Path(str(src.get('raw') or ''))
+    out = []
+    if str(doc.get('source_shot')) != str(src_id) or doc.get('frame_sha256') != file_sha256(gp):
+        out.append(f'{label}_start_frame_is_not_the_one_the_kit_cut_from_shot_{src_id}_take')
+    if not raw.is_file():
+        out.append(f'{label}_shot_{src_id}_has_no_take_to_continue')
+    elif doc.get('source_raw_sha256') != file_sha256(raw):
+        out.append(f'{label}_start_frame_is_from_an_older_take_of_shot_{src_id}')
+    return out, {**doc, 'frame': str(gp)}
+
+
 def shot_len_frames(seconds):
     """A shot's length in the film's frames, as the clip is cut to it (video_worker.conform)."""
     return int(math.ceil(float(seconds) * FILM_FPS - 1e-6))
@@ -5627,7 +5689,7 @@ def clips_facts(rd, video):
     by_id = {str(s.get('id')): s for s in shots}
     stills_now = latest_stills(rd, n)
     in_edit = {str(s.get('id')): s for s in read_json(artifact_path(rd, n, 'edit')).get('shots') or []}
-    missing, changed, other_still, older, touched, uncut, no_take = [], [], [], [], [], [], []
+    missing, changed, other_still, older, touched, uncut, no_take, follows_old = [], [], [], [], [], [], [], []
     rows = {}
 
     def still_sha(sid):
@@ -5646,8 +5708,14 @@ def clips_facts(rd, video):
         if rec.get('motion_sha256') != motion_sha(s):
             changed.append(sid)
         if rec.get('still_sha256') and still_sha(sid) != rec['still_sha256'] or \
-                rec.get('end_still_sha256') and still_sha(m.get('end_still')) != rec['end_still_sha256']:
+                rec.get('end_still_sha256') and still_sha(end_still_id(s)) != rec['end_still_sha256']:
             other_still.append(sid)
+        if rec.get('start_from'):
+            # a take that continues another follows that take as it is now: made again, the continuation is made again
+            srec = recs.get(_pkey(clip_path(rd, n, str(rec['start_from'])))) or {}
+            sraw = Path(str(srec.get('raw') or ''))
+            if not sraw.is_file() or file_sha256(sraw) != rec.get('start_take_sha256'):
+                follows_old.append(sid)
         if not media_current(lock, 'clips', rec.get('production_rev')):
             older.append(sid)
         cf = rec.get('conform') or {}
@@ -5688,6 +5756,7 @@ def clips_facts(rd, video):
     else:
         out['issues'] += [f'{name}:' + ','.join(ids[:15]) + ('...' if len(ids) > 15 else '') for name, ids in found if ids]
     never = [('clips_made_from_a_still_that_was_made_again', other_still),
+             ('clips_continue_a_take_that_was_made_again:make_them_again_(start_from)', follows_old),
              ('clips_changed_after_they_were_made', touched),
              ('clips_not_cut_to_their_shot:run_their_conform_jobs_(no_GPU)', [x for x in uncut if x not in no_take]),
              ('clips_not_cut_to_their_shot_and_their_take_is_gone:make_them_again', no_take)]
@@ -6049,6 +6118,7 @@ def media_gate(job, kind, engine=None):
         themes_now = excluded_themes(rd, n)
         stills_now = latest_stills(rd, n)
         looks = read_json(picture_looks_path(rd, n)).get('looks') or {}
+        prov = read_json(artifact_path(rd, n, 'clips')).get('clips') or {}
         eplan = read_json(artifact_path(rd, n, 'edit'))
         in_edit = {str(s.get('id')): s for s in eplan.get('shots') or []}
         for i, it in enumerate(items, 1):
@@ -6079,12 +6149,21 @@ def media_gate(job, kind, engine=None):
                 same = False
             if not same:
                 iss.append(f'item_{i}_mode_seconds_or_fps_differ_from_shot_{sid}_motion')
-            found, still, still_sha = clip_source_issues(rd, n, lock, shots, sid, it.get('image'), f'item_{i}_image',
-                                                         stills_now, looks)
-            iss += found
+            sf, start_doc = motion_start_from(s), {}
+            if sf:
+                # a take that continues another starts on that take's last frame, not on its own still (which it ends on)
+                own = (stills_now.get(str(s.get('reuses') or sid)) or (None,))[0]
+                found, still, still_sha = clip_source_issues(rd, n, lock, shots, sid, own, f'item_{i}_own_still', stills_now, looks)
+                iss += found
+                found, start_doc = clip_start_issues(rd, n, sid, sf, it.get('image'), prov, f'item_{i}_image')
+                iss += found
+            else:
+                found, still, still_sha = clip_source_issues(rd, n, lock, shots, sid, it.get('image'), f'item_{i}_image',
+                                                             stills_now, looks)
+                iss += found
             end_sha = None
             if mode == 'flf':
-                found, _end, end_sha = clip_source_issues(rd, n, lock, shots, m.get('end_still'), it.get('end_image'),
+                found, _end, end_sha = clip_source_issues(rd, n, lock, shots, end_still_id(s), it.get('end_image'),
                                                           f'item_{i}_end_image', stills_now, looks)
                 iss += found
             place = clip_path(rd, n, sid)
@@ -6123,7 +6202,10 @@ def media_gate(job, kind, engine=None):
                                               'pace': b.get('pace'), 'motion': m})
             out['records'].append({'shot_id': sid, 'beat_id': str(s.get('beat_id')), 'clip': str(place),
                                    'motion_sha256': motion_sha(s), 'still': still, 'still_sha256': still_sha,
-                                   **({'end_still': str(m.get('end_still')), 'end_still_sha256': end_sha} if mode == 'flf' else {}),
+                                   **({'end_still': end_still_id(s), 'end_still_sha256': end_sha} if mode == 'flf' else {}),
+                                   **({'start_from': sf, 'start_frame': start_doc.get('frame'),
+                                       'start_frame_sha256': start_doc.get('frame_sha256'),
+                                       'start_take_sha256': start_doc.get('source_raw_sha256')} if sf else {}),
                                    'sound_kept': str(m.get('sound') or 'drop') == 'keep',
                                    'production_rev': rev, 'treatment': treatment})
     else:

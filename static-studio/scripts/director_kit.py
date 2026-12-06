@@ -830,7 +830,9 @@ class Clips:
                     "seconds": float(m["seconds"]), "fps": int(m.get("fps") or 30), "width": int(vs["width"]),
                     "height": int(vs["height"]), "seed": seed0 + n * seed_step}
             if mode == "flf":
-                item["end_image"] = str(self.kit.still_path(str(m["end_still"])))
+                item["end_image"] = str(self.kit.still_path(sc.end_still_id(s)))
+            if sc.motion_start_from(s):     # a take that continues another starts on its last frame (cut out when it is run)
+                item["image"] = str(sc.clip_start_frame_path(self.kit.run, self.kit.video, sid))
             if m.get("content_note") or s.get("content_note"):
                 item["content_note"] = m.get("content_note") or s.get("content_note")
             item.update(ov.get(sid) or {})
@@ -863,6 +865,8 @@ class Clips:
                 out[sid] = "no take"
             elif rec.get("motion_sha256") != sc.motion_sha(s):
                 out[sid] = "older motion"
+            elif sc.motion_start_from(s) and not self.start_is_current(s, rec):
+                out[sid] = "older start"
             elif still.is_file() and rec.get("still_sha256") and _file_sha(still) != rec["still_sha256"]:
                 out[sid] = "older still"
             else:
@@ -875,11 +879,46 @@ class Clips:
                 out[sid] = "made" if fits else "not cut"
         return out
 
+    def start_is_current(self, shot, rec):
+        """A take that continues another was cut from the take its source shot has now."""
+        sc = _core()
+        src = (self.records().get(sc.motion_start_from(shot)) or {}).get("raw")
+        return bool(src) and Path(str(src)).is_file() and bool(rec.get("start_take_sha256"))             and _file_sha(Path(str(src))) == rec["start_take_sha256"]
+
+    def start_frame(self, sid):
+        """The first frame of a take that continues another (the owner's rule, manual 04): the last frame of the source
+        shot's take as it is now, cut out beside the clips (clips/start/<shot>.png, with its record). Cut again only when
+        that take changed. The take must be made before the one that continues it."""
+        sc = _core()
+        s = self.kit.plan[sid]
+        src = sc.motion_start_from(s)
+        raw = Path(str((self.records().get(src) or {}).get("raw") or ""))
+        if not raw.is_file():
+            raise KitError(f"{sid} continues the take of {src}, which is not made yet: make {src} first")
+        out = sc.clip_start_frame_path(self.kit.run, self.kit.video, sid)
+        doc = read_json(out.with_suffix(".json"), {})
+        raw_sha = _file_sha(raw)
+        if out.is_file() and doc.get("source_raw_sha256") == raw_sha and doc.get("frame_sha256") == _file_sha(out):
+            return out
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.unlink(missing_ok=True)
+        # no -frames:v: ffmpeg writes every frame of the last 0.1 s over the same file, so the file ends as the take's last frame
+        p = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-sseof", "-0.1", "-i", str(raw),
+                            "-update", "1", "-q:v", "1", str(out)], capture_output=True, text=True)
+        if p.returncode or not out.is_file():
+            raise KitError(f"{sid}: the last frame of {src}'s take could not be cut out: {(p.stderr or '')[-200:]}")
+        write_json(out.with_suffix(".json"), {"source_shot": src, "source_raw": str(raw), "source_raw_sha256": raw_sha,
+                                              "frame_sha256": _file_sha(out), "frame": "last frame of the take"})
+        return out
+
     def todo(self, n=999):
-        """The next shots that need a take: none yet, or one made for other motion words or another still. Their stills
-        must exist (a take is made from its still)."""
-        need = [sid for sid, st in self.state().items() if st in ("no take", "older motion", "older still")
+        """The next shots that need a take: none yet, or one made for other motion words or another still (or, for a take
+        that continues another, another take before it). Their stills must exist (a take is made from its still). A take
+        waits while the one it continues is itself still to be made."""
+        sc = _core()
+        need = [sid for sid, st in self.state().items() if st in ("no take", "older motion", "older still", "older start")
                 and self.kit.still_path(sid).is_file()]
+        need = [sid for sid in need if sc.motion_start_from(self.kit.plan[sid]) not in need]
         return need[:n]
 
     def _worker(self, job, guarded=True):
@@ -900,7 +939,10 @@ class Clips:
         shot = self.kit.plan.get(sid) or {}
         m = shot.get("motion") or {}
         still = self.kit.still_path(sid) if sid in self.kit.plan else None
-        end = self.kit.still_path(str(m["end_still"])) if m.get("end_still") else None
+        if still and sc.motion_start_from(shot):      # a take that continues another is measured against its start frame
+            still = sc.clip_start_frame_path(self.kit.run, self.kit.video, sid)
+        eid = sc.end_still_id(shot) if shot else ""
+        end = self.kit.still_path(eid) if eid else None
         facts = av.clip_motion(raw, still if still and still.is_file() else None, end if end and end.is_file() else None)
         out = Path(out or sc.clip_sheet_path(self.kit.run, self.kit.video, sid))
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -934,6 +976,8 @@ class Clips:
         job = self.jobs / f"clip-{sid}.json"
         if not job.is_file():
             raise KitError(f"no job file for {sid}: write the jobs first (clip-jobs)")
+        if _core().motion_start_from(self.kit.plan[sid]):
+            self.start_frame(sid)
         t0 = time.time()
         p, res = self._worker(job)
         got = res.get("clips")

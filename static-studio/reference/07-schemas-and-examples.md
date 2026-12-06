@@ -891,7 +891,8 @@ them. Pictures made any other way (supplied by the user, drawn) are accepted as 
 
 `60-visuals/video-01/clips-provenance.json` exists only when the shot plan has a shot that moves (04):
 `{"video": 1, "clips": {"<.../clips/S031.mp4>": {"shot_id", "beat_id", "clip", "motion_sha256", "still",
-"still_sha256", "end_still", "end_still_sha256" (first-and-last-frame takes), "sound_kept", "production_rev",
+"still_sha256", "end_still", "end_still_sha256" (first-and-last-frame takes), "start_from", "start_frame", "start_frame_sha256",
+"start_take_sha256" (a take that continues another: the shot, the frame cut from its last frame, and the take it was cut from), "sound_kept", "production_rev",
 "treatment", "engine", "precision", "comfyui", "models", "model_bytes", "mode", "submitted_prompt",
 "submitted_prompt_sha256", "negative", "seed", "size", "fps", "frames", "seconds", "megapixel_frames", "raw",
 "raw_sha256", "generate_s", "gpu_peak_mb", "made_at", "conform": {"shot_s", "lead_hold_s", "motion_s",
@@ -917,7 +918,9 @@ picture, which is the take's first frame):
 ```
 
 `medium` is `clip` or absent (a still). `motion.mode` is `i2v` (default: the take starts on the still) or `flf` with
-`end_still` (another shot's id: the take ends on that still); `seconds` is the take's length, `fps` 30 or 15 (each
+`end_still` (another shot's id: the take ends on that still); `start_from` (another clip shot's id, needs `flf`: the
+take starts on the last frame of that shot's take, and ends on its own still when `end_still` is not given; 04, "Takes
+that connect"); `seconds` is the take's length, `fps` 30 or 15 (each
 frame shown twice: longer takes inside the memory budget), `lead_hold_s` holds the first frame before the motion
 starts, `sound` is `drop` (default) or `keep`. Removing `medium` returns the shot to its still, nothing else
 changes.
