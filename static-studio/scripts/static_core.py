@@ -1758,6 +1758,14 @@ def cmd_length(args):
     if args.pace_wpm is not None and n_words(getattr(args, 'pace_why', '')) < 4:
         error('An explicit pace is a decision: say why this pace fits this narrator, niche and treatment (--pace-why).')
     spread = [float(x) for x in (per_ref_wpm or {}).values() if x]
+    nr = niche_pace_range(rd)
+    if (args.pace_wpm is not None and nr and not str(getattr(args, 'user_approved', '') or '').strip()
+            and not nr[0] - PACE_RANGE_TOLERANCE_WPM <= float(args.pace_wpm) <= nr[1] + PACE_RANGE_TOLERANCE_WPM):
+        error("An explicit pace stays inside the niche's own pace range (the owner's rule, 2026-12-06): the narrators "
+              "of this niche's core references speak at "
+              f"{nr[0]:g}-{nr[1]:g} words a minute while speaking. Choose a narration inside it, or bring the user the "
+              "evidence and give their own words with --user-approved.", {'niche_range_wpm': [nr[0], nr[1]], 'per_reference': nr[2],
+                                                                           'asked_wpm': args.pace_wpm})
     if args.pace_wpm is None and len(spread) >= 2 and max(spread) / min(spread) > PACE_SPREAD_MAX:
         # narrators this different are not averaged into a pace nobody has (2026-11-24 audit)
         error('The references speak at very different paces: their average is no narrator\'s pace. Choose references '
@@ -9520,6 +9528,18 @@ def plan_facts(rd, video):
                         "conflict with the length to the user with its evidence (voice, density, delivery or length); "
                         "the voice is never forced to fit")
     voice_pace = measured.get('forecast_wpm') or measured.get('wpm')
+    # The owner's rule (2026-12-06): the voice speaks inside the niche's own pace range. Outside it is another narrator,
+    # or the user's own decision (the length lock's approved_by_user).
+    nr = niche_pace_range(rd)
+    if nr and (measured.get('wpm') or voice_pace):
+        vp = float(measured.get('wpm') or voice_pace)
+        if not nr[0] - PACE_RANGE_TOLERANCE_WPM <= vp <= nr[1] + PACE_RANGE_TOLERANCE_WPM:
+            msg = (f"voice_pace_outside_the_niche_range:{vp:g}_wpm_while_speaking_against_{nr[0]:g}-{nr[1]:g}_"
+                   "(the_niche's_core_references)")
+            if pace_exception(rd, video):
+                warnings.append(msg + ' (accepted in the words of the user: craft-choices.json narrator_pace, or the length lock)')
+            else:
+                issues.append(msg + ':choose_another_voice_or_take_the_evidence_to_the_user')
     if voice_pace and script.get('pace_wpm') and abs(float(script['pace_wpm']) - float(voice_pace)) > 3:
         warnings.append(f"script pace_wpm {script['pace_wpm']} differs from the voice's measured {voice_pace} "
                         "(script words per speech minute); the real forecast uses the measured one: set the script's "
@@ -11521,6 +11541,15 @@ def cmd_tts(args):
         if beyond and n_words(args.reason) < MIN_NOTE_WORDS:
             error('--skip-calibration records parts before this voice is measured: say why on record (--reason).')
         skipped_calibration = beyond
+    elif voice_calibrated(rd, n, voice_id, model_id, settings):
+        # The owner's rule (2026-12-06): only a voice whose real pace is inside the niche family's pace is recorded on.
+        out_of = voice_outside_niche_range(rd, n)
+        if out_of and not pace_exception(rd, n):
+            error('This voice speaks outside the own pace range of its niche (the owner rule of 2026-12-06): '
+                  f'{out_of["voice_wpm"]:g} words a minute while speaking against {out_of["niche_range_wpm"][0]:g}-'
+                  f'{out_of["niche_range_wpm"][1]:g} for the core references of its niche. Choose another voice '
+                  '(voice-pick --replace with a --reason) and calibrate it, or bring the user the evidence and put their '
+                  'own words in the length lock (length --revise ... --user-approved) or in craft-choices.json (measure narrator_pace).', out_of)
     rates = model_rates(rd, key, model_id)
     req_max = rates.get('maximum_text_length_per_request')
     if req_max and any(s['characters'] > int(req_max) for s in batch):
@@ -14195,6 +14224,44 @@ def _segment_loudness(path, start, secs):
 
 
 PACE_SPREAD_MAX = 1.2       # references further apart than this in pace are not averaged blindly
+PACE_RANGE_TOLERANCE_WPM = 3   # measurement noise allowed around the niche's pace range (the owner's rule, 2026-12-06)
+
+
+def niche_pace_range(rd):
+    """The niche's own pace range (the owner, 2026-12-06): the slowest and fastest narrator, while speaking, among the
+    locked niche's core references that have a transcript. (low, high, {ref: wpm}) or None."""
+    nl = read_json(Path(rd) / '20-analysis' / 'niche-lock.json')
+    per = {}
+    for m in nl.get('members') or []:
+        if isinstance(m, dict) and str(m.get('role') or 'core') == 'core':
+            w = (ref_pace_stats(Path(rd), str(m.get('ref') or '')) or {}).get('active_wpm')
+            if w:
+                per[str(m['ref'])] = float(w)
+    return (min(per.values()), max(per.values()), per) if per else None
+
+
+def pace_exception(rd, video):
+    """The user's own words that accept a narrator outside the niche's pace range: a craft choice "narrator_pace"
+    (with `why` and `user_words`), else the length lock's `approved_by_user` (their words on the finished length, which
+    stands on the recorded narration). '' when there are none."""
+    for ch in read_json(video_dir(rd, video) / 'craft-choices.json').get('choices') or []:
+        if isinstance(ch, dict) and ch.get('measure') == 'narrator_pace' and n_words(ch.get('user_words')) >= 3                 and n_words(ch.get('why')) >= 12:
+            return str(ch['user_words']).strip()
+    return str((read_json(video_dir(rd, video) / 'length-lock.json') or {}).get('approved_by_user') or '').strip()
+
+
+def voice_outside_niche_range(rd, video):
+    """None, or the facts, when the video's measured voice speaks (active wpm) outside the locked niche's pace range
+    (plus the measurement noise the rule allows). The owner's rule, 2026-12-06: only voices inside the niche family's pace."""
+    nr = niche_pace_range(rd)
+    m = voice_measurement(rd, video) or {}
+    vp = m.get('wpm') or m.get('forecast_wpm')
+    if not nr or not vp:
+        return None
+    vp = float(vp)
+    if nr[0] - PACE_RANGE_TOLERANCE_WPM <= vp <= nr[1] + PACE_RANGE_TOLERANCE_WPM:
+        return None
+    return {'voice_wpm': vp, 'niche_range_wpm': [nr[0], nr[1]], 'per_reference': nr[2]}
 
 
 def pace_context(rd, video):

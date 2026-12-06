@@ -123,6 +123,43 @@ class StaticStudioTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 mod.preflight_elevenlabs_balance('test-not-a-real-key',100)
 
+    def test_niche_pace_range(self):
+        """The owner's rule (2026-12-06): a narrator speaks inside the pace range of the niche's core references."""
+        spec=importlib.util.spec_from_file_location('static_studio_core_pace', TOOL)
+        mod=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rd=self.home/'pace-run'
+        self.assertIsNone(mod.niche_pace_range(rd))               # no niche lock: nothing to be inside of
+        save(rd/'20-analysis/niche-lock.json',{'members':[
+            {'ref':'V004','role':'core'},{'ref':'V005','role':'core'},{'ref':'V016','role':'overlap'}]})
+        wpm={'V004':170.0,'V005':173.0,'V016':120.0}
+        with mock.patch.object(mod,'ref_pace_stats',side_effect=lambda r,v:{'active_wpm':wpm[v]}):
+            lo,hi,per=mod.niche_pace_range(rd)
+        self.assertEqual((lo,hi),(170.0,173.0))                    # the overlap member does not widen the range
+        self.assertEqual(per,{'V004':170.0,'V005':173.0})
+        tol=mod.PACE_RANGE_TOLERANCE_WPM
+        self.assertTrue(lo-tol<=170<=hi+tol)                        # a narrator at 170 is inside
+        self.assertFalse(lo-tol<=192<=hi+tol)                       # one at 192 is not
+        self.assertFalse(lo-tol<=150<=hi+tol)                       # and neither is the 150 once assumed
+
+    def test_voice_outside_niche_range(self):
+        """A measured voice outside the niche range is named; the user's words in the length lock or a craft choice accept it."""
+        spec=importlib.util.spec_from_file_location('static_studio_core_voice', TOOL)
+        mod=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rd=self.home/'voice-range-run'
+        save(rd/'20-analysis/niche-lock.json',{'members':[{'ref':'V004','role':'core'},{'ref':'V005','role':'core'}]})
+        wpm={'V004':170.0,'V005':173.0}
+        with mock.patch.object(mod,'ref_pace_stats',side_effect=lambda r,v:{'active_wpm':wpm[v]}):
+            with mock.patch.object(mod,'voice_measurement',return_value={'wpm':166.0}):
+                out=mod.voice_outside_niche_range(rd,1)
+                self.assertEqual(out['niche_range_wpm'],[170.0,173.0])
+                self.assertEqual(mod.pace_exception(rd,1),'')
+                save(rd/'40-plans/video-01/length-lock.json',{'approved_by_user':'continue with the finished version'})
+                self.assertTrue(mod.pace_exception(rd,1))
+            with mock.patch.object(mod,'voice_measurement',return_value={'wpm':171.0}):
+                self.assertIsNone(mod.voice_outside_niche_range(rd,1))
+
     def test_niche_grouping_and_longform_lock(self):
         self.legacy_run()                       # the label-matched niche of a run made before niche discovery
         groups=cli('cohorts','--run',self.run)['groups']
