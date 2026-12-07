@@ -180,6 +180,15 @@ videos that outran their channels; for a what-if, the family of premises it belo
 lives and comments that say what people use it for; for comedy, a premise or a format that keeps returning. A subject
 does not have to overturn a belief, and it does not have to have been a hit already.
 
+**What appetite evidence is for, and what it cannot say** (the owner, 2026-12-07). A reference that drew many times
+its channel's usual views shows that its package and its telling worked there, then; it does not show that ours
+will, and scouts who agree show nothing about demand. The look is taken to make the film better, not to justify the
+choice: what the videos people chose really give them, what viewers still ask for or miss in the comments, what our
+promise offers beside the nearest ones, and what would make choosing ours worth it. Its results go into the idea,
+the title and picture and the opening. The owner's own channel figures (a screenshot or an export they supply) are
+evidence of the same kind and may be filed beside the notes (`20-analysis/audience/`); nothing is fetched from an
+API and no figure is invented. No score, threshold, twist or look-alike hit is required of any subject.
+
 ## Finding the subject (topic discovery)
 
 Before any approach or treatment, find the strongest video the user's scope allows, and write the reasoning in
@@ -586,6 +595,8 @@ Write `40-plans/video-NN/blueprint.json` and a compelling 1–2-page `outline.md
 8. **Closing satisfaction.** Deliver what was promised, and end on what this material ends on: its last finding, something the viewer can now do or notice, an honest open question, a last laugh ("The ending comes from this subject", above). Then stop: no abrupt cut, no sermon, no call to action for the channel (asking the viewer to use what the film taught is the ending itself, where the film taught something to use).
 
 Treat the title/thumbnail as the **opening contract** (the working promise written with the subject: `selection.promise`). The experience starts in the first sentence (00 §2): something worth hearing or seeing at once, never a warm-up or an introduction of the channel. That first reward is not the same as the whole offer being clear: how soon the viewer knows what the film will give them is for this subject and its references to say (`plan-check` shows when the cold reader knew what the film offers beside the hooks of the references this direction cites; a later opening is a place to look, never a fault by itself). The intro can begin with an outcome, an intimate detail, a specific problem, a source discovery or a visually legible contradiction. Avoid a single mandatory “what if I told you ...” gimmick.
+
+**A film that mixes grounds is told as one thing** (the owner, 2026-12-07; a film set an imagined night on a road beside two real incidents and one test on one car, and its readers kept losing which was which, however carefully each sentence was hedged). An imagined scenario the viewer lives through, real events and measured findings can share a film, and often make the best ones. What the viewer needs is to know what the film *is* and what they are promised: a scenario they live through (the real cases are what it draws on), an investigation of something that happened (the scenario is an illustration), or real cases set side by side. Decide that early and build the film as that one thing; a disclaimer at the top does not do the work of structure. At each change of ground the viewer learns which they are on from a line the story would say anyway ("that is the made-up part; this next bit happened, in Virginia, in 2022"), in the narrator's own voice, never as a legal caveat and never on every scene: only where it matters to what the viewer takes away. Truth holds at the level of the telling, not only the sentence: a source that supports a line does not make the scene's implication true, a single case or a single test is told as one and not as the rule, and advice the film gives says plainly how far its evidence reaches. Where the boundary matters the beat map may mark each beat's ground (`reality`, `switch_line`; 07), and `plan-check` then lists a change no line announces; an ordinary film marks nothing.
 
 ## Adaptive methodology: creative profiles and episode strategy
 

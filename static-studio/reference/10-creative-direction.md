@@ -206,7 +206,10 @@ treatment's movements and the narrators `pacing` marks relevant (03). Tell the u
 narration.
 
 Then `direction-lock` (it needs a length lock). The script and the beat directions are written from the locked treatment. A new lock is
-stamped `planning_rules: 8`, kept through `--revise` (8, the owner's brief of 2026-12-05: each finalist's appetite
+stamped `planning_rules: 10`, kept through `--revise` (10, the owner's brief of 2026-12-07: a drawing or a shot that
+moves which the approved shot plan gave a beat is carried through or changed on purpose, 04; 9, the briefs of
+2026-12-06: each beat's delivery plan, what a drawing does exactly never asked of the image model, a planned drawing
+made, a real thing shown from a checked drawing, 04 and 05; 8, the owner's brief of 2026-12-05: each finalist's appetite
 reading and promise, the choice's audience case, and the public figures of the niche's references, 02 "Who wants
 it, and how we know"; 7, the owner's rule of 2026-11-30: the film opens on 10 to 15
 seconds of shots that move, 04; a direction locked before it is not asked, and its film is checked as it was; 3, the
@@ -217,7 +220,7 @@ dependency never called a mystery unless it is withheld, 03; 4, the pacing rules
 and `selection.promise`, 02; what a script that grew past its first whole draft carries, and how a key line words a
 claim the research did not confirm, 03; 6, the craft rules of the same day: the chosen subject's own size,
 `runtime.natural_minutes`, 02; the opening contest, §4; a reason where the film lies outside every one of its models,
-§1). A lock stamped 2 to 7 keeps its plan the same way: the rules added after it reach it as advisories
+§1). A lock stamped 2 to 9 keeps its plan the same way: the rules added after it reach it as advisories
 except where a substantive revision reaches (one that changes what production must do, recorded in
 `planning_migration`; the pacing rules when that revision also changes the decision; the subject rules of 5 and of 8 when
 the subject is chosen again, its script rules when the script is sent back to work; of 6, the size with the subject,
@@ -390,6 +393,15 @@ readers said and what you did with it, what you keep from the others; then write
 (`plan-check` says when they no longer hold the opening that was read). A subject with truly one way in says why
 (`single_opening_why`, twelve words or more) and goes on.
 
+**The opening sets what the film must pay** (the owner, 2026-12-07; a full draft was written before its opening was
+chosen, the readers preferred two other openings, and nothing showed the chosen one had taken what they liked). The
+opening is not a hook that can be swapped at the end: the title and picture, the first half minute, the way the film
+unfolds and the place it ends are one promise. An opening that promises a night to live through commits the film to
+being lived through; one that promises an investigation commits it to its discoveries, in an order that keeps
+finding things out. So it is chosen before the draft, the draft is written to pay it, and when the readers would
+have kept watching another opening the decision says what of theirs the chosen one takes, and takes it. Then read
+the whole draft against it on the paper cut: does each stretch pay a part of what the first minute promised?
+
 **The opening and the key moments are written in four lines, before the script.** A script written first and
 illustrated afterwards gives pictures that repeat sentences, and words that describe what a picture would have shown.
 For the first minute and for each key moment, write in `outline.md`, moment by moment, what is **heard** (the line, or
@@ -439,6 +451,14 @@ Then correct that cause: reorder, reframe, bring a discovery forward, replace we
 material, connect it to what the viewer wants to know, merge the repetitions, cut what does not serve, explain it with a
 better picture, or revise the treatment. More cuts, motion, music, speed or effects never substitute for content.
 
+**Better before shorter.** A weak passage is first a question about what the viewer should get there: why this
+matters to them, and what would make it land (a more revealing example, a person in a concrete situation, a
+demonstration, the mechanism made visible in a drawing, a way into the evidence that makes it a discovery instead of
+a report). Build that from the story bank, then decide; the result may be shorter, longer or a different order. A
+stretch with no anticipation is not cured by a cliffhanger or a twist laid on top: find the real question,
+consequence or reward the material holds there, or move on. The knife comes after the adding pass, and a script that
+only shrinks from read to read is being patched, not repaired (06, "Repair before another read").
+
 Let the treatment evolve with the story: more distance in one beat, more intimacy in the next, a lighter touch after a
 heavy one. Consistency means one world, one narrator and one visual logic, not one intensity. Never schedule
 humour, suspense or "a reset" at fixed intervals: place them where the material earns them.
@@ -478,6 +498,15 @@ freer in range), never to move the pace.
 
 These are working habits for making a script good, not checks on it, and a writer may break any of them for a
 reason.
+
+**The storytelling language is free** (the owner, 2026-12-07). These films are made to be enjoyed on YouTube, not
+to read like a paper, a lesson or a documentary by default, and the narrator is a gifted human creator who knows how
+to entertain and explain, never a researcher presenting findings. Whatever makes this subject most fascinating and
+clear is open (humour, personality, a scenario to live through, an imaginative analogy, a demonstration, play,
+tension, surprise, feeling, an odd point of view) and none of it is required: no formula, no count of hooks, twists
+or jokes, no mood forced where it does not belong. The research is the ground under the invention and stays in the
+workflow; the spoken words carry no citations, qualifications, jargon or disclaimers the viewer does not need, and
+an uncertainty or a line between real and imagined is said plainly, once, where it matters, in the story's voice.
 
 - **Talk the first draft.** Before a line is written as narration, tell the film to one person who is no specialist,
   in your head, start to finish, as you would across a table ("you know the pigeons outside? Look at them properly

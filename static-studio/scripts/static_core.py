@@ -4257,6 +4257,25 @@ def natural_minutes(rt):
     return (lo, hi) if 0 < lo <= hi else None
 
 
+ESTIMATE_NEAR = 0.03          # treatments that all lie this close to an estimated length are a place to look
+
+
+def treatments_on_the_estimate(sizes, estimate_min, nat):
+    """Every treatment's own length lying on the estimated length, said as a fact with its question, or None. Writers
+    who are handed a figure write to it: an estimate (the niche's Standard, or an early guess) is what this audience
+    is used to, and tellings invented apart rarely need the same number of minutes. Asked only under an estimate and
+    of two treatments or more; a committed length is the owner's and every treatment rightly unfolds over it. No
+    length is right or wrong here: the director says what this telling needs (decision.length_fit)."""
+    vals = [float(v) for v in (sizes or {}).values() if v]
+    if not estimate_min or len(vals) < 2 or any(abs(v - estimate_min) > ESTIMATE_NEAR * estimate_min for v in vals):
+        return None
+    beside = (f' while the subject\'s own size was judged {nat[0]:g}-{nat[1]:g} min' if nat else '')
+    return (f'every treatment adds up to about {estimate_min:.1f} min, the estimated length{beside}: an estimate is '
+            'what this audience is used to, never a size to write to. Were the writers handed the figure? Each '
+            'telling has the length it needs (03): say in decision.length_fit what this one needs, and where the '
+            'material is shorter look for what was not mined or a stronger idea before anything is stretched')
+
+
 def runtime_issues(cid, c):
     """Whether a candidate's material can carry a long-form video, and how long, as the director judges it: the
     progression of what the viewer newly gets, each step resting on researched material, a verdict with its reasons,
@@ -5020,9 +5039,25 @@ def direction_facts(rd, video):
         out['promise_timing'][str(tid)] = promise_timing(t)
         total = sum(m['minutes'] for m in mv)
         sizes[str(tid)] = round(total, 2)
+        # A committed length (the owner's own minutes) is what every treatment unfolds over. An estimated one (the
+        # story's own, or the niche's Standard) is what this audience is used to, never a size to write to: a
+        # treatment that needs another length is told so as a fact, and is never asked to fit the figure (2026-12-07:
+        # three writers handed a niche's Standard each came back at exactly that figure, and the story was shaped
+        # by it).
         if target_min and abs(total - target_min) > 0.2 * target_min:
-            warn.append(f'treatment {tid}: its movements add up to {total:g} min for a {target_min:.1f}-min video: '
-                        'is this how it unfolds over the locked length?')
+            if not length_is_estimate(ll):
+                warn.append(f'treatment {tid}: its movements add up to {total:g} min for a {target_min:.1f}-min video: '
+                            'is this how it unfolds over the locked length?')
+            elif ll.get('mode') != 'story':
+                warn.append(f'treatment {tid}: its movements add up to {total:g} min beside an estimated length of '
+                            f'{target_min:.1f} min. The estimate is what this audience is used to, never a size to '
+                            'reach: if this telling is chosen, decision.length_fit says what it needs and the '
+                            'story\'s own size is locked (length --mode story --minutes N --revise "why")')
+            elif str(dec.get('treatment') or tid) == str(tid):
+                # the story set this length: only the telling being made is held beside it
+                warn.append(f'treatment {tid}: its movements add up to {total:g} min and the story\'s own length is '
+                            f'locked at {target_min:.1f} min: one of the two is out of date (the movements, or '
+                            'length --mode story --minutes N --revise "why")')
     # The story's own size (planning rules 6): the chosen subject's range, each treatment's own total and the length
     # once it is locked, side by side. Facts for the director: where the chosen treatment runs outside the range, one
     # of the two statements is wrong, and the decision says which (length_fit).
@@ -5034,6 +5069,10 @@ def direction_facts(rd, video):
                          'locked_minutes': round(target_min, 2) if target_min else None,
                          'length_mode': ll.get('mode') or ('story, not locked yet' if read_json(
                              length_intent_path(vd)).get('mode') == 'story' else None)}
+    on_estimate = treatments_on_the_estimate(sizes, target_min if length_is_estimate(ll) else None, nat)
+    if on_estimate:
+        out['story_size']['all_on_the_estimate'] = True
+        warn.append(on_estimate)
     mine = sizes.get(str(dec.get('treatment')))
     if nat and mine and not nat[0] <= mine <= nat[1]:
         warn.append(f'the chosen treatment runs about {mine:g} min and the subject\'s own size was judged '
@@ -7188,6 +7227,8 @@ def review_records(vd, kind):
         ans = doc.get('answers') or {}
         rec['_reconcile'] = doc.get('reconcile') if isinstance(doc.get('reconcile'), dict) else {}
         rec['_revision_notes'] = doc.get('revision_notes') if isinstance(doc.get('revision_notes'), dict) else {}
+        # a line repaired after the last read the process asks for: what the viewer now gets there (review_state)
+        rec['_repair_notes'] = doc.get('repair_notes') if isinstance(doc.get('repair_notes'), dict) else {}
         # what changed in a new export that no finding asked for, each with where, why and what the file showed
         rec['_other_changes'] = doc.get('other_changes') if isinstance(doc.get('other_changes'), list) else []
         out.append((rec, ans if isinstance(ans, dict) else {}))
@@ -7286,7 +7327,7 @@ def decision_problem(dec):
 # them (its lock carries no planning_rules) keeps the plan it was approved with: these checks are shown to it as
 # advisories, never as re-planning (the user, 2026-11-24). Safety and content, money, asset integrity and release
 # validation are never in this list: they hold for every run.
-PLANNING_RULES = 9
+PLANNING_RULES = 10
 NEW_PLANNING_RULES = re.compile(
     r'(direction_evidence_\w+?_is_outside_the_locked_niche'
     r'|chosen_approach_missing_exploration'
@@ -7375,8 +7416,14 @@ PLANNING_RULES_V9 = re.compile(
     r'|real_things_not_considered'
     r'|real_thing_\w+?_(needs|has_no)'
     r'|publishing_note_needs_its_no_endorsement_line)')
+# Carried through, or changed on purpose (PLANNING_RULES 10, the owner's brief of 2026-12-07): a drawing or a shot that
+# moves which the approved shot plan gave a beat is still there at the next check, or a shot of that beat says why the
+# film is better without it. A fact about the plan's own history: no drawing or take is asked for that was never
+# planned. Older directions see it as an advisory.
+PLANNING_RULES_V10 = re.compile(r'(beat_\w+?_had_a_(drawing|shot_that_moves)_in_the_approved_plan_and_has_none)')
 PLANNING_RULES_ADDED = ((2, NEW_PLANNING_RULES), (3, PLANNING_RULES_V3), (4, PLANNING_RULES_V4), (5, PLANNING_RULES_V5),
-                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7), (8, PLANNING_RULES_V8), (9, PLANNING_RULES_V9))
+                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7), (8, PLANNING_RULES_V8), (9, PLANNING_RULES_V9),
+                        (10, PLANNING_RULES_V10))
 
 
 def planning_rules_of(rd, video):
@@ -8059,6 +8106,14 @@ def review_state(vd, kind, current_sha, snapshot=None, holds=None, file_sha=None
             # words; many words reworded elsewhere do not force one (the user, 2026-11-24). A line's revision note in
             # the answers file (revision_notes: {"L012": "why its meaning is unchanged"}) says the change is wording.
             notes = {k for k, v in (rec.get('_revision_notes') or {}).items() if n_words(v) >= MIN_NOTE_WORDS}
+            # Once the reads the process asks for are done, the director owns the repair: a line made better where
+            # the verdict rested is closed by what the viewer now gets there, said per line (repair_notes), and read
+            # by the director on the paper cut, never by one more blind read (2026-12-07: a script read five times,
+            # each read followed by a patch on every finding and another read, lost a tenth of its words and kept its
+            # weak stretch). Before that point a fresh read follows, as it always did.
+            repaired = ({k for k, v in (rec.get('_repair_notes') or {}).items() if n_words(v) >= MIN_FIELD_WORDS}
+                        if len(recs) >= max_r else set())
+            notes |= repaired
             deps = script_dependencies(vd)
             order_old = list(old)
             gone = {}                                       # a removed line: what its kept neighbours carry now
@@ -8072,7 +8127,17 @@ def review_state(vd, kind, current_sha, snapshot=None, holds=None, file_sha=None
             if weighty:
                 st['issues'].append('script_revised_where_it_matters_since_its_last_read:'
                                     + ','.join(weighty[:8]) + ('...' if len(weighty) > 8 else '')
-                                    + ':a_fresh_read_follows,_or_a_revision_note_per_line_says_its_meaning_is_unchanged')
+                                    + ':a_fresh_read_follows,_or_a_revision_note_per_line_says_its_meaning_is_unchanged'
+                                    + (',_or_(the_reads_being_done)_a_repair_note_per_line_says_what_the_viewer_now_gets'
+                                       '_there(repair_notes)' if len(recs) >= max_r else ''))
+            owned = ([k for k in changed if k in repaired and deps.get(k)]
+                     + [k for k in removed if k in repaired and gone.get(k)])
+            if owned:
+                st['repaired_after_the_reads'] = owned
+                st['warnings'].append(f'script repaired after its last read on {len(owned)} line(s) the reader\'s verdict '
+                                      'rested on; the director stands behind them without another read (repair_notes '
+                                      'says what the viewer now gets there): ' + ','.join(owned[:12])
+                                      + ('...' if len(owned) > 12 else ''))
             if changed or removed:
                 share = script_revised_share(old, snapshot)
                 carried = [k for k in changed if deps.get(k)] + [k for k in removed if gone.get(k)]
@@ -8515,6 +8580,54 @@ def drawn_plan_facts(rd, video, shots, beat_rows):
                         'treatment says so. A relation, an order, a quantity, a route, a mechanism or anything exact '
                         'that words leave abstract is the drawing\'s own ground (04).'}
     return iss, warn, facts
+
+
+INSTRUMENT_NAMES = {'drawing': 'a drawing', 'moving': 'a shot that moves'}
+
+
+def beat_instruments(shots):
+    """Per beat, what its shots use beyond a still: 'drawing' (a shot with a drawing of its own, or a drawn scene) and
+    'moving' (a shot that moves). {beat id: [kinds]}; a beat of stills only is absent."""
+    out = {}
+    for s in shots or []:
+        if not isinstance(s, dict):
+            continue
+        kinds = ({'drawing'} if shot_draws(s) or ground_of(s) is not None else set()) | ({'moving'} if is_clip(s) else set())
+        if kinds:
+            out.setdefault(str(s.get('beat_id')), set()).update(kinds)
+    return {b: sorted(k) for b, k in out.items()}
+
+
+def instrument_change_facts(rd, video, shots):
+    """(issues, warnings, facts): a drawing or a shot that moves which the approved shot plan gave a beat and the plan
+    as it now stands no longer gives it. Plans change, and a planned drawing or moving shot may rightly go: on
+    purpose, with the reason on a shot of that beat (`instrument_change`), never dropped quietly and never replaced
+    by a generated picture with the arrow or the chart painted in (the owner, 2026-12-07; a film whose plan promised
+    drawn explanations was cut with painted ones). Compared with the last passing shot-check's own record; a record
+    made before instruments were kept compares nothing, and no count of drawings or takes is asked anywhere."""
+    snap = read_json(shot_check_path(rd, video)).get('instruments')
+    now_ = beat_instruments(shots)
+    if not isinstance(snap, dict):
+        return [], [], {'now': now_, 'approved': None, 'dropped': []}
+    iss, warn, dropped = [], [], []
+    for bid, kinds in snap.items():
+        beat_shots = [s for s in shots or [] if isinstance(s, dict) and str(s.get('beat_id')) == str(bid)]
+        if not beat_shots:
+            continue                    # the beat itself is gone: the beat map's own checks speak of it
+        why = next((str(s.get('instrument_change')).strip() for s in beat_shots
+                    if n_words(s.get('instrument_change')) >= MIN_NOTE_WORDS), '')
+        for k in kinds or []:
+            if k in (now_.get(str(bid)) or []):
+                continue
+            name = INSTRUMENT_NAMES.get(k, str(k))
+            dropped.append({'beat': str(bid), 'had': k, 'why': why or None})
+            if why:
+                warn.append(f'beat {bid} had {name} in the approved plan and has none now (the director: "{why}")')
+            else:
+                iss.append(f'beat_{bid}_had_{name.replace(" ", "_")}_in_the_approved_plan_and_has_none:give_it_back,'
+                           'or_say_on_a_shot_of_the_beat_why_the_film_is_better_without_it(instrument_change);'
+                           'never_a_generated_picture_with_it_painted_in')
+    return iss, warn, {'now': now_, 'approved': snap, 'dropped': dropped}
 
 
 def planned_drawing_issues(rd, video):
@@ -9075,8 +9188,10 @@ def shot_facts(rd, video, keep=''):
     # promise of the treatment not kept, a real thing left to the model's invention. Facts beside them, never a count.
     d_iss, d_warn, out['drawn'] = drawn_plan_facts(rd, n, shots, beat_rows)
     r_iss, r_warn, out['real_things'] = real_things_facts(rd, n, shots)
-    out['issues'] += d_iss + r_iss
-    out['warnings'] += d_warn + r_warn
+    # A drawing or a moving shot the approved plan gave a beat is carried through, or changed on purpose (rules 10)
+    i_iss, i_warn, out['instruments'] = instrument_change_facts(rd, n, shots)
+    out['issues'] += d_iss + r_iss + i_iss
+    out['warnings'] += d_warn + r_warn + i_warn
     # The picture plan in time, and beside the film's models: where it lies outside every one of them on a habit a
     # viewer feels (how often the picture changes, how often one returns), the reason is asked for before a still is
     # made (craft-choices.json). Facts and one accountable answer: nothing is scored, and no number is right.
@@ -10015,6 +10130,144 @@ def merge_claim_wording(rd, video):
     return changed
 
 
+# ---------------------------------------------------------------- places to look before anything is paid for
+# (2026-12-07.) A film passed every check while its title and picture were never seen on a shelf, its whole draft was
+# never read on paper, its treatments were written to a benchmark and its script was read five times and only got
+# shorter. These gather the facts where the decision is made (plan-check, the read packets, the narration's dry run,
+# the handoff). None of them refuses anything and no number in them is a target: each is answered by doing the look,
+# or by a professional reason on record (craft-choices.json, measures "shelf" and "paper_cut").
+EARLY_LOOKS = {
+    'shelf': ('the promise on the shelf',
+              'the title and the picture this film is chosen by have not been seen at phone size among real '
+              'neighbours (director_kit.py shelf: free, local)'),
+    'paper_cut': ('the whole film on paper',
+                  'the whole draft has not been laid out and read as a viewer gets it (director_kit.py paper-cut: '
+                  'free)')}
+REALITY_KINDS = ('recreated', 'real_incident', 'measured_finding', 'instruction')
+
+
+def early_looks(rd, video):
+    """The two free looks that come before a reader or a voice is paid for, as they stand on record: the shelf (the
+    title and picture among real neighbours, RUN/workbench/shelf/NAME) and the paper cut (the whole draft on a clock,
+    RUN/workbench/paper-cut/video-NN/NAME). {look: {'on_record': [names], 'skipped_because': the director's reason
+    or None}}. Facts only."""
+    n = int(video)
+    wb = rd / 'workbench'
+    shelves = [k.parent.name for k in (sorted((wb / 'shelf').glob('*/key.json')) if (wb / 'shelf').is_dir() else [])
+               if read_json(k).get('video') in (None, n)]
+    cut_dir = wb / 'paper-cut' / f'video-{n:02d}'
+    cuts = [p.parent.name for p in (sorted(cut_dir.glob('*/paper-cut.md')) if cut_dir.is_dir() else [])]
+    why = craft_choices(rd, n)
+    return {'shelf': {'on_record': shelves, 'skipped_because': None if shelves else why.get('shelf')},
+            'paper_cut': {'on_record': cuts, 'skipped_because': None if cuts else why.get('paper_cut')}}
+
+
+def early_looks_said(looks, whole_draft=True):
+    """The early looks not on record, each as a fact with what answers it; one left out for a reason is said as the
+    director's choice. The paper cut is asked of a whole draft only."""
+    said = []
+    for key in ('shelf', 'paper_cut'):
+        got = looks.get(key) or {}
+        if got.get('on_record'):
+            continue
+        name, what = EARLY_LOOKS[key]
+        if got.get('skipped_because'):
+            said.append(f'{name}: left out by the director ("{got["skipped_because"]}")')
+        elif key == 'shelf' or whole_draft:
+            said.append(f'{name}: {what}; do it while a change is still free, or say why this film does without it '
+                        f'(craft-choices.json, measure "{key}")')
+    return said
+
+
+def script_change_facts(then, now_):
+    """How a script changed between two of its versions ({line id: text} each): its spoken words then and now, and
+    its lines removed, added, reworded and moved, matched by their words. Facts only."""
+    al = align_script_lines(then, now_)
+    kinds = list(al['changed'].values())
+    return {'words_then': sum(count_words(t) for t in (then or {}).values()),
+            'words_now': sum(count_words(t) for t in (now_ or {}).values()),
+            'lines_removed': len(al['removed']), 'lines_added': kinds.count('added'),
+            'lines_reworded': kinds.count('reworded'), 'lines_moved': kinds.count('moved')}
+
+
+def ground_changes(beat_rows):
+    """Where a film that mixes kinds of material changes ground, when its beat map says what each beat stands on
+    (`reality`: recreated | real_incident | measured_finding | instruction; optional, used where the viewer has to
+    know what really happened, what is imagined for them and what was measured). A beat left unmarked keeps the ground
+    of the one before. (facts or None, what to look at): a change with no line named that tells the viewer
+    (`switch_line`) is listed, never refused, and an ordinary film marks nothing."""
+    rows = [(str(b.get('id')), str(b.get('reality') or '').strip().lower(), b) for b in beat_rows or []
+            if isinstance(b, dict)]
+    declared = [r for r in rows if r[1]]
+    if not declared:
+        return None, []
+    said = []
+    unknown = [bid for bid, kind, _ in declared if kind not in REALITY_KINDS]
+    if unknown:
+        said.append(f'beat(s) {", ".join(unknown)}: reality is one of ' + ' | '.join(REALITY_KINDS))
+    changes, prev = [], None
+    for bid, kind, b in declared:
+        if prev and kind != prev:
+            changes.append({'at': bid, 'from': prev, 'to': kind,
+                            'announced_by': str(b.get('switch_line') or '').strip() or None})
+        prev = kind
+    silent = [c for c in changes if not c['announced_by']]
+    if silent:
+        said.append('the film changes ground with no line named that tells the viewer so (beat map, switch_line): '
+                    + '; '.join(f'{c["at"]} ({c["from"].replace("_", " ")} to {c["to"].replace("_", " ")})'
+                                for c in silent[:8]) + ('...' if len(silent) > 8 else '')
+                    + '. Where it matters that the viewer knows which is which, they learn it at the change itself, in '
+                      'a line the story would say anyway (never a disclaimer, a citation or a caveat that stops the '
+                      'telling); where it does not matter, nothing is said')
+    return {'by_beat': {bid: kind for bid, kind, _ in declared}, 'changes': changes,
+            'kinds': sorted({kind for _, kind, _ in declared})}, said
+
+
+def creative_advisories(rd, video, lines, beat_rows, snapshot):
+    """(what to look at, facts): the places worth a look before a reader, a voice or a picture is paid for. The early
+    looks that are not on record; a script read more often than the process asks, with what each read found and what
+    the script lost and gained since the first; a script that only lost material between reads; a change of ground
+    the viewer is never told of. Each is a fact with its question, for the director to weigh."""
+    n = int(video)
+    looks = early_looks(rd, n)
+    said = early_looks_said(looks, whole_draft=bool(lines))
+    recs = review_records(video_dir(rd, n), 'script')
+    majors = [sum(1 for f in r.get('findings') or [] if isinstance(f, dict) and f.get('severity') == 'major')
+              for r, _ in recs]
+    first = (recs[0][0].get('subject_snapshot') or {}) if recs else {}
+    since = script_change_facts(first, snapshot) if first and snapshot else None
+    moved = (f'{since["words_then"]} to {since["words_now"]} spoken words, {since["lines_removed"]} line(s) out and '
+             f'{since["lines_added"]} in') if since else ''
+    if len(recs) > REVIEW_MAX_ROUNDS['script']:
+        said.append(f'the script has been read {len(recs)} times (major findings per read: '
+                    f'{", ".join(str(m) for m in majors)})' + (f'; since the first read: {moved}' if moved else '')
+                    + '. A further read tells less than a repair at the cause: what should the viewer get in the '
+                      'stretch the readers keep stopping at, and what in the story bank gives it?')
+    elif since and since['lines_removed'] and not since['lines_added'] and since['words_now'] < since['words_then']:
+        said.append(f'since its first read the script only lost material ({moved}): was each weak passage made '
+                    'better before it was made shorter (00, add then cut)?')
+    ground, g_said = ground_changes(beat_rows)
+    return said + g_said, {'early_looks': looks, 'ground': ground,
+                           'script_reads': {'rounds': len(recs), 'majors_per_read': majors,
+                                            'since_the_first_read': since}}
+
+
+def readiness_view(ready, script_review):
+    """What "ready" means here, in three levels that are never folded into one word: the checks (a step happened),
+    the director's judgement (what readers found that was closed by decision, and what was repaired and stood behind
+    without another read), and the audience, which nothing made before publishing can know."""
+    sr = script_review or {}
+    return {'checks': 'passed' if ready else 'open',
+            'director_judged': {'script_reads': sr.get('rounds', 0),
+                                'majors_closed_by_decision': list(sr.get('majors_closed_by_decision') or []),
+                                'repaired_without_another_read': list(sr.get('repaired_after_the_reads') or [])},
+            'audience': 'not known',
+            'reading': 'Checks passed says the steps happened, never that the film is good. What the director closed '
+                       'by decision or repaired without another read is the director\'s judgement, on record with '
+                       'its reasons. How real viewers respond is learned only after publishing: no reader, check or '
+                       'figure here stands in for it.'}
+
+
 def plan_facts(rd, video):
     vd = video_dir(rd, video)
     lock = read_json(vd / 'length-lock.json')
@@ -10364,8 +10617,13 @@ def plan_facts(rd, video):
     # never faults; `run-sheet` prints the whole page)
     sheet = run_sheet_facts(rd, video) if lines else {'basis': None, 'look_at': [], 'totals': {}}
     warnings += sheet['look_at']
+    # The looks that cost nothing and the script's own history between its reads (never an issue: the director's)
+    look_said, look_facts = creative_advisories(rd, video, lines, (beats or {}).get('beats') or [], snapshot)
+    warnings += look_said
     older_plan_advisory(rd, video, issues, warnings)
     return {'ready': not issues, 'issues': issues, 'warnings': warnings, 'script_lines': len(lines),
+            # checks, the director's judgement and the audience, kept apart (06)
+            'readiness': readiness_view(not issues, script_review), 'look_first': look_said,
             'run_sheet': {'basis': sheet['basis'], 'totals': sheet['totals'], 'look_at': sheet['look_at'],
                           'whole_page': 'run-sheet --run RUN --video NN'},
             'words': words, 'narration_pace_wpm': pace,
@@ -10390,7 +10648,9 @@ def plan_facts(rd, video):
                          # the opening contest: who would keep watching which opening, and which was chosen
                          'opening_contest': contest['facts'] or None,
                          # key lines resting on claims the research did not confirm, and which still wait for an answer
-                         'claim_wording': cw},
+                         'claim_wording': cw,
+                         # the free early looks, the script between its reads, and where the film changes ground
+                         **look_facts},
             'script_size': script_size, 'length_conflict': length_conflict, 'length': length_view,
             # every cue beside what is known about it on the locked narrator (the shared voice record, 05)
             'cue_evidence': cue_rows or None,
@@ -10468,6 +10728,8 @@ def cmd_plan_check(args):
     if bl:
         result['issues'] = result['issues'] + bl
         result['ready'] = False
+        if isinstance(result.get('readiness'), dict):
+            result['readiness']['checks'] = 'open'
     if result['ready']:
         prev = read_json(plan_check_path(rd, args.video))
         write_json(plan_check_path(rd, args.video), {
@@ -12298,6 +12560,9 @@ def cmd_tts(args):
         chars = sum(s['characters'] for s in todo)
         verified, v_n = measured_cost_ratio(rd, model_id)
         emit({'ok': True, 'mode': 'dry_run_no_charges', 'video': n, 'parts': len(chunks),
+              # before a voice is paid for: the free looks still open, and what "ready" covers (never a refusal)
+              **({'look_first': chk['look_first']} if chk.get('look_first') and not finished_before else {}),
+              'readiness': chk.get('readiness'),
               'characters_total': sum(s['characters'] for s in spec['chunks']),
               'parts_to_record': [s['id'] for s in todo], 'changed_recorded_parts': changed,
               'pronunciation_changed_parts': pron_changed, 'parts_recorded_with_another_voice_setup': other_setup,
@@ -17746,6 +18011,9 @@ def cmd_direction_lock(args):
     entry = {'locked_at': now(), 'direction_sha256': df['direction_sha256'],
              'treatments_sha256': df['treatments_sha256'], 'treatment': df['chosen_treatment'],
              'script_existed': script_exists, 'sections': sections, 'reviewed_treatments': reviewed,
+             # the story's size as it was first judged (the subject's own range, each treatment's total, the length
+             # then on record): kept through every revision, so a later figure never rewrites the first sizing
+             'first_story_size': (prev or {}).get('first_story_size') or df.get('story_size'),
              # the research the direction rests on, as it is now; a later correction is re-checked where it is used
              'research': (research_hashes(rd, n) if not prev or not isinstance(prev.get('research'), dict)
                           or getattr(args, 'research_rechecked', '') else prev['research'])}
@@ -17811,6 +18079,9 @@ def cmd_direction_lock(args):
     emit({'ok': True, 'lock': str(lockp), 'treatment': lock['treatment'], 'late': bool(lock.get('late_reason')),
           'production_rev': lock['production_rev'], 'changed_sections': lock.get('changed_sections'),
           'affects': hit, 'outdated_now': outdated,
+          # the story's size beside the estimate, said where the direction is fixed (a fact and its question)
+          **({'look_first': [w for w in df.get('warnings') or [] if w.startswith('every treatment adds up to')]}
+             if (df.get('story_size') or {}).get('all_on_the_estimate') else {}),
           'next': ('Update or explicitly reapprove (direction-reapprove --artifact NAME --reason "...") each outdated '
                    'artifact before the stage that uses it continues.' if outdated else
                    'Beat directions and the script are written from this treatment (03, 10).')})
@@ -18398,6 +18669,20 @@ def cmd_review_packet(args):
     before = ([f'no editorial-review.md yet: write your own self-audit of the script before its first cold read '
                '(03), so the reader is spent on what you could not see yourself']
               if kind == 'script' and rnd == 1 and not (vd / 'editorial-review.md').is_file() else [])
+    if kind == 'treatment':
+        # treatments that all lie on an estimated length were probably written to it: said before they are compared
+        before += [w for w in direction_facts(rd, n).get('warnings') or [] if w.startswith('every treatment adds up to')]
+    if kind == 'script':
+        # the free looks come before a reader is spent, and a read past the ones the process asks for is said as one
+        before += early_looks_said(early_looks(rd, n))
+        if rnd > REVIEW_MAX_ROUNDS[kind]:
+            per_read = ', '.join(str(sum(1 for f in r.get('findings') or [] if isinstance(f, dict)
+                                         and f.get('severity') == 'major')) for r, _ in recs)
+            before.append(f'this is read {rnd} of the script (major findings per read so far: {per_read}); the process '
+                          'asks for no further read. A repair made after the last one is yours to stand behind: read '
+                          'it on the paper cut and say what the viewer now gets there (repair_notes in the last '
+                          'answers file). Spend a new reader only where a major choice changed and you can no longer '
+                          'see the draft')
     emit({'ok': True, 'kind': kind, 'round': rnd, 'packet': str(packet), 'findings_file': str(out_path),
           **({'before_the_read': before} if before else {}),
           'next': ('Run review-read --kind ' + kind + ' (the reader as its own restricted process), or spawn ONE fresh '
@@ -18752,6 +19037,12 @@ def cmd_opening_packet(args):
     used = [int(m.group(1)) for p in (folder.glob('*opening-r*.json') if folder.is_dir() else [])
             for m in [re.search(r'opening-r(\d+)', p.name)] if m]
     last = max(used, default=0)
+    if not used and script_is_whole(read_json(vd / 'script.json').get('lines') or [],
+                                    read_json(vd / 'beat-map.json').get('beats') or []):
+        # the opening sets what the film must pay: chosen first, the script is written to it (10 §4)
+        c_warn = c_warn + ['a whole script already exists: the opening is chosen before the film is written to follow '
+                           'it. Once it is chosen, read the draft against what it promises (the paper cut): the film '
+                           'pays that promise from its first minute to its last, or the draft changes']
     made = []
     for k in range(1, readers + 1):
         rnd = last + k
@@ -19608,7 +19899,13 @@ def cmd_review_record(args):
             return a
         doc = {'answers': {str(f['id']): blank(f) for f in findings},
                'how': 'Answer as the one who owns the film: look at the thing itself first (the film, the script, '
-                      'the plan) and find what causes the finding. action: revised, the default for anything that '
+                      'the plan) and find what causes the finding. Several findings often share one cause (a stretch '
+                      'that does not pay what it seems to promise, a ground the viewer was never given): name it and '
+                      'repair it once, there, instead of patching each remark. Repair means better before shorter: '
+                      'what should the viewer get here, and what gives it (a truer example or a concrete situation '
+                      'from the story bank, a clearer order, a staging, a drawing)? A passage the evidence cannot pay '
+                      'is reframed, moved, given another job or removed; a cut is one cure among these, never the '
+                      'reflex. action: revised, the default for anything that '
                       'meaningfully affects the viewing whatever its severity: the strongest correction at its cause, '
                       'with no new defect for an old one (script: list the lines changed, by the numbers the reader saw '
                       'or by their numbers in the script as it now stands: both are read; a passage that was cut is '
@@ -19620,7 +19917,8 @@ def cmd_review_record(args):
                       'left as it is for a reason (kept_because: ' + ' | '.join(KEPT_REASONS) + '; owner_decision only '
                       'for paid credits beyond what is authorized, a change to something the owner locked or an '
                       'irreversible step, and it is put to the owner with the options) | disputed, the reader is wrong '
-                      'about what is there (note: what it shows, and where). kept and disputed say why in note. A '
+                      'about what is there (note: what it shows, and where; a dispute settles the record, never the '
+                      'viewer: where the passage let the reader misread it, the passage is repaired). kept and disputed say why in note. A '
                       'major finding is revised or disputed. Stop when what is left is insignificant, taste, or beyond '
                       'what the tools can fix reliably: a read with nothing revised ends the loop. A revised '
                       'finding about what a development means or pays (S, K) names its cause: '
@@ -19636,7 +19934,11 @@ def cmd_review_record(args):
                       + ' | '.join(DECISION_BLOCKS) + ' (what stands in the way of the strongest cure), "decided_by": '
                       '"director" | "user", "user_words": their own words}. When the length, narration already '
                       'recorded or the budget blocks the cure, the decision is the user\'s: put the options to them '
-                      'and stop work on that finding until they answer.'}
+                      'and stop work on that finding until they answer.'
+                      + (' Once the reads the process asks for are done, a line repaired where the verdict rested is '
+                         'yours to stand behind: read the repaired draft yourself on the paper cut (director_kit.py '
+                         'paper-cut) and say per line what the viewer now gets there ("repair_notes": {"L012": '
+                         '"..."}); no further blind read is asked for it.' if kind == 'script' else '')}
         if recon:
             doc['reconcile'] = recon
             doc['how_reconcile'] = (
@@ -19649,14 +19951,25 @@ def cmd_review_record(args):
         write_json(ans_path, doc)
     majors = [str(f['id']) for f in findings if f.get('severity') == 'major']
     need_more = bool(majors) and rnd < REVIEW_MAX_ROUNDS[kind]
+    # What the script lost and gained between its first read and this one, beside what each read found: a script that
+    # only shrinks from read to read is being patched, not repaired (facts; the director's to weigh).
+    between = None
+    if kind == 'script' and recs and (recs[0][0].get('subject_snapshot') and meta.get('subject_snapshot')):
+        between = {**script_change_facts(recs[0][0]['subject_snapshot'], meta['subject_snapshot']),
+                   'majors_per_read': [sum(1 for f in r.get('findings') or [] if isinstance(f, dict)
+                                           and f.get('severity') == 'major') for r, _ in recs] + [len(majors)]}
     emit({'ok': True, 'record': str(folder / f'{kind}-r{rnd}.json'), 'answers_file': str(ans_path),
           'findings': len(findings), 'major': majors,
-          'next': ('Answer every finding in the answers file and make the revisions. ' +
+          **({'since_the_first_read': between} if between else {}),
+          'next': ('Find the few causes under the findings first, repair those (better before shorter), then answer '
+                   'every finding in the answers file. ' +
                    (f'Major findings: after revising, a fresh round-{rnd + 1} read of the new version is required '
                     '(review-packet again, a NEW agent).' if need_more else
                     'No further read is required by the process as the text now stands; another one is always '
                     'allowed. A later change to a line this reader\'s verdict rested on brings one back (plan-check '
-                    'then says so), unless revision_notes says its meaning is unchanged.'))})
+                    'then says so), unless revision_notes says its meaning is unchanged'
+                    + (' or repair_notes says what the viewer now gets there (a repair you read on the paper cut and '
+                       'stand behind).' if kind == 'script' and rnd >= REVIEW_MAX_ROUNDS[kind] else '.')))})
 
 
 def cmd_ground_stills(args):
@@ -19766,6 +20079,8 @@ def cmd_shot_check(args):
                       for b in read_json(video_dir(rd, n) / 'beat-map.json').get('beats') or [] if isinstance(b, dict)},
             'shots': {str(s.get('id')): part_sha(s) for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []
                       if isinstance(s, dict)},
+            # what each beat uses beyond a still, as approved here: a drawing or a moving shot dropped later is named
+            'instruments': beat_instruments(read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []),
             'history': hist})
     emit(res, 0 if res['ready'] else 2)
 
@@ -20233,6 +20548,10 @@ def cmd_release_check(args):
           # alone, a missing note): the issue names the findings, this says what each one still needs
           **({'answers_needed': fin['answers_needed']} if fin.get('answers_needed') else {}),
           'content': content,
+          # the three levels kept apart (06): the checks, what the director judged and closed, and the audience
+          'readiness': {**(plan.get('readiness') or {}), 'checks': 'passed' if not issues else 'open',
+                        'final_review': {'rounds': fin['rounds'],
+                                         'majors_closed_by_decision': fin.get('majors_closed_by_decision') or []}},
           'note': 'Ready means every recorded gate passed for this exact file. It does not say the video is good: '
                   'that is the director\'s and the reviewers\' judgement, recorded in their files. It does not say '
                   'a person heard or watched it either: human_review says what is on record.'},
@@ -20453,6 +20772,8 @@ def cmd_status(args):
                           **({'clips': {'shots': cf['shots'], 'takes_made': cf['traced'], 'open': cf['issues']}}
                              if cf['shots'] else {}),
                           'plan_ready': plan['ready'], 'audio_ready': audio['ready'],
+                          # the checks, the director's judgement and the audience, kept apart (06)
+                          'readiness': plan.get('readiness'),
                           'holds': {'planned_or_decided': len(hf['holds']), 'provisional': hf['undecided'],
                                     'decided_after_narration': hf['decided_narration'],
                                     'decided_with_picture': hf['decided_picture'], 'added_s': hf['added_s']},
@@ -20479,6 +20800,106 @@ def cmd_status(args):
           'reference_videos': len([x for x in inv.get('items', []) if x.get('kind') == 'video']),
           **({'references_set_aside': sorted(set_aside_refs(rd))} if set_aside_refs(rd) else {}),
           'videos': videos})
+
+
+# ---------------------------------------------------------------- the handoff: one page for whoever picks the run up
+NEXT_BY_STAGE = {
+    'not_locked': 'the length question (C), then the subject and the creative direction (D)',
+    'planning': 'the subject, the treatments invented apart, their blind read, the decision and direction-lock (D)',
+    'direction_locked': 'the promise on the shelf, the opening, the draft written to it, the paper cut, the adding '
+                        'pass, the cold read and plan-check (D)',
+    'script_checked': 'the narrator on the owner\'s listening, the narration\'s dry run, and the first paid recording '
+                      'only on their yes (E)',
+    'narration_recorded': 'narration-measure, the held silences decided on the real voice, plan-check on the real '
+                          'pace (E)',
+    'narration_measured': 'the shot plan and shot-check, the stills one at a time, the drawings and the takes (E)',
+    'stills': 'retime-shots on the real narration, the CapCut project, timeline-check (F)',
+    'edit_checked': 'the export from CapCut, export-check --deep, master-sound (F)',
+    'exported': 'the final watch review of the mastered file and release-check --record (G)',
+    'released': 'the wrap-up, and what this film taught written into the manual it belongs to (G)'}
+HANDOFF_OPEN = 10             # how many open points a page lists before it says how many more there are
+
+
+def handoff_path(rd):
+    return rd / 'handoff.md'
+
+
+def handoff_text(rd, st):
+    """One page for whoever picks the run up next (a new chat, a compacted one, another agent): where each video
+    stands by its records, what is locked, what is open and whose it is, the free looks not yet taken, and what to
+    read first. Gathered from the records: nothing in it is a judgement, and it changes nothing in the run."""
+    def few(rows, n=HANDOFF_OPEN):
+        rows = [str(x) for x in rows]
+        return [f'  - {x[:480]}' for x in rows[:n]] + ([f'  - ... and {len(rows) - n} more (plan-check)'] if len(rows) > n else [])
+    out = [f'# Handoff: {rd.name}', '',
+           f'Written {now()} from the run\'s own records (`static_core.py handoff`). Read this page, then `todo.md`, '
+           'then the manual of the stage named below. Check anything that matters against the files themselves.', '',
+           '## The run',
+           f'- niche: {st.get("selected_niche") or "not locked yet"}'
+           + (f' ({st["selected_niche_id"]})' if st.get('selected_niche_id') else ''),
+           f'- captions: {st.get("caption_style") or st.get("captions") or "not asked yet"}',
+           f'- stage on record: {st.get("stage") or "unknown"}', '']
+    for i in range(1, int(st.get('video_count') or 0) + 1):
+        vd = video_dir(rd, i)
+        out.append(f'## Video {i:02d}')
+        lock = read_json(vd / 'length-lock.json')
+        if not lock:
+            story = read_json(length_intent_path(vd)).get('mode') == 'story'
+            out += [f'- length: {"the story sets it; not locked yet" if story else "not locked"}',
+                    f'- next: {NEXT_BY_STAGE["planning" if story else "not_locked"]}', '']
+            continue
+        plan = plan_facts(rd, i)
+        stage = video_stage(rd, i, plan['ready'], audio_facts(rd, i))
+        dlock = read_json(vd / 'direction-lock.json')
+        cr = plan.get('creative') or {}
+        reads = cr.get('script_reads') or {}
+        out += [f'- stage by the records: {stage}',
+                f'- length: {float(lock.get("target_length_s") or 0) / 60:.1f} min ({lock.get("mode") or "locked"}; '
+                + ('an estimate until the voice is recorded' if length_is_estimate(lock) else
+                   'a commitment: the owner\'s own figure') + ')'
+                + (f'; the owner\'s words: "{lock["approved_by_user"]}"' if lock.get('approved_by_user') else ''),
+                ('- direction: locked on treatment ' + str(dlock.get('treatment')) + f', revision '
+                 f'{dlock.get("production_rev")}') if dlock else '- direction: not locked',
+                f'- script: {plan.get("script_lines") or 0} lines, {plan.get("words") or 0} spoken words'
+                + (f'; read {reads["rounds"]} time(s), major findings per read {reads.get("majors_per_read")}'
+                   if reads.get('rounds') else '; not read yet'),
+                '- made so far: ' + (', '.join(m for m in MEDIA_ARTIFACTS if media_present(rd, i, m)) or 'nothing paid '
+                                                                                                         'for or generated yet')]
+        ready = plan.get('readiness') or {}
+        dj = ready.get('director_judged') or {}
+        out += [f'- checks: {ready.get("checks") or ("passed" if plan["ready"] else "open")}; closed by the director\'s '
+                f'decision: {", ".join(dj.get("majors_closed_by_decision") or []) or "nothing"}; audience: not known']
+        owner = [x for x in plan['issues'] if 'waits_for_the_users_decision' in x] + \
+                [w for w in plan.get('warnings') or [] if 'left for the owner' in w]
+        rest = [x for x in plan['issues'] if x not in owner]
+        if owner:
+            out += ['- needs the owner (paid credits, a locked value, an irreversible step):'] + few(owner)
+        if rest:
+            out += ['- open, the director\'s to settle:'] + few(rest)
+        if plan.get('look_first'):
+            out += ['- free looks and places worth a look first:'] + few(plan['look_first'])
+        out += [f'- next: {NEXT_BY_STAGE.get(stage, "see todo.md")}', '']
+    todo = rd / 'todo.md'
+    open_todo = [ln.strip()[5:].strip() for ln in (todo.read_text(encoding='utf-8', errors='replace').splitlines()
+                                                    if todo.is_file() else []) if ln.strip().startswith('- [ ]')]
+    if open_todo:
+        out += ['## Still open in todo.md'] + few(open_todo) + ['']
+    first = [p for p in ([todo] + [video_dir(rd, i) / name for i in range(1, int(st.get('video_count') or 0) + 1)
+                                  for name in ('direction.json', 'blueprint.json', 'beat-map.json', 'script.json',
+                                               'editorial-review.md', 'craft-choices.json')]) if p.is_file()]
+    out += ['## Read first'] + [f'- `{p}`' for p in first] + ['']
+    return '\n'.join(out)
+
+
+def cmd_handoff(args):
+    """Write the run's one-page handoff (RUN/handoff.md) from its records, and print it. --look prints only."""
+    rd, st = run_folder(args)
+    text = handoff_text(rd, st)
+    written = None
+    if not getattr(args, 'look', False):
+        handoff_path(rd).write_text(text, encoding='utf-8', newline='\n')
+        written = str(handoff_path(rd))
+    emit({'ok': True, 'handoff': written or 'not written (--look)', 'page': text.splitlines()})
 
 
 def sound_review_path(rd, video):
@@ -21639,6 +22060,12 @@ def main():
     p = sub.add_parser('status'); p.add_argument('--run', required=True); p.set_defaults(func=cmd_status)
     p.add_argument('--look', action='store_true', help='Report only: state.json is not corrected (a finished run stays '
                    'byte for byte as it is)')
+    p = sub.add_parser('handoff', help='One page for whoever picks the run up next (a new chat, a compacted one): '
+                       'where each video stands by its records, what is locked, what is open and whose it is, what to '
+                       'read first. Written to RUN/handoff.md')
+    p.add_argument('--run', required=True)
+    p.add_argument('--look', action='store_true', help='Print the page only: nothing is written into the run')
+    p.set_defaults(func=cmd_handoff)
     p = sub.add_parser('content-review', help='The content record: a reference\'s review (--ref --file; --signals '
                        'for where to look), the look at every picture of an edit (--video --pictures --file), --status')
     p.add_argument('--run', required=True); p.add_argument('--ref'); p.add_argument('--file')

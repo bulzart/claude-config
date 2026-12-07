@@ -2622,7 +2622,8 @@ def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
                           .replace("{{OUT}}", str(answer)), encoding="utf-8", newline="")
         readers.append({"n": k, "stance": str(st.get("id") or k), "order": [str(x["id"]) for x in order],
                         "packet": str(packet), "answer": str(answer)})
-    write_json(home / "key.json", {"name": name, "items": [{"id": str(x["id"]), "title": x["title"], "ours": bool(x.get("ours")),
+    write_json(home / "key.json", {"name": name, "video": kit.video,
+                                   "items": [{"id": str(x["id"]), "title": x["title"], "ours": bool(x.get("ours")),
                                                            "image": str(x.get("image")), "words": x.get("words")}
                                                           for x in items], "readers": readers,
                                    "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")})

@@ -55,7 +55,18 @@ way at every scene: where the words carry a relation, an order, a quantity, a ro
 stay abstract, a drawing that builds as the narrator explains is often the clearest and most enjoyable picture there
 is. A film that never draws where it should has left an instrument out by habit; a film that draws on everything has
 made the same mistake the other way. Music and a few sounds. No
-filmed footage, no interviews, no host on camera. {{LENGTH_NOTE}}
+filmed footage, no interviews, no host on camera.
+
+**Length.** {{LENGTH_NOTE}} Unless that note gives minutes the owner has fixed, no length is set for you to reach:
+your movements add up to what this telling honestly needs, and two tellings of one subject rarely need the same.
+
+**The storytelling language is yours to choose.** This is a YouTube video people watch for pleasure, not a lecture, a
+report or a documentary by default: a science video need not sound scientific, and a history video need not sound like
+a history lesson. Humour, personality, an immersive scenario, an imaginative analogy, a demonstration, a playful
+explanation, tension, a surprise, an emotional moment, an unusual point of view: use whatever makes this subject most
+fascinating and clear for this viewer, and nothing because a format expects it. The narrator is a gifted creator
+talking to someone, never a researcher presenting findings: the research stays underneath, and the words carry no
+citations, caveats or jargon the viewer does not need.
 
 What these videos never contain (the owner's rules, manual 02): no holiday, religious or superstitious narrative
 devices; nothing indecent, gory or distressing (nobody shown dead or injured, no nudity, no children or anyone who

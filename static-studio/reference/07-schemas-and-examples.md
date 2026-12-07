@@ -416,6 +416,18 @@ A passing `plan-check` writes `40-plans/video-01/plan-check.json`: `{"checked_at
 changed since, while its lines did not, is flagged (`beat_B02_changed_since_its_lines_were_checked`) until its lines are
 revised or `plan-check --keep "why they still fit"` is recorded in `history`.
 
+Optional, for a film that mixes grounds (02, "A film that mixes grounds is told as one thing"): a beat may say what it
+stands on, `"reality": "recreated" | "real_incident" | "measured_finding" | "instruction"`, and the beat where the
+ground changes names the line that tells the viewer, `"switch_line": "L031"`. A beat left unmarked keeps the ground
+of the one before, and an ordinary film marks nothing. `plan-check` lists a change no line announces
+(`creative.ground`: the grounds by beat and each change) as a place to look, never an issue.
+
+`plan-check` also answers with `readiness` (the checks, what the director judged and closed, the audience: 06),
+`look_first` (the free looks not yet taken, a script read more often than the process asks, a script that only lost
+material between reads, a change of ground nobody announces) and, under `creative`, `early_looks`, `script_reads`
+(reads, major findings per read, words and lines since the first read) and `ground`. The shelf or the paper cut left
+out for a reason: `craft-choices.json`, `{"measure": "shelf" | "paper_cut", "why": "twelve words or more"}`.
+
 Each beat's `pace_relative` (`slower` | `same` | `faster`), `level_relative` (`quieter` | `same` | `fuller`) and
 `energy_relative` (`calmer` | `same` | `livelier`) say what the voice does there against the film's usual, and
 `delivery_plan` (eight words or more) says what gets it there: the sentence's shape, punctuation, a named cue on named
@@ -688,7 +700,7 @@ Figures are written as the page shows them (`"1.1M"`, or the exact count), with 
 
 `30-research/video-01/claims.json`: `{"claims": [{"id": "C01", "claim": "...", "sources": ["S1"], "confidence":
 "confirmed", "note": "...", "line_refs": ["L034"]}]}`; confidence is confirmed (a primary record, or two or more
-independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (8 on a new lock, 10 §3 says what each number brought in; kept through
+independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (10 on a new lock, 10 §3 says what each number brought in; kept through
 `--revise`; a lock stamped lower or without a stamp was approved before rules it need not follow, and those are advisory
 for it, 10 §3), `planning_migration` on such an older lock once a substantive revision reached something (`{to, sections,
 artifacts, history}`: where the current rules now apply), the treatment, whether a script already existed (`late_reason`) and the history of `--revise`, plus what production
@@ -712,8 +724,15 @@ wrote), `<kind>-r<N>.json` (sealed: the version it read, its findings and their 
   "F2": {"action": "disputed", "note": "The repetition is the refrain the ending pays off; kept on purpose."},
   "F3": {"action": "kept", "kept_because": "subjective", "note": "A rhythm note; this line is the breath before the turn."}
  },
- "revision_notes": {"L045": "Reworded for the ear only: the same fact, the same order, the same hedge."}}
+ "revision_notes": {"L045": "Reworded for the ear only: the same fact, the same order, the same hedge."},
+ "repair_notes": {"L052": "Six words or more: what the viewer now gets here, as read on the paper cut."}}
 ```
+
+`repair_notes` counts once the reads the process asks for are done (two for a script): a line repaired where the
+reader's verdict rested is then the director's to stand behind, and `plan-check` lists it instead of asking for
+another reader (06, "Repair before another read"). `review-record` answers with `since_the_first_read` from the
+second read on: the script's spoken words then and now, its lines removed, added, reworded and moved, and the major
+findings of each read.
 
 Since 2026-11-30 (answer rules 5) a kept finding says why it is left (`kept_because`: `insignificant`, `subjective`,
 `marginal`, `cannot_fix_reliably`, `fix_risks_worse` or `owner_decision`; 06, "Own the quality"), and a revised finding
@@ -1030,7 +1049,10 @@ A shot that shows a real thing names it: `"shows_real": ["R01"]` (ids of `real-t
 steered by the thing's reference drawing (the file's name among the shot's `refs`), or the thing is drawn on the shot
 (`diagram_or_overlay`). A prompt that asks the image model for an arrow, a chart, a graph, labels or a time line gives
 those to a drawing, or keeps the painted one on the director's word: `"painted_graphic": "five words or more: why the
-painted one is right here"`. A prompt never asks for a logo, a wordmark or brand lettering.
+painted one is right here"`. A prompt never asks for a logo, a wordmark or brand lettering. A beat that had a drawing
+or a shot that moves at the last passing `shot-check` and has none now says why on one of its shots:
+`"instrument_change": "five words or more: why the film is better without it"` (04, "Carried through, or changed on
+purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving`) for that comparison.
 
 `30-research/video-01/real-things.json` (agent written once per film from pages looked at in the browser pane;
 `real-things` and `shot-check` read it):

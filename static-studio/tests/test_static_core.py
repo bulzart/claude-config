@@ -1026,12 +1026,37 @@ class StaticStudioTests(unittest.TestCase):
         save(vd/'direction.json',d)
         facts=core.direction_facts(self.run,1)
         self.assertIn('decision_missing_length_fit',facts['issues'])
-        self.assertTrue(any('add up to 40 min for a 10.0-min video' in w for w in facts['warnings']),facts['warnings'])
+        # under an estimated length the size is said as a fact, and the treatment is never asked to fit the figure
+        # (2026-12-07): the estimate is what the audience is used to, the story's own size is what gets locked
+        said=[w for w in facts['warnings'] if 'treatment T2: its movements add up to 40 min' in w]
+        self.assertTrue(said and 'beside an estimated length of 10.0 min' in said[0]
+                        and 'never a size to reach' in said[0] and 'length --mode story' in said[0],facts['warnings'])
+        self.assertFalse([w for w in facts['warnings'] if 'is this how it unfolds over the locked length' in w])
         self.assertFalse([x for x in facts['issues'] if 'T2' in x and 'movements' in x])
         # the narrators this narration follows are weighed (planning rules 4): missing, it is asked for
         self.assertFalse([x for x in facts['issues'] if 'pacing' in x],facts['issues'])
         d['decision'].pop('pacing'); save(vd/'direction.json',d)
         self.assertTrue(any(x.startswith('decision_missing_pacing') for x in core.direction_facts(self.run,1)['issues']))
+        # a length the story set: only the telling being made is held beside it, as one of two records out of date
+        lock_file=vd/'length-lock.json'
+        kept=lock_file.read_bytes()
+        save(lock_file,{**json.loads(kept.decode('utf-8')),'mode':'story'})
+        chosen=d['decision']['treatment']
+        for pick,expected in ((d['treatments'][1]['id'],1),(d['treatments'][0]['id'],0)):
+            d['decision']['treatment']=pick; save(vd/'direction.json',d)
+            got=[w for w in core.direction_facts(self.run,1)['warnings'] if 'the story\'s own length is locked at 10.0 min' in w]
+            self.assertEqual(len(got),expected,got)
+        d['decision']['treatment']=chosen; save(vd/'direction.json',d)
+        lock_file.write_bytes(kept)
+        # the owner's own minutes are a commitment: there the treatment is asked how it unfolds over them, as before
+        cli('length','--run',self.run,'--video',1,'--mode','own','--minutes',8,'--niche','military history',
+            '--story-form','historical narrative','--refs','V001,V002','--pace-wpm',145,
+            '--pace-why','the test narrator reads at this pace',
+            '--revise','the owner wants this one at eight minutes','--user-approved','yes, eight minutes')
+        warned=core.direction_facts(self.run,1)['warnings']
+        self.assertTrue(any('add up to 40 min for a 8.0-min video: is this how it unfolds over the locked length?' in w
+                            for w in warned),warned)
+        self.assertFalse([w for w in warned if 'beside an estimated length' in w])
 
     def test_review_read_runs_the_reader_restricted_in_its_own_folder(self):
         vd=self.write_plan(review_script=False)
@@ -1749,7 +1774,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIsNone(issue); self.assertIn('Set aside for this film by the owner: "keep this opening still"',said)
         (vd/'craft-choices.json').unlink()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],9)
+        self.assertEqual(lock['planning_rules'],10)
         save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
         self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
         self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
@@ -3143,7 +3168,7 @@ class StaticStudioTests(unittest.TestCase):
         # sent back to re-plan: those checks become advisories. Its other checks stay as they are.
         vd=self.write_plan()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],9)               # a new lock is stamped (9: delivery, drawings, real things, 2026-12-06)
+        self.assertEqual(lock['planning_rules'],10)              # a new lock is stamped (10: a planned drawing or take carried through, 2026-12-07)
         b=json.loads((vd/'blueprint.json').read_text(encoding='utf-8')); b.pop('audience_knows'); save(vd/'blueprint.json',b)
         self.assertTrue(any(x.startswith('blueprint_missing_audience_knows') for x in
                             cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']))
@@ -7477,7 +7502,7 @@ class TopicDiscoveryTests(unittest.TestCase):
         self.assertTrue(all(core.PLANNING_RULES_V8.match(x) for x in new))
         self.assertFalse([x for x in old if core.PLANNING_RULES_V8.match(x)])
         self.assertFalse([x for x in new if core.PLANNING_RULES_V5.match(x) or core.NEW_PLANNING_RULES.match(x)])
-        self.assertEqual(core.PLANNING_RULES, 9)
+        self.assertEqual(core.PLANNING_RULES, 10)
         with tempfile.TemporaryDirectory() as t:
             rd = Path(t); vd = core.video_dir(rd, 1); vd.mkdir(parents=True, exist_ok=True)
             save(vd / 'direction-lock.json', {'planning_rules': 7})                # approved before the rules
