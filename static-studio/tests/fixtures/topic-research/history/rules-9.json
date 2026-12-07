@@ -1,0 +1,25 @@
+{
+ "about": "A paper exercise of 2026-12-06: what a director decides for this recorded plan under planning rules 9 (a real drawing has the standing of a still and a take; the image model is never asked to paint an arrow, a chart or a time line; each beat says how its delivery is reached). The plan itself is the exercise recorded on 2026-11-24, unchanged; these are the answers the shot check and the plan check now ask for. Nothing was generated, drawn or recorded for it, and nobody looked at the real things it shows: `real_things_note` says what a production does.",
+ "shots": {
+  "S8": {
+   "frame_prompt": "A simplified period map in minimal ink and flat watercolour: the Niger in blue flowing east, a dark band of mountains just south of it, the sea below in pale blue, clear open paper between the river and the coast, no lettering.",
+   "diagram_or_overlay": "a dotted route drawn from the river toward the coast as the narration tries the turn; it stops dead at the mountain band, where a short bar is drawn across it; then the river's own line is traced on eastward, inland, the only way left",
+   "why": "The beat's whole argument is a route that is tried and blocked. Painted, the arrow is one frozen mark the model places where it likes; drawn, the viewer watches the turn attempted and refused on the words that say so."
+  },
+  "S10": {
+   "frame_prompt": "The same overlaid base map: the earlier bands in faded sepia a little further north, the later bands in darker ink a little further south, everything else unchanged, no lettering.",
+   "diagram_or_overlay": "one arrow drawn from the earlier group of bands to the later group, pointing south, on the words that say the range drifted; the first and the last date the historians give stand at its two ends in the film's plain lettering",
+   "why": "A direction and two dates are exact things: the arrow's length is the drift, and lettering is never asked of the image model."
+  }
+ },
+ "beats": {
+  "B07": {
+   "narration_direction": "Level and plain through the voyage, then quieter for the turn: the jolt is in the date itself, said without any push",
+   "pace_relative": "same",
+   "level_relative": "quieter",
+   "energy_relative": "calmer",
+   "delivery_plan": "Plain past-tense sentences tell the voyage. The turn is one short sentence on its own line after a full stop, so the narrator's own stop sets it apart; a performed pause before the last date only if this narrator's record shows one that sounds like his own breath, otherwise the full stop does it. No cue on the line: a contradiction this plain needs no acting."
+  }
+ },
+ "real_things_note": "This film shows real maps (the 1798 map that first drew the range and its later copies) and West Africa's real coast and river. A production looks at each map on its archive page in the browser, writes what it is recognised by, and traces the river, the coast and the range's band as a reference drawing compared beside the page; the image model paints only the paper and the wash around them. No such drawing exists for this recorded exercise, so the test harness uses a stand-in that says so."
+}

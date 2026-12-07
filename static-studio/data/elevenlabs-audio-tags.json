@@ -1,12 +1,15 @@
 {
   "title": "ElevenLabs audio tags for narration (Eleven v4 / Eleven v4 Turbo)",
-  "verified": "2026-11-22",
+  "verified": "2026-12-06",
   "sources": {
-    "v4_docs": "https://elevenlabs.io/docs/best-practices/prompting/eleven-v4",
+    "v4_docs": "https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices#prompting-eleven-v4",
+    "v4_model": "https://elevenlabs.io/docs/overview/capabilities/text-to-speech/eleven-v4",
     "tags_list": "https://elevenlabs.io/blog/elevenlabs-audio-tags-list",
     "v3_tags": "https://elevenlabs.io/blog/v3-audiotags"
   },
-  "refresh": "Re-read the three sources (WebFetch) when this file is more than ~60 days old, when a tag behaves unexpectedly, or when the user changes model. Update entries and 'verified'; keep 'measured_on_this_setup' as measured.",
+  "sources_note": "Read in the browser on 2026-12-06. The prompting guide moved: the old address (docs/best-practices/prompting/eleven-v4) now lands on the best-practices page, section 'Prompting Eleven v4'. The settings sentences ('two voice settings: Stability and Similarity', 'Style and Speed sliders are not available in Eleven v4, and SSML is not supported') are on the v4 model page. The tag list says 'Last updated Nov 23, 2026'.",
+  "refresh": "Re-read the sources in the browser pane when this file is more than ~60 days old, when a tag behaves unexpectedly, or when the user changes model. Update entries and 'verified'; keep 'measured_on_this_setup' as measured.",
+  "documented_is_not_proven": "This file says what ElevenLabs documents and what this setup measured on particular days. Whether a cue does anything on the narrator of a given film is a different fact, kept per voice, model and settings in data/voice-cues.json (static_core.py voice-cues; 05, 'What works on this voice'). An entry with \"documented\": false is wording of our own that no ElevenLabs page lists: allowed (the vocabulary is open) and untried until a narrator's record says otherwise. ElevenLabs itself writes that tags are 'not perfect yet' and recommends 'testing your specific tags and phrasing for your use case' (v4_model, v4_docs).",
   "models": ["eleven_v4", "eleven_v4_turbo"],
   "how_agents_use_this": "This file is information, not a template. 05-voice-and-edit.md -> 'Inline audio tags' is how a video's agents decide which tags, if any, fit THIS story's creative strategy (02), its pause intent (03) and the references' measured delivery (01, narration-measure). plan-check refuses only tags whose pipeline_status is not_for_narration and broken brackets, and adds each tag's time to the forecast; everything else is the agents' call. A tag not listed here is allowed ('custom') and judged on the calibration part (narration-measure flags a pause tag that made no pause; delivery.json shows whether the voice moved where a tag asked).",
   "how_tags_behave": [
@@ -17,14 +20,16 @@
     "Voice-dependent: tags land readily when the delivery is in the voice's training data; outside it they are 'less reliable, and the result may not be optimal' (v4_docs). A serious voice may not respond to playful tags; a voice that conflicts with a tag can read it ALOUD as text (v3_tags). A malformed or unsupported tag is read aloud (tags_list).",
     "No SSML on v4 (no <break>, no <phoneme>): plan-check refuses markup in a line. Pauses come from pause tags, punctuation and text structure; a held silence is an edit hold (v4_docs, v3_tags). Re-read 2026-11-22: the v4 page's Info box says \"Eleven v4 and Eleven v3 do not support SSML break tags\" and v3_tags says the same, while the same v4 page's Pauses section still shows <break time=\"1.5s\" /> (up to 3 s): treated as unsupported. No page gives a pause tag's length in seconds or a way to set one; \"Different voices may handle pauses differently\" (v4_docs).",
     "Pronunciation on v4: IPA between forward slashes inside the text, as ElevenLabs' examples write it (\"/ˌbaɪoʊˈkemɪstri/\"), or a respelling; phoneme tags work on eleven_flash_v2 only. In this pipeline the form lives in 40-plans/video-NN/pronunciation.json and is applied only to what is sent (best practices).",
-    "Punctuation shapes pacing without any tag: comma = short pause; ellipsis = trailing pause with weight; dash = a beat; full stop = sentence rhythm; CAPITALS = emphasis; a line break = a longer beat (v4_docs, v3_tags).",
+    "Punctuation shapes pacing without any tag: comma = short pause; ellipsis = trailing pause with weight; dash = a beat; full stop = sentence rhythm; CAPITALS = emphasis; a line break = a longer beat (v4_docs, v3_tags). Re-read 2026-12-06: v4_docs says 'Ellipses (...) add pauses and weight', 'Capitalization increases emphasis', 'Standard punctuation provides natural speech rhythm', and to 'use audio tags, punctuation (ellipses), and text structure to control pauses and pacing'; the general section calls dashes and ellipses 'less consistent' than a break tag (which v4 does not have); tags_list says to 'add ellipses, dashes, or capitals to shape the prosody of a line'. None gives a length: what each mark buys on a narrator is measured (voice-cues: rhythm).",
+    "A narrator can be directed with a descriptive phrase as well as a single word. ElevenLabs' own long-form examples (v4_docs, v4_model, read 2026-12-06): [Quiet, measured narration], [Warm, conversational tone, faint amusement], [Softening, reflective], [Low, steady voice, restrained urgency], [lower, thoughtful], [casual], [Brief pause]. 'The tags set the pace and the tone of the scene' (v4_model, of its audiobook example).",
     "Eleven v4 performs better with more context; up to 10,000 characters per request (tags_list).",
     "Iterate: if a delivery misses, swap a neighbouring emotion and regenerate; results vary, test the specific tags and phrasing (v4_docs, tags_list)."
   ],
   "pipeline_rules": [
     "not_for_narration (refused by plan-check): distress tags (02: extreme distress is never shown or told), crude/novelty tags (family audience), sound-effect tags (sound design lives on the edit's own sound layer where it can be levelled, moved or removed; baked into the voice track it can only be fixed by re-recording, and the docs say tags should describe the voice), national accents (caricature of a real people), dialogue tags (single narrator). Playful persona tags ([pirate voice], [robotic voice], [sings], [woo]) are use_with_care: a light video may want a brief aside, the narrator persona stays.",
     "A tag never forces overall pace: measured here, pace tags did not change the sustained rate over a real chunk (see measured_on_this_setup).",
-    "A tag never replaces writing: a line that needs a tag to land usually needs rewriting first.",
+    "One test decides every cue (05): it is used where the line is better to hear with it than without it, and left out where the voice does it unprompted. No quota in either direction, never decoration, never a patch for an unclear sentence (that sentence is rewritten). Writing and a cue work together: the sentence gives the voice something to perform, the cue says how.",
+    "Documented is not proven: before a film leans on a cue, read what its narrator has shown with it (voice-cues, plan-check's cue_evidence). Untried on that narrator, it goes into the calibration, with and without the cue where the question is whether it does anything.",
     "Every tag the agents keep has a one-line story reason in editorial-review.md, and its real time cost is counted: approx_cost_s here until narration-measure has measured this voice (voice-lock.json -> measured.tag_costs_s)."
   ],
   "measured_on_this_setup": [
@@ -76,6 +81,24 @@
     {"tag": "[hushed and reverent, like a nature documentary narrator]", "category": "delivery", "effect": "Descriptive delivery instruction.", "source": "tags_list", "pipeline_status": "usable"},
     {"tag": "[slow and suspenseful]", "category": "delivery", "effect": "Descriptive delivery instruction.", "source": "tags_list", "pipeline_status": "use_with_care"},
     {"tag": "[disbelief]", "category": "delivery", "effect": "Incredulous delivery.", "source": "tags_list", "pipeline_status": "use_with_care"},
+    {"tag": "[hushed and reverent]", "category": "delivery", "effect": "Hushed, respectful delivery.", "source": "tags_list (2026-11-23)", "pipeline_status": "usable"},
+    {"tag": "[quiet, measured narration]", "category": "delivery", "effect": "A quiet, even storyteller: sets the pace and tone of a scene.", "example": "[Quiet, measured narration] The moonlit training court lay beneath the keep...", "source": "v4_model (its audiobook example)", "pipeline_status": "usable"},
+    {"tag": "[warm, conversational tone, faint amusement]", "category": "delivery", "effect": "Warm talk with a trace of a smile.", "source": "v4_docs (its long-form narration example)", "pipeline_status": "usable"},
+    {"tag": "[softening, reflective]", "category": "delivery", "effect": "The voice softens and turns inward.", "source": "v4_docs (its long-form narration example)", "pipeline_status": "usable"},
+    {"tag": "[lower, thoughtful]", "category": "delivery", "effect": "Drops the voice and slows the thought.", "source": "v4_model (its voice-acting example)", "pipeline_status": "usable"},
+    {"tag": "[casual]", "category": "delivery", "effect": "Relaxed, offhand talk.", "source": "v4_model (its voice-acting example)", "pipeline_status": "usable"},
+    {"tag": "[under his breath]", "category": "delivery", "effect": "An aside said half to oneself.", "source": "v4_model (its voice-acting example)", "pipeline_status": "use_with_care", "notes": "An aside, for one clause; the docs pair it with [annoyed]."},
+    {"tag": "[whispering, playful]", "category": "delivery", "effect": "A playful whisper.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
+    {"tag": "[whispering, fearful]", "category": "delivery", "effect": "A frightened whisper.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
+    {"tag": "[a tired detective who has heard it all before]", "category": "delivery", "effect": "A persona in one phrase: weary, knowing.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care", "notes": "Shows that a tag can describe a character; the narrator persona of the film stays."},
+    {"tag": "[out of breath after running up the stairs]", "category": "delivery", "effect": "Breathless delivery.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
+    {"tag": "[like a sports commentator, speeding up]", "category": "pacing", "effect": "Commentator energy, accelerating.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care", "notes": "Also written [speeding up, like a sports commentator] on the same page."},
+    {"tag": "[starting calm, then losing patience]", "category": "delivery", "effect": "A delivery that changes across the line.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
+    {"tag": "[deadpan]", "category": "delivery", "effect": "Flat, straight-faced delivery for dry humour.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "No figure can hear dryness: a person listens. On George (JBFqnCBsd6RMkjVDRZzb, eleven_v4, 0.5/0.75), 2026-12-06, two lines: one not measurable, one with no clear change. See voice-cues."},
+    {"tag": "[wry]", "category": "delivery", "effect": "Dry amusement, a raised eyebrow in the voice.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Nearest documented wording: [warm, conversational tone, faint amusement] (v4_docs). Untried."},
+    {"tag": "[matter-of-fact]", "category": "delivery", "effect": "Plain statement with no colour, for a fact that speaks for itself.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Untried."},
+    {"tag": "[serious]", "category": "delivery", "effect": "The lightness drops out of the voice.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Untried."},
+    {"tag": "[warmly]", "category": "delivery", "effect": "Warmth toward the viewer or the person in the story.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Nearest documented wording: [warm, conversational tone, faint amusement] (v4_docs). Untried."},
 
     {"tag": "[thoughtful]", "category": "emotion_calm", "effect": "Reflective colour.", "source": "tags_list", "pipeline_status": "usable"},
     {"tag": "[curious]", "category": "emotion_calm", "effect": "Inquisitive colour.", "source": "tags_list, v4_docs", "pipeline_status": "usable"},
@@ -85,6 +108,10 @@
     {"tag": "[awe]", "category": "emotion_calm", "effect": "Conveys wonder.", "source": "v3_tags", "pipeline_status": "usable"},
     {"tag": "[intrigued]", "category": "emotion_calm", "effect": "Intrigued colour.", "source": "tags_list", "pipeline_status": "usable"},
     {"tag": "[hopeful]", "category": "emotion_calm", "effect": "Hopeful colour.", "source": "tags_list", "pipeline_status": "usable"},
+    {"tag": "[puzzled]", "category": "emotion_calm", "effect": "Puzzled colour.", "source": "tags_list (2026-11-23)", "pipeline_status": "usable"},
+    {"tag": "[amused]", "category": "emotion_calm", "effect": "Quiet amusement.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Nearest documented wording: faint amusement, inside a phrase (v4_docs). Untried."},
+    {"tag": "[reflective]", "category": "emotion_calm", "effect": "Thinking back over it.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Nearest documented wording: [softening, reflective] (v4_docs) and [thoughtful] (tags_list). Untried."},
+    {"tag": "[wondering]", "category": "emotion_calm", "effect": "Open wonder at the thing being told.", "source": "our own wording: no ElevenLabs page lists it (the vocabulary is open)", "pipeline_status": "use_with_care", "documented": false, "notes": "Nearest documented wording: [awe], [curious] (tags_list). Untried."},
 
     {"tag": "[excited]", "category": "emotion_high_energy", "effect": "Raises the energy; higher pitch.", "source": "tags_list, v3_tags, v4_docs", "pipeline_status": "usable", "notes": "Register-dependent."},
     {"tag": "[playful]", "category": "emotion_high_energy", "effect": "Playful colour.", "source": "tags_list", "pipeline_status": "usable", "notes": "Playful registers only; a serious voice may read it aloud."},
@@ -95,6 +122,7 @@
     {"tag": "[triumphant]", "category": "emotion_high_energy", "effect": "Triumphant colour.", "source": "tags_list", "pipeline_status": "use_with_care", "notes": "Easily reads as unearned triumphalism (06)."},
     {"tag": "[happily]", "category": "emotion_high_energy", "effect": "Upbeat colour.", "source": "v3_tags", "pipeline_status": "usable"},
     {"tag": "[startled]", "category": "emotion_high_energy", "effect": "Startled colour.", "source": "tags_list", "pipeline_status": "use_with_care"},
+    {"tag": "[barely containing excitement]", "category": "emotion_high_energy", "effect": "Excitement held just in check.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
 
     {"tag": "[mad]", "category": "emotion_heated", "effect": "Angry colour.", "source": "tags_list", "pipeline_status": "use_with_care"},
     {"tag": "[angry]", "category": "emotion_heated", "effect": "Intense, angry colour.", "source": "v3_tags", "pipeline_status": "use_with_care"},
@@ -126,6 +154,7 @@
     {"tag": "[cautiously]", "category": "emotion_tense", "effect": "Cautious stance.", "source": "v3_tags", "pipeline_status": "use_with_care"},
     {"tag": "[tense, cautious]", "category": "emotion_tense", "effect": "Combined qualities.", "source": "tags_list", "pipeline_status": "use_with_care"},
     {"tag": "[panicking]", "category": "emotion_tense", "effect": "Panicked delivery.", "source": "v3_tags", "pipeline_status": "not_for_narration", "notes": "Panic is extreme distress (02)."},
+    {"tag": "[nervous, trying to sound confident]", "category": "emotion_tense", "effect": "Nerves under a brave voice.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
 
     {"tag": "[tired]", "category": "emotion_low", "effect": "Shifts the line toward fatigue.", "source": "tags_list, v3_tags", "pipeline_status": "use_with_care"},
     {"tag": "[bored]", "category": "emotion_low", "effect": "Bored colour.", "source": "tags_list", "pipeline_status": "use_with_care"},
@@ -137,6 +166,7 @@
     {"tag": "[despair]", "category": "emotion_low", "effect": "Despairing colour.", "source": "tags_list", "pipeline_status": "not_for_narration", "notes": "Despair is extreme distress (02)."},
     {"tag": "[crying]", "category": "emotion_low", "effect": "Crying delivery.", "example": "[crying] I didn't think you'd come back.", "source": "tags_list, v4_docs", "pipeline_status": "not_for_narration", "notes": "Sobbing is extreme distress (02)."},
     {"tag": "[starts crying]", "category": "emotion_low", "effect": "Begins crying.", "source": "tags_list", "pipeline_status": "not_for_narration"},
+    {"tag": "[sudden, crushed disappointment]", "category": "emotion_low", "effect": "Disappointment that arrives all at once.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
 
     {"tag": "[sighs]", "approx_cost_s": 1.0, "category": "reaction", "effect": "Adds a sigh.", "example": "[sighs] Fine. I'll do the dishes.", "source": "tags_list, v3_tags, v4_docs", "pipeline_status": "use_with_care", "notes": "Variants [sigh], [sighing]; exact spelling may matter."},
     {"tag": "[sigh]", "approx_cost_s": 1.0, "category": "reaction", "effect": "Adds a sigh.", "source": "v4_docs", "pipeline_status": "use_with_care"},
@@ -154,6 +184,7 @@
     {"tag": "[snorts]", "approx_cost_s": 0.5, "category": "reaction", "effect": "A snort.", "source": "v4_docs", "pipeline_status": "use_with_care"},
     {"tag": "[swallows]", "approx_cost_s": 0.5, "category": "reaction", "effect": "Swallowing sound.", "source": "v4_docs", "pipeline_status": "use_with_care"},
     {"tag": "[gulps]", "approx_cost_s": 0.5, "category": "reaction", "effect": "Gulping sound.", "source": "v4_docs", "pipeline_status": "use_with_care"},
+    {"tag": "[gulp]", "category": "reaction", "effect": "A gulp.", "source": "tags_list (2026-11-23)", "pipeline_status": "use_with_care"},
     {"tag": "[coughing]", "category": "reaction", "effect": "Adds a cough.", "source": "v3_tags", "pipeline_status": "not_for_narration", "notes": "Reads as a defect or illness in a narration track."},
     {"tag": "[wheezing]", "category": "reaction", "effect": "Wheezing.", "source": "v4_docs", "pipeline_status": "not_for_narration", "notes": "Illness/distress sound."},
 

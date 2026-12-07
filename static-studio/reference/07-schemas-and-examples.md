@@ -32,16 +32,20 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" niche-check --run "R
 #   -> present the niches; the user picks one (or delegates the pick).
 python "$HOME/.claude/static-studio/scripts/static_core.py" niche-lock --run "RUN" --niche N2 \
   --user-words "the engineering one"
-# The length: Standard from one comparable cohort of the locked niche (its why_comparable goes in as forms_why).
+# The length (03): an ESTIMATE until the voice is recorded; the recording then sets the film's length and its exact
+# timeline. Standard from one comparable cohort of the locked niche (its why_comparable goes in as forms_why): the
+# lock says basis "estimate" with expected_range_s, and no later check holds the film to its seconds.
 # Never pass --pace-wpm here: length computes it automatically from the references' own
 # Whisper transcripts (pure narration time, timestamps stripped). A manual number is a guess: it needs --pace-why (03).
 python "$HOME/.claude/static-studio/scripts/static_core.py" length --run "RUN" --video 1 \
   --mode standard --cohort-id "engineering-investigations-12min" --refs V001,V002 --language en
-# Own length: --mode own --minutes 18 (its references from the locked niche). A run made before niche discovery
+# Own length: --mode own --minutes 18 (its references from the locked niche): the user's own figure, a commitment
+# the checks hold the film to, as before. A run made before niche discovery
 # (no niche_discovery in state.json) still matches labels: --niche "..." --story-form "..." or --cohort-id.
-# A locked length changes only on the user's approval: the same command with --revise "why" --user-approved
+# A committed length changes only on the user's approval: the same command with --revise "why" --user-approved
 # "<their own words>" (the old lock is kept in the new one's history; 03). A length the story set is the director's
-# to re-lock before narration is recorded: length --mode story --minutes N --revise "why".
+# to re-lock before narration is recorded: length --mode story --minutes N --revise "why" (an estimate too: it is
+# re-locked when the story's size changed, never to chase a new guess of the pace).
 # Creative direction FIRST (10): 40-plans/video-01/direction.json (evidence, two or more approaches, strategy,
 # the treatments with sample moments: two to four on record), a blind read of them, the decision, the lock.
 python "$HOME/.claude/static-studio/scripts/static_core.py" review-packet --run "RUN" --video 1 --kind treatment
@@ -94,7 +98,15 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" tts --run "RUN" --vi
 # else a short narration-trial of chosen passages first. The tool refuses more parts before the voice is measured.
 #   tts ... --max-parts 1 --execute
 python "$HOME/.claude/static-studio/scripts/static_core.py" narration-measure --run "RUN" --video 1
-python "$HOME/.claude/static-studio/scripts/static_core.py" plan-check --run "RUN" --video 1   # real_forecast_s
+#   -> it also writes what this narrator did with each cue and each punctuation mark into the shared voice record.
+# What is known about every cue on this narrator, and how long they pause at each mark (reads only; free):
+python "$HOME/.claude/static-studio/scripts/static_core.py" voice-cues --run "RUN" --video 1
+#   a person's listening, in their own words: voice-cues ... --heard "[deadpan]" --verdict works|no_effect|wrong --words "..."
+#   what a finished, measured narration showed about its narrator, added to the shared record (the run is only read):
+#   voice-cues --run "RUN" --video 1 --learn [--name "Narrator name"]
+#   what a recorded trial showed (each way of pausing, each cue, what two identical takes differ by), added the same way:
+#   voice-cues --run "RUN" --video 1 --learn --trial TRIAL_ID [--name "Narrator name"]
+python "$HOME/.claude/static-studio/scripts/static_core.py" plan-check --run "RUN" --video 1   # the length from the real pace
 #   tts ... --execute                      (the rest; finished parts are kept)
 #   tts ... --rerecord-changed --execute   (after editing lines, a pronunciation change, a voice revision or a
 #                                           narrator change: only those parts)
@@ -113,6 +125,15 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" style-lock --run "RU
   --style-prompt "gouache illustration, warm muted palette" --departs-when "photorealistic, flat vector, neon" \
   --palette "#8A5A3C,#D9C7A3"
 python "$HOME/.claude/static-studio/scripts/static_core.py" shot-check --run "RUN" --video 1   # before stills; retime-shots refuses a failing plan
+# The real things the film shows (a brand, a product, a logo, a map, an interface, a document, a historical object; 04):
+# written once in 30-research/video-01/real-things.json, then listed with what each still needs. --compared records a
+# reference drawing looked at beside the real thing. Nothing is downloaded and no authentic file is placed in a film.
+python "$HOME/.claude/static-studio/scripts/static_core.py" real-things --run "RUN" --video 1
+python "$HOME/.claude/static-studio/scripts/static_core.py" real-things --run "RUN" --video 1 --compared R01 \
+  --how "beside the maker's own product page in the browser pane, at the same size" --differences "none seen"
+# The paper of every drawn scene (a shot with `ground` in place of a prompt; 04), made by the drawing tool, never by
+# the image model, and recorded as that shot's still:
+python "$HOME/.claude/static-studio/scripts/static_core.py" ground-stills --run "RUN" --video 1
 # This film beside its models (10 §1): the picture plan now, the mix after sound-review, a finished file with --file.
 python "$HOME/.claude/static-studio/scripts/static_core.py" beside-models --run "RUN" --video 1 [--file "C:/videos/final.mp4"]
 # The same gate the image and music workers run before they load anything (free), and the direction each item carries out:
@@ -209,7 +230,9 @@ A closer look (`inspect-window`) writes `20-analysis/inspect/V###/<from>-<to>@<r
 own `t_s`), `sheet.jpg` and `index.json` (window, rate, why, the words said). `--remove` deletes the frames and keeps
 the index. Every picture of an edit: `content-review --video NN --pictures --file looks.json` with
 `{"never_show_checked": true, "looks": [{"file": "60-visuals/video-01/S01.png", "result": "clean", "people": "none",
-"note": "a ridge road in snow at dawn, two trucks, nobody in sight"}]}` (an `issue` also names its `category`, which is
+"note": "a ridge road in snow at dawn, two trucks, nobody in sight"}]}` (a picture whose shot names a real thing, `shows_real`, also answers `"accuracy": {"matches": true|false, "note": "five
+words or more: what was compared with what"}`, and `matches: false` is an `issue` of the category
+`inaccurate_real_thing`: the still is made again or the thing is drawn, never left near enough; an `issue` also names its `category`, which is
 `people_not_asked_for` when someone appears that the still's prompt does not ask for; `people` is required for a still
 whose record carries a `people_question`: `"none"`, or no one, nobody, no people, a note may follow, or who appears; `never_show_checked` is
 required while the cited references' reviews rule anything out); `content-review --ref V### --archive` moves a review
@@ -283,6 +306,13 @@ speech_rate_wpm, story_forms, languages, length_would_refuse}}`) and `batches_pe
 `selected_niche` (the name), `selected_niche_id` and `niche_discovery`. `length-lock.json` then records `niche` (the
 name), `niche_id`, `niche_lock_sha256` and the `cohort_id` it used.
 
+`40-plans/video-01/length-lock.json` also says what kind of figure it holds (03): `basis: "estimate"` with `rule` and
+`expected_range_s` (`[low, high]`, from the paces the references' narrators really speak at) for the story's own length
+and the standard length, so `target_length_s` and `target_words` are planning figures and the recorded narration is the
+film's length; a lock made with `--mode own` carries no `basis` and stays the user's commitment, as does every lock
+written before 2026-12-06. `pace_profile.references` keeps each reference's `words`, `wpm`, `overall_wpm` and
+`pause_share`: the words are what the script's substance is measured against.
+
 ## Blueprint and exact script (agent generated)
 
 Minimal `40-plans/video-01/blueprint.json`:
@@ -325,7 +355,7 @@ Minimal `40-plans/video-01/blueprint.json`:
 }
 ```
 
-`pace_wpm` above (190) is an example number, not a universal default. So are the pause lengths: each is set by its own moment and decided again on the recorded voice and the picture, never copied. Write this run's own measured value: `length-lock.json`'s reference-measured figure before a voice is picked, then the voice's real one (`60-voice/video-NN/voice-lock.json` → `measured.wpm`) once its first part is measured. `text` is sent exactly as written, inline tags included, and tags are not counted as words; it holds nothing else (no SSML, braces, asterisks, stage directions in parentheses, notes in brackets or IPA). The sections of `editorial-review.md` the checks read ("Delivery and tags", "Content flags", "Comprehension", "Pace") are in 03.
+`pace_wpm` above (190) is an example number, not a universal default. So are the pause lengths: each is set by its own moment and decided again on the recorded voice and the picture, never copied. Who makes each pause follows the order of choice (03, 05): the sentence and its punctuation first, a pause the voice performs (`pause_via: "tag"`, an ellipsis) where this narrator's record shows it works, an edit hold (`"edit"`) only for time the picture or the moment needs that the voice does not give. Write this run's own measured value: `length-lock.json`'s reference-measured figure before a voice is picked, then the voice's real one (`60-voice/video-NN/voice-lock.json` → `measured.wpm`) once its first part is measured. `text` is sent exactly as written, inline tags included, and tags are not counted as words; it holds nothing else (no SSML, braces, asterisks, stage directions in parentheses, notes in brackets or IPA). The sections of `editorial-review.md` the checks read ("Delivery and tags", "Content flags", "Comprehension", "Pace") are in 03.
 
 `40-plans/video-01/pronunciation.json` (optional; only the words the voice may say wrong):
 
@@ -350,6 +380,8 @@ Fields and use: 05, "Pronunciation". Only what is sent changes: the script and c
      "narrative_job": "Present a real dilemma and its stakes",
      "experience": "Curious and slightly uneasy: the easy answer is about to fail",
      "narration_direction": "Warm and quick, a friend setting up a puzzle; one dry aside",
+     "pace_relative": "faster", "level_relative": "same", "energy_relative": "livelier",
+     "delivery_plan": "short questions and a list of three carry the speed; [amused] on L009 for the dry aside, which this narrator has not been tried on, so the calibration part carries it; no pause before L018",
      "visual_intent": "Show relative position and scale via a map; hold it while the words move on",
      "sound_direction": "Light bed, out at the last line",
      "pace": "brisk, then one held breath",
@@ -359,6 +391,8 @@ Fields and use: 05, "Pronunciation". Only what is sent changes: the script and c
      "narrative_job": "Reveal the first hidden constraint",
      "experience": "The 'oh' of seeing why it was never going to work",
      "narration_direction": "Slower, plainer; let the picture explain",
+     "pace_relative": "slower", "level_relative": "quieter", "energy_relative": "calmer",
+     "delivery_plan": "longer sentences ending on full stops slow it; the voice is left alone until L054, where an ellipsis gives the breath before the constraint is named (the voice record shows what an ellipsis buys on this narrator)",
      "visual_intent": "Reconstruct logistics and compare alternatives with a drawn overlay",
      "sound_direction": "The light figure walks under the explanation and stops before the constraint is named",
      "pace": "unhurried",
@@ -378,7 +412,17 @@ A passing `plan-check` writes `40-plans/video-01/plan-check.json`: `{"checked_at
 changed since, while its lines did not, is flagged (`beat_B02_changed_since_its_lines_were_checked`) until its lines are
 revised or `plan-check --keep "why they still fit"` is recorded in `history`.
 
-**These snippets are schema examples, not executable complete 12-minute scripts**. A real plan must have sufficient original words, all lines covered by a gap-free map to exactly the locked target, independent sources for all consequential facts, an actual editorial review and complete audio. Copying these snippets alone should correctly fail `plan-check`.
+Each beat's `pace_relative` (`slower` | `same` | `faster`), `level_relative` (`quieter` | `same` | `fuller`) and
+`energy_relative` (`calmer` | `same` | `livelier`) say what the voice does there against the film's usual, and
+`delivery_plan` (eight words or more) says what gets it there: the sentence's shape, punctuation, a named cue on named
+lines, a performed pause, or the voice left alone and why (05, 10 §4). `start_s`/`end_s` are optional under an
+estimated length: a beat is tied to its lines, and its seconds come from the recording. `plan-check`'s output also
+carries `cue_evidence` (every cue of the script with what is known about it on the locked narrator: `tier`, `says`,
+`measured_here`, `heard_by_a_person`, `where`; 05) and, under an estimate, `length`: `{basis, substance: {script_words,
+references_words, share_of_shortest, under, over}, estimate: {low_s, high_s, basis: measured | narrator_history |
+references | planning_pace, paces_words_a_minute_overall, says}, first_estimate_s, reading}`.
+
+**These snippets are schema examples, not executable complete 12-minute scripts**. A real plan must have sufficient original words, all lines covered by a gap-free map (to exactly the committed length when the user gave their own minutes; under an estimate the map covers every line and carries no seconds), independent sources for all consequential facts, an actual editorial review and complete audio. Copying these snippets alone should correctly fail `plan-check`.
 
 **Examples from one kind of film.** Most examples in this manual follow one factual history story (a commander's supply
 decision); the topic-discovery example below is a geography phenomenon. They show each file's shape, not how another
@@ -425,6 +469,42 @@ Under `50-audio/video-01/`, the TTS tool creates `manifest.json`: voice/model/la
 }
 ```
 
+`STUDIO/data/voice-cues.json` (shared by every run; written by `narration-measure` and `narration-trial`, read by
+`plan-check`, the `tts` dry run and `voice-cues`): what each narrator really does, keyed by voice, model and v4's two
+settings.
+
+```json
+{"title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
+ "updated": "2026-11-20",
+ "voices": {
+   "REAL_ACCOUNT_VOICE_ID|eleven_v4|0.5|0.75": {
+     "voice_id": "REAL_ACCOUNT_VOICE_ID", "model_id": "eleven_v4", "name": "Narrator name",
+     "settings": {"stability": 0.5, "similarity_boost": 0.75},
+     "cues": {
+       "[softly]": {"observations": [
+         {"date": "2026-11-19", "run": "20261119-132200-history", "video": 1, "line": "L065",
+          "where": "line start, the quiet turn before the ending", "result": "as_asked",
+          "moved": "speech_level_db -8.7 (asked quieter)", "source": "narration-measure"}]},
+       "[deadpan]": {"observations": [
+         {"date": "2026-11-19", "run": "20261119-132200-history", "video": 1, "line": "L047",
+          "result": "no_clear_change", "source": "narration-measure",
+          "heard": {"who": "the owner", "verdict": "works", "words": "what the person said, in their own words",
+                    "date": "2026-11-20"}}]}},
+     "rhythm": {"20261119-132200-history": {
+       "by_mark": {"comma": {"n": 96, "median_s": 0.22, "p10_s": 0.12, "p90_s": 0.35, "max_s": 0.51},
+                   "full_stop": {"n": 41, "median_s": 0.48}, "line_break": {"n": 73, "median_s": 0.56}},
+       "lines_used": 70, "words": 1390, "longest_unprompted_s": 0.87, "date": "2026-11-19"}},
+     "pace": {"20261119-132200-history": {"wpm": 166.0, "overall_wpm": 160.6, "words": 1430,
+                                               "date": "2026-11-19"}}}}}
+```
+
+A `result` is what the figures showed on that line (`as_asked`, `no_clear_change`, `opposite`, `not_measured` for a
+cue no figure can judge; for a pause `achieved` or `short`); `heard` is a person's listening and outranks the figures.
+The tier `cue_evidence` reads from these (works here, no effect here, opposite here, mixed here, only ears can tell,
+other settings, documented untried, custom untried) is a reading aid, never a threshold (05). `rhythm` is how long the
+narrator pauses after each punctuation mark and at a line break, and the longest silence they left unprompted: what a
+writer can buy with punctuation alone on this voice. `pace` feeds the length estimate of the narrator's next film (03).
+
 `preview_wpm` is information only, since a short preview reads fast and scatters. `measured` comes from a real part of 300+ words recorded with exactly this voice, model and settings (another episode's measurement of the same setup counts too). It supersedes the references' pace for the forecast (`plan-check` → `real_forecast_s`) and is what unlocks recording more than one part. `per_line_overhead_s` is the voice's natural silence per script line with the measured tag time taken out. `tag_costs_s` holds the median extra seconds each tag really added on this voice. `voice-pick --replace` keeps `measured` only when the voice, model and settings are unchanged. A video recorded before episodes had their own lock keeps the run's older `60-voice/voice-lock.json`.
 
 `60-voice/video-01/trials/trial-01/plan.json` (a `narration-trial` plan; the agents choose the passages from the treatment's own moments):
@@ -445,14 +525,14 @@ Under `50-audio/video-01/`, the TTS tool creates `manifest.json`: voice/model/la
    {"id": "Q3", "asks": "does the narrator stay the same person at the turn", "compare": [["P1", "A"], ["P2", "A"]]}]}
 ```
 
-A variant left blank takes the voice lock's voice, model and settings; `tags` is `as_written` or `none`, `pronunciation` true or false, `context` `none` or `neighbours`. Passage and variant ids have no dashes (a take is named `P1-A`). `listen_for` is the neutral prompt the blind guide shows for that question (it never says which take is which). A plan may carry its own `pronunciation` list (`{"terms": [...]}`, the form of 05) to hear a form before the episode adopts it. Everything a trial makes goes to `60-voice/video-01/trials/<id>/`: the takes (`P1-A.mp3` and their transcripts), `report.json` (each take's exact request, fingerprint, cost and measurements; `sessions` lists each call that worked on it), `listening/` (`Q1-A.mp3` ... and `listening-guide.md`, blind), `answer-key.md` / `answer-key.json` (which label is which take; a take used by two questions is listed under `same_recording`). A representative calibration of one narrator (05) is the same plan with a single variant, `{"id": "A", "context": "neighbours"}`, and questions that compare its passages (only the passage varies); its guide names the moment of each take.
+A variant left blank takes the voice lock's voice, model and settings; `tags` is `as_written` or `none`, `pronunciation` true or false, `context` `none` or `neighbours`. Passage and variant ids have no dashes (a take is named `P1-A`). `listen_for` is the neutral prompt the blind guide shows for that question (it never says which take is which). A plan may carry its own `pronunciation` list (`{"terms": [...]}`, the form of 05) to hear a form before the episode adopts it. Everything a trial makes goes to `60-voice/video-01/trials/<id>/`: the takes (`P1-A.mp3` and their transcripts), `report.json` (each take's exact request, fingerprint, cost and measurements; `sessions` lists each call that worked on it), `listening/` (`Q1-A.mp3` ... and `listening-guide.md`, blind, and `listening.html`: the same set as one page with a player for every take, which is what the user is handed; the command's reply names it as `listening_page`), `answer-key.md` / `answer-key.json` (which label is which take; a take used by two questions is listed under `same_recording`). A representative calibration of one narrator (05) is the same plan with a single variant, `{"id": "A", "context": "neighbours"}`, and questions that compare its passages (only the passage varies); its guide names the moment of each take.
 
 ## Line times and edit plan (written by `narration-measure` and `retime-shots`)
 
 `50-audio/video-01/line-times.json` (from `narration-measure`) contains:
 - `complete`, `script_sha256` (stale once the script changes), `parts[]` (offset, duration, fingerprint, words, speech, WPM, alignment);
 - `wpm` (while speaking), `overall_wpm` (pauses included), `per_line_overhead_s`, `natural_line_gap_median_s`, `tags_measured[]` (line, tag, gap, excess), `pause_profile` (the same keys `pace-profile` gives for the references);
-- `unheard_lines` (lines still missing after their own window was heard again), `missing_runs[]` (a run of four or more words of a heard line still not heard after its own listen: `line`, `words`, `count`), `rechecked_lines[]`, `tags_read_aloud[]`, `possible_repeats[]`, `seams[]` (each join: gap, natural gap, `seam_hold_s`, pace, level and pitch range on each side, `level_step_lu`: the voice's level step across it, from 3 s of speech on each side; words heard twice), `beats[]` (pace while speaking and overall, longest gap, numbers per minute, tags, what the beat asked for), `pronunciation_heard[]`, `pace_signals[]` (evidence, never verdicts: `beat` or `overall`; `kind`: `asked_slower_runs_faster_than_usual`, `asked_faster_runs_slower_than_usual`, `fast_where_densest` or `narration_outside_every_references_pace`; with `wpm_inside_lines`, `ratio`, `natural_variations_from_median`, `asked`, `asked_relative`, `numbers_per_min`, `narration_median_wpm`, `natural_variation_pct`, `variation_from`, `target_wpm`, `narrator_norm_wpm` and `references_wpm`; an older file's `pace_findings[]` is read the same way);
+- `unheard_lines` (lines still missing after their own window was heard again), `missing_runs[]` (a run of four or more words of a heard line still not heard after its own listen: `line`, `words`, `count`), `rechecked_lines[]`, `tags_read_aloud[]`, `possible_repeats[]`, `seams[]` (each join: gap, natural gap, `seam_hold_s`, pace, level and pitch range on each side, `level_step_lu`: the voice's level step across it, from 3 s of speech on each side; words heard twice), `beats[]` (pace while speaking and overall, longest gap, numbers per minute, tags, what the beat asked for), `pronunciation_heard[]`, `pace_signals[]` (evidence, never verdicts: `beat` or `overall`; `kind`: `asked_slower_runs_faster_than_usual`, `asked_faster_runs_slower_than_usual`, `fast_where_densest` or `narration_outside_every_references_pace`; with `wpm_inside_lines`, `ratio`, `natural_variations_from_median`, `asked`, `asked_relative`, `numbers_per_min`, `narration_median_wpm`, `natural_variation_pct`, `variation_from`, `target_wpm`, `narrator_norm_wpm` and `references_wpm`; an older file's `pace_findings[]` is read the same way), `delivery_signals[]` (the same kind of evidence for level and liveliness, 05 "Did it sound as asked": `beat` or `overall` or a line id; `kind`: `asked_quieter_not_measurably_quieter` (and `fuller`, `calmer`, `livelier`), `one_level_throughout`, `one_pitch_range_throughout`, `cue_no_clear_change`, `cue_opposite`; with `measure`, `value`, `narration_median`, `natural_variation`, `natural_variations_the_asked_way`, `listen`), `cue_outcomes[]` (each delivery cue's line against the take's usual line: `outcome` `as_asked`, `no_clear_change`, `opposite` or `not_measured`, with the `axes` that moved), `rhythm` (`by_mark`: the silence after a word ending on a `comma`, `full_stop`, `question`, `colon`, `semicolon`, `dash`, `ellipsis`, on `no_mark`, and at a `line_break`, each `{n, median_s, p10_s, p90_s, max_s}`; `longest_unprompted_s`; lines carrying a pause cue are left out), `voice_record` (what this measure added to `STUDIO/data/voice-cues.json`) and, under an estimated length, `length` (`real_s`, `estimate`, `outside_estimate`, `difference_from_estimate_s`, `causes`: `pace_while_speaking`, `gaps_and_pauses`, `script_size`; `what_follows`; 03);
 - `lines[]`: `{id, index, part, start_s, end_s, matched_words, words, word_times, gap_after_s, gap_span_s, gap_basis, gap_is_tail?, heard_on_recheck?, interpolated?}`; `gap_after_s` is the silence after the line read from the audio (`gap_basis` `audio`; `whisper` when no quiet run was found; `unknown`, with `null`, while the next line is not recorded); `gap_subrun_s` and `gap_insert_at_s` (the quiet stretch an added silence goes into and where: never into a word, a release or a breath), `gap_floor_under_speech_db` (the voice's own quiet there, dB under its speech), `gap_other_material_s` (a breath or a click inside the silence); `cadence` (with the delivery pass): how the line ends (`last_vowel_vs_line_st`, `last_vowel_fall_st`, `soft_end_s`, `end_level_db`) and the next begins (`next_reset_st`, `next_lead_in_s`, `next_onset_level_db`), and `cadence_usual` the same voice's medians; `line_gaps_from_audio` sums the gaps up (median, p10, p90, shortest, longest); `word_times` is each comparable token's `[start_s, end_s]` on the narration (`null` where Whisper did not hear it): what the captions are timed by.
 
 `70-edit/video-01/captions.json` (from `captions-plan`): `{video, captions: "on"|"off", style: "luckiest-guy"|"montserrat-highlight", box_color?, box_color_why?, language, fps, words: [{w, s, e, line, timing}], timing_evidence: {whisper, shared, between, words, whisper_share}, holds_applied, made_from: {script_sha256, narration_for_edit_sha256, line_times_measured_at, edit_plan_made_at}}`. `w` is the word as the caption shows it (the script's spelling and punctuation), `s`/`e` its time on the edit's timeline; `timing` says where the time came from: `whisper` (its own word time), `shared` (a number written over two words, its time split by length) or `between` (no time from Whisper: placed between its timed neighbours by length). `captions-built.json` beside it records the last build (draft, canvas, size, tracks, texts, the read-back). `state.json` holds the choice: `captions` (`on`/`off`), `caption_style`, `captions_chosen_at`, and `captions_history[]` when the user changed it.
@@ -463,12 +543,12 @@ A variant left blank takes the voice lock's voice, model and settings; `tags` is
 
 `70-edit/video-01/edit-plan.json` (from `retime-shots`) contains:
 - `narration_duration_s` and `holds[]`: each silence inserted (`after_line`, `at_audio_s`: inside the voice's own silence, `hold_s`: what was added, `kind`: `script` with its `purpose`, `total_s` decided, `natural_gap_s`, `expected_gap_s`, `resulting_gap_s` measured in `narration-edit.wav`, `stage`; or `seam`); `pauses[]`: every decided pause and what it became (`hold_s` 0 when the voice's own gap already gives it, or no hold was decided), its `transition` (with the fades applied) and `times_in_edit` (`silence_from_s`, `silence_to_s`, `next_line_s`: where the bed's move goes); `hold_decisions_sha256` (a later decision asks for a new retime); `voice_gaps`;
-- `edit_duration_s`, `edit_narration` (`narration-edit.wav` and its probed duration), `narration_for_edit` (the file the project must carry, its `sha256` and duration), `export_window_s`, `within_export_window`;
+- `edit_duration_s`, `edit_narration` (`narration-edit.wav` and its probed duration), `narration_for_edit` (the file the project must carry, its `sha256` and duration), `export_window_s`, `within_export_window`, `length_basis` (`the recorded narration and its decided holds` under an estimated length: the window is then around the narration's own length; `the committed length` for the user's own minutes);
 - `shots[]` (`id`, `beat_id`, `start_s`, `end_s`, `duration_s`, and `direction`: its beat's `experience`, `visual_intent`, `sound_direction`, `pace`) and `notes` (shots the real timing made very short or long);
 - `beats[]` (each beat's span in the edit, with its direction) and `direction` (the locked treatment's `visual_language`, `sound`, `audiovisual_relationship` and `structure_and_pace`, its `treatment` id and the `production_rev` it follows);
 - `shot_structure_sha256` and `script_sha256`: `timeline-check` asks for a new retime when the shots' structure or the script changed.
 
-`retime-shots` also rewrites `60-visuals/video-01/shot-plan.json`'s `start_s`/`end_s`, keeping the planned values once as `planned_start_s`/`planned_end_s`.
+`retime-shots` also rewrites `60-visuals/video-01/shot-plan.json`'s `start_s`/`end_s`, keeping the planned values once as `planned_start_s`/`planned_end_s`, and stamps the plan `timed_to` (`narration`, `edit_duration_s`, `retimed_at`): from then on the shots' seconds are the real narration's. What a tool making a timed asset (a take's length, a drawing's timing, the score's pieces, captions, the CapCut build) reads is the edit plan itself: under an estimated length the take maker refuses while there is none (`takes_wait_for_the_real_narration`), and a drawing is written only for a shot the edit plan holds (03, "What is fixed early and what waits").
 
 **Production agents must not manually toggle `status=complete`.** The manifest represents real provider responses. The tool saves chunks and updates the manifest after each successful response so a credit cutoff cannot masquerade as a short completed voiceover.
 
@@ -924,6 +1004,53 @@ that connect"); `seconds` is the take's length, `fps` 30 or 15 (each
 frame shown twice: longer takes inside the memory budget), `lead_hold_s` holds the first frame before the motion
 starts, `sound` is `drop` (default) or `keep`. Removing `medium` returns the shot to its still, nothing else
 changes.
+
+A drawn scene, in `shot-plan.json` (04, "A drawn scene of its own"): `ground` stands in place of `frame_prompt`, and
+the shot says what is drawn on it. Its still is the film's paper, made by `ground-stills` and recorded like any other
+still (`engine`: `draw_tool ground`, with its `ground`). It never carries `medium: clip`: a drawn scene moves by its
+drawing.
+
+```json
+{"id": "S044", "beat_id": "B05", "line_start": "L058", "line_end": "L060", "composition": "diagram",
+ "new_thing": "the four makers side by side, to one scale: the gap the line only names",
+ "ground": {"color": "#efe7d6", "paper": 0.5},
+ "diagram_or_overlay": "four bars rising from one base line as each maker is named, the figure above each, the tallest ringed last"}
+```
+
+`ground` takes `color` (a colour of the film's palette), `paper` (0 flat, 1 the full grain), `vignette` and `seed`;
+`{}` is the tool's own paper. `shot-check` refuses a ground shot with nothing drawn on it
+(`shot_SNNN_ground_needs_its_drawing`), and `timeline-check` one whose drawing was never made
+(`drawing_planned_for_SNNN_was_never_made`), as it does for any drawing the plan gives a shot.
+
+A shot that shows a real thing names it: `"shows_real": ["R01"]` (ids of `real-things.json`, below). Its picture is
+steered by the thing's reference drawing (the file's name among the shot's `refs`), or the thing is drawn on the shot
+(`diagram_or_overlay`). A prompt that asks the image model for an arrow, a chart, a graph, labels or a time line gives
+those to a drawing, or keeps the painted one on the director's word: `"painted_graphic": "five words or more: why the
+painted one is right here"`. A prompt never asks for a logo, a wordmark or brand lettering.
+
+`30-research/video-01/real-things.json` (agent written once per film from pages looked at in the browser pane;
+`real-things` and `shot-check` read it):
+
+```json
+{"things": [{"id": "R01", "name": "the maker's first shock-resistant watch", "kind": "product",
+  "recognised_by": "an eight-sided bezel round a square face, four round buttons under raised shoulders, a ribbed resin strap",
+  "proportions": "the case about as wide as it is tall; the face a little under half the case's width",
+  "colours": "matt black resin, a red rule round the face, grey liquid-crystal digits",
+  "lettering": "the model name in small capitals above the face, written here exactly as it reads",
+  "sources": ["https://... the maker's own page", "https://... a museum's record"],
+  "looked_at": "2026-12-06, in the browser pane",
+  "shown_as": "reference_drawing",
+  "reference_drawing": "60-visuals/video-01/reference-drawings/R01.png",
+  "compared": {"at": "...", "how": "...", "differences": "none seen", "sha256": "...", "file": "..."}}]}
+```
+
+`shown_as` is `reference_drawing` (an accurate drawn model of it, made with the drawing tool and compared with the
+real thing), `plain_lettering` (its name set in the film's own lettering, with no mark), `described_only` (the picture
+shows the kind of thing and claims no more) or `not_shown`. `recognised_by` (eight words or more) and `sources` are
+required. A `reference_drawing` is a file of this run and carries `compared`, written by `real-things --compared` and
+tied to the file's hash: a drawing changed afterwards asks for a new comparison. A film that shows no real thing says
+so in the same file: `{"things": [], "none_because": "five words or more"}`. The question is asked once of every film
+(`real_things_not_considered`), and it is never a reason to add a brand or a product to a scene.
 
 `STUDIO/data/films-ledger.json` (written at release, read when a film is cast, 00 §6):
 `{"what", "across": ["what repeated across the films without being chosen again", ...], "films": [{"run", "video",

@@ -95,9 +95,14 @@ class StoryLengthTests(base.StaticStudioTests):
         self.assertEqual(lock['story_size'], {'treatment': 'T1', 'movements_minutes': 10.0, 'candidate': 'T1',
                                               'natural_minutes': [8, 12]})
         ll = read(vd / 'length-lock.json')
-        self.assertEqual((ll['mode'], ll['rule']), ('story', self.load_core().STORY_LENGTH_RULE))
+        core = self.load_core()
+        # the story's own length is an estimate until the narration exists: the lock says so and gives a range
+        self.assertEqual((ll['mode'], ll['basis']), ('story', 'estimate'))
+        self.assertEqual(ll['rule'], core.STORY_LENGTH_RULE + ' ' + core.ESTIMATE_LENGTH_RULE)
+        self.assertEqual(len(ll['expected_range_s']), 2)
+        self.assertLess(ll['expected_range_s'][0], ll['expected_range_s'][1])
         self.assertTrue(cli('direction-lock', '--run', self.run, '--video', 1)['ok'])
-        self.assertEqual(read(vd / 'direction-lock.json')['planning_rules'], 8)
+        self.assertEqual(read(vd / 'direction-lock.json')['planning_rules'], 9)
 
     def test_a_story_length_follows_the_written_story_until_something_is_recorded(self):
         vd, _doc, _first = self.planned()

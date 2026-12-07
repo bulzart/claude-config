@@ -1,0 +1,23 @@
+{
+ "about": "A paper exercise of 2026-12-06: what a director decides for this recorded plan under planning rules 9 (a real drawing has the standing of a still and a take; the image model is never asked to paint an arrow, a chart or a time line; each beat says how its delivery is reached). The plan itself is the exercise recorded on 2026-11-24, unchanged; these are the answers the shot check and the plan check now ask for. Nothing was generated, drawn or recorded for it, and nobody looked at the real things it shows: `real_things_note` says what a production does.",
+ "shots": {
+  "S6": {
+   "ground": {
+    "color": "#20262b",
+    "paper": 0.35
+   },
+   "diagram_or_overlay": "three chalk builds, each on its spoken step: a wave drawn left to right that dies away within a few crests in thick fluid; the same wave drawn again while a small arrow of added energy feeds each crest, so it holds its height; then a larger arrow, and the wave grows until rings spread from the coil by themselves with no wave coming in",
+   "why": "The idea is a process in three states, and the third only means something if the viewer sees the same wave change as the energy grows. That is a build, not a picture: a drawn scene on a dark board, in chalk strokes, with no generated image under it."
+  }
+ },
+ "beats": {
+  "B03": {
+   "narration_direction": "Quick and bright through the idea, a young man seeing it at once; then slower and exact for the consequence he predicts",
+   "pace_relative": "faster",
+   "level_relative": "same",
+   "energy_relative": "livelier",
+   "delivery_plan": "Short running sentences carry the idea, with one question the narrator asks himself. The prediction is one longer sentence that ends on its consequence, which slows him by its shape alone. A single cue for quiet wonder on the prediction line only if this narrator's record shows that it changes anything; untried, the sentence is left to do it."
+  }
+ },
+ "real_things_note": "The inner ear is a real thing a viewer can check: the coil's two and a half turns, the strip unrolled along a keyboard, the outer hair cell at its three lengths. A production looks at an anatomy plate in the browser and makes each as a reference drawing compared beside it, so the image model is never left to invent anatomy. No such drawing exists for this recorded exercise, so the test harness uses a stand-in that says so."
+}

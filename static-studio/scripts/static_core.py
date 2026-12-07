@@ -1559,6 +1559,118 @@ def length_intent_path(vd):
     return vd / 'length-intent.json'
 
 
+# The length before the voice exists is an estimate; the recording is the film's real length (the owner, 2026-12-06:
+# "Plan the story professionally. Record it naturally. Build the exact timeline from reality."). A lock written for the
+# story's own length or the standard length from that day says basis "estimate": no gate holds the script, the
+# narration or the export to its seconds. What is checked before recording is substance, which no pace changes: the
+# script's words against the words this niche's films carry. The owner's own minutes (--mode own), and every lock
+# written before, stay a commitment and are checked as they were.
+ESTIMATE_LENGTH_RULE = ("An estimate until the narration exists: the recorded voice sets the film's length and its "
+                        'exact timeline (03). Nothing is cut, sped up, held silent or padded to reach this number.')
+LENGTH_SUBSTANCE_SHARE = 0.85      # a starting point: under this share of the niche's shortest film, in words, say so
+
+
+def length_is_estimate(lock):
+    return (lock or {}).get('basis') == 'estimate'
+
+
+def owner_words_for(rd, video, measure):
+    """The owner's own words on record for one craft choice (craft-choices.json: measure, why, user_words), or ''."""
+    for c in read_json(craft_choices_path(rd, video)).get('choices') or []:
+        if (isinstance(c, dict) and str(c.get('measure') or '').strip() == measure
+                and n_words(c.get('user_words')) >= 2 and n_words(c.get('why')) >= MIN_CRAFT_WORDS):
+            return str(c['user_words']).strip()
+    return ''
+
+
+def length_reconciliation(lock, voice, run_name, script_words, duration_s, wpm, overall_wpm):
+    """After recording: the narration's real length beside what was estimated for these words before a voice existed,
+    with the difference split by cause (the pace while speaking, the gaps and pauses, the script's size against the
+    lock's words). Facts for the examination (03): a real length outside the estimate is investigated and said in the
+    review; nothing is cut, sped up, held silent or padded to reach a number. None for a committed length."""
+    if not length_is_estimate(lock) or not duration_s or not script_words:
+        return None
+    est = length_estimate(script_words, lock, voice, None, exclude_run=run_name)
+    plan_pace = float(lock.get('pace_wpm') or 0)
+    speaking_s = script_words * 60 / wpm if wpm else None
+    out = {'real_s': round(float(duration_s), 1), 'estimate': est,
+           'outside_estimate': bool(est and not est['low_s'] <= duration_s <= est['high_s']),
+           'difference_from_estimate_s': (round(duration_s - (est['low_s'] + est['high_s']) / 2, 1) if est else None),
+           'causes': {
+               'pace_while_speaking': {'planned_wpm': plan_pace or None, 'real_wpm': wpm,
+                                       'seconds': (round(script_words * 60 * (1 / wpm - 1 / plan_pace), 1)
+                                                   if wpm and plan_pace else None)},
+               'gaps_and_pauses': {'real_s': round(duration_s - speaking_s, 1) if speaking_s else None,
+                                   'real_share': round(1 - speaking_s / duration_s, 3) if speaking_s else None,
+                                   'references_share': {v: p.get('pause_share') for v, p in
+                                                        ((lock.get('pace_profile') or {}).get('references') or {}).items()
+                                                        if isinstance(p, dict)} or None},
+               'script_size': {'words_recorded': int(script_words), 'words_the_lock_was_written_for': lock.get('target_words'),
+                               'seconds': (round((script_words - float(lock['target_words'])) * 60 / overall_wpm, 1)
+                                           if lock.get('target_words') and overall_wpm else None)}},
+           'references_durations_s': lock.get('reference_durations_s') or None,
+           'what_follows': 'The recording is the film\'s length. Outside the estimate: say why under a Length heading in '
+                           'the editorial review (which cause, and whether the story is whole). Never shorten the film, '
+                           'cut story, speed the voice, add silence or pad to reach the estimate.'}
+    return out
+
+
+def length_estimate(words, lock, voice=None, measured=None, extra_s=0.0, exclude_run=None):
+    """How long these words are likely to run, as a range and never a point: at this narration's own measured pace
+    once part of it is recorded; else at the paces the picked narrator spoke at in earlier films (the shared voice
+    record); else at the paces of the niche's references. Whole-narration paces (words over the full length, gaps
+    included), so the voice's ordinary breathing is inside the estimate. extra_s: decided holds and cue time."""
+    lock = lock or {}
+    refs = [(float(p['overall_wpm']), f'reference {v}') for v, p in
+            ((lock.get('pace_profile') or {}).get('references') or {}).items()
+            if isinstance(p, dict) and p.get('overall_wpm')]
+    hist = []
+    if (voice or {}).get('voice_id'):
+        own, _ = voice_entries(voice.get('voice_id'), voice.get('model_id'), voice.get('settings'))
+        hist = [(float(r['overall_wpm']), f'this narrator in {r["run"]}') for r in voice_paces(own)
+                if r.get('overall_wpm') and r.get('run') != exclude_run]
+    if (measured or {}).get('overall_wpm'):
+        src, slack, basis = [(float(measured['overall_wpm']), 'this narration, measured')], 0.02, 'measured'
+    elif hist:
+        src, slack, basis = hist, 0.03, 'narrator_history'
+    elif refs:
+        src, slack, basis = refs, 0.05, 'references'
+    else:
+        pace = float(lock.get('pace_wpm') or 0)
+        if not pace or not words:
+            return None
+        src, slack, basis = [(pace * 0.92, 'the planning pace, less ordinary gaps')], 0.08, 'planning_pace'
+    if not words:
+        return None
+    fast, slow = max(v for v, _ in src), min(v for v, _ in src)
+    low, high = words * 60 / fast * (1 - slack) + extra_s, words * 60 / slow * (1 + slack) + extra_s
+    return {'low_s': round(low), 'high_s': round(high), 'basis': basis,
+            'paces_words_a_minute_overall': [{'wpm': round(v, 1), 'from': f} for v, f in src],
+            'says': f'about {_mmss(low)} to {_mmss(high)}'}
+
+
+def length_substance(words, lock):
+    """The script's words beside the words this niche's films carry (the lock's references): the measure of substance
+    no narrator's pace changes. {} when the lock names no reference with a word count."""
+    ref = {v: int(p['words']) for v, p in ((lock or {}).get('pace_profile') or {}).get('references', {}).items()
+           if isinstance(p, dict) and p.get('words')}
+    if not words:
+        return {}
+    if not ref:
+        # no reference has a word count here (no transcript): the words the estimate was written for stand in
+        planned = int((lock or {}).get('target_words') or 0)
+        if not planned:
+            return {}
+        return {'script_words': int(words), 'references_words': None, 'planned_words': planned,
+                'compared_with': 'the words this length was estimated from (no reference has a word count here)',
+                'floor_words': planned, 'ceiling_words': planned, 'share_of_shortest': round(words / planned, 2),
+                'under': words < LENGTH_SUBSTANCE_SHARE * planned, 'over': words > 1.25 * planned}
+    lo, hi = min(ref.values()), max(ref.values())
+    return {'script_words': int(words), 'references_words': ref, 'compared_with': 'the shortest reference',
+            'floor_words': lo, 'ceiling_words': hi, 'share_of_shortest': round(words / lo, 2),
+            'under': words < LENGTH_SUBSTANCE_SHARE * lo, 'over': words > 1.25 * hi}
+
+
 STORY_LENGTH_RULE = ('The story set this length. Before narration is recorded the director re-locks it to the story\'s '
                      'real size, with the reason (kept in history); once narration exists, a new length is the user\'s '
                      'decision.')
@@ -1842,6 +1954,13 @@ def cmd_length(args):
         if prev_lock and words_now:
             lock['story_size']['script_words'] = words_now
         lock['rule'] = STORY_LENGTH_RULE
+    if args.mode in ('story', 'standard'):
+        # an estimate: the real narration sets the film's length and its exact timeline (03)
+        est = length_estimate(lock.get('target_words') or 0, lock)
+        lock.update({'basis': 'estimate',
+                     'rule': (STORY_LENGTH_RULE + ' ' if story else '') + ESTIMATE_LENGTH_RULE,
+                     'expected_range_s': [est['low_s'], est['high_s']] if est else None})
+    estimate = length_is_estimate(lock)
     write_json(lockfile, lock)
     st['selected_niche'] = effective_niche
     st['video_count'] = max(st.get('video_count', 0), int(args.video))
@@ -1860,8 +1979,17 @@ def cmd_length(args):
           'pace_wpm': pace_wpm, 'pace_wpm_source': pace_wpm_source, 'per_ref_wpm': per_ref_wpm,
           'pace_profile': pace_profile, 'target_words': target_words, 'target_words_speech_only': speech_only_words,
           **({'story_size': lock['story_size']} if story else {}),
-          'guidance': (f'Script, beat map, narration, timeline and export must respect this exact locked target. '
-                       f'{wpm_note}. {words_note}plan-check forecasts the real length from the voice\'s own measured '
+          'basis': lock.get('basis') or 'commitment', 'expected_range_s': lock.get('expected_range_s'),
+          'guidance': ((f'An estimate, not a commitment: about {_mmss(target)}'
+                        + (f' (likely {_mmss(lock["expected_range_s"][0])} to {_mmss(lock["expected_range_s"][1])})'
+                           if lock.get('expected_range_s') else '')
+                        + '. Plan the story professionally, record it naturally, build the exact timeline from the '
+                          'real narration: the recording sets the film\'s length, and nothing is written, cut, sped '
+                          'up, held silent or padded to reach this number. Before recording, the script is judged as '
+                          'a story and by its words beside this niche\'s films (plan-check: length). '
+                        if estimate else
+                        'Script, beat map, narration, timeline and export must respect this exact locked target. ')
+                       + f'{wpm_note}. {words_note}plan-check forecasts the real length from the voice\'s own measured '
                        'pace and gaps once its first part is measured.'
                        + (' The story set this length: when the first whole draft shows another size, re-lock to it '
                           'before narration (length --mode story --minutes N --revise "why"); never pad or squeeze '
@@ -1897,6 +2025,217 @@ PAUSE_PERFORMANCE_FIELDS = (('pause_landing', 'needs_how_the_line_lands'),
 TAG_BAND_CATALOGUE = (0.5, 1.5)
 TAG_BAND_PAUSE_UNKNOWN_S = (1.0, 3.0)
 TAG_BAND_DELIVERY_S = (-0.3, 0.6)
+
+# What each narrator really does with a cue, a pause mark and punctuation, kept across films (05, "What works on this
+# voice"). The catalogue says what ElevenLabs documents; this file says what was measured, and heard, on our voices.
+# A cue is never assumed to work because the catalogue lists it (the owner, 2026-12-06).
+VOICE_CUES_FILE = Path(os.environ.get('STATIC_STUDIO_VOICE_CUES') or (ROOT / 'data' / 'voice-cues.json'))
+VOICE_OBS_KEEP = 40            # observations kept per cue and narrator: the newest
+CUE_TIER_WORDS = {
+    'works_here': 'measured on this narrator: it did what it asks',
+    'no_effect_here': 'measured on this narrator: no clear change',
+    'opposite_here': 'measured on this narrator: the opposite of what it asks',
+    'mixed_here': 'measured on this narrator: it worked in some places and not in others',
+    'only_ears_can_tell': 'used on this narrator, on no axis a number can judge: a person has to hear it',
+    'other_settings': 'tried on this voice with another model or settings only',
+    'documented_untried': 'documented by ElevenLabs, never tried on this narrator',
+    'custom_untried': 'a custom wording ElevenLabs does not list, never tried on this narrator'}
+
+
+def voice_key(voice_id, model_id=None, settings=None):
+    """One narrator as recorded: the voice, the model and v4's two settings. A cue's effect belongs to that set-up."""
+    s = settings or {}
+
+    def g(v):
+        try:
+            return f'{float(v):g}'
+        except (TypeError, ValueError):
+            return '-'
+    return '|'.join([str(voice_id or '-'), str(model_id or 'eleven_v4'), g(s.get('stability')),
+                     g(s.get('similarity_boost'))])
+
+
+def voice_record(path=None):
+    d = read_json(path or VOICE_CUES_FILE)
+    if not isinstance(d, dict) or not isinstance(d.get('voices'), dict):
+        d = {'voices': {}}
+    return d
+
+
+def voice_entries(voice_id, model_id=None, settings=None, record=None):
+    """(this exact set-up's entry or {}, the same voice's entries under another model or other settings)."""
+    rec = record if record is not None else voice_record()
+    key = voice_key(voice_id, model_id, settings)
+    own = rec['voices'].get(key) or {}
+    others = [v for k, v in rec['voices'].items() if k != key and k.split('|')[0] == str(voice_id or '-')]
+    return own, others
+
+
+def cue_key(tag):
+    return '[' + ' '.join(str(tag).strip().strip('[]').lower().split()) + ']'
+
+
+def cue_evidence(tag, own=None, others=()):
+    """What is known about one cue on the locked narrator: how often it measured as asked, flat or opposite, what a
+    person heard, where it stood. The tier is a reading aid over those counts, never a threshold: a cue that worked
+    once may fail in another place, and one no number can judge (dry, wry, warm) is settled by ears alone."""
+    key = cue_key(tag)
+    cat = classify_tag(key[1:-1])
+
+    def rows(entry):
+        return list((((entry or {}).get('cues') or {}).get(key) or {}).get('observations') or [])
+
+    def tally(obs):
+        c = {}
+        for o in obs:
+            c[str(o.get('result'))] = c.get(str(o.get('result')), 0) + 1
+        return c
+    here, elsewhere = rows(own), [o for e in others or () for o in rows(e)]
+    t = tally(here)
+    good = t.get('as_asked', 0) + t.get('achieved', 0)
+    flat = t.get('no_clear_change', 0) + t.get('short', 0)
+    bad = t.get('opposite', 0)
+    if here:
+        tier = ('opposite_here' if bad and bad >= good else 'mixed_here' if good and (bad or flat) else
+                'works_here' if good else 'no_effect_here' if flat else 'only_ears_can_tell')
+    elif elsewhere:
+        tier = 'other_settings'
+    else:
+        tier = ('custom_untried' if cat.get('pipeline_status') == 'custom' or cat.get('documented') is False
+                else 'documented_untried')
+    heard = [o['heard'] for o in here if o.get('heard')]
+    listened = bool(heard and isinstance(heard[-1], dict) and heard[-1].get('verdict') in ('works', 'no_effect', 'wrong'))
+    if listened:
+        # a person's ears outrank a figure: the latest listening decides the tier
+        tier = {'works': 'works_here', 'no_effect': 'no_effect_here', 'wrong': 'opposite_here'}[heard[-1]['verdict']]
+    tried = [o['changed'] for o in here if isinstance(o.get('changed'), bool)]
+    says = CUE_TIER_WORDS[tier]
+    if tier == 'no_effect_here' and any(tried) and not listened:
+        # set against the same line without it, the line did change, only not on the figure the cue's word names:
+        # no number may call that nothing
+        tier = 'only_ears_can_tell'
+        says = ('on this narrator the line changed with it, though not on the figure its word names: a person has '
+                'to hear what it does')
+    return {'tag': key, 'tier': tier, 'says': says, 'measured_here': t or None,
+            'observations': len(here), 'heard_by_a_person': heard or None,
+            # set against the same line without the cue: did the line change at all, beyond what two takes of one
+            # request differ by? (that it changed says nothing of whether it is better to hear)
+            'changed_the_line': {'yes': sum(tried), 'no': len(tried) - sum(tried)} if tried else None,
+            'other_settings': tally(elsewhere) or None,
+            'where': sorted({str(o.get('where')) for o in here if o.get('where')}) or None,
+            'notes': [str(o['note']) for o in here if o.get('note')][-3:] or None}
+
+
+def script_cue_evidence(tags, voice):
+    """Every cue of a script beside what is known about it on the narrator the voice lock names (plan-check, the tts
+    dry run): rows, and the plain sentences worth a director's eye (a cue this narrator has ignored or turned round,
+    cues never tried on them). Evidence to plan with, never a refusal."""
+    v = voice or {}
+    own, others = voice_entries(v.get('voice_id'), v.get('model_id'), v.get('settings')) if v.get('voice_id') else ({}, [])
+    rows, seen, notes = [], {}, []
+    for t in tags or []:
+        key = cue_key(t.get('tag'))
+        ev = seen.get(key) or seen.setdefault(key, cue_evidence(key, own, others))
+        rows.append({'line': t.get('line'), **ev})
+    for key, ev in seen.items():
+        lines = ', '.join(str(r['line']) for r in rows if r['tag'] == key)
+        if ev['tier'] in ('no_effect_here', 'opposite_here', 'mixed_here'):
+            notes.append(f'{key} ({lines}): {ev["says"]} ({ev["measured_here"]}'
+                         + (f'; where: {", ".join(ev["where"])}' if ev.get('where') else '')
+                         + '). Place it where it worked, word the line to carry the moment, or choose another cue')
+    untried = sorted(k for k, ev in seen.items() if ev['tier'] in ('documented_untried', 'custom_untried', 'other_settings'))
+    if untried and v.get('voice_id'):
+        notes.append('never tried on this narrator: ' + ', '.join(untried) + '. The calibration part carries each of them '
+                     'once, so they are measured before the whole narration is paid for (05)')
+    return rows, notes
+
+
+def voice_record_wanted(rd):
+    """Only a production under STUDIO/runs writes the shared record: an exercise in a temporary folder never does."""
+    if os.environ.get('STATIC_STUDIO_VOICE_CUES'):
+        return True
+    try:
+        Path(rd).resolve().relative_to((ROOT / 'runs').resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _cue_moved(outcome):
+    """One short phrase for what a cue's line did against the take's usual line."""
+    parts = []
+    for a in (outcome or {}).get('axes') or []:
+        if a.get('change') is not None:
+            parts.append(f'{a.get("measure")} {a["change"]:+g} (asked {a.get("asked")})')
+    if (outcome or {}).get('measured_s') is not None:
+        parts.append(f'pause {outcome["measured_s"]:g} s' + (f' of {outcome["planned_s"]:g} s planned'
+                                                             if outcome.get('planned_s') is not None else ''))
+    return '; '.join(parts) or None
+
+
+def voice_record_update(setup, run_name, video, observations=None, rhythm=None, pace=None, name=None, path=None,
+                        source='narration-measure', pauses=None):
+    """Add one narration's evidence to the shared record of its narrator: each cue's result (once per take and line),
+    the rhythm by punctuation and the pace of that narration, and from a trial the silence each way of pausing left
+    (once per take and join). Returns what was written."""
+    path = Path(path or VOICE_CUES_FILE)
+    rec = voice_record(path)
+    key = voice_key(setup.get('voice_id'), setup.get('model_id'), setup.get('settings'))
+    e = rec['voices'].setdefault(key, {'voice_id': setup.get('voice_id'), 'model_id': setup.get('model_id') or 'eleven_v4',
+                                       'settings': setup.get('settings') or {}})
+    if name:
+        e['name'] = name
+    added = 0
+    for o in observations or []:
+        ck = cue_key(o.get('tag'))
+        slot = e.setdefault('cues', {}).setdefault(ck, {'observations': []})
+        mark = (o.get('take'), o.get('line'), o.get('run') or run_name)
+        if any((x.get('take'), x.get('line'), x.get('run')) == mark for x in slot['observations']):
+            continue
+        slot['observations'].append({k: v for k, v in {
+            'date': str(o.get('measured_at') or now())[:10], 'run': o.get('run') or run_name, 'video': video,
+            'line': o.get('line'), 'where': o.get('where'), 'result': o.get('result'), 'moved': o.get('moved'),
+            'take': o.get('take'), 'source': o.get('source') or source, 'heard': o.get('heard'),
+            'changed': o.get('changed'), 'note': o.get('note')}.items() if v is not None})
+        slot['observations'] = slot['observations'][-VOICE_OBS_KEEP:]
+        added += 1
+    if rhythm and rhythm.get('by_mark'):
+        e.setdefault('rhythm', {})[run_name] = {**rhythm, 'date': now()[:10]}
+    if pace and pace.get('wpm'):
+        e.setdefault('pace', {})[run_name] = {**pace, 'date': now()[:10]}
+    paused = 0
+    for o in pauses or []:
+        slot = e.setdefault('pause_techniques', {}).setdefault(str(o.get('technique')), {'observations': []})
+        mark = (o.get('take'), o.get('join'), run_name)
+        if any((x.get('take'), x.get('join'), x.get('run')) == mark for x in slot['observations']):
+            continue
+        slot['observations'].append({k: v for k, v in {
+            'date': now()[:10], 'run': run_name, 'video': video, 'take': o.get('take'), 'join': o.get('join'),
+            'after': o.get('after'), 'gap_s': o.get('gap_s'), 'basis': o.get('basis'),
+            'full_stop_here_s': o.get('full_stop_here_s'), 'over_full_stop_s': o.get('over_full_stop_s'),
+            'source': source}.items() if v is not None})
+        slot['observations'] = slot['observations'][-VOICE_OBS_KEEP:]
+        paused += 1
+    rec.setdefault('title', 'What each narrator really does with a cue, a pause and punctuation (measured and heard)')
+    rec['updated'] = now()[:10]
+    write_json(path, rec)
+    return {'file': str(path), 'voice': key, 'cue_observations_added': added, 'pause_observations_added': paused,
+            'rhythm': bool(rhythm and rhythm.get('by_mark')), 'pace': bool(pace and pace.get('wpm'))}
+
+
+def voice_rhythm(entry):
+    """The fullest rhythm profile a narrator's entry holds (the narration with the most words), or {}."""
+    best = {}
+    for prof in ((entry or {}).get('rhythm') or {}).values():
+        if isinstance(prof, dict) and (prof.get('words') or 0) >= (best.get('words') or 0):
+            best = prof
+    return best
+
+
+def voice_paces(entry):
+    """A narrator's measured paces across narrations: [{run, wpm, overall_wpm, words}], newest last."""
+    rows = [{'run': k, **v} for k, v in ((entry or {}).get('pace') or {}).items() if isinstance(v, dict) and v.get('wpm')]
+    return sorted(rows, key=lambda r: str(r.get('date') or ''))
 
 
 def strip_tags(text):
@@ -2084,7 +2423,7 @@ def script_pause_plan(lines):
                 if n_words(row.get(field)) < MIN_NOTE_WORDS:
                     issues.append(f'pause_{lid}_{issue}')
         plan.append({'line': lid, 'index': i + 1, 'via': via, 'form': form, 'seconds': seconds,
-                     'residual_of_tag': residual,
+                     'residual_of_tag': residual, 'ends_on': _rhythm_mark(strip_tags(row.get('text') or '')),
                      'total_s': seconds if form == 'total' else None,
                      'added_s': seconds if form == 'added' else None,
                      'purpose': str(row.get('pause_purpose') or '').strip() or None,
@@ -2397,6 +2736,24 @@ def hold_signals(plan):
                        'not from its place in the film')
         elif len(set(secs)) == 1:
             out.append(f'every planned pause is {secs[0]:g} s: check that each length comes from its own moment')
+    # How the silences are made, as a set (05, "The order of choice for a pause"): an edit hold is silence with no
+    # breath in it. A place to look, never a count: a film may rightly hold all its silences in the edit.
+    edits = [p for p in plan if p.get('via') == 'edit' and not p.get('residual_of_tag')]
+    if len(plan) >= 2 and len(edits) == len(plan):
+        out.append('every planned silence (' + ', '.join(str(p['line']) for p in plan) + ') is an edit hold: is none of '
+                   'them a breath the narrator would take? A pause that belongs to the performance (a beat inside a '
+                   'thought, a landing that should sound like the voice\'s own stop) is performed where this narrator '
+                   'has shown it can (voice-cues); the edit hold is for time the picture or the moment needs')
+    # One silence is realised once (the owner, 2026-12-06: no artificial hold stacked on a natural gap). A line that
+    # ends on an ellipsis or a dash is already paused by the voice; silence written as added on top of it (the older
+    # pause_after_s) lands on that pause. Written as the whole silence wanted (pause_total_s), the edit adds only what
+    # the voice did not give.
+    stacked = [p for p in plan if p.get('via') == 'edit' and p.get('form') == 'added'
+               and p.get('ends_on') in ('ellipsis', 'dash')]
+    for p in stacked:
+        out.append(f'{p["line"]} ends on {"an ellipsis" if p["ends_on"] == "ellipsis" else "a dash"}, which this voice '
+                   f'already pauses on, and {p["seconds"]:g} s of silence is added on top of it: write the whole silence '
+                   'wanted there (pause_total_s), so the edit adds only what the voice did not give')
     return out
 
 
@@ -2527,7 +2884,7 @@ def picture_looks_path(rd, video):
 
 
 # A look's own issue categories beyond the content reviews': a person the picture's prompt does not ask for.
-LOOK_CATEGORIES = ('excluded_theme', 'people_not_asked_for')
+LOOK_CATEGORIES = ('excluded_theme', 'people_not_asked_for', 'inaccurate_real_thing')
 NOBODY_SEEN = re.compile(r'(?i)\s*(none|no one|nobody|no people|no person|no-one)\b[\s\S]*')
 
 
@@ -2908,6 +3265,8 @@ def cmd_content_review(args):
         problems, saved = [], 0
         prov_ = still_provenance_by_file(rd, args.video)
         clips_ = read_json(artifact_path(rd, args.video, 'clips')).get('clips') or {}
+        shots_ = {str(s.get('id')): s for s in read_json(artifact_path(rd, args.video, 'shot-plan')).get('shots') or []
+                  if isinstance(s, dict)}
         for k, lk in enumerate(looks, 1):
             f = _run_file(rd, (lk or {}).get('file'))
             if not f.is_file():
@@ -2939,11 +3298,26 @@ def cmd_content_review(args):
             elif pq and not NOBODY_SEEN.fullmatch(ppl) and (res != 'issue' or lk.get('category') != 'people_not_asked_for'):
                 problems.append(f'look_{k}_someone_appears_that_its_prompt_does_not_ask_for:result_issue,_category_'
                                 'people_not_asked_for_(the_still_is_remade,_never_patched)')
+            # A picture of a real thing (its shot says so: shows_real) is also looked at beside the real thing's
+            # reference drawing and notes: is it what a viewer knows the thing by? An inaccurate one is an issue; it
+            # is remade or the thing is drawn, never accepted because the model produced it.
+            shot_ = shots_.get(str((crec or prov_.get(_pkey(f)) or {}).get('shot_id'))) or {}
+            real_ = [str(x) for x in shot_.get('shows_real') or []] if isinstance(shot_.get('shows_real'), list) else []
+            acc = lk.get('accuracy') if isinstance(lk.get('accuracy'), dict) else {}
+            if real_:
+                if not isinstance(acc.get('matches'), bool) or n_words(acc.get('note')) < MIN_NOTE_WORDS:
+                    problems.append(f'look_{k}_must_say_whether_the_real_thing_is_shown_accurately(accuracy:{{"matches":'
+                                    f'true|false,"note":what_was_compared}}):' + ','.join(real_))
+                elif acc['matches'] is False and (res != 'issue' or lk.get('category') != 'inaccurate_real_thing'):
+                    problems.append(f'look_{k}_an_inaccurate_real_thing_is_an_issue:result_issue,_category_'
+                                    'inaccurate_real_thing_(remade_or_drawn,_never_accepted)')
             if not problems:
                 data['looks'][_pkey(f)] = {'file': str(f), 'sha256': file_sha256(f), 'result': res,
                                            'note': lk.get('note'), 'category': lk.get('category'), 'looked_at': now(),
                                            'never_show_checked': bool(ruled_out),
                                            'themes_sha256': canonical_sha(ruled_out),
+                                           **({'accuracy': {'matches': acc['matches'], 'note': acc.get('note')},
+                                               'real_things': real_} if real_ else {}),
                                            **({'people': ppl, 'people_question': pq} if pq else {}),
                                            **({'kind': 'clip', 'take_sha256': crec.get('raw_sha256'), 'people': ppl}
                                               if crec else {})}
@@ -5113,7 +5487,11 @@ def beat_map_facts(rd, video, lines=None, target=None):
     beats = read_json(vd / 'beat-map.json')
     issues = []
     themes_bm = excluded_themes(rd, video)
-    if beats.get('target_length_s') != target:
+    # Under an estimated length (03) the beat map plans the story by its lines, not by seconds: a beat may say roughly
+    # how long it expects to run, or nothing, and nothing has to add up to a number before the voice exists. The exact
+    # times come from the recording (retime-shots writes them to the edit plan).
+    estimate = length_is_estimate(read_json(vd / 'length-lock.json'))
+    if not estimate and beats.get('target_length_s') != target:
         issues.append('beat_map_target_differs_from_locked_length')
     timing = beats.get('beats') or []
     if not timing:
@@ -5121,15 +5499,27 @@ def beat_map_facts(rd, video, lines=None, target=None):
     cursor_s, cursor_line = 0.0, 0
     for n, beat in enumerate(timing, 1):
         try:
-            start, end = float(beat['start_s']), float(beat['end_s'])
             lstart, lend = int(beat['line_start']), int(beat['line_end'])
-            if abs(start - cursor_s) > 0.5 or end <= start:
-                issues.append(f'beat_{n}_time_gap_overlap_or_negative')
+            if estimate and beat.get('start_s') is None and beat.get('end_s') is None:
+                start = end = cursor_s
+            else:
+                start, end = float(beat['start_s']), float(beat['end_s'])
+                if (not estimate and abs(start - cursor_s) > 0.5) or end <= start:
+                    issues.append(f'beat_{n}_time_gap_overlap_or_negative')
             if lstart != cursor_line + 1 or lend < lstart or lend > len(lines):
                 issues.append(f'beat_{n}_line_coverage_gap_or_overlap')
             for key in ('narrative_job',) + BEAT_DIRECTION_KEYS:
                 if not str(beat.get(key) or '').strip():
                     issues.append(f'beat_{n}_missing_{key}')
+            # How the voice gets there is decided with the beat, before anything is recorded (planning rules 9): what
+            # the delivery is against the film's usual, and what carries it. Presence and form only: which register
+            # a beat needs, and whether a cue helps it, is the director's reading of the story.
+            for key, allowed in (('level_relative', LEVEL_RELATIVE), ('energy_relative', ENERGY_RELATIVE)):
+                if beat.get(key) not in (None, '') and str(beat.get(key)).strip().lower() not in allowed:
+                    issues.append(f'beat_{beat.get("id")}_{key}_is_not_one_of_' + '_'.join(allowed))
+            if n_words(beat.get('delivery_plan')) < 8:
+                issues.append(f'beat_{beat.get("id")}_needs_its_delivery_plan:what_gets_the_voice_there_(the_sentences_'
+                              'shape,_punctuation,_a_named_cue,_a_performed_pause,_or_the_voice_alone_and_why)')
             btxt = ' '.join(str(beat.get(k) or '') for k in ('narrative_job', 'key_moment') + BEAT_DIRECTION_KEYS)
             btxt += ' ' + ' '.join(str(v) for v in (beat.get('significance') or {}).values() if isinstance(v, str))
             for label, ph in theme_hits(btxt, themes_bm):
@@ -5139,7 +5529,7 @@ def beat_map_facts(rd, video, lines=None, target=None):
             cursor_s, cursor_line = end, lend
         except (TypeError, ValueError, KeyError):
             issues.append(f'beat_{n}_bad_structure')
-    if timing and target is not None and (abs(cursor_s - target) > 1 or cursor_line != len(lines)):
+    if timing and target is not None and ((not estimate and abs(cursor_s - target) > 1) or cursor_line != len(lines)):
         issues.append('beats_do_not_cover_all_time_and_lines')
     issues += beat_dependency_issues(timing, lines)
     issues += beat_significance_issues(timing, lines)
@@ -5641,7 +6031,7 @@ def clip_source_issues(rd, video, lock, shots, sid, given, label, stills_now=Non
     if rec.get('file_sha256') and sha != rec['file_sha256']:
         out.append(f'{label}_still_changed_after_the_generator_made_it')
     if rec:
-        fp = hashlib.sha256(_norm(src.get('frame_prompt') or src.get('prompt')).encode('utf-8')).hexdigest()
+        fp = hashlib.sha256(_norm(shot_picture_words(src)).encode('utf-8')).hexdigest()
         if rec.get('frame_prompt_sha256') != fp and not reapproved_for(lock, 'stills'):
             out.append(f'{label}_still_shows_an_older_shot_prompt')
         if not media_current(lock, 'stills', rec.get('production_rev')):
@@ -6076,6 +6466,10 @@ def media_gate(job, kind, engine=None):
             if s.get('reuses'):
                 iss.append(f'item_{i}_shot_{s.get("id")}_is_a_callback_of_{s.get("reuses")}_nothing_to_generate')
                 continue
+            if ground_of(s) is not None:
+                iss.append(f'item_{i}_shot_{s.get("id")}_is_a_drawn_scene:its_paper_is_made_by_ground-stills,'
+                           'never_by_the_image_model')
+                continue
             fp = _norm(s.get('frame_prompt') or s.get('prompt'))
             if not fp or fp not in _norm(it.get('prompt')):
                 iss.append(f'item_{i}_prompt_does_not_carry_shot_{s.get("id")}_frame_prompt')
@@ -6129,6 +6523,12 @@ def media_gate(job, kind, engine=None):
         prov = read_json(artifact_path(rd, n, 'clips')).get('clips') or {}
         eplan = read_json(artifact_path(rd, n, 'edit'))
         in_edit = {str(s.get('id')): s for s in eplan.get('shots') or []}
+        # Under an estimated length the exact timeline exists only once the real narration has timed the shots
+        # (retime-shots writes the edit plan): a take for the film is a timed asset and waits for it, so no take's
+        # length is decided on a guess of the voice (03). A motion pilot is evidence, not a shot, and is made earlier.
+        if length_is_estimate(read_json(video_dir(rd, n) / 'length-lock.json')) and not in_edit:
+            iss.append('takes_wait_for_the_real_narration:the_shots_are_not_timed_to_it_yet(retime-shots);'
+                       'a_motion_pilot_may_be_made_before')
         for i, it in enumerate(items, 1):
             s = shots.get(str(it.get('shot_id') or it.get('id') or ''))
             if not s:
@@ -6678,11 +7078,15 @@ def stills_facts(rd, video):
         rec, rec_path = recs[-1][1], recs[-1][2]
         if rec.get('file_sha256') and file_sha256(Path(rec_path)) != rec['file_sha256']:
             touched.append(sid)
-        if rec.get('engine') and engine_family(rec['engine']) not in ('flux-klein', engine_now):
+        eng = engine_family(rec['engine']) if rec.get('engine') else None
+        if eng == GROUND_ENGINE:
+            if ground_of(src) is None:
+                foreign.append(sid)                     # a bare paper where the plan asks for a picture
+        elif eng and eng not in ('flux-klein', engine_now):
             foreign.append(sid)
         if str(src.get('id')) in blurred_src:
             blurred.append(sid)
-        fp = hashlib.sha256(_norm(src.get('frame_prompt') or src.get('prompt')).encode('utf-8')).hexdigest()
+        fp = hashlib.sha256(_norm(shot_picture_words(src)).encode('utf-8')).hexdigest()
         if rec.get('frame_prompt_sha256') != fp:
             changed.append(sid)
         if not media_current(lock, 'stills', rec.get('production_rev')):
@@ -6818,7 +7222,7 @@ def decision_problem(dec):
 # them (its lock carries no planning_rules) keeps the plan it was approved with: these checks are shown to it as
 # advisories, never as re-planning (the user, 2026-11-24). Safety and content, money, asset integrity and release
 # validation are never in this list: they hold for every run.
-PLANNING_RULES = 8
+PLANNING_RULES = 9
 NEW_PLANNING_RULES = re.compile(
     r'(direction_evidence_\w+?_is_outside_the_locked_niche'
     r'|chosen_approach_missing_exploration'
@@ -6890,8 +7294,25 @@ PLANNING_RULES_V8 = re.compile(
     r'|subject_candidates_\w+?_share_the_same_(appetite_reading|why_pass)'
     r'|subject_selection_(needs_its_audience_case|audience_case_|says_none_found_but_no_look_reached)'
     r'|subject_needs_the_references_public_figures)')
+# The performance, the drawn film and the real thing (PLANNING_RULES 9, the owner's briefs of 2026-12-06): each beat
+# says what gets the voice to its delivery, and the recorded delivery is examined against it; what a drawing does
+# exactly is given to a drawing, never asked of the image model, and a drawing the plan gives a shot is made; a real
+# brand, product or object is shown from a checked reference drawing, never from the model's invention. Presence and
+# examination only: no count of cues, pauses, drawings or logos is asked anywhere. Older directions see advisories.
+PLANNING_RULES_V9 = re.compile(
+    r'(beat_\w+?_needs_its_delivery_plan'
+    r'|beat_\w+?_(level|energy)_relative_is_not_one_of'
+    r'|delivery_signals_not_examined'
+    r'|shot_\w+?_asks_the_image_model_(to_draw|for_brand_lettering)'
+    r'|shot_\w+?_(ground_needs_its_drawing|shows_a_real_thing_with_no_reference_drawing|names_no_real_thing_on_record)'
+    r'|drawing_planned_for_\w+?_was_never_made'
+    r'|treatment_promises_drawn_explanations_and_the_plan_has_none'
+    r'|picture_\w+?_needs_its_accuracy_answer'
+    r'|real_things_not_considered'
+    r'|real_thing_\w+?_(needs|has_no)'
+    r'|publishing_note_needs_its_no_endorsement_line)')
 PLANNING_RULES_ADDED = ((2, NEW_PLANNING_RULES), (3, PLANNING_RULES_V3), (4, PLANNING_RULES_V4), (5, PLANNING_RULES_V5),
-                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7), (8, PLANNING_RULES_V8))
+                        (6, PLANNING_RULES_V6), (7, PLANNING_RULES_V7), (8, PLANNING_RULES_V8), (9, PLANNING_RULES_V9))
 
 
 def planning_rules_of(rd, video):
@@ -7787,6 +8208,276 @@ def shot_draws(s):
     return str(s.get('diagram_or_overlay') or 'none').strip().lower() not in ('', 'none', 'false', '0')
 
 
+# ---------------------------------------------------------------- real drawings in the plan, real things shown truly
+# The owner's briefs of 2026-12-06. A real drawing (made with draw_tool, placed by CapCut) has the same standing as a
+# still and a take. What only a drawing does exactly (an arrow, a labelled bar, a time line, a brand's lettering) is
+# never asked of the image model; a drawing the plan gives a shot is made; a scene may be only drawn, on the film's
+# paper (`ground`), with no generated picture under it. A real brand, product, logo, map, interface, document or
+# historical object is looked at and written down (30-research/video-NN/real-things.json) and shown from a checked
+# reference drawing, in the film's own plain lettering, or not at all: never from the model's invention, and no
+# authentic file is placed in a film. Nothing here counts drawings or asks for one: the checks list a promise not
+# kept and a tool asked for what it cannot do.
+GROUND_ENGINE = 'draw_tool ground'
+REAL_SHOWN_AS = ('reference_drawing', 'plain_lettering', 'described_only', 'not_shown')
+_RULED_OUT = re.compile(r"\b(no|not|without|never|free of|free from|avoid|avoiding|omit|lacking|none of|nor|neither|"
+                        r"instead of|rather than|in place of)\b[^.;:!?]{0,48}$", re.I)
+# what the image model is asked to paint that a drawing does exactly (a painted map or diagram as a ground is fine)
+MODEL_DRAWS = re.compile(
+    r"\b(arrows?|(?<!sea )(?<!star )(?<!nautical )(?<!navigation )charts?|graphs?(?! paper)|infographics?|"
+    r"time ?lines?|call-?outs?|labels?|labell?ed|annotations?|annotated)\b", re.I)
+PHYSICAL_ARROW = re.compile(r"\b(bows?|archers?|archery|quivers?|fletch\w*|arrowheads?|crossbows?|longbows?|nock\w*)\b", re.I)
+# words by which a treatment or a beat promises something drawn or animated (never the look "hand-drawn")
+PROMISES_DRAWING = re.compile(
+    r"\b(diagrams?|animated|animations?|motion graphics?|counts? (?:up|down)|count-?ups?|countdowns?|"
+    r"(?:running|on-screen|animated|drawn|number|tally) counters?|counters? (?:that |which )?(?:to\b|counts?|counting|"
+    r"ticks?|ticking|climbs?|runs?)|labell?ed|arrows?|time ?lines?|overlays?|annotat\w+|(?<!sea )(?<!star )charts?|"
+    r"graphs?(?! paper)|rulers?|infographics?|call-?outs?|stroke by stroke|drawn (?:explanations?|maps?|lines?|routes?|"
+    r"overlays?|marks?|bars?|builds?))\b", re.I)
+BRAND_LETTERING = re.compile(r"\b(logos?|logotypes?|word ?marks?|brand (?:names?|lettering|marks?)|trade ?marks?|"
+                             r"branding)\b", re.I)
+
+
+def asked_for(text, rx):
+    """The words of `rx` a text asks for: every match not ruled out in its own clause ("no labels, arrows or
+    lettering" asks for none of them)."""
+    text, out = str(text or ''), []
+    for m in rx.finditer(text):
+        w = m.group(0).lower()
+        if w not in out and not _RULED_OUT.search(text[:m.start()]):
+            out.append(w)
+    return out
+
+
+def ground_of(s):
+    """The paper a drawn scene stands on (the shot plan's `ground`: true, or {color, paper, vignette, seed}), or None
+    for a shot with a generated picture. A drawn scene has no frame prompt: what it shows is a real drawing built on
+    the film's paper (04)."""
+    g = s.get('ground') if isinstance(s, dict) else None
+    if g is None or g is False or g == '' or g == 0:
+        return None
+    return dict(g) if isinstance(g, dict) else {}
+
+
+def shot_picture_words(s):
+    """What a shot's still is made from, as its record hashes it: the frame prompt, or for a drawn scene its ground
+    (a changed paper is a changed still)."""
+    g = ground_of(s)
+    if g is not None:
+        return 'ground ' + json.dumps(g, sort_keys=True, ensure_ascii=False)
+    return s.get('frame_prompt') or s.get('prompt')
+
+
+def real_things_path(rd, video):
+    return rd / '30-research' / f'video-{int(video):02d}' / 'real-things.json'
+
+
+def real_things(rd, video):
+    """{id: thing} of the real things on record for a video (real-things.json), and the document itself."""
+    doc = read_json(real_things_path(rd, video))
+    rows = doc.get('things') if isinstance(doc, dict) else None
+    return ({str(t.get('id')): t for t in rows or [] if isinstance(t, dict) and t.get('id')},
+            doc if isinstance(doc, dict) else {})
+
+
+def _reference_drawing_file(rd, thing):
+    """The reference drawing of a real thing as a file of the run, or None."""
+    f = str(thing.get('reference_drawing') or '').strip()
+    return _run_file(rd, f) if f else None
+
+
+def real_things_facts(rd, video, shots):
+    """(issues, warnings, facts) on the real things a film shows. The question is asked of every film once: which
+    real brands, products, logos, maps, interfaces, documents or historical objects does it show (each looked at on
+    its pages and written down), or none and why. A thing shown by a reference drawing has that drawing on disk and a
+    recorded comparison with the real thing; a shot names the real things it shows (`shows_real`); a generated
+    picture of one is steered by the reference drawing or carries the accurate drawing itself; the image model is
+    never asked for a brand's lettering."""
+    n = int(video)
+    things, doc = real_things(rd, n)
+    iss, warn = [], []
+    if 'things' not in doc:
+        iss.append('real_things_not_considered:does_this_film_show_a_real_brand,_product,_logo,_map,_interface,_document_'
+                   'or_historical_object?look_at_each_and_write_it_down(30-research/video-NN/real-things.json),'
+                   'or_say_none_and_why("things":[],"none_because")')
+    elif not things and n_words(doc.get('none_because')) < MIN_NOTE_WORDS:
+        iss.append('real_things_not_considered:an_empty_list_says_why_this_film_shows_no_real_thing(none_because)')
+    for rid, t in things.items():
+        if n_words(t.get('recognised_by')) < 8:
+            iss.append(f'real_thing_{rid}_needs_what_a_viewer_recognises_it_by(recognised_by)')
+        if not [x for x in t.get('sources') or [] if str(x).strip()]:
+            iss.append(f'real_thing_{rid}_needs_the_pages_it_was_looked_at_on(sources)')
+        how = str(t.get('shown_as') or '')
+        if how not in REAL_SHOWN_AS:
+            iss.append(f'real_thing_{rid}_needs_how_the_film_shows_it(shown_as):' + '/'.join(REAL_SHOWN_AS))
+        if how == 'reference_drawing':
+            f = _reference_drawing_file(rd, t)
+            if f is None or not f.is_file() or rd not in f.parents:
+                iss.append(f'real_thing_{rid}_has_no_reference_drawing_in_this_run(reference_drawing)')
+                continue
+            cmp_ = t.get('compared') if isinstance(t.get('compared'), dict) else {}
+            if n_words(cmp_.get('how')) < MIN_NOTE_WORDS or not str(cmp_.get('differences') or '').strip():
+                iss.append(f'real_thing_{rid}_needs_its_comparison_with_the_real_thing(real-things_--compared)')
+            elif cmp_.get('sha256') and cmp_['sha256'] != file_sha256(f):
+                iss.append(f'real_thing_{rid}_needs_a_new_comparison:its_reference_drawing_changed_since_the_last_one')
+    showing = {}
+    planned = any(isinstance(s, dict) for s in shots)
+    for s in shots:
+        if not isinstance(s, dict):
+            continue
+        sid = s.get('id')
+        ids = [str(x) for x in s.get('shows_real') or []] if isinstance(s.get('shows_real'), (list, tuple)) else []
+        for rid in ids:
+            if rid not in things:
+                iss.append(f'shot_{sid}_names_no_real_thing_on_record:{rid}')
+            else:
+                showing.setdefault(rid, []).append(str(sid))
+        prompt = '' if s.get('reuses') or ground_of(s) is not None else str(s.get('frame_prompt') or s.get('prompt') or '')
+        if not prompt:
+            continue
+        asked = asked_for(prompt, BRAND_LETTERING)
+        if asked:
+            iss.append(f'shot_{sid}_asks_the_image_model_for_brand_lettering:' + ','.join(w.replace(' ', '_') for w in asked)
+                       + ':the_model_invents_lettering;an_accurate_mark_is_a_real_drawing_laid_over_the_picture,'
+                         'or_the_name_stands_in_the_films_own_plain_lettering')
+        refs = {Path(str(r)).stem.lower() for r in s.get('refs') or []}
+        for rid in ids:
+            t = things.get(rid) or {}
+            f = _reference_drawing_file(rd, t) if t.get('shown_as') == 'reference_drawing' else None
+            if f is not None and not shot_draws(s) and f.stem.lower() not in refs:
+                iss.append(f'shot_{sid}_shows_a_real_thing_with_no_reference_drawing:{rid}:steer_the_picture_with_it(refs)'
+                           '_or_draw_the_thing_on_the_shot(diagram_or_overlay)')
+        for rid, t in things.items():
+            name = str(t.get('name') or '').strip()
+            if rid not in ids and len(name) >= 4 and re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', prompt, re.I):
+                warn.append(f'shot {sid} names {name} in its prompt and does not say it shows it (shows_real: ["{rid}"]): '
+                            'its picture is then not checked against the real thing')
+    for rid, t in things.items():
+        # a thing the record says the film shows, which no shot says it shows: its pictures are then made from a loose
+        # description and never set beside the real one (asked once the shots are planned, not of the research alone)
+        if planned and t.get('shown_as') in ('reference_drawing', 'plain_lettering') and rid not in showing:
+            iss.append(f'real_thing_{rid}_has_no_shot_that_shows_it:name_it_in_the_shots_that_show_it(shows_real),'
+                       'or_record_it_as_described_only_or_not_shown')
+    facts = {'on_record': len(things), 'none_because': doc.get('none_because') if not things else None,
+             'shown_in': showing,
+             'by_way': {w: sorted(r for r, t in things.items() if t.get('shown_as') == w) for w in REAL_SHOWN_AS
+                        if any(t.get('shown_as') == w for t in things.values())}}
+    return iss, warn, facts
+
+
+MAKERS_THINGS = ('brand', 'product', 'logo', 'company', 'mark', 'trademark', 'wordmark', 'packaging')
+NO_ENDORSEMENT = re.compile(r"\bnot\s+(?:affiliated|associated|connected)\s+with\b|\bnot\s+endorsed\b|"
+                            r"\bno\s+affiliation\b|\bnot\s+sponsored\b|\bindependent\s+of\b", re.I)
+
+
+def endorsement_note_issue(rd, video):
+    """A film that shows a company's product, mark or name does not look as if the company made it: its description
+    (70-edit/video-NN/publishing.md) says it is not affiliated with or endorsed by them (04). Asked only of a film
+    whose own record of real things lists one it shows; None otherwise."""
+    n = int(video)
+    things, _doc = real_things(rd, n)
+    names = [str(t.get('name') or rid) for rid, t in things.items()
+             if str(t.get('kind') or '').strip().lower() in MAKERS_THINGS and t.get('shown_as') != 'not_shown']
+    if not names:
+        return None
+    p = rd / '70-edit' / f'video-{n:02d}' / 'publishing.md'
+    text = p.read_text(encoding='utf-8', errors='replace') if p.is_file() else ''
+    if NO_ENDORSEMENT.search(text):
+        return None
+    return ('publishing_note_needs_its_no_endorsement_line:the_film_shows_' + ','.join(re.sub(r'[^A-Za-z0-9]+', '_', x).strip('_') for x in names[:4])
+            + ':its_description(publishing.md)_says_it_is_not_affiliated_with_or_endorsed_by_them')
+
+
+def drawn_plan_facts(rd, video, shots, beat_rows):
+    """(issues, warnings, facts) on what the plan draws. Listed: a prompt that asks the image model for what a drawing
+    does exactly (an arrow, a chart, labels, a time line): given to a drawing, or the shot says why the painted one
+    is right (`painted_graphic`); a beat whose visual intent names something drawn or animated while none of its
+    shots carries a drawing; a locked treatment that promises drawn explanations over a plan with none (a promise of
+    the direction is kept or the direction is changed, 10: it is never dropped in a note). The facts say where the
+    film draws and for how long. No count is asked for: a film may rightly draw nothing, and then its treatment says
+    so."""
+    n = int(video)
+    iss, warn = [], []
+    drawing = [s for s in shots if isinstance(s, dict) and (shot_draws(s) or ground_of(s) is not None)]
+    for s in shots:
+        if not isinstance(s, dict) or s.get('reuses') or ground_of(s) is not None:
+            continue
+        prompt = str(s.get('frame_prompt') or s.get('prompt') or '')
+        asked = asked_for(prompt, MODEL_DRAWS)
+        if PHYSICAL_ARROW.search(prompt):
+            asked = [w for w in asked if not w.startswith('arrow')]     # an archer's arrow is a thing, not a mark
+        if not asked:
+            continue
+        words = ','.join(w.replace(' ', '_') for w in asked)
+        if n_words(s.get('painted_graphic')) >= MIN_NOTE_WORDS:
+            warn.append(f'shot {s.get("id")} asks the image model for {", ".join(asked)} and keeps it painted (the '
+                        f'director: "{str(s.get("painted_graphic")).strip()}")')
+        else:
+            iss.append(f'shot_{s.get("id")}_asks_the_image_model_to_draw:{words}:the_model_paints_these_wrong_or_loose;'
+                       'give_them_to_a_real_drawing(diagram_or_overlay,_draw_tool)_on_a_picture_without_them,'
+                       'or_say_why_the_painted_one_is_right(painted_graphic)')
+    by_beat = {}
+    for s in drawing:
+        by_beat.setdefault(str(s.get('beat_id')), []).append(str(s.get('id')))
+    for b in beat_rows:
+        if not isinstance(b, dict) or str(b.get('id')) in by_beat:
+            continue
+        named = asked_for(b.get('visual_intent'), PROMISES_DRAWING)
+        if named:
+            warn.append(f'beat {b.get("id")}\'s visual intent names something drawn or animated ({", ".join(named[:4])}) '
+                        'and none of its shots carries a drawing: give a shot its drawing (diagram_or_overlay), or the '
+                        'intent no longer says what the beat shows')
+    chosen = chosen_treatment_of(read_json(video_dir(rd, n) / 'direction.json')) or {}
+    vl = chosen.get('visual_language')
+    promised = asked_for(vl if isinstance(vl, str) else json.dumps(vl, ensure_ascii=False) if vl else '',
+                         PROMISES_DRAWING)
+    if promised and shots and not drawing:
+        iss.append('treatment_promises_drawn_explanations_and_the_plan_has_none:'
+                   + ','.join(w.replace(' ', '_') for w in promised[:6])
+                   + ':give_the_shots_that_explain_their_drawings,or_change_the_direction_itself(10);'
+                     'a_promise_of_the_locked_treatment_is_never_dropped_in_a_note')
+    timed = {str(x.get('id')): x for x in read_json(artifact_path(rd, n, 'edit')).get('shots') or []
+             if isinstance(x, dict)}
+    secs = [float(timed[str(s.get('id'))]['end_s']) - float(timed[str(s.get('id'))]['start_s'])
+            for s in drawing if str(s.get('id')) in timed and timed[str(s.get('id'))].get('end_s') is not None]
+    total = max((float(x.get('end_s') or 0) for x in timed.values()), default=0.0)
+    facts = {'shots_with_a_drawing': len(drawing),
+             'drawn_scenes': sum(1 for s in drawing if ground_of(s) is not None),
+             'by_beat': by_beat,
+             'beats_without': [str(b.get('id')) for b in beat_rows if isinstance(b, dict) and str(b.get('id')) not in by_beat],
+             'seconds': round(sum(secs), 1) if secs else None,
+             'share_of_film': round(sum(secs) / total, 3) if secs and total else None,
+             'promised_by_the_treatment': promised,
+             'reading': 'Where the film draws, as facts: no share is right, and a film may draw nothing when its '
+                        'treatment says so. A relation, an order, a quantity, a route, a mechanism or anything exact '
+                        'that words leave abstract is the drawing\'s own ground (04).'}
+    return iss, warn, facts
+
+
+def planned_drawing_issues(rd, video):
+    """A drawing the shot plan gives a shot (diagram_or_overlay, or a drawn scene's paper) that no rendered drawing
+    names: the plan promised it and the film does not have it (2026-12-06: a film whose plan and treatment promised
+    drawn explanations was cut with none, and nothing said so)."""
+    n = int(video)
+    ddir = rd / '60-visuals' / f'video-{n:02d}' / 'drawings'
+    made = set()
+    for sp in sorted(ddir.glob('*.json')) if ddir.is_dir() else []:
+        spec = read_json(sp)
+        if isinstance(spec, dict) and spec.get('shot') and isinstance(spec.get('elements'), list) \
+                and sp.with_suffix('.mov').is_file():
+            made.add(str(spec['shot']))
+    out = []
+    for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []:
+        if not isinstance(s, dict) or str(s.get('id')) in made:
+            continue
+        if ground_of(s) is not None and not s.get('reuses'):
+            out.append(f'drawing_planned_for_{s.get("id")}_was_never_made:a_drawn_scene_shows_only_its_paper:'
+                       'make_its_drawing(director_kit_Drawings,_draw_tool)')
+        elif shot_draws(s):
+            out.append(f'drawing_planned_for_{s.get("id")}_was_never_made:the_shot_plan_gives_this_shot_a_drawing:'
+                       'make_it(director_kit_Drawings,_draw_tool)_or_change_the_plan')
+    return out
+
+
 def model_measures(summary):
     """One measured film (an av-profile summary) as the MODEL_MEASURES it holds."""
     pic = summary.get('picture') if isinstance(summary.get('picture'), dict) else {}
@@ -8220,9 +8911,17 @@ def shot_facts(rd, video, keep=''):
             out['issues'].append(f'shot_{sid}_missing_new_thing')
         if s.get('reuses') and str(s.get('reuses')) not in earlier:
             out['issues'].append(f'shot_{sid}_reuses_no_earlier_shot')   # a callback shows an earlier shot's still
+        elif ground_of(s) is not None and not s.get('reuses'):
+            # a drawn scene: no generated picture, the film's paper and a real drawing built on it
+            if not shot_draws(s):
+                out['issues'].append(f'shot_{sid}_ground_needs_its_drawing:a_drawn_scene_says_what_is_drawn_on_its_paper'
+                                     '(diagram_or_overlay)')
+            if is_clip(s):
+                out['issues'].append(f'shot_{sid}_ground_needs_its_drawing:a_drawn_scene_moves_by_its_drawing,_never_by_a_'
+                                     'generated_take')
         elif n_words(s.get('frame_prompt') or s.get('prompt')) < 8 and not s.get('reuses'):
             out['issues'].append(f'shot_{sid}_missing_frame_prompt')
-        if not s.get('reuses'):
+        if not s.get('reuses') and ground_of(s) is None:
             kinds = prompt_flags(s.get('frame_prompt') or s.get('prompt'), themes)
             if kinds:
                 found = prompt_flag_issues(f'shot_{sid}_prompt', kinds, s.get('content_note'))
@@ -8308,6 +9007,12 @@ def shot_facts(rd, video, keep=''):
             else:
                 out['issues'].append(msg + ':update_them_or_shot-check_--keep_why_they_still_fit')
     out['overlays'] = sum(1 for s in shots if str(s.get('diagram_or_overlay')).lower() not in ('', 'false', 'none', '0'))
+    # What the plan draws, and the real things it shows (rules 9): a tool asked for what it cannot do exactly, a
+    # promise of the treatment not kept, a real thing left to the model's invention. Facts beside them, never a count.
+    d_iss, d_warn, out['drawn'] = drawn_plan_facts(rd, n, shots, beat_rows)
+    r_iss, r_warn, out['real_things'] = real_things_facts(rd, n, shots)
+    out['issues'] += d_iss + r_iss
+    out['warnings'] += d_warn + r_warn
     # The picture plan in time, and beside the film's models: where it lies outside every one of them on a habit a
     # viewer feels (how often the picture changes, how often one returns), the reason is asked for before a still is
     # made (craft-choices.json). Facts and one accountable answer: nothing is scored, and no number is right.
@@ -9359,10 +10064,21 @@ def plan_facts(rd, video):
     warnings += [f'{lid}: a pause cue at the end of the line; ElevenLabs places a tag before the words it affects: put it '
                  'at the start of the next line, before the words after the silence'
                  for lid in sorted({t['line'] for t in tags if t.get('category') == 'pause' and t.get('at_line_end')})]
+    # What is known about each cue on the locked narrator: a cue is never assumed to work because the catalogue lists
+    # it. Evidence to plan with, never a refusal.
+    cue_rows, cue_notes = script_cue_evidence(tags, voice_lock(rd, video)[0])
+    warnings += cue_notes
+    # One register asked of every beat: contrast holds a listener (05, 10). A place to look, never a count.
+    beat_list = [b for b in (beats or {}).get('beats') or [] if isinstance(b, dict)]
+    if len(beat_list) >= 4 and all(delivery_intent(b) == {} and pace_intent(b) is None for b in beat_list):
+        warnings.append('every beat asks the voice for the same level, energy and pace: is the narration meant to sound '
+                        'the same from first line to last? Where the story changes, say what the voice does there '
+                        '(level_relative, energy_relative, pace_relative)')
     pace = float(script.get('pace_wpm') or lock.get('pace_wpm') or 0)
     if not pace:
         issues.append('script_missing_narration_pace')
     target = lock['target_length_s']
+    estimate = length_is_estimate(lock)
     # Narration = spoken words at a pace + the voice's natural gap after every line + what the tags add.
     # A pause the story wants longer than the voice's own gap there exists only if it is realised (pause_via): a tag
     # (inside the narration) or an edit hold, which adds only the difference between the whole silence wanted and the
@@ -9374,11 +10090,40 @@ def plan_facts(rd, video):
         pace_real = float(measured.get('forecast_wpm') or measured['wpm'])
         real_narr = round(words * 60 / pace_real + measured['per_line_overhead_s'] * len(lines) + tag_s, 2)
         real = round(real_narr + holds, 2)
-        # Once this voice is measured, the forecast has to land where export-check will look.
-        if abs(real - target) > max(4, target * lock.get('tolerance_export_pct', .025)):
+        # Once this voice is measured, the forecast has to land where export-check will look: for a committed length
+        # only. An estimate holds nothing to its seconds (03): the recording sets the film's length.
+        if not estimate and abs(real - target) > max(4, target * lock.get('tolerance_export_pct', .025)):
             issues.append('real_forecast_outside_export_tolerance')
-    elif pace and abs(forecast - target) > max(10, .08 * target):
+    elif not estimate and pace and abs(forecast - target) > max(10, .08 * target):
         issues.append('script_forecast_misses_locked_length_by_over_8pct')
+    # An estimated length (03): how long these words are likely to run, as a range, and the script's substance in
+    # words beside the niche's films, which no narrator's pace changes. A script clearly under them is said to the
+    # owner now, before anything is recorded: answered by story the viewer would miss or by the owner's own words,
+    # never by padding, a slower voice or silence.
+    length_view = None
+    if estimate and lines:
+        sub = length_substance(words, lock)
+        length_view = {'basis': 'estimate', 'substance': sub or None,
+                       'estimate': length_estimate(words, lock, voice_lock(rd, video)[0], measured,
+                                                   extra_s=holds + tag_s),
+                       'first_estimate_s': lock.get('expected_range_s'),
+                       'reading': 'An estimate, never a commitment: the recorded narration sets the film\'s length and '
+                                  'its exact timeline. Before recording, judge the script as a story (is anything the '
+                                  'viewer needs missing, is anything there they would drift through), not by seconds.'}
+        if sub.get('under'):
+            said = owner_words_for(rd, video, 'length')
+            msg = (f'script_carries_fewer_words_than_this_niches_films:{sub["script_words"]}_against_'
+                   f'{sub["floor_words"]}_in_' + ('the_shortest_reference' if sub.get('references_words')
+                                                   else 'the_words_this_length_was_estimated_from'))
+            if said:
+                warnings.append(msg + f' (the owner: "{said[:140]}")')
+            else:
+                issues.append(msg + ':tell_the_owner_now;_then_add_story_the_viewer_would_miss,_or_record_their_own_'
+                                    'words_(craft-choices.json,_measure_length,_why,_user_words);_never_pad')
+        elif sub.get('over'):
+            warnings.append(f'the script carries {sub["script_words"]} words, well over this niche\'s longest reference '
+                            f'({sub["ceiling_words"]}): run the boredom pass before recording; a '
+                            'strong passage is never cut only to be shorter')
     # A script that misses the lock is first a question about the lock, not about the script: the story's own size
     # goes to the user before anything is added to reach a length (2026-11-26). And a script that has grown far past
     # its first complete draft says what the added lines carry.
@@ -9426,14 +10171,17 @@ def plan_facts(rd, video):
                             if t.get('category') == 'pause'), 2)
     narr = real_narr if real_narr is not None else (round(early_narr, 2) if pace else None)
     content_s = round(narr - pause_tag_s, 2) if narr is not None else None
-    carried = round(max(0.0, (target - band) - content_s), 1) if content_s is not None else None
+    # Under an estimate there is no number for silence to reach: the words are measured against the niche's films
+    # (length.substance) and the silences are read as silences (hold_signals, holds.share_of_runtime).
+    carried = round(max(0.0, (target - band) - content_s), 1) if content_s is not None and not estimate else None
     if carried and content_s + pause_tag_s + holds >= target - band:
         issues.append(f'runtime_reached_with_held_silence:{carried:g}s:the_words_alone_fall_short_of_the_length')
+    runtime_base = (narr + holds) if estimate and narr else target
     ref_pp = [p for p in (lock.get('reference_pause_profiles') or {}).values() if p]
     edit_holds = [p for p in pause_plan if p['via'] == 'edit']
     holds_info = {'edit_holds': len(edit_holds), 'edit_holds_s': holds,
                   'tag_pauses': sum(1 for p in pause_plan if p['via'] == 'tag'), 'pause_tag_s': pause_tag_s,
-                  'share_of_runtime': round(holds / target, 3) if target else None,
+                  'share_of_runtime': round(holds / runtime_base, 3) if runtime_base else None,
                   'content_forecast_s': content_s, 'runtime_carried_by_holds_s': carried,
                   'longest_added_s': max((h.get('added_s') or 0 for h in hf['holds']), default=0),
                   'undecided': hf['undecided'], 'decided_after_narration': hf['decided_narration'],
@@ -9512,6 +10260,8 @@ def plan_facts(rd, video):
     export_band = max(4, target * lock.get('tolerance_export_pct', .025)) if target else 0
     pacing = pacing_facts(rd, video, lines, words, DEFAULT_LINE_OVERHEAD_S * len(lines) + tag_s + holds, target,
                           export_band, pace or None, script.get('language') or lock.get('language') or 'en')
+    if estimate:                # nothing has to fit an estimate: no pace "that fits the lock" is put in front of anyone
+        pacing.pop('voice_pace_that_fits_the_lock_wpm', None)
     rng, fit = pacing.get('range'), pacing.get('voice_pace_that_fits_the_lock_wpm')
     if rng and pace and not rng['active_wpm'][0] <= pace <= rng['active_wpm'][1]:
         warnings.append(f"pacing: the locked length is planned at {pace:g} wpm, outside the narrators this narration "
@@ -9577,16 +10327,21 @@ def plan_facts(rd, video):
                          'opening_contest': contest['facts'] or None,
                          # key lines resting on claims the research did not confirm, and which still wait for an answer
                          'claim_wording': cw},
-            'script_size': script_size, 'length_conflict': length_conflict,
+            'script_size': script_size, 'length_conflict': length_conflict, 'length': length_view,
+            # every cue beside what is known about it on the locked narrator (the shared voice record, 05)
+            'cue_evidence': cue_rows or None,
             'writing_signals': writing_signals(lines, lock.get('language') or script.get('language') or 'en'),
             'forecast_s': forecast, 'real_narration_forecast_s': real_narr, 'real_forecast_s': real,
             # The point uses each cue's measured cost at its place, a delivery cue's band the whole line's change: when
             # the two disagree the range covers both, so it always holds the point it is published with.
             'real_forecast_range_s': ([round(real - max(0.0, tag_s - tag_low), 2), round(real + max(0.0, tag_high - tag_s), 2)]
                                       if real is not None else None),
-            'locked_target_s': target,
-            'export_window_s': [round(target - max(4, target * lock.get('tolerance_export_pct', .025)), 2),
-                                round(target + max(4, target * lock.get('tolerance_export_pct', .025)), 2)],
+            'locked_target_s': target, 'length_basis': 'estimate' if estimate else 'commitment',
+            # a committed length has an export window; an estimate has none before the voice (the edit plan gives
+            # the window around the real narration once it is timed)
+            'export_window_s': None if estimate else
+            [round(target - max(4, target * lock.get('tolerance_export_pct', .025)), 2),
+             round(target + max(4, target * lock.get('tolerance_export_pct', .025)), 2)],
             'target_words_without_pauses': round(target * pace / 60) if pace else None,
             'target_words_with_reference_pauses': lock.get('target_words')}
 
@@ -10936,6 +11691,23 @@ def _join_audio(a, b, gap_s, out):
              '-c:a', 'libmp3lame', '-b:a', '128k', str(out)])
 
 
+def trial_listening_page(outdir):
+    """listening/listening.html: the blind set as one page with a player for every take, the words shown only where
+    they cannot tell the takes apart, and the listener's picks collected as plain lines (listening_page.py). A way to
+    listen, not evidence: a page that could not be made never stops a trial, and the reason is returned in its place."""
+    tool = Path(__file__).resolve().parent / 'listening_page.py'
+    out = Path(outdir) / 'listening' / 'listening.html'
+    try:
+        r = subprocess.run([sys.executable, '-B', str(tool), '--trial', str(outdir), '--out', str(out)],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180, check=False)
+        got = json.loads(r.stdout or '{}')
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return {'made': False, 'why': f'{type(exc).__name__}: {exc}'[:200]}
+    if not got.get('ok'):
+        return {'made': False, 'why': str(got.get('error') or r.stderr or 'no reply')[:200]}
+    return {'made': True, 'file': str(out)}
+
+
 def trial_listening_set(outdir, plan, questions, report, passages, variants, joins=()):
     """The blind listening set for the user: listening/ holds each question's takes as <Q>-A.mp3, <Q>-B.mp3 ... (copies;
     the labels say nothing about the settings) and listening-guide.md (the lines, what each moment is meant to feel
@@ -11081,7 +11853,7 @@ def trial_listening_set(outdir, plan, questions, report, passages, variants, joi
     write_json(outdir / 'answer-key.json', {'trial': plan['id'], 'labels': key, 'same_recording': twins,
                                             'joins': join_rows})
     return {'listening': str(lst), 'guide': str(lst / 'listening-guide.md'), 'answer_key': str(outdir / 'answer-key.md'),
-            'questions_ready': done_q}
+            'questions_ready': done_q, 'listening_page': trial_listening_page(outdir) if done_q else None}
 
 
 def cmd_narration_trial(args):
@@ -11303,8 +12075,10 @@ def cmd_narration_trial(args):
            'credits_billed_this_trial': sum((take_credits(x.get('cost') or {}) or 0) for x in report['runs'].values()),
            'budget_status': {'spent': spent, 'left': budget['max_credits'] - spent, 'interrupted_requests': len(open_)},
            'all_recorded': all_done, 'stopped': stop,
-           'next': 'Give the user listening/ (blind) and, after their notes, answer-key.md; record their impressions '
-                   'next to the measurements. Decide the voice lock (voice-pick) from both, never from the numbers alone.'}
+           'next': 'Give the user listening/listening.html (one page, blind, a player for every take; the folder '
+                   'holds the same takes as files) and, after their notes, answer-key.md; record their impressions '
+                   'next to the measurements (a cue or a way of pausing they judged: voice-cues --heard). Decide the '
+                   'voice lock (voice-pick) from both, never from the numbers alone.'}
     if stop:
         emit({**res, 'error': 'Stopped before ' + stop['run'] + ': ' + stop['why'] + '. Nothing more was sent; the takes '
                               'already recorded are kept (re-run the same command to continue).'}, 2)
@@ -11482,6 +12256,11 @@ def cmd_tts(args):
               'calibrated': voice_calibrated(rd, n, voice_id, model_id, settings),
               'voice': {'voice_id': voice_id, 'model_id': model_id, 'settings': settings,
                         'voice_rev': vf['voice_rev'], 'older_run_level_lock': vf['legacy']},
+              # What this narrator is known to do, before anything is paid for (the shared voice record, 05): each
+              # cue of the script beside its evidence, and what punctuation buys in silence on this voice.
+              'cue_evidence': dict(zip(('cues', 'worth_a_look'), script_cue_evidence(
+                  script_tags(lines)[0], {'voice_id': voice_id, 'model_id': model_id, 'settings': settings}))),
+              'narrator_rhythm': voice_rhythm(voice_entries(voice_id, model_id, settings)[0]) or None,
               'execute_blockers': vf['issues'], 'voice_warnings': vf['warnings'],
               'pronunciation_terms': [t['term'] for t in pron['terms']],
               'model_limit_per_request': hard_max, 'part_target_chars': target, 'parts_view': parts_view,
@@ -11726,8 +12505,11 @@ def audio_facts(rd, video):
         except (RuntimeError, ValueError) as exc:
             issues.append('narration_duration_unreadable:' + str(exc)[:160])
     target = lock.get('target_length_s')
-    if target and duration and abs(target-duration) > max(8, target * lock.get('tolerance_audio_pct', 0.04)):
+    estimate = length_is_estimate(lock)          # the recording sets the film's length: nothing holds it to a number
+    if not estimate and target and duration and abs(target-duration) > max(8, target * lock.get('tolerance_audio_pct', 0.04)):
         issues.append('narration_duration_outside_locked_tolerance')
+    review_all = ((vd / 'editorial-review.md').read_text(encoding='utf-8', errors='replace')
+                  if (vd / 'editorial-review.md').is_file() else '')
     if duration and part_durations and abs(sum(part_durations) - duration) > max(3, 0.01*duration):
         issues.append('joined_narration_differs_from_sum_of_parts')
     # Recorded before the latest direction change to the narrator: re-recorded or explicitly reapproved first.
@@ -11769,6 +12551,19 @@ def audio_facts(rd, video):
                 issues.append('pace_signals_not_examined_in_the_editorial_review:' + ','.join(unanswered)
                               + ':under_a_Pace_heading_say_what_the_measured_pace_does_there_and_whether_it_stays_'
                                 '(beats_with_one_shared_cause_may_share_a_line)')
+            # The recorded delivery against what each beat asked of the voice, and each cue that did not move its
+            # line (planning rules 9): examined under "Delivery and tags", by what was read on the voice sheet or
+            # heard by a person. A figure cannot hear warmth or timbre: the signal is a place to listen, and the answer
+            # may be that it stays.
+            dl_txt = editorial_section(review_all, 'delivery')
+            open_d = sorted({str(f.get('beat')) for f in lt.get('delivery_signals') or []
+                             if not any(re.search(r'\b' + re.escape(str(f.get('beat'))) + r'\b', ln, flags=re.I)
+                                        and n_words(ln) >= MIN_NOTE_WORDS for ln in dl_txt.splitlines())})
+            if open_d:
+                issues.append('delivery_signals_not_examined_in_the_editorial_review:' + ','.join(open_d)
+                              + ':under_Delivery_and_tags_say_for_each_what_the_voice_does_there_(the_voice_sheet,_a_'
+                                'persons_listening)_and_whether_it_stays;_a_signal_for_the_whole_narration_is_answered_'
+                                'with_the_word_overall')
             for s in lt.get('seams') or []:
                 if s.get('level_step_lu') is not None and abs(float(s['level_step_lu'])) >= JOIN_LEVEL_STEP_LU:
                     warnings.append(f'the voice steps {float(s["level_step_lu"]):+g} LU across the join after part '
@@ -11788,7 +12583,29 @@ def audio_facts(rd, video):
     if lt and seam_s:
         seam_s = sum(float(s.get('seam_hold_s') or 0) for s in lt.get('seams') or [] if s.get('after_line') not in held_lines)
     window = None
-    if target and duration:
+    if estimate and duration:
+        # An estimated length: the film is as long as its narration and the silences decided on it. What is asked is
+        # an examination, not a fit: a recording outside the estimate says why (a Length heading), and a film clearly
+        # shorter than this niche's films is said to the owner at once.
+        total = duration + holds + seam_s
+        tol_e = max(4, total * lock.get('tolerance_export_pct', .025))
+        window = [round(total - tol_e, 2), round(total + tol_e, 2)]
+        if ((lt or {}).get('length') or {}).get('outside_estimate') and not any(
+                n_words(ln) >= MIN_NOTE_WORDS for ln in editorial_section(review_all, 'length').splitlines()):
+            issues.append('length_difference_not_examined_in_the_editorial_review:under_a_Length_heading_say_why_the_'
+                          'recording_differs_from_the_estimate_(pace,_pauses_or_the_scripts_size)_and_whether_the_story_'
+                          'is_whole;_nothing_is_cut,_sped_up,_held_silent_or_padded_to_reach_a_number')
+        # The niche's standard is measured on the whole narration alone: silence never counts toward it.
+        ref_d = [float(v) for v in (lock.get('reference_durations_s') or {}).values() if v]
+        if ref_d and manifest.get('status') == 'complete' and duration < LENGTH_SUBSTANCE_SHARE * min(ref_d):
+            said = owner_words_for(rd, video, 'length')
+            msg = f'film_runs_shorter_than_this_niches_films:{_mmss(duration)}_against_{_mmss(min(ref_d))}_the_shortest_reference'
+            if said:
+                warnings.append(msg + f' (the owner: "{said[:140]}")')
+            else:
+                issues.append(msg + ':tell_the_owner_now_with_the_cause;_their_own_words_go_in_craft-choices.json_'
+                                    '(measure_length);_never_pad_or_slow_the_voice')
+    elif target and duration:
         tol_e = max(4, target * lock.get('tolerance_export_pct', .025))
         window = [round(target - tol_e, 2), round(target + tol_e, 2)]
         if duration + holds + seam_s > target + tol_e:
@@ -12022,11 +12839,21 @@ def timeline_facts(rd, video):
     prov_people = still_provenance_by_file(rd, n)
     unlooked, flagged = [], []
     themes_sha = canonical_sha(excluded_themes(rd, n))
+    shots_by_id = {str(s.get('id')): s for s in cur_shots if isinstance(s, dict)}
     for f in dict.fromkeys(_run_file(rd, c.get('asset_path')) for c in seq
                            if isinstance(c, dict) and str(c.get('asset_path') or '').strip()):
         rec = looks.get(_pkey(f))
-        pq = (prov_people.get(_pkey(f)) or {}).get('people_question')
+        prec = prov_people.get(_pkey(f)) or {}
+        pq = prec.get('people_question')
         crec = clips_made.get(_pkey(f))
+        if not crec and prec.get('engine') == GROUND_ENGINE and f.is_file() and prec.get('file_sha256') == file_sha256(f):
+            continue        # the film's paper as the drawing tool made it: nothing in it to look at (its drawing's
+                            # words are read below, drawing_facts)
+        shown = shots_by_id.get(str((crec or prec).get('shot_id'))) or {}
+        if shown.get('shows_real') and not isinstance((rec or {}).get('accuracy'), dict):
+            issues.append(f'picture_{f.name}_needs_its_accuracy_answer:it_shows_a_real_thing('
+                          + ','.join(str(x) for x in shown.get('shows_real') or [])
+                          + '):content-review_--pictures_with_accuracy')
         if crec:
             # a clip was looked at as its take (its motion sheet): cut again for another shot length, the look stands;
             # a new take needs a new look, and a clip's look always says who appears (a take can bring someone in)
@@ -12140,10 +12967,12 @@ def timeline_facts(rd, video):
     d_iss, d_warn = drawing_facts(rd, n)
     issues += d_iss
     warnings += d_warn
+    issues += planned_drawing_issues(rd, n)         # a drawing the plan gives a shot is in the film
     if track.get('canvas') not in ('1920x1080', '2560x1440', '3840x2160'):
         issues.append('canvas_not_youtube_16_9')
     warnings += drawing_readability(track.get('overlays') or [],
                                     str(read_json(rd / 'state.json').get('captions') or 'on') != 'off')
+    older_plan_advisory(rd, n, issues, warnings)
     return {'ready': not issues, 'issues': issues, 'warnings': warnings, 'last_visual_end_s': cursor,
             'target_length_s': lock.get('target_length_s'), 'audio_ready': sound['ready']}
 
@@ -14353,6 +15182,149 @@ def pace_signals(beat_rows, beats, line_rows=None, context=None):
     return out
 
 
+RHYTHM_TAILS = (('ellipsis', ('...', '…')), ('dash', ('—', '–')), ('question', ('?',)), ('exclamation', ('!',)),
+                ('colon', (':',)), ('semicolon', (';',)), ('full_stop', ('.',)), ('comma', (',',)))
+
+
+def _rhythm_mark(tail):
+    """The punctuation a stretch of text ends on, by kind (None when it ends on a letter)."""
+    t = str(tail).rstrip(' \t"\'”’)]')
+    for kind, ends in RHYTHM_TAILS:
+        if t.endswith(ends):
+            return kind
+    return None
+
+
+def _stats_s(vals):
+    v = sorted(float(x) for x in vals)
+    if not v:
+        return None
+
+    def q(p):
+        return round(v[min(len(v) - 1, max(0, int(round(p * (len(v) - 1)))))], 2)
+    return {'n': len(v), 'median_s': round(statistics.median(v), 2), 'p10_s': q(.1), 'p90_s': q(.9), 'max_s': round(v[-1], 2)}
+
+
+def rhythm_profile(line_rows, lines, language='en'):
+    """How long this narrator really pauses at each kind of punctuation, from one recorded narration: the silence
+    after a word that ends on a comma, a full stop, a question mark, a colon, a dash or an ellipsis inside a line, after
+    a word with no mark, and at a line break. What the writer can buy with punctuation alone on this voice, and
+    where the voice stops giving time by itself (the longest silence it left unprompted). Lines carrying a pause cue
+    are left out: their silences were asked for. A fact about one voice and one narration, never a rule."""
+    marks, english, used, words = {}, str(language or 'en').lower().startswith('en'), 0, 0
+    for row, src in zip(line_rows or [], lines or []):
+        text = str(src.get('text') or '')
+        cued = any(is_pause_tag(m.group(1)) for m in TAG_RE.finditer(text))
+        times = row.get('word_times') or []
+        spoken = strip_tags(text)
+        if not cued and row.get('gap_after_s') is not None and not row.get('gap_is_tail') \
+                and row.get('gap_basis') == 'audio':
+            marks.setdefault('line_break', []).append(float(row['gap_after_s']))
+        if cued or not times:
+            continue
+        # the mark after each raw word, read chunk by chunk so a word keeps the punctuation that follows it
+        raw_marks = []
+        for chunk in re.split(r'(\s+|—|–)', spoken):
+            if not chunk or chunk.isspace():
+                continue
+            if chunk in ('—', '–'):
+                if raw_marks:
+                    raw_marks[-1] = 'dash'
+                continue
+            toks = raw_tokens(chunk, english)
+            if not toks:
+                if raw_marks and _rhythm_mark(chunk):
+                    raw_marks[-1] = _rhythm_mark(chunk)
+                continue
+            raw_marks += [None] * (len(toks) - 1) + [_rhythm_mark(chunk)]
+        raw, comp = line_token_map(spoken, language)
+        if len(raw) != len(raw_marks) or len(comp) != len(times):
+            continue                # the words did not line up one to one: this line tells nothing reliable
+        used += 1
+        words += len(comp)
+        for k in range(len(comp) - 1):
+            a, b = times[k], times[k + 1]
+            if not a or not b:
+                continue
+            gap = round(max(0.0, float(b[0]) - float(a[1])), 3)
+            marks.setdefault(raw_marks[comp[k][2]] or 'no_mark', []).append(gap)
+    by_mark = {k: _stats_s(v) for k, v in marks.items() if v}
+    unprompted = [x for k, v in marks.items() for x in v]
+    return {'by_mark': by_mark, 'lines_used': used, 'words': words,
+            'longest_unprompted_s': round(max(unprompted), 2) if unprompted else None,
+            'reading': 'seconds of silence after a word ending on each mark; line_break is the gap between two script '
+                       'lines. Whisper word ends can sit a few hundredths late: read the medians, not single values'}
+
+
+LEVEL_RELATIVE, ENERGY_RELATIVE = ('quieter', 'same', 'fuller'), ('calmer', 'same', 'livelier')
+# How a beat's asked-for delivery is read on the measured voice: the speech level for quieter/fuller, the pitch range
+# for calmer/livelier. A hush can also be carried by timbre alone, which no figure here hears: a signal is a place to
+# listen, never a fault.
+DELIVERY_AXES = (('level_relative', 'speech_level_db', {'quieter': -1, 'fuller': 1}, 'dB'),
+                 ('energy_relative', 'pitch_range_st', {'calmer': -1, 'livelier': 1}, 'st'))
+
+
+def delivery_intent(beat):
+    """What a beat asked of the voice against the film's usual: {'level_relative': 'quieter'|'fuller',
+    'energy_relative': 'calmer'|'livelier'}, only what was asked ('same' and nothing said give nothing)."""
+    out = {}
+    for key, allowed in (('level_relative', LEVEL_RELATIVE), ('energy_relative', ENERGY_RELATIVE)):
+        v = str((beat or {}).get(key) or '').strip().lower()
+        if v in allowed and v != 'same':
+            out[key] = v
+    return out
+
+
+def delivery_signals(spans, beats, line_stats=None, cue_outcomes=None):
+    """Where the recorded delivery may not be what a beat asked for: evidence to listen to, never a verdict (the
+    owner, 2026-12-06: a correct figure does not mean the narration sounds compelling, and a figure cannot hear
+    warmth). Each beat is read against this narration's own median and its own natural variation line to line (the
+    median absolute deviation of its lines), as pace is. A signal: a beat asked quieter, fuller, calmer or livelier
+    that did not move that way by half that natural variation; a voice whose level or pitch range is the same in every
+    beat (one register, whatever was asked: every beat inside two of the line-to-line variations, said only when there
+    are lines enough to know that variation); a cue that measured as no clear change or the opposite. A beat that asked
+    for nothing and a cue no figure can judge are never signals."""
+    rows = [(str(b.get('id')), spans.get(str(b.get('id'))) or {}, b) for b in beats or []]
+    rows = [r for r in rows if r[1]]
+    out = []
+    for key, measure, way, unit in DELIVERY_AXES:
+        vals = [r[1].get(measure) for r in rows if r[1].get(measure) is not None]
+        if len(vals) < 3:
+            continue
+        mid = statistics.median(vals)
+        lv = [v.get(measure) for v in (line_stats or {}).values() if v.get(measure) is not None]
+        basis, pool = ('lines', lv) if len(lv) >= 8 else ('beats', vals)
+        pm = statistics.median(pool)
+        spread = statistics.median([abs(v - pm) for v in pool])
+        if spread <= 0:
+            continue
+        ev = {'measure': measure, 'narration_median': round(mid, 2), 'natural_variation': round(spread, 2),
+              'variation_from': basis, 'unit': unit}
+        for bid, sp, b in rows:
+            want = delivery_intent(b).get(key)
+            v = sp.get(measure)
+            if not want or v is None:
+                continue
+            moved = (v - mid) * way[want] / spread
+            if moved < 0.5:
+                out.append({'beat': bid, 'kind': f'asked_{want}_not_measurably_{want}', 'asked': want, 'value': v,
+                            'natural_variations_the_asked_way': round(moved, 1),
+                            'narration_direction': b.get('narration_direction'), **ev,
+                            'listen': 'a figure cannot hear timbre: listen to this beat beside its neighbours'})
+        if basis == 'lines' and len(vals) >= 4 and max(vals) - min(vals) <= 2 * spread:
+            out.append({'beat': 'overall', 'kind': 'one_' + ('level' if key == 'level_relative' else 'pitch_range')
+                        + '_throughout', 'lowest': round(min(vals), 2), 'highest': round(max(vals), 2), **ev,
+                        'listen': 'every beat sits inside two natural variations of the rest on this measure: listen '
+                                  'to whether the narration changes where the story does'})
+    for c in cue_outcomes or []:
+        if c.get('outcome') in ('no_clear_change', 'opposite'):
+            out.append({'beat': str(c.get('line')), 'kind': 'cue_' + c['outcome'], 'tag': c.get('tag'),
+                        'moved': _cue_moved(c),
+                        'listen': 'the cue did not move its line as it asks: listen to the line, and re-record its part '
+                                  'only for a concrete mismatch (05)'})
+    return out
+
+
 def editorial_section(review_text, heading_rx):
     """The text under a heading of editorial-review.md whose title matches heading_rx, up to the next heading."""
     m = re.search(r'^#+[^\n]*(?:' + heading_rx + r')[^\n]*\n(.*?)(?=^#|\Z)', review_text or '', flags=re.I | re.M | re.S)
@@ -14837,10 +15809,18 @@ def cmd_narration_measure(args):
            'tags_read_aloud': read_aloud, 'missing_runs': missing_runs,
            'pace_signals': pace_signals(beat_rows, read_json(vd / 'beat-map.json').get('beats') or [],
                                         [rows[li] for li in order], pace_context(rd, n)),
+           'delivery_signals': (delivery_signals(delivery.get('spans') or {},
+                                                 read_json(vd / 'beat-map.json').get('beats') or [], line_stats,
+                                                 cue_outcomes) if delivery else None),
+           'rhythm': rhythm_profile([rows[li] for li in order], lines, lock.get('language') or 'en'),
            'possible_repeats': repeats, 'seams': seams, 'beats': beat_rows, 'pronunciation_heard': pron_heard,
            'pause_profile': profile, 'lines': [rows[li] for li in order], 'measured_at': now(),
            'method': 'transcribe() + wpm_from_transcript_raw on each part, exactly as on the references; lines '
                      'aligned on comparable tokens (numbers as digits), a missed line re-heard on its own window'}
+    # The real length beside the estimate (03), once the whole narration is recorded: the recording sets the timeline.
+    out['length'] = (length_reconciliation(lock, {'voice_id': manifest.get('voice_id'), 'model_id': manifest.get('model_id'),
+                                                  'settings': manifest.get('voice_settings') or {}}, rd.name,
+                                           script_words, tot_dur, wpm, overall_wpm) if complete else None)
     write_json(folder / 'line-times.json', out)
     own, legacy = voice_lock(rd, n)
     vl_path = voice_lock_path(rd, n) if (own and not legacy) else rd / '60-voice' / 'voice-lock.json'
@@ -14849,7 +15829,7 @@ def cmd_narration_measure(args):
     recs = part_records_of(manifest)
     setups = {json.dumps([(recs.get(str(c['id'])) or {}).get(k) for k in ('voice_id', 'model_id', 'settings')],
                          sort_keys=True) for c in use}
-    wrote, note = False, None
+    wrote, note, voice_shared = False, None, None
     if tot_words < CALIBRATION_MIN_WORDS:
         note = 'Under 300 words measured: too short to calibrate (short samples read fast and scatter).'
     elif len(setups) > 1:
@@ -14878,6 +15858,23 @@ def cmd_narration_measure(args):
             vl.pop(k, None)
         write_json(vl_path, vl)
         wrote = True
+        # What this narration showed about its narrator goes to the record every later film plans with (05): each
+        # cue's result, the rhythm by punctuation, the pace. Only a production under STUDIO/runs writes it.
+        if voice_record_wanted(rd):
+            try:
+                by_line = {(c.get('line'), c.get('tag')): c for c in cue_outcomes}
+                shared = [{'tag': o['tag'], 'line': o['line'], 'take': o.get('take'),
+                           'measured_at': o.get('measured_at'), 'result': o.get('outcome'),
+                           'where': {'start': 'the start of its line', 'end': 'the end of its line',
+                                     'inside': 'inside its line'}.get(o.get('at')),
+                           'moved': _cue_moved(by_line.get((o['line'], o['tag'])))} for o in cue_obs]
+                voice_shared = voice_record_update(
+                    {'voice_id': manifest['voice_id'], 'model_id': manifest['model_id'], 'settings': settings},
+                    rd.name, n, shared, out.get('rhythm'),
+                    {'wpm': wpm, 'overall_wpm': overall_wpm, 'words': int(tot_words), 'duration_s': round(tot_dur, 2)},
+                    name=vl.get('name') or vl.get('voice_name'))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                voice_shared = {'error': f'{type(exc).__name__}: {str(exc)[:160]}'}
     warnings = []
     for sm in seams:
         if sm.get('boundary_effects') and not sm.get('chapter_break'):
@@ -14898,6 +15895,15 @@ def cmd_narration_measure(args):
                             f"{c['planned_s']} s planned, tolerance {c['tolerance_s']} s): decide it at the holds")
         elif c.get('outcome') in ('opposite', 'no_clear_change'):
             warnings.append(f"{c['line']} {c['tag']}: the line did not move as the cue asked ({c['outcome']}): listen")
+    for d_sig in out.get('delivery_signals') or []:
+        if d_sig['kind'].startswith('asked_'):
+            warnings.append(f"{d_sig['beat']} asked the voice {d_sig['asked']} and {d_sig['measure']} did not move that "
+                            f"way ({d_sig['value']} against a median of {d_sig['narration_median']} {d_sig['unit']}): "
+                            'listen to it beside its neighbours; a figure cannot hear timbre')
+        elif d_sig['kind'].startswith('one_'):
+            warnings.append(f"the voice's {d_sig['measure']} is nearly the same in every beat ({d_sig['lowest']} to "
+                            f"{d_sig['highest']} {d_sig['unit']}): listen to whether the narration changes where the "
+                            'story does')
     for r in repeats:
         warnings.append(f'possible repeated words at {_mmss(r["at_s"])}: "{r["heard"]}" (listen)')
     for s in seams:
@@ -14920,6 +15926,8 @@ def cmd_narration_measure(args):
           'references': {v: {'wpm': (lock.get('per_ref_wpm') or {}).get(v), **p}
                          for v, p in ref_pause_profiles(rd, lock.get('reference_ids') or []).items()},
           'alignment_match_ratio': round(ratio_all, 3), 'voice_lock_updated': wrote, 'note': note,
+          'voice_record': voice_shared, 'rhythm': out.get('rhythm'), 'delivery_signals': out.get('delivery_signals'),
+          'length': out.get('length'),
           'warnings': warnings,
           'delivery': ({'file': str(folder / 'delivery.json'), 'summary': delivery.get('summary'),
                         'references': delivery.get('references'),
@@ -15124,6 +16132,438 @@ def cmd_voice_sheet(args):
                   'the moment wants? A line that does not do its job is recorded again and the takes read together '
                   '(--file takeA.mp3,takeB.mp3). Say in the report that nobody heard it.',
           'reading': av.VS_READING})
+
+
+def narration_listening_items(rd, video, facts, texts, ar, limit=8):
+    """Passages of the narration only a person can judge, on the film's own clock: each beat that asked the voice to
+    be quieter, fuller, calmer or livelier and did not measurably move; each cue that sits on no measured axis (dry,
+    wry, warm) or did not move its line; and, when the figures say one register throughout, the first turn where the
+    beat map asks the voice to change. Each carries what its beat asked for. At most `limit`, the beats first."""
+    n = int(video)
+    lt = read_json(rd / '50-audio' / f'video-{n:02d}' / 'line-times.json')
+    marks, total = facts.get('line_marks') or {}, float(facts.get('duration_s') or 0)
+    vd = video_dir(rd, n)
+    lines = read_json(vd / 'script.json').get('lines') or []
+    ids = [str(r.get('id') or f'L{i + 1:03d}') for i, r in enumerate(lines)]
+    beats = [b for b in read_json(vd / 'beat-map.json').get('beats') or [] if isinstance(b, dict)]
+    if not lt or not marks:
+        return []
+
+    def span(first, last, lead=2.0, tail=2.0, longest=40.0):
+        a, z = marks.get(first), marks.get(last)
+        if not a or not z:
+            return None
+        s = max(0.0, float(a['start']) - lead)
+        return s, min(float(z['end']) + tail, s + longest)
+
+    def beat_span(b, **kw):
+        try:
+            return span(ids[int(b['line_start']) - 1], ids[int(b['line_end']) - 1], **kw)
+        except (KeyError, TypeError, ValueError, IndexError):
+            return None
+    by_id = {str(b.get('id')): b for b in beats}
+    out, sigs = [], lt.get('delivery_signals') or []
+    for sg in sigs:
+        b = by_id.get(str(sg.get('beat')))
+        w = beat_span(b) if b else None
+        if not (str(sg.get('kind') or '').startswith('asked_') and w):
+            continue
+        out.append(ar._item('delivery', w[0], w[1], total,
+                            f'This part asked the voice to be {sg.get("asked")} than the rest '
+                            f'("{str(b.get("narration_direction") or "")[:150]}"). Is it? Listen with the passage before it.',
+                            f'{sg.get("measure")} {sg.get("value")} against a median of {sg.get("narration_median")} '
+                            f'{sg.get("unit")}: no measurable move; a figure cannot hear timbre'))
+    for c in lt.get('cue_outcomes') or []:
+        if c.get('outcome') not in ('not_measured', 'no_clear_change', 'opposite'):
+            continue
+        w = span(str(c.get('line')), str(c.get('line')), lead=5.0, tail=3.0)
+        if not w:
+            continue
+        said = ('no figure can judge this cue' if c.get('outcome') == 'not_measured' else
+                'its line did not measurably move as the cue asks' if c.get('outcome') == 'no_clear_change' else
+                'its line measured the opposite of what the cue asks')
+        out.append(ar._item('delivery cue', w[0], w[1], total,
+                            f'The line carries {c.get("tag")}. Does it sound that way here, or like the lines around it?',
+                            said, hear=str((texts or {}).get(str(c.get('line'))) or '')[:90]))
+    if any(str(sg.get('kind') or '').startswith('one_') for sg in sigs):
+        for a, b in zip(beats, beats[1:]):
+            if (delivery_intent(a), pace_intent(a)) == (delivery_intent(b), pace_intent(b)):
+                continue
+            wa, wb = beat_span(a), beat_span(b)
+            try:
+                turn = float(marks[ids[int(b['line_start']) - 1]]['start'])
+            except (KeyError, TypeError, ValueError, IndexError):
+                continue
+            if wa and wb:
+                out.append(ar._item('delivery', turn - 15, turn + 15, total,
+                                    'The figures say the voice sounds much the same in every part. The story turns here '
+                                    f'(from "{str(a.get("narration_direction") or "")[:90]}" to '
+                                    f'"{str(b.get("narration_direction") or "")[:90]}"): does the voice change with it?',
+                                    'level and pitch range nearly the same in every beat'))
+                break
+    return out[:limit]
+
+
+HEARD_VERDICTS = {'works': 'as_asked', 'no_effect': 'no_clear_change', 'wrong': 'opposite'}
+
+
+# ---- what a trial teaches about its narrator (05, "What works on this voice") ---------------------------------------
+# A trial's takes are short and controlled: the same sentences with one thing changed. Read afterwards, they say how
+# long a silence each way of pausing leaves on this narrator (set against his plain full stop at the same join) and
+# what a cue moved on its line (set against the same line without it). Figures only: nobody has heard anything.
+TRIAL_JOIN_RX = re.compile(r'((?:\.\.\.|[.!?\u2026])+|\s[\u2014\u2013])((?:\s|\[[^\[\]]{1,160}\])+)(?=\S)')
+
+
+def trial_join_technique(punct, between):
+    """How one join between two sentences was written: a pause cue (and whether it opens a new line), an ellipsis, a
+    dash, a line break, or the plain mark."""
+    tags = [m.group(0) for m in TAG_RE.finditer(between)]
+    ptag = next((t for t in tags if is_pause_tag(t[1:-1])), None)
+    if ptag:
+        return cue_key(ptag) + (' at the start of a new line' if '\n' in between.split(ptag)[0] else ' inside a line')
+    base = ('ellipsis' if ('...' in punct or '\u2026' in punct) else 'dash' if ('\u2014' in punct or '\u2013' in punct)
+            else 'question mark' if '?' in punct else 'exclamation mark' if '!' in punct else 'full stop')
+    if '\n' in between:
+        return 'line break' if base == 'full stop' else base + ' and a line break'
+    return base
+
+
+def trial_sent_units(sent):
+    """What one take was sent, as its sentences: [{'text', 'cues': the delivery cues standing before it, 'join_after':
+    how the join to the next sentence was written, or None}]."""
+    sent = str(sent or '')
+    units, pos, lead = [], 0, ''
+    m0 = re.match(r'(?:\s|\[[^\[\]]{1,160}\])+', sent)
+    if m0:
+        lead, pos = m0.group(0), m0.end()
+    for m in TRIAL_JOIN_RX.finditer(sent):
+        if m.start() < pos or not re.search(r'\s', m.group(2)):
+            continue
+        text = strip_tags(sent[pos:m.start()] + (m.group(1) if not m.group(1).strip() in ('\u2014', '\u2013') else ''))
+        if count_words(text):
+            units.append({'text': text, 'lead': lead, 'join_after': trial_join_technique(m.group(1), m.group(2))})
+            lead, pos = m.group(2), m.end()
+    tail = strip_tags(sent[pos:])
+    if count_words(tail):
+        units.append({'text': tail, 'lead': lead, 'join_after': None})
+    for u in units:
+        cues = [t.group(0) for t in TAG_RE.finditer(u.pop('lead') or '') if not is_pause_tag(t.group(1))]
+        u['cues'] = [cue_key(c) for c in cues]
+        u['cue_on_new_line'] = None
+    # where each cue stands: at the start of a line of what was sent, or inside one
+    for u, m in zip(units, [None] + [x for x in TRIAL_JOIN_RX.finditer(sent) if re.search(r'\s', x.group(2))]):
+        if u['cues']:
+            u['cue_on_new_line'] = True if m is None else ('\n' in m.group(2))
+    return units
+
+
+def trial_take_units(rec, language='en'):
+    """One recorded trial take cut into its sentences, each with its span on the take's clock, its level and pitch
+    (the median of its words, in dB and in semitones from the take's own middle), its pace, and the silence after it
+    as the audio has it (the quiet run around Whisper's boundary). [] when the take cannot be read."""
+    units = trial_sent_units((rec.get('sent') or {}).get('text'))
+    tpath = Path(str(rec.get('transcript') or ''))
+    f = Path(str(rec.get('file') or ''))
+    if not units or not tpath.is_file() or not f.is_file():
+        return []
+    import tempfile
+    tj = read_json(tpath)
+    words = transcript_words(tj)
+    d = align_detail([u['text'] for u in units], words, language)
+    for i, (u, tt) in enumerate(zip(units, d['tok_time']), 1):
+        got = [x for x in tt if x]
+        u.update({'index': i, 'start_s': got[0][0] if got else None, 'end_s': got[-1][1] if got else None,
+                  'words': count_words(u['text'])})
+    av = _av()
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = av.extract_audio(f, Path(tmp) / 'take.wav')
+        feats = av.audio_features(wav, words)
+        rows = [{'index': u['index'], 'start_s': u['start_s'], 'end_s': u['end_s']} for u in units]
+        gaps = {int(g['index']): g for g in av.line_gaps(wav, rows, last_index=len(rows))['gaps']}
+    for u in units:
+        if u['start_s'] is None:
+            continue
+        ws = [r for r in feats.get('words') or [] if u['start_s'] - 0.02 <= r['start_s'] < u['end_s']]
+        dbs = [r['db'] for r in ws if r.get('db') is not None]
+        sts = sorted(r['st'] for r in ws if r.get('st') is not None)
+        span = u['end_s'] - u['start_s']
+        g = gaps.get(u['index']) or {}
+        u.update({'level_db': round(statistics.median(dbs), 2) if dbs else None,
+                  'pitch_st': round(statistics.median(sts), 2) if len(sts) >= 3 else None,
+                  'pitch_span_st': (round(sts[-2] - sts[1], 2) if len(sts) >= 7 else
+                                    round(sts[-1] - sts[0], 2) if len(sts) >= 5 else None),
+                  'wpm': round(u['words'] / (span / 60)) if span >= 1.2 and u['words'] >= 4 else None,
+                  'length_s': round(span, 2),
+                  'gap_after_s': g.get('gap_s') if u['join_after'] else None,
+                  'gap_basis': g.get('basis') if u['join_after'] else None})
+    return units
+
+
+def _same_sentences(a, b):
+    return [tokens_of(x['text']) for x in a] == [tokens_of(x['text']) for x in b]
+
+
+def _anchored(units, k, key):
+    """A sentence's figure against the other sentences of its own take (a take is levelled by itself, so a figure is
+    only read against its neighbours); the bare figure when the take has no other sentence."""
+    v = units[k].get(key)
+    rest = [u.get(key) for j, u in enumerate(units) if j != k and not u.get('cues') and u.get(key) is not None]
+    if v is None:
+        return None
+    return round(v - statistics.median(rest), 2) if rest else None
+
+
+def trial_learnings(report, language='en', units_of=trial_take_units):
+    """What a recorded trial showed about its narrator: cue observations (a cue's line against the same line without
+    it), pause rows (the silence each way of pausing left, and how much more than the plain full stop at the same
+    join), the yardstick (how much two takes of one request differ by themselves), and the takes that could not be
+    read. By narrator set-up, since a trial may compare voices or settings."""
+    takes = {}
+    for key, rec in (report.get('runs') or {}).items():
+        if not isinstance(rec, dict) or not rec.get('file'):
+            continue
+        pid, vid = (key.split('|') + [''])[:2]
+        v = rec.get('variant') or {}
+        units = units_of(rec, language) if units_of is trial_take_units else units_of(rec)
+        takes[(pid, vid)] = {'units': units or [], 'tags': v.get('tags'), 'rec': rec,
+                             'setup': voice_key(v.get('voice_id'), v.get('model_id'),
+                                                {'stability': v.get('stability'), 'similarity_boost': v.get('similarity_boost')}),
+                             'voice': {'voice_id': v.get('voice_id'), 'model_id': v.get('model_id'),
+                                       'settings': {'stability': v.get('stability'),
+                                                    'similarity_boost': v.get('similarity_boost')}}}
+    unread = sorted(f'{p}-{v}' for (p, v), t in takes.items() if not t['units'])
+    trial = str(report.get('trial') or '')
+
+    def name(p, v):
+        return f'{trial}:{p}-{v}'
+
+    def pair(q):
+        return [tuple(str(x) for x in str(c).split('-', 1)) for c in q.get('compares') or []]
+    # the yardstick: two takes of exactly the same request
+    noise = {'gap_s': [], 'level_db': [], 'pitch_st': [], 'pitch_span_st': [], 'pace_share': [], 'length_s': []}
+    for q in report.get('questions') or []:
+        cs = [c for c in pair(q) if c in takes and takes[c]['units']]
+        if q.get('varies') not in ([], ['nothing: the same request twice']) or len(cs) < 2:
+            continue
+        a, b = takes[cs[0]]['units'], takes[cs[1]]['units']
+        if not _same_sentences(a, b):
+            continue
+        for k in range(len(a)):
+            for key, into in (('gap_after_s', 'gap_s'), ('length_s', 'length_s'), ('pitch_span_st', 'pitch_span_st')):
+                if a[k].get(key) is not None and b[k].get(key) is not None:
+                    noise[into].append(abs(a[k][key] - b[k][key]))
+            for key, into in (('level_db', 'level_db'), ('pitch_st', 'pitch_st')):
+                x, y = _anchored(a, k, key), _anchored(b, k, key)
+                if x is not None and y is not None:
+                    noise[into].append(abs(x - y))
+            if a[k].get('wpm') and b[k].get('wpm'):
+                noise['pace_share'].append(abs(a[k]['wpm'] / b[k]['wpm'] - 1))
+    yard = {k: round(max(v), 3) for k, v in noise.items() if v}
+    # pauses: every join of every take, against the plain full stop at the same join of the same sentences
+    pauses = []
+    for (p, v), t in takes.items():
+        for k, u in enumerate(t['units']):
+            if not u.get('join_after') or u.get('gap_after_s') is None:
+                continue
+            base = [o['units'][k]['gap_after_s'] for (p2, v2), o in takes.items()
+                    if o['setup'] == t['setup'] and len(o['units']) == len(t['units']) and _same_sentences(o['units'], t['units'])
+                    and o['units'][k].get('join_after') == 'full stop' and o['units'][k].get('gap_after_s') is not None]
+            pauses.append({'technique': u['join_after'], 'gap_s': round(u['gap_after_s'], 2), 'basis': u.get('gap_basis'),
+                           'full_stop_here_s': round(statistics.median(base), 2) if base else None,
+                           'over_full_stop_s': round(u['gap_after_s'] - statistics.median(base), 2)
+                           if base and u['join_after'] != 'full stop' else None,
+                           'after': ' '.join(u['text'].split()[-4:]), 'join': k + 1, 'take': name(p, v),
+                           'setup': t['setup'], 'voice': t['voice']})
+    # cues: the tagged take against the same passage with its cues taken out
+    cues = []
+    for q in report.get('questions') or []:
+        cs = [c for c in pair(q) if c in takes and takes[c]['units']]
+        if q.get('varies') != ['tags'] or len(cs) != 2:
+            continue
+        w = next((c for c in cs if takes[c]['tags'] == 'as_written'), None)
+        n = next((c for c in cs if takes[c]['tags'] == 'none'), None)
+        if not w or not n or len(takes[w]['units']) != len(takes[n]['units']):
+            continue
+        a, b = takes[w]['units'], takes[n]['units']
+        for k, u in enumerate(a):
+            for cue in u.get('cues') or []:
+                lvl = None if _anchored(a, k, 'level_db') is None or _anchored(b, k, 'level_db') is None \
+                    else round(_anchored(a, k, 'level_db') - _anchored(b, k, 'level_db'), 2)
+                pit = None if _anchored(a, k, 'pitch_st') is None or _anchored(b, k, 'pitch_st') is None \
+                    else round(_anchored(a, k, 'pitch_st') - _anchored(b, k, 'pitch_st'), 2)
+                rng = None if u.get('pitch_span_st') is None or b[k].get('pitch_span_st') is None \
+                    else round(u['pitch_span_st'] - b[k]['pitch_span_st'], 2)
+                pace = None if not u.get('wpm') or not b[k].get('wpm') else round(u['wpm'] / b[k]['wpm'] - 1, 3)
+                lng = None if u.get('length_s') is None or b[k].get('length_s') is None \
+                    else round(u['length_s'] - b[k]['length_s'], 2)
+                gap = None if k == 0 or a[k - 1].get('gap_after_s') is None or b[k - 1].get('gap_after_s') is None \
+                    else round(a[k - 1]['gap_after_s'] - b[k - 1]['gap_after_s'], 2)
+                rows = []
+                for axis, pole in cue_poles(cue[1:-1]).items():
+                    change, step, floor = {'volume': (lvl, CUE_MOVES['volume'][1], yard.get('level_db')),
+                                           'tempo': (pace, CUE_MOVES['tempo'][1], yard.get('pace_share')),
+                                           'energy': (rng, CUE_MOVES['energy'][1], yard.get('pitch_span_st'))}[axis]
+                    if change is None or (axis == 'energy' and floor is None):
+                        rows.append('not_measured')
+                        continue
+                    moved = -change if pole in ('low', 'slow') else change
+                    # a move counts from the cue's own step on, and only beyond what two takes of one request
+                    # differ by (the yardstick itself is still the take's own variation)
+                    clear_move = abs(moved) >= step and (floor is None or abs(moved) > floor)
+                    rows.append('no_clear_change' if not clear_move else 'as_asked' if moved > 0 else 'opposite')
+                outs = set(rows)
+                result = ('not_measured' if not rows or outs == {'not_measured'} else 'as_asked' if outs == {'as_asked'}
+                          else 'opposite' if 'opposite' in outs else 'no_clear_change')
+                bits = [x for x in (f'level {lvl:+g} dB' if lvl is not None else None,
+                                    f'pitch {pit:+g} st' if pit is not None else None,
+                                    f'pitch span {rng:+g} st' if rng is not None else None,
+                                    f'pace {pace * 100:+.0f} %' if pace is not None else None,
+                                    f'line {lng:+g} s' if lng is not None else None,
+                                    f'silence before it {gap:+g} s' if gap is not None else None) if x]
+                clear = [x for x, v_, f_ in (('level', lvl, yard.get('level_db')), ('pitch', pit, yard.get('pitch_st')),
+                                             ('pitch span', rng, yard.get('pitch_span_st')),
+                                             ('pace', pace, yard.get('pace_share')), ('length', lng, yard.get('length_s')))
+                         if v_ is not None and f_ is not None and abs(v_) > f_]
+                cues.append({'tag': cue, 'line': f'{w[0]}: {u["text"][:70]}', 'take': name(*w),
+                             'where': 'the start of its line' if u.get('cue_on_new_line') else 'inside its line',
+                             'result': result, 'changed': bool(clear) if yard else None,
+                             'moved': ('; '.join(bits) + ' against the same line without the cue') if bits else None,
+                             'note': ('one take each; ' + (('beyond what two takes of one request differ by: '
+                                                            + ', '.join(clear)) if clear else
+                                                           'nothing moved beyond what two takes of one request differ by')
+                                      if yard else 'one take each, and no repeat to say how much a take varies by itself'),
+                             'source': 'narration-trial', 'measured_at': takes[w]['rec'].get('measured_at'),
+                             'setup': takes[w]['setup'], 'voice': takes[w]['voice']})
+    return {'cues': cues, 'pauses': pauses, 'yardstick': yard or None, 'takes_not_read': unread or None}
+
+
+def pause_technique_summary(entry):
+    """A narrator's pause techniques as measured in trials: per technique how many times, the silence it left and how
+    much more than the plain full stop at the same join (medians, with the spread)."""
+    out = {}
+    for tech, slot in ((entry or {}).get('pause_techniques') or {}).items():
+        obs = [o for o in slot.get('observations') or [] if o.get('gap_s') is not None]
+        if not obs:
+            continue
+        gaps = [o['gap_s'] for o in obs]
+        over = [o['over_full_stop_s'] for o in obs if o.get('over_full_stop_s') is not None]
+        out[tech] = {'measured': len(obs), 'silence_s': round(statistics.median(gaps), 2),
+                     'from_to_s': [round(min(gaps), 2), round(max(gaps), 2)],
+                     'over_own_full_stop_s': round(statistics.median(over), 2) if over else None,
+                     'heard': [o['heard'] for o in obs if o.get('heard')] or None}
+    return out
+
+
+def cmd_voice_cues(args):
+    """What is known about a narrator, from the shared record every film adds to (05, "What works on this voice"):
+    each cue's measured results and what a person heard, how long this voice pauses at each punctuation mark and for
+    each pause cue, and how fast it spoke in earlier films. With --run and --video it reads the video's voice lock and
+    lists the script's own cues beside their evidence. Read-only, except --heard, which records what a person heard:
+    their verdict (works, no_effect, wrong) and their own words, and --learn, which adds to the record what a
+    finished narration measured before the record existed (the run is only read). No call to ElevenLabs, no credits."""
+    voice, script_rows = {}, None
+    if getattr(args, 'run', None) and getattr(args, 'video', None):
+        rd, _st = run_folder(args)
+        voice = dict(voice_lock(rd, args.video)[0] or {})
+        lines = read_json(video_dir(rd, args.video) / 'script.json').get('lines') or []
+        script_rows = script_cue_evidence(script_tags(lines)[0], voice) if lines and voice.get('voice_id') else None
+    if getattr(args, 'voice', None):
+        settings = {k: v for k, v in (('stability', args.stability), ('similarity_boost', args.similarity)) if v is not None}
+        voice = {'voice_id': args.voice, 'model_id': args.model or 'eleven_v4', 'settings': settings or voice.get('settings') or {}}
+    if not voice.get('voice_id') and not getattr(args, 'learn', False):
+        error('Name the narrator: --voice ID (with --model, --stability, --similarity for one set-up), or --run and '
+              '--video for the video\'s voice lock.')
+    if getattr(args, 'learn', False):
+        # A narration measured before this record existed: what it showed about its narrator is added from the run's
+        # own files, which are only read here. Nothing is measured again, nothing is written into the run.
+        if not (getattr(args, 'run', None) and getattr(args, 'video', None)):
+            error('--learn reads one video of one run: give --run and --video.')
+        n = int(args.video)
+        if getattr(args, 'trial', None):
+            # A recorded trial of this video: what its takes showed, read from their own audio. Nothing is sent or
+            # paid, and the run is only read.
+            tdir = rd / '60-voice' / f'video-{n:02d}' / 'trials' / str(args.trial)
+            report = read_json(tdir / 'report.json')
+            if not report.get('runs'):
+                error('Nothing to learn from: this trial has no recorded takes.', str(tdir / 'report.json'))
+            language = read_json(video_dir(rd, n) / 'length-lock.json').get('language') or 'en'
+            got = trial_learnings(report, language)
+            wrote = []
+            for setup in sorted({x['setup'] for x in got['cues'] + got['pauses']}):
+                cs = [x for x in got['cues'] if x['setup'] == setup]
+                ps = [x for x in got['pauses'] if x['setup'] == setup]
+                wrote.append(voice_record_update((cs + ps)[0]['voice'], rd.name, n, cs, pauses=ps,
+                                                 name=getattr(args, 'name', '') or None, source='narration-trial'))
+            write_json(tdir / 'learnings.json', {'trial': args.trial, 'learned_at': now(), **got, 'recorded': wrote})
+            emit({'ok': True, 'learned': wrote, 'from': str(tdir), 'file': str(tdir / 'learnings.json'),
+                  'cues': [{k: c.get(k) for k in ('tag', 'take', 'where', 'result', 'changed', 'moved', 'note')}
+                           for c in got['cues']],
+                  'pauses': [{k: p.get(k) for k in ('technique', 'gap_s', 'full_stop_here_s', 'over_full_stop_s', 'after',
+                                                    'take')} for p in got['pauses']],
+                  'yardstick': got['yardstick'], 'takes_not_read': got['takes_not_read'],
+                  'reading': 'Figures from the takes\' own audio, one take a set-up. A silence is as long as it '
+                             'measures; whether it sounds like the narrator\'s own breath, and whether a cue makes its '
+                             'line better to hear, is for a person: voice-cues --heard records what they say.'})
+            return
+        lt = read_json(rd / '50-audio' / f'video-{n:02d}' / 'line-times.json')
+        if not lt.get('complete') or not lt.get('lines'):
+            error('Nothing to learn from: this video has no complete, measured narration (narration-measure).')
+        vl = dict(voice_lock(rd, n)[0] or {})
+        meas = vl.get('measured') if isinstance(vl.get('measured'), dict) else {}
+        man = read_json(rd / '50-audio' / f'video-{n:02d}' / 'manifest.json')
+        # the narrator as recorded: the measurement's own note of it, else the voice lock, else the recording's manifest
+        setup = {'voice_id': meas.get('voice_id') or vl.get('voice_id') or man.get('voice_id'),
+                 'model_id': meas.get('model_id') or vl.get('model_id') or man.get('model_id'),
+                 'settings': meas.get('settings') or vl.get('settings') or man.get('voice_settings') or {}}
+        if not setup['voice_id']:
+            error('This narration names no voice (voice lock, manifest): there is nothing to file it under.')
+        by_line = {(c.get('line'), c.get('tag')): c for c in lt.get('cue_outcomes') or []}
+        seen = [{'tag': o.get('tag'), 'line': o.get('line'), 'take': o.get('take'),
+                 'measured_at': o.get('measured_at') or lt.get('measured_at'), 'result': o.get('outcome'),
+                 'where': {'start': 'the start of its line', 'end': 'the end of its line',
+                           'inside': 'inside its line'}.get(o.get('at')),
+                 'moved': _cue_moved(by_line.get((o.get('line'), o.get('tag'))))}
+                for o in meas.get('cue_observations') or lt.get('cue_observations') or [] if o.get('tag')]
+        language = read_json(video_dir(rd, n) / 'length-lock.json').get('language') or 'en'
+        rhythm = lt.get('rhythm') or rhythm_profile(lt.get('lines'), lines, language)
+        wrote = voice_record_update(
+            setup, rd.name, n, seen, rhythm,
+            {'wpm': lt.get('wpm'), 'overall_wpm': lt.get('overall_wpm'), 'words': int(lt.get('words') or 0),
+             'duration_s': lt.get('duration_s')},
+            name=(getattr(args, 'name', '') or vl.get('name') or vl.get('voice_name') or None),
+            source='narration-measure (read from the run afterwards)')
+        emit({'ok': True, 'learned': wrote, 'from': str(rd), 'video': n,
+              'reading': 'Added from the run\'s own measurement: figures only. What a person heard is recorded with --heard.'})
+        return
+    if getattr(args, 'heard', None):
+        if args.verdict not in HEARD_VERDICTS or n_words(args.words) < 2:
+            error('--heard "[cue]" needs --verdict works|no_effect|wrong and --words with what the person said, in '
+                  'their own words. Only what a person really heard is recorded: never an agent\'s reading of a figure.')
+        wrote = voice_record_update(voice, getattr(args, 'run', None) and Path(args.run).name or 'listening', None, [{
+            'tag': args.heard, 'line': getattr(args, 'line', None), 'take': f'heard-{now()}',
+            'result': HEARD_VERDICTS[args.verdict], 'where': getattr(args, 'where', None),
+            'heard': {'who': args.who or 'the owner', 'verdict': args.verdict, 'words': args.words, 'date': now()[:10]},
+            'source': 'a person listening'}], source='a person listening')
+        emit({'ok': True, 'recorded': wrote, 'cue': cue_evidence(args.heard, *voice_entries(
+            voice['voice_id'], voice.get('model_id'), voice.get('settings')))})
+        return
+    own, others = voice_entries(voice['voice_id'], voice.get('model_id'), voice.get('settings'))
+    cues = sorted((own.get('cues') or {}).keys())
+    pauses = {k: [o.get('moved') for o in (own['cues'][k].get('observations') or []) if o.get('moved')][-6:]
+              for k in cues if 'pause' in k}
+    emit({'ok': True, 'file': str(VOICE_CUES_FILE), 'voice': voice_key(voice['voice_id'], voice.get('model_id'), voice.get('settings')),
+          'name': own.get('name'), 'known': bool(own),
+          'other_setups_of_this_voice': [voice_key(o.get('voice_id'), o.get('model_id'), o.get('settings')) for o in others] or None,
+          'cues': [cue_evidence(k, own, others) for k in cues] or None,
+          'pause_cues': pauses or None,
+          'pause_techniques': pause_technique_summary(own) or None,
+          'rhythm': voice_rhythm(own) or None, 'paces': voice_paces(own) or None,
+          'script_cues': script_rows[0] if script_rows else None,
+          'worth_a_look': script_rows[1] if script_rows else None,
+          'reading': 'Measured means a figure moved (level, pitch range, pace, a silence): it does not mean the line '
+                     'sounds right. Heard means a person listened and said so. A cue with neither is untried on this '
+                     'narrator, whatever ElevenLabs documents: the calibration part carries it once before the whole '
+                     'narration is paid for, or narration-trial compares it against the plain line.'})
 
 
 def cmd_pace_profile(args):
@@ -15474,7 +16914,9 @@ def cmd_retime_shots(args):
     if not lt.get('complete') or lt.get('script_sha256') != script_hash(lines):
         error('line-times.json does not describe the whole current script: run narration-measure on the finished narration.')
     gate = audio_facts(rd, n)
-    blocking = [x for x in gate['issues'] if not x.startswith('narration_plus_edit_holds')
+    blocking = [x for x in gate['issues'] if not x.startswith(('narration_plus_edit_holds',
+                                                                'length_difference_not_examined',
+                                                                'film_runs_shorter_than_this_niches_films'))
                 and x != 'narration_duration_outside_locked_tolerance']
     if blocking:
         error('The narration is not complete and matching the script yet.', blocking)
@@ -15651,7 +17093,10 @@ def cmd_retime_shots(args):
         b = str(s['beat_id'])
         lo, hi = beat_spans.get(b, (s['start_s'], s['end_s']))
         beat_spans[b] = (min(lo, s['start_s']), max(hi, s['end_s']))
-    tol = max(4, lock['target_length_s'] * lock.get('tolerance_export_pct', .025))
+    # The export is held to the edit built on the real narration when the length was an estimate (03), and to the
+    # committed length otherwise.
+    length_base = total if length_is_estimate(lock) else lock['target_length_s']
+    tol = max(4, length_base * lock.get('tolerance_export_pct', .025))
     edit_audio = None
     if holds:      # the CapCut project uses the narration with its holds: always written when there are any
         src, outp = folder / 'narration.wav', folder / 'narration-edit.wav'
@@ -15723,8 +17168,10 @@ def cmd_retime_shots(args):
     edit_plan = {'video': n, 'narration_file': str(folder / 'narration.wav'), 'narration_duration_s': dur,
                  'holds': holds, 'edit_duration_s': total, 'edit_narration': edit_audio,
                  'narration_for_edit': narration_for_edit,
-                 'export_window_s': [round(lock['target_length_s'] - tol, 2), round(lock['target_length_s'] + tol, 2)],
-                 'within_export_window': abs(total - lock['target_length_s']) <= tol,
+                 'export_window_s': [round(length_base - tol, 2), round(length_base + tol, 2)],
+                 'within_export_window': abs(total - length_base) <= tol,
+                 'length_basis': 'the recorded narration and its decided holds' if length_is_estimate(lock)
+                                 else 'the committed length',
                  # What the editor carries out (09): the locked treatment's picture, sound and pace, and each shot's
                  # beat direction below; the revision stamps which direction this edit plan follows.
                  'direction': {'treatment': dlock.get('treatment'), 'production_rev': dlock.get('production_rev', 1),
@@ -16364,7 +17811,10 @@ you feel, on purpose: that comparison is made afterwards, from your account.
 10. What you are meant to read on screen (names, numbers, labels on maps or drawings): could you read it at this
    size, and was it there long enough? Do the captions cover it or compete with it?
 11. Drawings and movement: where they make a relationship, a change or a direction clear, and where they only
-   decorate.
+   decorate. And the other way round: where the words state a comparison, a quantity, an order, a route or how
+   something works while the picture only stands there, so the viewer is told and never shown. Where a real,
+   recognisable thing is on screen (a maker's product, a mark, a map, a document): does it look like the real one as
+   far as you know it, and is any lettering on it garbled or invented?
 12. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
    turn, a discovery, an explanation that clicks, a joke's payoff, a solution, a feeling). Keep three judgements apart
    for each, because they fail separately: what happened (could you retell it?); why it matters within this video (in
@@ -17959,6 +19409,94 @@ def cmd_review_record(args):
                     'then says so), unless revision_notes says its meaning is unchanged.'))})
 
 
+def cmd_ground_stills(args):
+    """The paper of every drawn scene (a shot whose plan gives it `ground` in place of a frame prompt), made by the
+    drawing tool and recorded as that shot's still, behind the same direction gate and shot check as any still. Local
+    work: no model, no credits. A paper already made from the same ground under the current direction is kept."""
+    rd, st = run_folder(args)
+    n = int(args.video)
+    gate, lock, _ = direction_gate(rd, n)
+    sf = shot_facts(rd, n)
+    stop = list(gate) + [x for x in sf['issues']
+                         if not (x.startswith('beat_') and '_changed_since_its_shots_were_checked:' in x)]
+    if stop:
+        error('The shot plan is not ready for its pictures (shot-check).', stop)
+    want = {x.strip() for x in str(getattr(args, 'shots', '') or '').split(',') if x.strip()}
+    out_dir = rd / '60-visuals' / f'video-{n:02d}' / 'stills'
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tool = Path(__file__).resolve().parent / 'draw_tool.py'
+    have = latest_stills(rd, n)
+    made, kept, failed = [], [], []
+    for s in read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []:
+        g = ground_of(s) if isinstance(s, dict) else None
+        sid = str((s or {}).get('id'))
+        if g is None or s.get('reuses') or (want and sid not in want):
+            continue
+        fp = hashlib.sha256(_norm(shot_picture_words(s)).encode('utf-8')).hexdigest()
+        out = out_dir / f'{sid}.png'
+        hit = have.get(sid)
+        if hit and not getattr(args, 'again', False) and _pkey(hit[0]) == _pkey(out) \
+                and hit[1].get('frame_prompt_sha256') == fp and hit[1].get('engine') == GROUND_ENGINE \
+                and hit[1].get('file_sha256') == file_sha256(out) and media_current(lock, 'stills', hit[1].get('production_rev')):
+            kept.append(sid)
+            continue
+        cmd = [sys.executable, '-X', 'utf8', str(tool), 'ground', '--out', str(out), '--size', str(args.size)]
+        for key in ('color', 'paper', 'vignette', 'seed'):
+            if g.get(key) is not None:
+                cmd += [f'--{key}', str(g[key])]
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode != 0 or not out.is_file():
+            failed.append({'shot': sid, 'said': (r.stdout + r.stderr)[-300:]})
+            continue
+        record_media(rd, n, 'stills', [{'out': str(out), 'shot_id': sid, 'beat_id': str(s.get('beat_id')),
+                                         'engine': GROUND_ENGINE, 'ground': g, 'frame_prompt_sha256': fp,
+                                         'production_rev': lock.get('production_rev', 1),
+                                         'treatment': lock.get('treatment')}])
+        made.append(sid)
+    if failed:
+        error('A paper could not be made.', failed)
+    emit({'ok': True, 'made': made, 'kept': kept, 'folder': str(out_dir),
+          'next': 'Each drawn scene now has its paper as its still: retime-shots times it like any shot, and its '
+                  'drawing is built on it (director_kit Drawings). A paper alone is never a finished shot: '
+                  'timeline-check lists a drawn scene whose drawing was never made.'})
+
+
+def cmd_real_things(args):
+    """The real things a video shows (30-research/video-NN/real-things.json), read back with what is still missing
+    for each and the shots that show them; with --compared ID, the side-by-side look at a reference drawing against
+    the real thing is recorded (how it was compared, what differs) and stamped with the drawing's hash, so a changed
+    drawing asks for a new comparison. Reads no web page and downloads nothing: the looking is done in the browser."""
+    rd, st = run_folder(args)
+    n = int(args.video)
+    path = real_things_path(rd, n)
+    things, doc = real_things(rd, n)
+    if getattr(args, 'compared', None):
+        rid = str(args.compared)
+        t = things.get(rid)
+        if not t:
+            error('No such real thing on record for this video.', sorted(things))
+        f = _reference_drawing_file(rd, t)
+        if f is None or not f.is_file() or rd not in f.parents:
+            error('This thing has no reference drawing in the run yet (reference_drawing): draw it first.')
+        if n_words(args.how) < MIN_NOTE_WORDS or not str(args.differences or '').strip():
+            error('Say how the drawing was compared with the real thing (--how: where it was looked at, side by side '
+                  'with what) and what differs (--differences: the differences left, or "none seen").')
+        t['compared'] = {'at': now(), 'how': args.how.strip(), 'differences': args.differences.strip(),
+                         'sha256': file_sha256(f), 'file': str(f)}
+        write_json(path, doc)
+    shots = read_json(artifact_path(rd, n, 'shot-plan')).get('shots') or []
+    iss, warn, facts = real_things_facts(rd, n, shots)
+    emit({'ok': not iss, 'file': str(path), 'things': [
+        {'id': rid, 'name': t.get('name'), 'kind': t.get('kind'), 'shown_as': t.get('shown_as'),
+         'reference_drawing': t.get('reference_drawing'), 'compared': t.get('compared'),
+         'shots': facts['shown_in'].get(rid) or []} for rid, t in things.items()],
+          'issues': iss, 'warnings': warn,
+          'rule': 'A real thing is shown from what was looked at: an accurate reference drawing (a real vector '
+                  'drawing, compared with the real thing), the film\'s own plain lettering, or not at all. Never the '
+                  'image model\'s invention, never a near-miss logo, and no authentic file is placed in a film.'},
+         0 if not iss else 2)
+
+
 def cmd_shot_check(args):
     rd, st = run_folder(args)
     keep = getattr(args, 'keep', '') or ''
@@ -18040,7 +19578,15 @@ def export_facts(rd, video, file, deep=False, sha=None):
         issues.append(f'export_size_{meta["width"]}x{meta["height"]}_is_not_the_runs_{fmt["width"]}x{fmt["height"]}')
     if fmt.get('fps') and meta.get('fps') and abs(float(meta['fps']) - float(fmt['fps'])) > 0.05:
         issues.append(f'export_frame_rate_{meta["fps"]:g}_is_not_the_runs_{fmt["fps"]}')
-    if abs(meta['duration_s'] - target) > max(4, target * lock.get('tolerance_export_pct', .025)):
+    if length_is_estimate(lock):
+        # An estimated length: the export is as long as the edit built on the real narration (the edit plan), whatever
+        # the estimate said before a voice existed.
+        built = read_json(rd / '70-edit' / f'video-{int(video):02d}' / 'edit-plan.json').get('edit_duration_s')
+        if not built:
+            issues.append('edit_plan_missing:the_export_is_checked_against_the_edit_built_on_the_real_narration_(retime-shots)')
+        elif abs(meta['duration_s'] - float(built)) > max(4, float(built) * lock.get('tolerance_export_pct', .025)):
+            issues.append(f'export_duration_is_not_the_edit_built_on_the_narration:{meta["duration_s"]:g}_s_against_{float(built):g}_s')
+    elif abs(meta['duration_s'] - target) > max(4, target * lock.get('tolerance_export_pct', .025)):
         issues.append('export_duration_misses_user_locked_length')
     # The export carries the approved narration, whole, at its own speed: the edit plan's narration file found in the
     # export's sound, window by window along the film (a speed change drifts, a cut or an insert jumps, a missing
@@ -18370,6 +19916,10 @@ def cmd_release_check(args):
     opening = [x for x in [opening_motion_issue(rd, n, picture_plan_facts(rd, n))[0]] if x]
     older_plan_advisory(rd, n, opening, craft_said)
     issues += opening
+    # A film that shows a maker's product or mark says in its description that it is not theirs (04).
+    endorse = [x for x in [endorsement_note_issue(rd, n)] if x]
+    older_plan_advisory(rd, n, endorse, craft_said)
+    issues += endorse
     issues = list(dict.fromkeys(issues))
     warnings = list(dict.fromkeys(plan.get('warnings', []) + shots.get('warnings', []) + edit.get('warnings', []) +
                                   fin['warnings'] + craft_said))
@@ -19079,6 +20629,13 @@ def cmd_sound_review(args):
             p['planned_lifts'] = lifts                    # a hit there leads on purpose: not listed as the closest
     items = ar.listening_items(facts, texts, key_lines)
     vd = video_dir(rd, n)
+    # The narration's delivery, for a person's ears (05, "Did it sound as asked"): the beats whose asked-for delivery
+    # no figure confirms, the cues no figure can judge, and one turn of the story when the figures say the voice
+    # sounds the same throughout. Places to listen, never faults; a short list.
+    items += narration_listening_items(rd, n, facts, texts, ar)
+    items.sort(key=lambda i: i['from_s'])
+    for k, it in enumerate(items, 1):
+        it['id'] = f'H{k}'
     title = read_json(vd / 'blueprint.json').get('title') or \
         selection_promise(read_json(vd / 'direction.json')).get('working_title') or f'video {n}'
     name = f.name if f else 'the export of the checked project'
@@ -19637,6 +21194,19 @@ def main():
     p.add_argument('--round', type=int, default=0, help='With --findings: the packet this answer file belongs to')
     p.add_argument('--findings', default='', help='An answer file from elsewhere (default: the one each packet named)')
     p.set_defaults(func=cmd_opening_record)
+    p = sub.add_parser('ground-stills', help='Make the paper of every drawn scene (a shot with `ground`) as its still')
+    p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
+    p.add_argument('--shots', default='', help='Only these shots (S012,S013); default: every drawn scene')
+    p.add_argument('--size', default='1920x1088', help='The size of the film\'s stills')
+    p.add_argument('--again', action='store_true', help='Make a paper again even when it is current')
+    p.set_defaults(func=cmd_ground_stills)
+    p = sub.add_parser('real-things', help='The real things a video shows, what each still needs, and --compared to '
+                                           'record a reference drawing\'s comparison with the real thing')
+    p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
+    p.add_argument('--compared', default=None, help='A thing\'s id (R01): record its comparison')
+    p.add_argument('--how', default='', help='How it was compared: where the real thing was looked at, beside what')
+    p.add_argument('--differences', default='', help='What still differs, or "none seen"')
+    p.set_defaults(func=cmd_real_things)
     p = sub.add_parser('shot-check', help='The shot plan as a visual argument, plus repetition signals')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--keep', default='', help='Beats changed since the last passing check: why their shots still fit '
@@ -19692,6 +21262,22 @@ def main():
     p = sub.add_parser('media-check', help='The check the image and music workers run before generating, on a job file')
     p.add_argument('--job', required=True); p.add_argument('--kind', required=True, choices=['stills', 'clips', 'music'])
     p.set_defaults(func=cmd_media_check)
+    p = sub.add_parser('voice-cues', help='What is known about a narrator across films: which cues work on them, how '
+                                          'long they pause at each mark, their pace; --heard records a person\'s listening')
+    p.add_argument('--run', default=None); p.add_argument('--video', type=int, default=None)
+    p.add_argument('--voice', default=None); p.add_argument('--model', default=None)
+    p.add_argument('--stability', type=float, default=None); p.add_argument('--similarity', type=float, default=None)
+    p.add_argument('--heard', default=None, help='a cue a person listened to, e.g. "[amused]"')
+    p.add_argument('--verdict', default=None, choices=sorted(HEARD_VERDICTS))
+    p.add_argument('--words', default='', help='what the person said, in their own words')
+    p.add_argument('--who', default=''); p.add_argument('--line', default=None); p.add_argument('--where', default=None)
+    p.add_argument('--learn', action='store_true', help='add what a finished, measured narration (--run, --video) showed '
+                                                        'about its narrator; the run is only read')
+    p.add_argument('--trial', default=None, help='with --learn: a recorded narration-trial of this video (its id) '
+                                                 'in place of the narration: each cue against its plain line, each '
+                                                 'way of pausing against the full stop')
+    p.add_argument('--name', default='', help='the narrator\'s name, for the record')
+    p.set_defaults(func=cmd_voice_cues)
     p = sub.add_parser('pace-profile', help='Pace and pauses of the references (and the measured narration)')
     p.add_argument('--run', required=True); p.add_argument('--refs', default=''); p.add_argument('--video', type=int)
     p.set_defaults(func=cmd_pace_profile)

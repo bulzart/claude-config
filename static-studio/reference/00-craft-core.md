@@ -193,10 +193,20 @@ Owns who speaks and how every line is performed.
 - Write for the mouth. Say each line in your head: where the breath falls, which word takes the weight, a short
   sentence after a long one, nothing that trips the tongue, no word that sounds like its opposite, a name said clearly
   once before the story leans on it.
-- Direct by intention: each beat has a verb for the narrator (confide, warn, tease, marvel, deadpan, let go). Mark the
-  one word that matters. Use a delivery cue only where the writing cannot do the work.
+- Direct by intention, before anything is recorded: each beat has a verb for the narrator (confide, warn, tease,
+  marvel, deadpan, let go), says how the voice differs there from the film's usual (pace, level, energy) and says
+  what gets it there (the beat map's `delivery_plan`: the sentences, the punctuation, a named cue, a performed
+  pause, or the voice left alone). Mark the one word that matters.
+- Play the cues as an instrument. A delivery cue is used where the line is better to hear with it than without it,
+  and left out where the voice does it unprompted (05): no quota either way, never decoration, never a patch for an
+  unclear sentence. Know what each cue really does on this narrator before leaning on it (`voice-cues`); a cue in
+  ElevenLabs' list is documented, not proven here.
+- Place every pause on purpose: what it is for, where exactly it falls, and who makes it. The sentence and its
+  punctuation first, then a pause the narrator performs, and an edit hold only for silence the voice does not give
+  (05). Never more pauses or a slower read for their own sake.
 - Contrast is charisma. Pace, weight and closeness change with the story; one intensity for the whole video is
-  wallpaper, however fine the voice.
+  wallpaper, however fine the voice. After recording, look at whether the voice did what each beat asked
+  (`delivery_signals`), and say which of it was measured and which of it a person heard.
 - For the lines the video stands on (the first, the turn, the payoff, the last) record alternatives and choose with
   the best evidence there is. A key line nobody examined is a gamble.
 - Leave room. Silence and music-only moments are written into the script as beats of their own, where the story

@@ -19,7 +19,9 @@ you can; the place where a concrete case should come before its rule.)
 
 ## What you are given
 
-- The script: `{{SCRIPT}}` (lines with ids) and its beats: `{{BEATS}}` (what each beat is for and how it should sound).
+- The script: `{{SCRIPT}}` (lines with ids) and its beats: `{{BEATS}}` (what each beat is for and how it should sound:
+  `narration_direction`, what the voice does against the film's usual in `pace_relative`, `level_relative` and
+  `energy_relative`, and `delivery_plan`, what is meant to get it there).
 - The story bank: `{{STORY_BANK}}` (every find, among them the ones this draft did not use).
 - The claims and how sure each is: `{{CLAIMS}}`.
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
@@ -38,6 +40,10 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
  "new_things": [{"what": "a name, a term or a number the listener meets", "first_at": "L012", "returns_at": ["L030"],
                  "verdict": "keep | anchor | cut", "anchor": "the words that would make it land, if it needs them"}],
  "hard_passage": {"ids": ["L051", "L052", "L053"], "why_it_is_hard": "...", "clearer": ["your version, line by line"]},
+ "delivery": [{"at": "L044-L046", "beat_asks": "quieter and slower, the cost landing",
+               "the_lines_now": "three long clauses in one breath: nothing in them slows a reader down",
+               "better": "the lines reshaped, a full stop or an ellipsis moved, a cue added or taken away, a pause placed or dropped",
+               "why_it_would_sound_right": "..."}],
  "pictures": [{"at": "L020-L022", "idea": "a picture or a drawing that would do what these words cannot"}],
  "could_go": [{"ids": ["L040", "L041"], "why_nobody_would_miss_it": "..."}]}
 ```
@@ -47,6 +53,13 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
 - Every fact you add is in the claims (give its id) and keeps its certainty: a disputed thing stays said as disputed.
 - Keep the narrator's voice. Write for the mouth: say each line in your head for its breath, for the word that takes
   the weight, for anything that trips the tongue or sounds like its opposite.
+- Read each beat's delivery plan against its lines (`delivery`). The voice is synthetic and takes its performance from
+  what it is sent: the sentence's shape, its punctuation, and a cue in square brackets. Where a beat asks for a change
+  the lines do not make (a hush written as a shout, speed asked of long sentences, a pause nobody placed, six beats in
+  one register), say how the lines would get it. A cue belongs where the line is better to hear with it than without
+  it, and nowhere else: propose one where it would help, and say which one to drop where the sentence already does
+  the work. There is no number of cues or pauses to reach. A pause is first the sentence and its punctuation, then a
+  breath the voice performs, and only last a silence added in the edit.
 - Where you add, say what could go: the script does not grow by more than about a tenth.
 - Do not touch a line you cannot beat. A few changes that matter are worth more than many that do not.
 - What these videos never contain (the owner's rules, manual 02) stays out: no holiday, religious or superstitious

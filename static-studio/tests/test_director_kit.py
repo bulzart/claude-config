@@ -243,6 +243,113 @@ class OverlayParts(KitCase):
         self.assertEqual(drawn, ['S003', 'S001', 'S001', 'S003'])
 
 
+class DrawnExplanations(KitCase):
+    """Real drawings as a family of their own (2026-12-06): a picture of the film placed and uncovered, vector shapes
+    drawn and filled, one outline becoming another, and the builders for a chain, a time line and a comparison."""
+
+    def setUp(self):
+        super().setUp()
+        put(self.run / 'state.json', {'schema': 'test'})                       # a run: its files may be drawn with
+        self.still = self.kit.vis / 'stills' / 'S001.png'
+        self.still.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=192x108:r=1',
+                        '-frames:v', '1', str(self.still)], check=True)
+
+    def overlay(self, **kw):
+        return dk.Overlay(self.kit, 'S002', **kw)
+
+    def tool(self, *args):
+        return subprocess.run([sys.executable, '-X', 'utf8', str(SCRIPTS / 'draw_tool.py'), *[str(a) for a in args]],
+                              capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+    def test_every_new_part_is_a_spec_the_drawing_tool_draws(self):
+        d = self.overlay(palette={'main': '#1F5FA8', 'alert': '#F08A1C'})
+        d.picture('S001', [0.5, 0.5], 0.2, w=0.5, enter=d.reveal(0.2, 0.8, 'paint', passes=3, soft=0.2))
+        d.picture('S001', [0.2, 0.2], 0.4, h=0.2, crop=[0.0, 0.0, 0.5, 0.5], radius=0.01, until=2.6)
+        d.shape([0.3, 0.4], 0.3, path='M0 0 L10 0 L10 10 Z', w=0.2, fill='#1F5FA8', fill_at=1.0)
+        d.shape([0.3, 0.7], 0.3, paths=[{'d': 'M0 0 H10 V4 H0 Z', 'fill': '#F08A1C'}, {'d': 'M2 4 V8'}],
+                viewbox=[0, 0, 10, 10], h=0.15, order='long_first')
+        d.morph([0.7, 0.4], 'M0 0 L10 0 L10 10 Z', [[0, 0], [10, 0], [10, 10], [0, 10]], 0.5, viewbox=[0, 0, 10, 10], w=0.2)
+        d.group(lambda g: (g.tag([0.7, 0.75], 'TOGETHER', 0.4), g.arrow([[0.6, 0.8], [0.8, 0.8]], 0.5)),
+                enter=d.reveal(0.4, 0.6, 'wipe', **{'from': 'left'}))
+        d.flow([('ORE', 0.2), ('STEEL', 0.9), ('CASE', 1.6)], y=0.9)
+        d.timeline([(1974, '1974', 0.3), (1983, '1983', 1.2), (1989, '1989', 2.0)], y=0.6)
+        d.compare([('A', 3, 0.3), ('B', 9, 1.0)], unit=' kg', base=0.5, top=0.2, x0=0.75, x1=0.9)
+        d.counter([0.5, 0.12], 0, 341, 0.3, 1.2, suffix=' m')
+        ddir = self.kit.vis / 'drawings'
+        spec_p = ddir / 'D01.json'
+        put(spec_p, d.spec(ddir))
+        spec = json.loads(spec_p.read_text(encoding='utf-8'))
+        # a file of the run is named from the spec's own folder, so a copy of the run still finds it
+        self.assertEqual([e['file'] for e in spec['elements'] if e['type'] == 'image'], ['../stills/S001.png'] * 2)
+        self.assertEqual({e['type'] for e in spec['elements']} >= {'image', 'shape', 'morph', 'group', 'counter'}, True)
+        said = self.tool('check', '--spec', spec_p)
+        self.assertEqual(said.returncode, 0, (said.stdout + said.stderr)[-800:])
+        sheet = Path(self.tmp) / 'sheet.jpg'
+        drawn = self.tool('preview', '--spec', spec_p, '--bg', self.still, '--out', sheet, '--times', '0.6,1.4,2.9',
+                          '--width', '240')
+        self.assertEqual(drawn.returncode, 0, (drawn.stdout + drawn.stderr)[-800:])
+        self.assertTrue(sheet.is_file())
+
+    def test_only_a_file_of_the_run_is_placed_in_a_drawing(self):
+        outside = Path(self.tmp) / 'a-logo-from-somewhere.png'
+        shutil.copy2(self.still, outside)
+        d = self.overlay()
+        with self.assertRaises(dk.KitError) as e:
+            d.picture(str(outside), [0.5, 0.5], 0.2, w=0.3)
+        self.assertIn('only files of its own run', str(e.exception))
+        with self.assertRaises(dk.KitError):
+            d.shape([0.5, 0.5], 0.2)                           # one of svg, path or paths
+
+    def test_a_comparison_is_drawn_to_one_scale_and_a_chain_in_the_order_it_is_told(self):
+        d = self.overlay()
+        d.compare([('SMALL', 3, 0.3), ('LARGE', 9, 1.0)], base=0.8, top=0.2)
+        bars = [e for e in d.el if e['type'] == 'rect']
+        self.assertAlmostEqual(bars[1]['h'] / bars[0]['h'], 3.0)               # never larger than its number
+        self.assertAlmostEqual(bars[1]['center'][1] - bars[1]['h'] / 2, 0.2)   # the largest reaches the top
+        self.assertEqual([b['in']['from'] for b in bars], ['bottom', 'bottom'])  # each rises from the base line
+        d = self.overlay()
+        d.flow([('ORE', 0.2), ('STEEL', 0.9), ('CASE', 1.6)])
+        tags = [e for e in d.el if e['type'] == 'text']
+        arrows = [e for e in d.el if e['type'] == 'arrow']
+        self.assertEqual([t['text'] for t in tags], ['ORE', 'STEEL', 'CASE'])
+        self.assertEqual(len(arrows), 2)
+        self.assertTrue(all(0.2 < a['in']['start_s'] < t['in']['start_s'] + 0.01 for a, t in zip(arrows, tags[1:])))
+        d = self.overlay()
+        d.timeline([(1974, 'first', 0.3), (1989, 'last', 2.0), (1979, 'between', 1.0)], x0=0.1, x1=0.9)
+        xs = {e['text']: e['at'][0] for e in d.el if e['type'] == 'text'}
+        self.assertAlmostEqual(xs['first'], 0.1)
+        self.assertAlmostEqual(xs['last'], 0.9)
+        self.assertAlmostEqual(xs['between'], 0.1 + 0.8 * 5 / 15)              # placed to scale, not evenly
+
+    def test_a_clip_is_drawn_again_once_a_picture_it_shows_has_changed(self):
+        import draw_tool as dt
+        dr, drawn, quiet = dk.Drawings(self.kit), [], (lambda *a, **k: None)
+
+        def render(*args):                  # what draw_tool's render leaves behind: the clip and its record
+            spec_p, out = Path(args[2]), Path(args[4])
+            spec = json.loads(spec_p.read_text(encoding='utf-8'))
+            out.write_bytes(('clip of ' + spec['shot']).encode())
+            still, how = dt.spec_still(spec, spec_p)
+            dt.write_record(spec, spec_p, out, dt.spec_sha256(spec), dt.tool_sha256(), still, how, None, (1920, 1080),
+                            30.0, 60, 2.0, 1)
+            drawn.append(spec['shot'])
+            return subprocess.CompletedProcess(args, 0, '', '')
+        dr._run = render
+
+        @dr.draw('S002')
+        def _(d):
+            d.picture('S001', [0.5, 0.5], 0.2, w=0.4)
+        dr.write()
+        self.assertTrue(dr.render(say=quiet))
+        self.assertTrue(dr.render(say=quiet))
+        self.assertEqual(drawn, ['S002'])                      # the same drawing of the same picture: reused
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
+                        'testsrc2=s=192x108:r=1,hue=h=90', '-frames:v', '1', str(self.still)], check=True)
+        self.assertTrue(dr.render(say=quiet))
+        self.assertEqual(drawn, ['S002', 'S002'])              # the picture it shows was made again: so is the drawing
+
+
 class StillJobs(KitCase):
     def test_one_job_per_still_with_the_look_and_a_diagram_drawn_direct(self):
         st = dk.Stills(self.kit, python_cmd='none.cmd', root='none')
@@ -1140,6 +1247,33 @@ class WritingByTheWords(KitCase):
         again = dk.write_notes(self.run, 1, '{{house sinks}} is said quietly.')
         self.assertEqual(Path(again['file']).read_text(encoding='utf-8'), 'L004 is said quietly.')
 
+    def test_a_drawn_scene_is_a_shot_with_the_films_paper_and_a_drawing(self):
+        self.start()
+        dk.write_script(self.run, 1, self.BEATS)
+        dk.write_scene_plan(self.run, 1, {'B01': {}, 'B02': {}})
+        p = dk.ShotPlan(self.run, 1)
+        p.shot('street', 'B01', 'never thaws', comp='place-wide', fam='establish', new='a street on frozen ground',
+               prompt='A street of houses on stilts.')
+        with self.assertRaises(dk.KitError):                   # a paper alone shows nothing
+            p.shot('heat', 'B02', 'Drive a pile', comp='diagram', fam='explain', new='where the heat goes', ground=True)
+        with self.assertRaises(dk.KitError):                   # one of the three, never two
+            p.shot('heat', 'B02', 'Drive a pile', comp='diagram', fam='explain', new='where the heat goes', ground=True,
+                   prompt='A diagram.', overlay='the heat drawn as arrows')
+        with self.assertRaises(dk.KitError):                   # a drawn scene moves by its drawing
+            p.shot('heat', 'B02', 'Drive a pile', comp='diagram', fam='explain', new='where the heat goes', ground=True,
+                   overlay='the heat drawn as arrows', clip=p.take('It moves.', 3))
+        p.shot('heat', 'B02', 'Drive a pile', 'Nobody builds', comp='diagram', fam='explain', new='where the heat goes',
+               ground={'color': '#efe7d6', 'paper': 0.3}, overlay='the heat drawn as arrows from the pile into the ice')
+        self.assertEqual(p.write(), {'shots': 2, 'own_pictures': 1, 'drawn_scenes': 1, 'drawings': 1, 'reuses': 0,
+                                     'takes': 0, 'take_seconds': 0})
+        heat = self.read('60-visuals/video-01/shot-plan.json')['shots'][1]
+        self.assertEqual(heat['ground'], {'color': '#efe7d6', 'paper': 0.3})
+        self.assertNotIn('frame_prompt', heat)
+        self.assertTrue(heat['diagram_or_overlay'].startswith('the heat drawn'))
+        # the image model is given no job for it
+        put(self.run / '60-visuals/video-01/style-lock.json', {'style_prompt': 'Flat ink.'})
+        self.assertEqual([s['id'] for s in dk.Stills(dk.Kit(self.run, 1)).shots()], ['S001'])
+
     def test_the_shot_plan_is_numbered_from_named_shots_tied_to_their_words(self):
         self.start()
         dk.write_script(self.run, 1, self.BEATS)
@@ -1158,7 +1292,8 @@ class WritingByTheWords(KitCase):
         p.shot('street-again', 'B02', ('Nobody builds', 'that way'), comp='place-wide', fam='callback', reuses='street',
                new='the street again')
         self.assertEqual(p.write(note='plain painted scenes'),
-                         {'shots': 5, 'own_pictures': 4, 'reuses': 1, 'takes': 2, 'take_seconds': 8})
+                         {'shots': 5, 'own_pictures': 4, 'drawn_scenes': 0, 'drawings': 0, 'reuses': 1, 'takes': 2,
+                          'take_seconds': 8})
         plan = self.read('60-visuals/video-01/shot-plan.json')
         self.assertEqual((plan['treatment'], plan['production_rev'], plan['note']), ('T2', 3, 'plain painted scenes'))
         self.assertEqual([x['id'] for x in plan['shots']], ['S001', 'S002', 'S003', 'S004', 'S005'])

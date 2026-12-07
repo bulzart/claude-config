@@ -404,11 +404,16 @@ class StaticStudioTests(unittest.TestCase):
         return self.review('script',[{'id':'F1','severity':'minor','lines':['L001-L002'],'problem':'the opening starts slowly'}],
                            {'F1':{'action':'kept','kept_because':'subjective','note':'the slow start is the treatment choice'}})
 
-    def write_plan(self, lock=True, review_script=True):
+    def write_plan(self, lock=True, review_script=True, own_minutes=None):
+        """The standard length is an estimate (the owner, 2026-12-06: the real narration sets the film's length);
+        own_minutes locks the owner's own minutes instead, a commitment every gate holds the film to."""
         self.lock_niche()
-        cli('length','--run',self.run,'--video',1,'--mode','standard','--niche','military history',
+        how=('--mode','own','--minutes',own_minutes) if own_minutes else ('--mode','standard')
+        cli('length','--run',self.run,'--video',1,*how,'--niche','military history',
             '--story-form','historical narrative','--refs','V001,V002','--pace-wpm',145,'--pace-why','the test narrator reads at this pace')
         vd=self.run/'40-plans/video-01'
+        # the fixture's film shows no real brand, product or object: said once, as every film says it (planning rules 9)
+        save(self.run/'30-research/video-01/real-things.json',{'things':[],'none_because':'a test fixture about an old road and one order: it shows no real brand, product, map or object'})
         save(vd/'blueprint.json',{'audience_promise':'Understood decision','central_question':'What happened?',
                                 'narrative_approach':'Third-person procedural account of a single decision',
                                 'why_this_length':'Five discoveries','original_angle':'Logistical stakes',
@@ -433,6 +438,7 @@ class StaticStudioTests(unittest.TestCase):
                 'line_end':i*10 if i<5 else 52,
                 'narrative_job':'genuinely deliver new evidence','visual_intent':'a purposeful comparison',
                 'experience':'the viewer understands a new constraint','narration_direction':'curious, quickening',
+                'delivery_plan':'the sentences carry it and the voice is left alone, because the lines are plain statements',
                 'sound_direction':'room tone, then a low pulse','pace':'brisk'} for i in range(1,6)]
         # the ending is where the researched value lands (topic discovery: a key moment carries it)
         beats[4].update({'key_moment':'the earned conclusion','carries':['R1'],
@@ -446,7 +452,7 @@ class StaticStudioTests(unittest.TestCase):
         return vd
 
     def test_plan_audio_partial_and_timeline(self):
-        vd=self.write_plan()
+        vd=self.write_plan(own_minutes=10)                  # the owner's own minutes: a commitment
         self.assertTrue(cli('plan-check','--run',self.run,'--video',1)['ready'])
         dry=cli('tts','--run',self.run,'--video',1,'--voice-id','TESTID','--model-id','eleven_v4')
         self.assertEqual(dry['mode'],'dry_run_no_charges')
@@ -555,7 +561,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual(prof['longest_pause_s'],2.0)
 
     def test_narration_must_leave_room_in_export_window(self):
-        vd=self.write_plan()
+        vd=self.write_plan(own_minutes=10)                  # an export window exists only for a committed length
         d=self.run/'50-audio/video-01';d.mkdir(parents=True,exist_ok=True)
         dry=cli('tts','--run',self.run,'--video',1,'--voice-id','TESTID','--model-id','eleven_v4')
         specs=dry['candidate_manifest']
@@ -778,7 +784,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIn('never in a blind comparison',r['error'])
 
     def test_duration_rules_hold_with_the_creative_process(self):
-        vd=self.write_plan()
+        vd=self.write_plan(own_minutes=10)                  # a committed length: the script is held to it
         lock_before=(vd/'length-lock.json').read_bytes()
         self.assertTrue(cli('plan-check','--run',self.run,'--video',1)['ready'])
         script=json.loads((vd/'script.json').read_text())
@@ -1092,7 +1098,8 @@ class StaticStudioTests(unittest.TestCase):
         vd=self.write_plan()
         lines=[{'id':f'L{i:03}','text':f'Line {i} tells the viewer something new about the road ahead tonight.'} for i in range(1,11)]
         save(vd/'script.json',{'language':'en','pace_wpm':145,'lines':lines})
-        direction={'narrative_job':'deliver','visual_intent':'map','sound_direction':'bed','narration_direction':'curious'}
+        direction={'narrative_job':'deliver','visual_intent':'map','sound_direction':'bed','narration_direction':'curious',
+                   'delivery_plan':'the sentences carry it and the voice is left alone, because the lines are plain statements'}
         save(vd/'beat-map.json',{'target_length_s':600,'beats':[
             {'id':'B01','start_s':0,'end_s':300,'line_start':1,'line_end':5,'experience':'oriented','pace':'brisk',**direction},
             {'id':'B02','start_s':300,'end_s':600,'line_start':6,'line_end':10,'experience':'uneasy','pace':'slow',**direction}]})
@@ -1738,7 +1745,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIsNone(issue); self.assertIn('Set aside for this film by the owner: "keep this opening still"',said)
         (vd/'craft-choices.json').unlink()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],8)
+        self.assertEqual(lock['planning_rules'],9)
         save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
         self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
         self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
@@ -3132,7 +3139,7 @@ class StaticStudioTests(unittest.TestCase):
         # sent back to re-plan: those checks become advisories. Its other checks stay as they are.
         vd=self.write_plan()
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],8)               # a new lock is stamped (8: who wants it, 2026-12-05)
+        self.assertEqual(lock['planning_rules'],9)               # a new lock is stamped (9: delivery, drawings, real things, 2026-12-06)
         b=json.loads((vd/'blueprint.json').read_text(encoding='utf-8')); b.pop('audience_knows'); save(vd/'blueprint.json',b)
         self.assertTrue(any(x.startswith('blueprint_missing_audience_knows') for x in
                             cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']))
@@ -3407,7 +3414,7 @@ class StaticStudioTests(unittest.TestCase):
         self.assertLess(lock['target_words'],lock['target_words_speech_only'])
 
     def test_silence_cannot_pad_a_short_script(self):
-        vd=self.write_plan()
+        vd=self.write_plan(own_minutes=10)                  # a committed length is what silence could be used to reach
         script=json.loads((vd/'script.json').read_text())
         script['pace_wpm']=200                                          # the same words now forecast far short of 600 s
         save(vd/'script.json',script)
@@ -3794,6 +3801,12 @@ class StaticStudioTests(unittest.TestCase):
                          ['Q1-A.mp3','Q1-B.mp3','Q2-A.mp3','Q2-B.mp3','Q3-A.mp3','Q3-B.mp3'])
         for leak in ('stability','P1-A','P1-B','tags','0.5'):
             self.assertNotIn(leak,guide)
+        # ... and the same set as one page to hand over: a player for every take, no take and no setting named
+        self.assertEqual(out['listening_page'],{'made':True,'file':str(tdir/'listening'/'listening.html')})
+        page=(tdir/'listening/listening.html').read_text(encoding='utf-8')
+        self.assertEqual(page.count('<audio controls'),6)
+        for leak in ('stability','P1-A','P1-B','P1-C','P2-A'):
+            self.assertNotIn(leak,page)
         key=json.loads((tdir/'answer-key.json').read_text())
         self.assertEqual({k['run'] for k in key['labels'] if k['question']=='Q1'},{'P1-A','P1-B'})
         self.assertTrue(key['same_recording'])                       # P1-A and P1-B are each used by two questions
@@ -4340,7 +4353,8 @@ class StaticStudioTests(unittest.TestCase):
         for k,fields in (pauses or {}).items():
             lines[k-1].update(fields)
         save(vd/'script.json',{'language':'en','pace_wpm':145,'lines':lines})
-        direction={'narrative_job':'deliver','visual_intent':'map','sound_direction':'bed','narration_direction':'curious'}
+        direction={'narrative_job':'deliver','visual_intent':'map','sound_direction':'bed','narration_direction':'curious',
+                   'delivery_plan':'the sentences carry it and the voice is left alone, because the lines are plain statements'}
         half=n//2
         save(vd/'beat-map.json',{'target_length_s':600,'beats':[
             {'id':'B01','start_s':0,'end_s':300,'line_start':1,'line_end':half,'experience':'oriented','pace':'brisk',**direction},
@@ -7449,7 +7463,7 @@ class TopicDiscoveryTests(unittest.TestCase):
         self.assertTrue(all(core.PLANNING_RULES_V8.match(x) for x in new))
         self.assertFalse([x for x in old if core.PLANNING_RULES_V8.match(x)])
         self.assertFalse([x for x in new if core.PLANNING_RULES_V5.match(x) or core.NEW_PLANNING_RULES.match(x)])
-        self.assertEqual(core.PLANNING_RULES, 8)
+        self.assertEqual(core.PLANNING_RULES, 9)
         with tempfile.TemporaryDirectory() as t:
             rd = Path(t); vd = core.video_dir(rd, 1); vd.mkdir(parents=True, exist_ok=True)
             save(vd / 'direction-lock.json', {'planning_rules': 7})                # approved before the rules
@@ -7525,6 +7539,12 @@ class TopicPathTests(unittest.TestCase):
         subject = json.loads((fx / 'subject.json').read_text(encoding='utf-8'))
         subject = subject.get('subject', subject)
         sketch = json.loads((fx / 'plan-sketch.json').read_text(encoding='utf-8'))
+        # what a director decides for this recorded plan under planning rules 9 (2026-12-06), where it was worked out
+        # on paper (rules-9.json): a beat's delivery plan, and for the pictures that asked the image model to paint an
+        # arrow or a chart, the picture without it and the real drawing that carries it
+        nine = json.loads((fx / 'rules-9.json').read_text(encoding='utf-8')) if (fx / 'rules-9.json').is_file() else {}
+        for b in sketch['beats']:
+            b.update((nine.get('beats') or {}).get(b['id']) or {})
         claims = json.loads((fx / 'claims.json').read_text(encoding='utf-8'))
         niche = subject['scope']['niche']
         form = self.FORMS.get(str(niche).lower(), 'explainer')
@@ -7660,8 +7680,12 @@ class TopicPathTests(unittest.TestCase):
             for key, default in (('narrative_job', 'deliver what the research found here'),
                                  ('experience', 'the viewer understands something new'),
                                  ('narration_direction', 'plain and curious'), ('visual_intent', 'a purposeful picture'),
+                                 ('delivery_plan', 'the sentences carry it and the voice is left alone, because the lines are plain'),
                                  ('sound_direction', 'room tone and a light bed'), ('pace', 'unhurried')):
                 beat[key] = b.get(key) or default
+            for key in ('pace_relative', 'level_relative', 'energy_relative'):
+                if b.get(key):
+                    beat[key] = b[key]
             hedges, slot = {}, first
             for r, sentence in (b.get('hedges') or {}).items():
                 if r not in carried or slot > k:
@@ -7728,7 +7752,7 @@ class TopicPathTests(unittest.TestCase):
         rep['plan_check_issues'] = pc['issues']
         self.assertTrue(pc['ready'], (name, pc['issues']))
         # the shot plan from the sketch: each beat's lines shared among its shots
-        shots, comps, notes = [], ['wide', 'close', 'detail', 'medium'], {}
+        shots, comps, notes, recorded_as = [], ['wide', 'close', 'detail', 'medium'], {}, {}
         for b in beats:
             mine = [s for s in sketch['shots'] if str(s.get('beat_id')) == b['id']] or [{}]
             span = list(range(b['line_start'], b['line_end'] + 1))
@@ -7742,6 +7766,7 @@ class TopicPathTests(unittest.TestCase):
                               'frame_prompt': s.get('frame_prompt') or f'an illustrated still for {b["id"]}, one clear subject',
                               **({'carries_significance': s['carries_significance']} if s.get('carries_significance') else {})})
                 notes[sid] = s.get('content_note')
+                recorded_as[sid] = str(s.get('id'))
         save(run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
         sc = cli('shot-check', '--run', run, '--video', 1, expected=None)
         flagged = sorted({x.split('_prompt_content_flag_unanswered')[0][len('shot_'):] for x in sc['issues']
@@ -7768,6 +7793,48 @@ class TopicPathTests(unittest.TestCase):
                     x['uncertainty_shown'] = (sk.get(x['id']) or {}).get('uncertainty_shown') or                         'the picture shows the setting only and asserts nothing the research leaves open'
             save(run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
             sc = cli('shot-check', '--run', run, '--video', 1, expected=None)
+        nines = [x for x in sc['issues'] if h.load_core().PLANNING_RULES_V9.match(x)]
+        if nines:
+            # the recorded exercises predate planning rules 9 (2026-12-06). As recorded, every one of them asks the image
+            # model to paint an arrow, a chart or a time line, and none says which real things it shows: the habit the
+            # rules name, seen in six plans of six niches by a fresh agent. Where a director's answers are recorded with
+            # the exercise (rules-9.json) they are applied: the picture without the mark and the real drawing that
+            # carries it, or a scene that is only drawn, on its own ground. Elsewhere a stand-in that says what it is
+            # lets the path go on. No drawing is made and nobody looked at a real thing for these exercises.
+            self.assertEqual([x for x in sc['issues'] if x not in nines], [], (name, sc['issues']))
+            painted = {x.split('_asks_the_image_model_to_draw:')[0][len('shot_'):]: x.split(':')[1]
+                       for x in nines if '_asks_the_image_model_to_draw:' in x}
+            self.assertTrue(painted, (name, nines))
+            self.assertTrue(any(x.startswith('real_things_not_considered:') for x in nines), (name, nines))
+            self.assertEqual([x for x in nines if '_asks_the_image_model_to_draw:' not in x
+                              and not x.startswith('real_things_not_considered:')], [], (name, nines))
+            answers, drawn = nine.get('shots') or {}, []
+            for x in shots:
+                if x['id'] not in painted:
+                    continue
+                a = answers.get(recorded_as[x['id']])
+                if not a:
+                    x['painted_graphic'] = ('a stand-in: this exercise was recorded before the rule, and nobody weighed '
+                                            'a real drawing for this picture')
+                    continue
+                if a.get('ground') is not None:
+                    x.pop('frame_prompt', None)
+                    x['ground'] = a['ground']
+                else:
+                    x['frame_prompt'] = a['frame_prompt']
+                x['diagram_or_overlay'] = a['diagram_or_overlay']
+                drawn.append(x['id'])
+            save(rp / 'real-things.json', nine.get('real_things') or {
+                'things': [], 'none_because': 'a stand-in: this exercise was recorded before real things were asked '
+                                              'about, so nobody listed or looked at the ones it shows'})
+            rep.update(predates_planning_rules_9=True, asked_the_image_model_to_paint=painted,
+                       given_to_a_real_drawing=drawn, kept_painted_by_a_stand_in=sorted(set(painted) - set(drawn)),
+                       real_things_answer='the exercise\'s own' if nine.get('real_things') else 'a stand-in')
+            save(run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
+            sc = cli('shot-check', '--run', run, '--video', 1, expected=None)
+            rep['drawn'] = sc.get('drawn')
+            self.assertEqual([x for x in sc['issues'] if h.load_core().PLANNING_RULES_V9.match(x)], [], (name, sc['issues']))
+            self.assertEqual(sorted(sum((sc.get('drawn') or {}).get('by_beat', {}).values(), [])), sorted(drawn), (name, sc.get('drawn')))
         rep['shot_check_issues'] = sc['issues']
         self.assertTrue(sc['ready'], (name, sc['issues']))
         # what the image and music workers would be given
@@ -7775,7 +7842,7 @@ class TopicPathTests(unittest.TestCase):
         cli('style-lock', '--run', run, '--video', 1, '--style-prompt', 'illustrated, muted palette', '--departs-when', 'photorealistic, flat vector')   # the locked look
         save(jobp, {'op': 'generate', 'run': str(run), 'video': 1,
                     'images': [{'shot_id': s['id'], 'prompt': s['frame_prompt'] + ', illustrated, muted palette',
-                                'out': str(h.home / f'{s["id"]}.png')} for s in shots]})
+                                'out': str(h.home / f'{s["id"]}.png')} for s in shots if s.get('frame_prompt')]})
         mg = cli('media-check', '--job', jobp, '--kind', 'stills', expected=None)
         self.assertTrue(mg['ok'], (name, mg['issues']))
         by_beat = {b['id']: b for b in beats}
@@ -7790,8 +7857,9 @@ class TopicPathTests(unittest.TestCase):
                 self.assertTrue(item.get('matters_because'), (name, item))      # what the moment means, on every shot
         keys = [b['id'] for b in beats if b.get('key_moment')]
         for k in keys:                       # and at least one shot of each key moment says how its picture carries it
-            self.assertTrue(any(i.get('carries_significance') for i in mg['direction']['items'] if i['beat_id'] == k),
-                            (name, k))
+            self.assertTrue(any(i.get('carries_significance') for i in mg['direction']['items'] if i['beat_id'] == k)
+                            or any(s.get('carries_significance') for s in shots      # a drawn scene carries it itself
+                                   if s['beat_id'] == k and s.get('ground') is not None), (name, k))
         if keys:
             save(jobp, {'run': str(run), 'video': 1, 'tracks': [{'beats': keys, 'caption': 'a bed under these moments',
                                                                  'serves': 'a quiet bed that leaves these moments their weight'}]})

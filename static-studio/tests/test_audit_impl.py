@@ -524,10 +524,10 @@ class PlanningRules5Tests(base.StaticStudioTests):
             'to': 4, 'sections': ['subject.selection.candidate'], 'artifacts': ['script']}}), ['editorial_review_missing'])
 
     def test_a_script_is_held_to_its_own_first_whole_draft_not_to_the_length(self):
-        vd = self.write_plan()
+        vd = self.write_plan(own_minutes=10)             # a committed length: the conflict with it is what is tested
         res = cli('plan-check', '--run', self.run, '--video', 1)
         self.assertTrue(res['ready'], res['issues'])
-        self.assertEqual(json.loads((vd / 'direction-lock.json').read_text(encoding='utf-8'))['planning_rules'], 8)
+        self.assertEqual(json.loads((vd / 'direction-lock.json').read_text(encoding='utf-8'))['planning_rules'], 9)
         size = json.loads((vd / 'script-size.json').read_text(encoding='utf-8'))
         self.assertEqual((size['first_complete_draft']['words'], size['first_complete_draft']['locked_s']), (1404, 600))
         self.assertEqual((res['script_size']['now_words'], res['script_size']['grew_pct']), (1404, 0.0))

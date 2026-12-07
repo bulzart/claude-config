@@ -32,18 +32,29 @@ This is a starting point, not a cage: if the material shows you a better way in 
 ## The form (fixed by the production, not by you)
 
 A narrated YouTube video led by pictures made for it: one narrator (a synthetic voice, directed line by line), stills
-that can be framed and moved across, drawings that build as the words explain, and, where watching something happen
-tells more than a picture of it, shots that really move. A shot that moves is a few seconds long (up to about ten),
+that can be framed and moved across, real drawings and animation, and, where watching something happen tells more than
+a picture of it, shots that really move. **The drawings are real ones**, made by the production's own drawing tools and
+not by the image model: marks, arrows and labels set on a picture; an explanation built stroke by stroke over a painted
+ground; a whole scene that is only drawn (a map, a route, a timeline, a mechanism, a comparison, a process, a quantity
+counted up); an accurate drawn model of a real product or object that is then taken apart and labelled. They are exact,
+they move when the words need them to, and they can carry a whole passage with no generated picture under them. A shot that moves is a few seconds long (up to about ten),
 generated from one of the film's own stills: weather and atmosphere, a process unfolding, a mechanism working, hands at
 a task, a figure walking, a scene changing from one picture to another. It is invented motion, so it is never evidence
 of how a real event looked and never a real, named person; exact text, numbers and precise mechanics belong in a
-drawing. Two things about motion are settled. **The film opens moving:** its first 10 to 15 seconds are shots that
+drawing. So does anything real that has to look right: a real brand's product, a logo, a map, a document, an
+interface, a historical object. The image model invents those, so the production looks at the real thing and redraws
+it accurately, or sets the name in the film's own plain lettering: never a near-miss logo, never a made-up product
+detail. Plan such pictures as drawings. Two things about motion are settled. **The film opens moving:** its first 10 to 15 seconds are shots that
 move, two or three of them cut on the words (one take is about five seconds, or eight to ten in a drawn look), showing
 what the first words are about, happening. **After the opening the film is image-heavy, not image-exclusive:** stills
 are its foundation and most of it holds, and at every scene you weigh in earnest whether the viewer should watch it
 happen (an action that continues, a demonstration, a place that changes, an explanation that is a process, a short
 sequence of shots of one scene). Use stillness where it works best and motion where it makes the scene better; there
-is no share to reach and none to stay under, and motion is never added to have more of it. Music and a few sounds. No
+is no share to reach and none to stay under, and motion is never added to have more of it. Drawing is weighed the same
+way at every scene: where the words carry a relation, an order, a quantity, a route, a mechanism or a change that would
+stay abstract, a drawing that builds as the narrator explains is often the clearest and most enjoyable picture there
+is. A film that never draws where it should has left an instrument out by habit; a film that draws on everything has
+made the same mistake the other way. Music and a few sounds. No
 filmed footage, no interviews, no host on camera. {{LENGTH_NOTE}}
 
 What these videos never contain (the owner's rules, manual 02): no holiday, religious or superstitious narrative
@@ -58,7 +69,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 - `name`: a few words that tell this treatment from any other.
 - `idea`: what this film does with the subject, in two or three sentences, and why that is better for the viewer than
   the obvious telling would be (better, not merely different: the plain way done superbly is an idea too).
-- `narrator`: who is talking, their attitude to the material, their relationship to the viewer, their range.
+- `narrator`: who is talking, their attitude to the material, their relationship to the viewer, their range: where
+  they speed up, drop their voice, go dry, warm or still, and what they do with a silence.
 - `writing_voice`: sentence music, diction, the devices it uses and the ones it avoids.
 - `structure_and_pace`: the order in which the viewer learns and what carries them through it (a ladder of questions
   where each answer makes the question better, a journey, a process followed to its end, one thing followed
@@ -66,9 +78,12 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 - `moments`: the few moments the film stands on, each in a sentence or two: what happens to the viewer there, and how
   it is staged (set up and turned, looked at slowly, watched through, demonstrated, solved a beat early by the
   viewer, a scene, a joke, a plain sentence with room). They need not be staged alike.
-- `visual_language`: the look, what the pictures do that the words do not, how explanations are drawn, the motifs that
-  return changed, what the opening shows moving, and which scenes after it the viewer watches happen instead of
-  seeing a picture of them (and why those).
+- `visual_language`: the look, what the pictures do that the words do not, the motifs that return changed, what the
+  opening shows moving, and which scenes after it the viewer watches happen instead of seeing a picture of them (and
+  why those). And the film's drawn language: what it draws and how (the stroke, the few colours that carry a meaning,
+  the two or three builds the film stands on, a drawn motif that grows through it), or one sentence on why this
+  telling is better with no drawing. Where the subject is a real brand, product, place or object: what the viewer has
+  to recognise and how the film shows it truthfully.
 - `sound`: what the music is for in each part of the film, where it is heard with no voice over it, the sounds of the
   world, and where there is nothing.
 - `audiovisual_relationship`: how voice, picture and sound share the work.
@@ -84,10 +99,14 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 - `samples`: `{"opening": {...}, "quiet_middle": {...}, "turning_point": {...}}` (where the subject has no turn,
   `strongest_moment` in place of `turning_point`: its best demonstration, clearest understanding or biggest laugh,
   never a turn invented to fill the slot), each with `narration` (50 words or more, usually 60 to 120, exactly as
-  they would be spoken: the real opening lines, a real quiet passage, the real moment where its value lands hardest)
+  they would be sent to the voice: the real opening lines, a real quiet passage, the real moment where its value lands
+  hardest, with the punctuation that shapes how they are said and, only where a line is better to hear with it than
+  without it, a delivery cue in square brackets before the words it colours, such as `[quietly]` or `[amused]`; most
+  lines carry none, and a pause is first a full stop, a new line or an ellipsis)
   and `picture` (what the viewer sees meanwhile: each picture as it changes with the words, what in it moves if
   anything, and what is heard besides the voice; for the opening, its first 10 to 15 seconds shot by shot: what each
-  shot shows happening and the words it is cut on). Talk them before you write them: say each sample to one person
+  shot shows happening and the words it is cut on; for a drawn passage, what is drawn first, what joins it, and on
+  which words). Talk them before you write them: say each sample to one person
   across a table, then set that down.
 - `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for. They keep
   the promise the subject was chosen on (`selection.promise`); where you found a stronger honest one, give it and say

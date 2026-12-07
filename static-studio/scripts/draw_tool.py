@@ -11,6 +11,12 @@ scribbles, highlights and redaction bars; words typed, typed with a caret, decod
 plate if needed; counters; rubber stamps that slam; paper cards that drop, slide or flip; pins and sagging string;
 icons that travel along a route with a trail (plane, ship, envelope, tank, dot); pulses and radio arcs; hatching;
 Morse marks; groups; keyframed moves (offset, scale, rotation, opacity) on any element; soft shadows and glows.
+Since 2026-12-06 also: a picture of the film placed in the drawing (`image`: a still, a crop, a rendered reference
+drawing; only files of the run); vector shapes from SVG path data or a simple SVG file, drawn stroke by stroke and
+then filled (`shape`, or `path` with `d`); one outline changing into another (`morph`); reveals on any element or
+group (in.kind `wipe` from a side or the centre, `paint`: a brush travelling a path uncovers it), so a picture or a
+finished drawing is constructed in front of the viewer; and a `ground` (the film's paper or a flat colour, written as
+a still by the `ground` command) for a scene that is only drawn, with no generated picture under it.
 
 Rendering: every frame is drawn at `supersample` times the canvas (default 3) and reduced, so strokes and letters are
 smooth, and each element is composited on its own (a translucent stroke over a fill blends, never punches a hole).
@@ -38,6 +44,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -71,7 +78,7 @@ FONT_NAMES = {'typed': 'courbd.ttf', 'typed-light': 'cour.ttf', 'hand': 'Inkfree
               'serif': 'georgiab.ttf', 'script': 'BRUSHSCI.TTF', 'sans': 'bahnschrift.ttf'}
 ELEMENT_TYPES = ('line', 'arrow', 'path', 'ellipse', 'rect', 'box', 'polygon', 'text', 'counter', 'stamp', 'card',
                  'ring', 'mark', 'scribble', 'highlight', 'redact', 'travel', 'pulse', 'hatch', 'string', 'pin',
-                 'morse', 'group')
+                 'morse', 'group', 'image', 'shape', 'morph')
 STROKE_STYLES = ('plain', 'ink', 'brush', 'pencil', 'chalk', 'marker')
 ICONS = ('plane', 'ship', 'envelope', 'tank', 'dot', 'chevron')
 POS_KEYS = ('at', 'center', 'a', 'b', 'pivot')
@@ -247,6 +254,18 @@ def transform_element(el, s, x, y, digits=None):
             e[k] = rnd(float(e[k]) * s)
     if isinstance(e.get('keys'), list):
         e['keys'] = [{**k, **{n: float(k[n]) * s for n in ('dx', 'dy') if n in k}} for k in e['keys']]
+    for side in ('in', 'out'):          # a reveal's own path and box are places in the picture too
+        a = e.get(side)
+        if isinstance(a, dict) and (a.get('path') or isinstance(a.get('box'), dict)):
+            a = dict(a)
+            if a.get('path'):
+                a['path'] = [tp(p) for p in a['path']]
+                if a.get('brush'):
+                    a['brush'] = rnd(float(a['brush']) * s)
+            if isinstance(a.get('box'), dict) and a['box'].get('center'):
+                a['box'] = {**a['box'], 'center': tp(a['box']['center']),
+                            **{n: rnd(float(a['box'][n]) * s) for n in ('w', 'h') if n in a['box']}}
+            e[side] = a
     if isinstance(e.get('children'), list):
         e['children'] = [transform_element(c, s, x, y, digits) for c in e['children']]
     return e
@@ -1312,11 +1331,772 @@ def r_group(ctx, el):
     return _merge_layers(layers)
 
 
-RENDERERS = {'line': r_line, 'arrow': r_line, 'path': r_line, 'ellipse': r_shape, 'rect': r_shape, 'box': r_shape,
+# ------------------------------------------------------------------ files a drawing may use (a picture, a vector shape)
+_SPEC_DIR = None                    # the folder of the spec being read: a file it names is found from there
+SHAPES_DIR = Path(__file__).resolve().parent.parent / 'data' / 'shapes'
+_IMAGES, _SIZED, _VECTOR = {}, {}, {}
+
+
+def run_root(start):
+    """The run a spec belongs to (the nearest folder above it that holds state.json), or None outside a run."""
+    p = Path(start).resolve()
+    for d in (p, *p.parents):
+        if (d / 'state.json').is_file():
+            return d
+    return None
+
+
+def _inside(p, root):
+    try:
+        Path(p).relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def asset_path(name, base=None):
+    """A file a drawing uses (a picture of the film, a vector shape), found from the spec's folder. Only a file of the
+    run the spec belongs to is used (outside a run: of the spec's own folder), or a shape from the studio's shapes
+    folder: a drawing never carries a file from somewhere else on the machine."""
+    base = Path(base) if base else _SPEC_DIR
+    if base is None:
+        raise ValueError(f'the file {name!r} needs a spec on disk to be found from')
+    base = Path(base).resolve()
+    raw = Path(str(name)).expanduser()
+    p = (raw if raw.is_absolute() else base / raw).resolve()
+    if not p.is_file() and not raw.is_absolute() and (SHAPES_DIR / raw).is_file():
+        p = (SHAPES_DIR / raw).resolve()
+    if not any(_inside(p, r) for r in (run_root(base) or base, SHAPES_DIR.resolve())):
+        raise ValueError(f'{name!r} is outside the run: a drawing uses only files of its own run (or a shape from '
+                         f'{SHAPES_DIR})')
+    if not p.is_file():
+        raise ValueError(f'the file {name!r} was not found ({p})')
+    return p
+
+
+def r_image(ctx, el):
+    """A picture of the film placed in the drawing: a still, a crop of one, a rendered reference drawing. `file` (from
+    the spec's folder, inside the run), `center`, `w` or `h` (shares of the frame's short side; the other follows the
+    picture's shape), `crop` [x0, y0, x1, y1] in shares of the picture, `radius` for rounded corners, `border`
+    {color, width}, `alpha`. It takes every entrance, the reveals (wipe, paint) and keyframed moves included."""
+    path = asset_path(el['file'])
+    key = (str(path), path.stat().st_mtime_ns)
+    if key not in _IMAGES:
+        _IMAGES[key] = Image.open(path).convert('RGBA')
+    src = _IMAGES[key]
+    crop = tuple(float(v) for v in el['crop']) if el.get('crop') else None
+    if crop:
+        box = (int(round(crop[0] * src.width)), int(round(crop[1] * src.height)),
+               int(round(crop[2] * src.width)), int(round(crop[3] * src.height)))
+        if box[2] - box[0] < 1 or box[3] - box[1] < 1:
+            raise ValueError('crop leaves nothing of the picture')
+    else:
+        box = (0, 0, src.width, src.height)
+    ar = (box[2] - box[0]) / (box[3] - box[1])
+    if el.get('w') and el.get('h'):
+        w, h = float(el['w']) * ctx.S, float(el['h']) * ctx.S
+    elif el.get('h'):
+        h = float(el['h']) * ctx.S
+        w = h * ar
+    else:
+        w = float(el.get('w', 0.4)) * ctx.S
+        h = w / ar
+    w, h = max(1, int(round(w))), max(1, int(round(h)))
+    skey = key + (box, w, h)
+    if skey not in _SIZED:
+        if len(_SIZED) > 12:
+            _SIZED.clear()
+        _SIZED[skey] = src.crop(box).resize((w, h), Image.Resampling.LANCZOS)
+    img = _SIZED[skey]
+    radius = float(el.get('radius', 0) or 0) * ctx.S
+    if radius > 0:
+        m = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
+        img = img.copy()
+        img.putalpha(ImageChops.multiply(img.getchannel('A'), m))
+    b = el.get('border') or None
+    bw = ctx.wpx(b.get('width', 4)) if b else 0.0
+    cx, cy = ctx.px(el['center'])
+    lay = Layer(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, pad=bw + 2)
+    ox, oy = int(round(cx - w / 2)) - lay.ox, int(round(cy - h / 2)) - lay.oy
+    lay.img.alpha_composite(with_alpha(img, clamp(float(el.get('alpha', 1.0)))), dest=(ox, oy))
+    if b:
+        lay.draw.rounded_rectangle([ox - bw / 2, oy - bw / 2, ox + w + bw / 2, oy + h + bw / 2],
+                                   radius=(radius + bw / 2) if radius else 0,
+                                   outline=hex_rgba(b.get('color', '#ffffff'), float(b.get('alpha', 1.0))),
+                                   width=max(1, int(round(bw))))
+    return lay
+
+
+# ------------------------------------------------------------------ vector outlines: SVG path data and simple SVG files
+_SVG_NUM = re.compile(r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
+_PATH_ARGS = {'M': 2, 'L': 2, 'H': 1, 'V': 1, 'C': 6, 'S': 4, 'Q': 4, 'T': 2, 'A': 7}
+CURVE_STEPS = 20
+SVG_NS = 'http://www.w3.org/2000/svg'
+SVG_DRAWN = ('path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon')
+SVG_QUIET = ('title', 'desc', 'metadata', 'defs')       # read past: they draw nothing themselves
+SVG_COLORS = {'black': '#000000', 'white': '#ffffff', 'red': '#ff0000', 'green': '#008000', 'blue': '#0000ff',
+              'yellow': '#ffff00', 'orange': '#ffa500', 'gray': '#808080', 'grey': '#808080', 'silver': '#c0c0c0',
+              'navy': '#000080', 'maroon': '#800000', 'brown': '#a52a2a', 'purple': '#800080', 'teal': '#008080',
+              'currentcolor': '#000000'}
+VECTOR_ORDERS = ('as_written', 'left_to_right', 'top_to_bottom', 'long_first')
+
+
+def _bezier(pts, n=CURVE_STEPS):
+    """Points along a quadratic (three control points) or cubic (four) Bezier curve, the start left out."""
+    out = []
+    for k in range(1, n + 1):
+        t = k / n
+        q = list(pts)
+        while len(q) > 1:
+            q = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(q, q[1:])]
+        out.append(q[0])
+    return out
+
+
+def _arc_points(p0, rx, ry, rot_deg, large, sweep, p1):
+    """An SVG elliptical arc from p0 to p1 as points (the start left out): the end-point form turned into a centre and
+    two angles, as the SVG specification gives it."""
+    if p0 == p1:
+        return []
+    rx, ry = abs(rx), abs(ry)
+    if rx < 1e-12 or ry < 1e-12:
+        return [p1]
+    phi = math.radians(rot_deg)
+    c, s = math.cos(phi), math.sin(phi)
+    dx, dy = (p0[0] - p1[0]) / 2, (p0[1] - p1[1]) / 2
+    x1, y1 = c * dx + s * dy, -s * dx + c * dy
+    lam = x1 * x1 / (rx * rx) + y1 * y1 / (ry * ry)
+    if lam > 1:
+        rx, ry = rx * math.sqrt(lam), ry * math.sqrt(lam)
+    den = rx * rx * y1 * y1 + ry * ry * x1 * x1
+    k = math.sqrt(max(0.0, (rx * rx * ry * ry - den) / den)) if den else 0.0
+    if large == sweep:
+        k = -k
+    cx1, cy1 = k * rx * y1 / ry, -k * ry * x1 / rx
+    cx, cy = c * cx1 - s * cy1 + (p0[0] + p1[0]) / 2, s * cx1 + c * cy1 + (p0[1] + p1[1]) / 2
+
+    def ang(ux, uy, vx, vy):
+        return math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    ux, uy = (x1 - cx1) / rx, (y1 - cy1) / ry
+    th1 = ang(1, 0, ux, uy)
+    dth = ang(ux, uy, (-x1 - cx1) / rx, (-y1 - cy1) / ry)
+    if not sweep and dth > 0:
+        dth -= 2 * math.pi
+    elif sweep and dth < 0:
+        dth += 2 * math.pi
+    n = max(4, int(math.ceil(abs(dth) / (math.pi / 18))))
+    out = []
+    for i in range(1, n + 1):
+        th = th1 + dth * i / n
+        ex, ey = rx * math.cos(th), ry * math.sin(th)
+        out.append((c * ex - s * ey + cx, s * ex + c * ey + cy))
+    out[-1] = p1
+    return out
+
+
+def parse_path_d(d):
+    """SVG path data as outlines: [{'points': [(x, y), ...], 'closed': bool}], in the path's own units, every curve and
+    arc turned into short straight steps. Every path command is read (M L H V C S Q T A Z, absolute and relative);
+    anything else is an error, never skipped."""
+    s = str(d or '')
+    n, i = len(s), 0
+    subs, cur = [], None
+    pt = start = (0.0, 0.0)
+    cmd = prev = ctrl = None
+
+    def skip():
+        nonlocal i
+        while i < n and (s[i].isspace() or s[i] == ','):
+            i += 1
+
+    def num():
+        nonlocal i
+        skip()
+        m = _SVG_NUM.match(s, i)
+        if not m:
+            raise ValueError(f'path data: a number was expected at character {i} ({s[i:i + 12]!r})')
+        i = m.end()
+        return float(m.group())
+
+    def flag():
+        nonlocal i
+        skip()
+        if i < n and s[i] in '01':
+            i += 1
+            return s[i - 1] == '1'
+        raise ValueError(f'path data: an arc flag (0 or 1) was expected at character {i}')
+
+    def begin():
+        nonlocal cur
+        if cur is None:
+            cur = {'points': [pt], 'closed': False}
+            subs.append(cur)
+
+    while True:
+        skip()
+        if i >= n:
+            break
+        ch = s[i]
+        if ch.isalpha():
+            if ch.upper() != 'Z' and ch.upper() not in _PATH_ARGS:
+                raise ValueError(f'path data: unknown command {ch!r} at character {i}')
+            cmd = ch
+            i += 1
+            if ch in 'Zz':
+                if cur is not None:
+                    cur['closed'] = True
+                pt, cur, prev, ctrl = start, None, 'Z', None
+                continue
+        elif cmd is None or cmd in 'Zz':
+            raise ValueError(f'path data: a command letter was expected at character {i} ({s[i:i + 12]!r})')
+        rel, C = cmd.islower(), cmd.upper()
+        ox, oy = pt if rel else (0.0, 0.0)
+        if C == 'M':
+            pt = start = (ox + num(), oy + num())
+            cur = {'points': [pt], 'closed': False}
+            subs.append(cur)
+            cmd, ctrl = ('l' if rel else 'L'), None
+        elif C == 'L':
+            begin()
+            pt, ctrl = (ox + num(), oy + num()), None
+            cur['points'].append(pt)
+        elif C == 'H':
+            begin()
+            pt, ctrl = (ox + num(), pt[1]), None
+            cur['points'].append(pt)
+        elif C == 'V':
+            begin()
+            pt, ctrl = (pt[0], oy + num()), None
+            cur['points'].append(pt)
+        elif C in 'CS':
+            begin()
+            if C == 'C':
+                c1 = (ox + num(), oy + num())
+            else:
+                c1 = (2 * pt[0] - ctrl[0], 2 * pt[1] - ctrl[1]) if prev in ('C', 'S') and ctrl else pt
+            c2 = (ox + num(), oy + num())
+            end = (ox + num(), oy + num())
+            cur['points'] += _bezier([pt, c1, c2, end])
+            pt, ctrl = end, c2
+        elif C in 'QT':
+            begin()
+            if C == 'Q':
+                q1 = (ox + num(), oy + num())
+            else:
+                q1 = (2 * pt[0] - ctrl[0], 2 * pt[1] - ctrl[1]) if prev in ('Q', 'T') and ctrl else pt
+            end = (ox + num(), oy + num())
+            cur['points'] += _bezier([pt, q1, end])
+            pt, ctrl = end, q1
+        else:                               # A
+            begin()
+            rx, ry, rot = num(), num(), num()
+            large, sweep = flag(), flag()
+            end = (ox + num(), oy + num())
+            cur['points'] += _arc_points(pt, rx, ry, rot, large, sweep, end)
+            pt, ctrl = end, None
+        prev = C
+    return [sp for sp in subs if len(sp['points']) >= 2]
+
+
+def _mat_mul(m, t):
+    """The 2D transform that applies t first and then m; each is (a, b, c, d, e, f): x' = a x + c y + e."""
+    a, b, c, d, e, f = m
+    a2, b2, c2, d2, e2, f2 = t
+    return (a * a2 + c * b2, b * a2 + d * b2, a * c2 + c * d2, b * c2 + d * d2, a * e2 + c * f2 + e, b * e2 + d * f2 + f)
+
+
+def _svg_matrix(text):
+    m = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    for name, args in re.findall(r'(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)', text or ''):
+        v = [float(x) for x in _SVG_NUM.findall(args)]
+        if name == 'matrix' and len(v) == 6:
+            t = tuple(v)
+        elif name == 'translate' and v:
+            t = (1.0, 0.0, 0.0, 1.0, v[0], v[1] if len(v) > 1 else 0.0)
+        elif name == 'scale' and v:
+            t = (v[0], 0.0, 0.0, v[1] if len(v) > 1 else v[0], 0.0, 0.0)
+        elif name == 'rotate' and v:
+            c, s = math.cos(math.radians(v[0])), math.sin(math.radians(v[0]))
+            t = (c, s, -s, c, 0.0, 0.0)
+            if len(v) == 3:
+                t = _mat_mul(_mat_mul((1.0, 0.0, 0.0, 1.0, v[1], v[2]), t), (1.0, 0.0, 0.0, 1.0, -v[1], -v[2]))
+        elif name == 'skewX' and v:
+            t = (1.0, 0.0, math.tan(math.radians(v[0])), 1.0, 0.0, 0.0)
+        elif name == 'skewY' and v:
+            t = (1.0, math.tan(math.radians(v[0])), 0.0, 1.0, 0.0, 0.0)
+        else:
+            raise ValueError(f'transform {name}({args}) cannot be read')
+        m = _mat_mul(m, t)
+    return m
+
+
+def _svg_color(value, problems, what):
+    """'#rrggbb' for a plain colour, None for none; a paint this tool cannot give (a gradient, a pattern, an unknown
+    name) is listed in problems and read as none."""
+    v = str(value or '').strip()
+    if not v or v.lower() in ('none', 'transparent'):
+        return None
+    if v.startswith('#'):
+        h = v[1:]
+        if len(h) in (3, 4):
+            h = ''.join(c * 2 for c in h)
+        if len(h) in (6, 8) and all(c in '0123456789abcdefABCDEF' for c in h):
+            return '#' + h[:6].lower()
+    m = re.match(r'rgba?\(\s*([\d.]+)(%?)\s*[, ]\s*([\d.]+)(%?)\s*[, ]\s*([\d.]+)(%?)', v)
+    if m:
+        rgb = [min(255, int(round(float(m.group(k)) * (2.55 if m.group(k + 1) else 1)))) for k in (1, 3, 5)]
+        return '#%02x%02x%02x' % tuple(rgb)
+    if v.lower() in SVG_COLORS:
+        return SVG_COLORS[v.lower()]
+    problems.append(f'{what}: the paint {v[:40]!r} is not a plain colour')
+    return None
+
+
+def _svg_len(value, problems, what, default=0.0):
+    v = str(value if value is not None else '').strip()
+    if not v:
+        return default
+    m = re.fullmatch(r'([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)(px)?', v)
+    if not m:
+        problems.append(f'{what}: the length {v[:20]!r} is not a plain number')
+        return default
+    return float(m.group(1))
+
+
+def read_svg(path):
+    """A simple SVG file as outlines this tool can draw: {'viewbox': [x, y, w, h], 'shapes': [{'subpaths', 'fill',
+    'stroke', 'stroke_width', 'opacity'}], 'unsupported': [...]}. Read: path, rect, circle, ellipse, line, polyline and
+    polygon, inside groups with transforms, painted in plain colours (holes are cut by the even-odd rule). Everything
+    else (text, pictures, gradients, clipping, masks, filters, style sheets, <use>) is listed in `unsupported`, never
+    dropped in silence: `check --spec` shows the list and `render` refuses the file until it is simplified or the
+    element says "skip_unsupported": true."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(str(path)).getroot()
+    shapes, problems = [], []
+
+    def local(node):
+        tag = node.tag if isinstance(node.tag, str) else ''
+        ns, _, name = tag.rpartition('}')
+        return ns.lstrip('{'), name
+
+    def props(node, inherited):
+        st = dict(inherited)
+        own = {k: v for k, v in node.attrib.items() if '}' not in k}
+        for part in str(own.get('style') or '').split(';'):
+            if ':' in part:
+                k, v = part.split(':', 1)
+                own[k.strip()] = v.strip()
+        for k in ('fill', 'stroke', 'stroke-width', 'fill-opacity', 'stroke-opacity'):
+            if k in own:
+                st[k] = own[k]
+        if 'opacity' in own:
+            st['opacity'] = float(st.get('opacity', 1.0)) * float(own['opacity'])
+        return st, own
+
+    def visit(node, matrix, inherited):
+        ns, name = local(node)
+        if ns and ns != SVG_NS:
+            return                          # an editor's own notes: nothing a viewer would see
+        if name in SVG_QUIET:
+            if name == 'defs' and any(local(c)[1] == 'style' for c in node):
+                problems.append('a style sheet (<style>): shapes painted by class are not read')
+            return
+        st, own = props(node, inherited)
+        what = f'<{name}' + (f' id="{own["id"]}"' if own.get('id') else '') + '>'
+        if own.get('transform'):
+            matrix = _mat_mul(matrix, _svg_matrix(own['transform']))
+        for k in ('clip-path', 'mask', 'filter'):
+            if own.get(k) and own[k] != 'none':
+                problems.append(f'{what}: {k} is not applied')
+        if own.get('class'):
+            problems.append(f'{what}: painted by class ({own["class"][:30]}), which is not read')
+        if name in ('svg', 'g'):
+            for child in node:
+                visit(child, matrix, st)
+            return
+        if name not in SVG_DRAWN:
+            problems.append(f'{what} is not drawn')
+            return
+        L = lambda key, default=0.0: _svg_len(own.get(key), problems, what, default)
+        if name == 'path':
+            subs = parse_path_d(own.get('d'))
+        elif name == 'rect':
+            x, y, w, h = L('x'), L('y'), L('width'), L('height')
+            rx = L('rx', L('ry')) if 'rx' in own or 'ry' in own else 0.0
+            ry = L('ry', rx)
+            rx, ry = min(rx, w / 2), min(ry, h / 2)
+            if rx > 0 and ry > 0:
+                subs = parse_path_d(f'M{x + rx} {y} H{x + w - rx} A{rx} {ry} 0 0 1 {x + w} {y + ry} V{y + h - ry} '
+                                    f'A{rx} {ry} 0 0 1 {x + w - rx} {y + h} H{x + rx} A{rx} {ry} 0 0 1 {x} {y + h - ry} '
+                                    f'V{y + ry} A{rx} {ry} 0 0 1 {x + rx} {y} Z')
+            else:
+                subs = [{'points': [(x, y), (x + w, y), (x + w, y + h), (x, y + h)], 'closed': True}]
+        elif name in ('circle', 'ellipse'):
+            cx, cy = L('cx'), L('cy')
+            rx, ry = (L('r'), L('r')) if name == 'circle' else (L('rx'), L('ry'))
+            subs = parse_path_d(f'M{cx - rx} {cy} A{rx} {ry} 0 1 0 {cx + rx} {cy} A{rx} {ry} 0 1 0 {cx - rx} {cy} Z') \
+                if rx > 0 and ry > 0 else []
+        elif name == 'line':
+            subs = [{'points': [(L('x1'), L('y1')), (L('x2'), L('y2'))], 'closed': False}]
+        else:
+            v = [float(x) for x in _SVG_NUM.findall(own.get('points') or '')]
+            pts = list(zip(v[0::2], v[1::2]))
+            subs = [{'points': pts, 'closed': name == 'polygon'}] if len(pts) >= 2 else []
+        a, b, c, d, e, f = matrix
+        scale = math.sqrt(abs(a * d - b * c)) or 1.0
+        subs = [{'points': [(a * x + c * y + e, b * x + d * y + f) for x, y in sp['points']], 'closed': sp['closed']}
+                for sp in subs]
+        if not subs:
+            return
+        fill = _svg_color(st.get('fill', 'black'), problems, what)
+        stroke_c = _svg_color(st.get('stroke'), problems, what)
+        if name in ('line', 'polyline') and 'fill' not in own and 'fill' not in inherited:
+            fill = None
+        shapes.append({'subpaths': subs, 'fill': fill, 'stroke': stroke_c,
+                       'stroke_width': _svg_len(st.get('stroke-width'), problems, what, 1.0) * scale,
+                       'opacity': float(st.get('opacity', 1.0)), 'fill_opacity': float(st.get('fill-opacity', 1.0)),
+                       'stroke_opacity': float(st.get('stroke-opacity', 1.0)), 'id': own.get('id')})
+
+    visit(root, (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), {})
+    vb = [float(x) for x in _SVG_NUM.findall(root.attrib.get('viewBox') or '')]
+    if len(vb) != 4 or vb[2] <= 0 or vb[3] <= 0:
+        w = _svg_len(root.attrib.get('width'), [], 'svg', 0.0)
+        h = _svg_len(root.attrib.get('height'), [], 'svg', 0.0)
+        vb = [0.0, 0.0, w, h] if w > 0 and h > 0 else None
+    seen, uniq = set(), []
+    for p in problems:
+        if p not in seen:
+            seen.add(p)
+            uniq.append(p)
+    return {'viewbox': vb, 'shapes': shapes, 'unsupported': uniq}
+
+
+def vector_shapes(el):
+    """(shapes, viewbox) of a vector element: an SVG file (`svg`), one outline (`d`) or several (`paths`: [{d, fill,
+    stroke, width, alpha}]) in one shared coordinate space (`viewbox`, else their own bounds)."""
+    if el.get('svg'):
+        p = asset_path(el['svg'])
+        key = ('svg', str(p), p.stat().st_mtime_ns)
+        if key not in _VECTOR:
+            _VECTOR[key] = read_svg(p)
+        got = _VECTOR[key]
+        if got['unsupported'] and not el.get('skip_unsupported'):
+            raise ValueError(f'{p.name} holds what this tool does not draw: ' + '; '.join(got['unsupported'][:8])
+                             + '. Simplify the file, or set "skip_unsupported": true on the element to draw it '
+                               'without them')
+        if not got['shapes']:
+            raise ValueError(f'{p.name} holds no outline this tool can draw')
+        return got['shapes'], el.get('viewbox') or got['viewbox']
+    rows = el.get('paths') or [{'d': el.get('d')}]
+    shapes = []
+    for r in rows:
+        key = ('d', str(r.get('d')))
+        if key not in _VECTOR:
+            _VECTOR[key] = parse_path_d(r.get('d'))
+        if not _VECTOR[key]:
+            raise ValueError('a vector shape needs path data (`d`) with at least one line in it')
+        fill, stroke_c = r.get('fill', el.get('fill')), r.get('stroke', el.get('stroke'))
+        if not fill and not stroke_c:
+            stroke_c = '#ffffff'
+        shapes.append({'subpaths': _VECTOR[key], 'fill': fill, 'stroke': stroke_c, 'stroke_width': None,
+                       'width': r.get('width'), 'opacity': float(r.get('alpha', 1.0)),
+                       'fill_opacity': float(r.get('fill_alpha', el.get('fill_alpha', 1.0))), 'stroke_opacity': 1.0,
+                       'id': r.get('id')})
+    return shapes, el.get('viewbox')
+
+
+def _vector_place(ctx, el, shapes, vb):
+    """How the outlines sit in the frame: the source box (the viewbox, else the outlines' own bounds) set at `center`
+    with `w` and/or `h` (shares of the frame's short side), its shape kept. Returns (scale, a point mapper)."""
+    if not vb:
+        x0, y0, x1, y1 = bbox_of([p for sh in shapes for sp in sh['subpaths'] for p in sp['points']])
+        vb = [x0, y0, max(1e-9, x1 - x0), max(1e-9, y1 - y0)]
+    vx, vy, vw, vh = (float(v) for v in vb)
+    if el.get('w') and el.get('h'):
+        k = min(float(el['w']) * ctx.S / vw, float(el['h']) * ctx.S / vh)
+    elif el.get('h'):
+        k = float(el['h']) * ctx.S / vh
+    else:
+        k = float(el.get('w', 0.3)) * ctx.S / vw
+    cx, cy = ctx.px(el.get('center', [0.5, 0.5]))
+    ox, oy = cx - (vx + vw / 2) * k, cy - (vy + vh / 2) * k
+    return k, (lambda p: (ox + p[0] * k, oy + p[1] * k))
+
+
+def _even_odd_mask(size, polys):
+    """An 'L' mask of several outlines filled by the even-odd rule (an outline inside another cuts a hole)."""
+    mask = Image.new('1', size, 0)
+    for pts in polys:
+        if len(pts) < 3:
+            continue
+        one = Image.new('1', size, 0)
+        ImageDraw.Draw(one).polygon(pts, fill=1)
+        mask = ImageChops.logical_xor(mask, one)
+    return mask.convert('L')
+
+
+def r_vector(ctx, el):
+    """A vector shape (SVG path data, or a simple SVG file) drawn stroke by stroke and then filled. With in.kind
+    "draw" the outlines are drawn one after another, each taking its share of the window by its length (`order`:
+    as_written, left_to_right, top_to_bottom, long_first); `fill_in` {start_s, dur_s} is when the fills arrive (left
+    out: over the last third of the drawing). An outline with no stroke of its own is drawn in the element's `stroke`
+    when it gives one, else in its fill colour, and then gives way to its fill."""
+    shapes, vb = vector_shapes(el)
+    k, tp = _vector_place(ctx, el, shapes, vb)
+    base_w = ctx.wpx(el.get('width', 3))
+    i = el.get('in') or {}
+    drawing = i.get('kind') == 'draw'
+    p = clamp(anim_p(i, ctx.t, 'inout')) if drawing else 1.0
+    if el.get('fill_in'):
+        fp = clamp(anim_p(el['fill_in'], ctx.t, 'inout'))
+    elif drawing:
+        st, du = window(i)
+        fp = clamp(ease((ctx.t - (st + du * 0.67)) / (du * 0.33 + 0.15), 'inout'))
+    else:
+        fp = 1.0
+    rows = []
+    for sh in shapes:
+        for sp in sh['subpaths']:
+            pts = [tp(q) for q in sp['points']]
+            if sp['closed'] and pts[0] != pts[-1]:
+                pts.append(pts[0])
+            rows.append((sh, pts, sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))))
+    order = el.get('order', 'as_written')
+    if order == 'left_to_right':
+        rows.sort(key=lambda r: min(q[0] for q in r[1]))
+    elif order == 'top_to_bottom':
+        rows.sort(key=lambda r: min(q[1] for q in r[1]))
+    elif order == 'long_first':
+        rows.sort(key=lambda r: -r[2])
+    lay = Layer(*bbox_of([q for r in rows for q in r[1]]), pad=base_w * 2 + max(
+        (float(sh.get('stroke_width') or 0) * k for sh in shapes), default=0.0) + 6)
+    alpha = float(el.get('alpha', 1.0))
+    if fp > 0.002:
+        for sh in shapes:
+            if not sh.get('fill'):
+                continue
+            polys = [lay.pts(r[1]) for r in rows if r[0] is sh]
+            x0, y0, x1, y1 = bbox_of([q for poly in polys for q in poly])
+            bx, by = int(math.floor(x0)), int(math.floor(y0))
+            size = (max(1, int(math.ceil(x1)) - bx + 1), max(1, int(math.ceil(y1)) - by + 1))
+            mask = _even_odd_mask(size, [[(x - bx, y - by) for x, y in poly] for poly in polys])
+            a = fp * alpha * float(sh.get('opacity', 1.0)) * float(sh.get('fill_opacity', 1.0))
+            tile = Image.new('RGBA', size, hex_rgba(sh['fill'])[:3] + (0,))
+            tile.putalpha(mask.point(lambda v, a=a: int(v * a + 0.5)))
+            lay.img.alpha_composite(tile, dest=(max(0, bx), max(0, by)),
+                                    source=(max(0, -bx), max(0, -by)))
+    ink = Image.new('RGBA', lay.img.size, (0, 0, 0, 0))
+    pen = ImageDraw.Draw(ink)
+    total, acc = sum(r[2] for r in rows) or 1e-6, 0.0
+    style = el.get('style', 'plain')
+    for n, (sh, pts, length) in enumerate(rows):
+        a0, a1 = acc / total, (acc + length) / total
+        acc += length
+        q = 1.0 if not drawing else clamp((p - a0) / max(1e-9, a1 - a0))
+        if q <= 0.0 or length <= 0:
+            continue
+        own = sh.get('stroke')
+        color = el.get('stroke') if (el.get('stroke') and el.get('svg')) else (own or el.get('stroke'))
+        a = alpha * float(sh.get('opacity', 1.0)) * float(sh.get('stroke_opacity', 1.0))
+        if not color:
+            if not drawing or not sh.get('fill'):
+                continue
+            color, a = sh['fill'], a * (1.0 - fp)       # the pen's own line, which gives way to the fill
+            if a <= 0.004:
+                continue
+        w = base_w
+        if sh.get('width'):
+            w = ctx.wpx(sh['width'])
+        elif own and sh.get('stroke_width') and 'width' not in el:
+            w = max(1.0, float(sh['stroke_width']) * k)
+        dense, dacc = densify(lay.pts(pts), max(1.0, min(w * 0.45, 4.0 * ctx.ss)))
+        vis, us = sub_path(dense, dacc, 0.0, q)
+        stroke(pen, vis, us, dacc[-1] or 1e-6, w, hex_rgba(color, a), style, seed_of(el) + n)
+    lay.img.alpha_composite(ink)
+    return lay
+
+
+def r_path(ctx, el):
+    """A path: a line through `points`, or SVG path data (`d`) set in a box, drawn as a vector shape."""
+    return r_vector(ctx, el) if el.get('d') and not el.get('points') else r_line(ctx, el)
+
+
+def _outline_of(side, n=160):
+    """One outline of a morph, as n points evenly spaced along it: {'d': path data} or {'points': [[x, y], ...]}."""
+    if side.get('d'):
+        subs = parse_path_d(side['d'])
+        if not subs:
+            raise ValueError('a morph needs an outline with at least one line in it')
+        pts, closed = list(subs[0]['points']), subs[0]['closed']
+    else:
+        pts, closed = [tuple(float(v) for v in q) for q in side.get('points') or []], bool(side.get('closed', True))
+    if len(pts) < 2:
+        raise ValueError('a morph needs two outlines, each with `d` or `points`')
+    if closed and pts[0] != pts[-1]:
+        pts.append(pts[0])
+    dense, acc = densify(pts, max(1e-6, (sum(math.dist(a, b) for a, b in zip(pts, pts[1:])) or 1.0) / (n * 4)))
+    return [point_at(dense, acc, j / n)[0] for j in range(n)] if closed else \
+        [point_at(dense, acc, j / (n - 1))[0] for j in range(n)], closed
+
+
+def _signed_area(pts):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
+
+
+def r_morph(ctx, el):
+    """One outline changing into another: `from` and `to` ({d} or {points}) in one coordinate space (`viewbox`),
+    `over` {start_s, dur_s, ease} the change. Closed outlines are matched by direction and by their nearest starting
+    point, so the shape turns into the other without folding over itself."""
+    key = ('morph', json.dumps([el.get('from'), el.get('to')], sort_keys=True))
+    if key not in _VECTOR:
+        (a, ca), (b, cb) = _outline_of(el.get('from') or {}), _outline_of(el.get('to') or {})
+        if ca and cb:
+            if (_signed_area(a) > 0) != (_signed_area(b) > 0):
+                b = b[::-1]
+            n = len(b)
+            best = min(range(0, n, 2), key=lambda s: sum(math.dist(a[j], b[(j + s) % n]) for j in range(0, n, 8)))
+            b = b[best:] + b[:best]
+        _VECTOR[key] = (a, b, ca and cb)
+    a, b, closed = _VECTOR[key]
+    f = clamp(anim_p(el.get('over') or {'start_s': 0, 'dur_s': float(ctx.dur_s or 1)}, ctx.t, 'inout'))
+    mid = [(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f) for p, q in zip(a, b)]
+    shape = [{'subpaths': [{'points': a, 'closed': closed}, {'points': b, 'closed': closed}]}]
+    k, tp = _vector_place(ctx, el, shape, el.get('viewbox'))
+    pts = [tp(q) for q in mid]
+    if closed:
+        pts.append(pts[0])
+    base_w = ctx.wpx(el.get('width', 3))
+    lay = Layer(*bbox_of(pts), pad=base_w * 2 + 6)
+    lp = lay.pts(pts)
+    alpha = float(el.get('alpha', 1.0))
+    if el.get('fill') and closed:
+        lay.draw.polygon(lp, fill=hex_rgba(el['fill'], alpha * float(el.get('fill_alpha', 1.0))))
+    if el.get('stroke') or not el.get('fill'):
+        ink = Image.new('RGBA', lay.img.size, (0, 0, 0, 0))
+        dense, dacc = densify(lp, max(1.0, min(base_w * 0.45, 4.0 * ctx.ss)))
+        i = el.get('in') or {}
+        q = clamp(anim_p(i, ctx.t, 'inout')) if i.get('kind') == 'draw' else 1.0
+        vis, us = sub_path(dense, dacc, 0.0, q)
+        stroke(ImageDraw.Draw(ink), vis, us, dacc[-1] or 1e-6, base_w, hex_rgba(el.get('stroke', '#ffffff'), alpha),
+               el.get('style', 'plain'), seed_of(el))
+        lay.img.alpha_composite(ink)
+    return lay
+
+
+# ------------------------------------------------------------------ reveals: a wipe, or a brush that uncovers
+REVEAL_KINDS = ('wipe', 'paint')
+WIPE_FROM = ('left', 'right', 'top', 'bottom', 'center')
+_OWN_WIPE = ('ellipse', 'rect', 'box')      # these wipe themselves (r_shape), as they always did
+
+
+def _reveal_box(ctx, lay, anim):
+    """The region a reveal crosses, in the layer's pixels: `box` {center, w, h} (shares of the frame: for a group
+    whose parts move, so the edge does not follow them), else what the element shows at this frame."""
+    b = anim.get('box')
+    if isinstance(b, dict) and b.get('center'):
+        cx, cy = ctx.px(b['center'])
+        w, h = float(b.get('w', 0.2)) * ctx.W, float(b.get('h', 0.2)) * ctx.H
+        return cx - w / 2 - lay.ox, cy - h / 2 - lay.oy, cx + w / 2 - lay.ox, cy + h / 2 - lay.oy
+    return lay.img.getbbox()
+
+
+def _wipe_mask(size, box, frm, p, soft):
+    """What a wipe at progress p shows of `box`: from a side the edge crosses to the other; from the centre an oval
+    opens until it holds the whole box. `soft` (a share of the way, 0 to 0.5) feathers the edge."""
+    w, h = size
+    x0, y0, x1, y1 = box
+    if frm == 'center':
+        mask = Image.new('L', size, 0)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        rx, ry = (x1 - x0) / 2 * 1.4143 * p, (y1 - y0) / 2 * 1.4143 * p
+        ImageDraw.Draw(mask).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=255)
+        if soft > 0:
+            mask = mask.filter(ImageFilter.GaussianBlur(soft * min(x1 - x0, y1 - y0) / 2))
+        return mask
+    horizontal = frm in ('left', 'right')
+    span = max(1, int(math.ceil((x1 - x0) if horizontal else (y1 - y0))))
+    feather = max(0.0, min(0.5, soft)) * span
+    edge = p * (span + feather)             # where the edge is, counted from the side the wipe starts on
+    ramp = bytes(255 if j <= edge - feather else 0 if j >= edge else
+                 int(255 * (edge - j) / max(1e-6, feather)) for j in range(span))
+    if frm in ('right', 'bottom'):
+        ramp = ramp[::-1]
+    strip = Image.frombytes('L', (span, 1) if horizontal else (1, span), ramp)
+    mask = Image.new('L', size, 0)
+    if horizontal:
+        mask.paste(strip.resize((span, h)), (int(math.floor(x0)), 0))
+    else:
+        mask.paste(strip.resize((w, span)), (0, int(math.floor(y0))))
+    return mask
+
+
+def _paint_mask(ctx, lay, anim, box, p):
+    """What a brush has uncovered at progress p: a round brush of width `brush` (a share of the frame's short side)
+    travelling `path` (points in shares of the frame); with no path it goes back and forth across the box in `passes`
+    rows, top to bottom. `soft` feathers the brush's edge."""
+    x0, y0, x1, y1 = box
+    if anim.get('path'):
+        pts = [(ctx.px(q)[0] - lay.ox, ctx.px(q)[1] - lay.oy) for q in anim['path']]
+        brush = float(anim.get('brush', 0.08)) * ctx.S
+    else:
+        rows = max(1, int(anim.get('passes', 4)))
+        step = (y1 - y0) / rows
+        brush = float(anim['brush']) * ctx.S if anim.get('brush') else step * 1.35
+        pts = []
+        for r in range(rows):
+            y = y0 + step * (r + 0.5)
+            a, b = (x0, y), (x1, y)
+            pts += [a, b] if r % 2 == 0 else [b, a]
+    mask = Image.new('L', lay.img.size, 0)
+    if len(pts) < 2 or p <= 0:
+        return mask
+    dense, acc = densify(pts, max(2.0, brush / 6))
+    vis, _ = sub_path(dense, acc, 0.0, clamp(p))
+    d = ImageDraw.Draw(mask)
+    w = max(1, int(round(brush)))
+    if len(vis) >= 2:
+        d.line(vis, fill=255, width=w, joint='curve')
+    for (x, y) in vis[::3] + vis[-1:]:
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+    soft = float(anim.get('soft', 0) or 0)
+    if soft > 0:
+        mask = mask.filter(ImageFilter.GaussianBlur(soft * brush))
+    return mask
+
+
+def reveal(ctx, el, lay):
+    """The element as its reveal shows it at this frame: in.kind "wipe" (from left, right, top, bottom or center) or
+    "paint" (a brush uncovers it) on any element or group, a picture included; out.kind "wipe" takes it away the same
+    way. The element is drawn whole and the reveal decides what of it is seen, so a picture or a finished drawing is
+    constructed in front of the viewer."""
+    i, o = el.get('in') or {}, el.get('out') or {}
+    own = el.get('type') in _OWN_WIPE
+    masks = []
+    if i.get('kind') in REVEAL_KINDS and not (own and i.get('kind') == 'wipe'):
+        p = clamp(anim_p(i, ctx.t, 'inout'))
+        if p < 0.999:
+            box = _reveal_box(ctx, lay, i)
+            if box is None:
+                return lay
+            masks.append(_paint_mask(ctx, lay, i, box, p) if i['kind'] == 'paint' else
+                         _wipe_mask(lay.img.size, box, i.get('from', 'left'), p, float(i.get('soft', 0) or 0)))
+    if o.get('kind') == 'wipe' and ctx.t >= window(o)[0]:
+        box = _reveal_box(ctx, lay, o)
+        if box is not None:
+            gone = _wipe_mask(lay.img.size, box, o.get('from', 'left'), clamp(anim_p(o, ctx.t, 'inout')),
+                              float(o.get('soft', 0) or 0))
+            masks.append(ImageChops.invert(gone))
+    for m in masks:
+        lay.img.putalpha(ImageChops.multiply(lay.img.getchannel('A'), m))
+    return lay
+
+
+RENDERERS = {'line': r_line, 'arrow': r_line, 'path': r_path, 'ellipse': r_shape, 'rect': r_shape, 'box': r_shape,
              'polygon': r_polygon, 'text': r_text, 'counter': r_counter, 'stamp': r_stamp, 'card': r_card,
              'ring': r_ring, 'mark': r_mark, 'scribble': r_scribble, 'highlight': r_highlight, 'redact': r_redact,
              'travel': r_travel, 'pulse': r_pulse, 'hatch': r_hatch, 'string': r_string, 'pin': r_pin,
-             'morse': r_morse, 'group': r_group}
+             'morse': r_morse, 'group': r_group, 'image': r_image, 'shape': r_vector, 'morph': r_morph}
 
 
 # ------------------------------------------------------------------ moves, effects and compositing
@@ -1490,6 +2270,7 @@ def render_element_layer(ctx, el):
     lay = RENDERERS[kind](ctx, el)
     if lay is None:
         return None
+    lay = reveal(ctx, el, lay)
     kv = key_values(el, ctx.t)
     edx, edy, es, erot = entrance_move(el, ctx.t, ctx)
     bx, by = boil_px(el, ctx)
@@ -1616,6 +2397,8 @@ def _grain_tex(size, amount):
 
 
 def load_spec(path):
+    global _SPEC_DIR
+    _SPEC_DIR = Path(path).expanduser().resolve().parent
     spec = json.loads(Path(path).read_text(encoding='utf-8'))
     try:
         cw, ch = (int(x) for x in spec['canvas'].lower().split('x'))
@@ -1631,9 +2414,11 @@ def load_spec(path):
 
 
 def _walk(elements):
-    for e in elements or []:
+    """Every element, groups opened. A spec that is not well formed (an element that is no object, children that are
+    no list) is walked as far as it can be read: the caller says what is wrong, this never raises."""
+    for e in elements if isinstance(elements, list) else []:
         yield e
-        if e.get('type') == 'group':
+        if isinstance(e, dict) and e.get('type') == 'group':
             yield from _walk(e.get('children'))
 
 
@@ -1720,6 +2505,8 @@ def cmd_preview(args):
         if args.bg:
             base = still_frame(args.bg, cw, ch, still_state({**spec, 'framing_applied': False}, t) if
                                spec.get('still_motion') or spec.get('still_framing') else None).convert('RGBA')
+        elif isinstance(spec.get('ground'), dict):      # a scene that is only drawn: over its own ground
+            base = make_ground(spec['ground'], cw, ch).convert('RGBA')
         else:
             base = Image.new('RGBA', (cw, ch), (128, 128, 128, 255))
         base.alpha_composite(frame)
@@ -1754,7 +2541,8 @@ def cmd_preview(args):
     outp = Path(args.out).expanduser().resolve()
     outp.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(outp, quality=88)
-    emit({'ok': True, 'file': str(outp), 'times': times, 'tiles': len(tiles), 'over_still': bool(args.bg)})
+    emit({'ok': True, 'file': str(outp), 'times': times, 'tiles': len(tiles), 'over_still': bool(args.bg),
+          'over_ground': bool(not args.bg and isinstance(spec.get('ground'), dict))})
 
 
 def readable_texts(spec):
@@ -1806,6 +2594,93 @@ def cmd_texts(args):
     emit({'ok': True, 'texts': readable_texts(spec)})
 
 
+# ------------------------------------------------------------------ a ground: the picture under a scene that is only drawn
+GROUND_COLOR = '#efe7d6'
+GROUND_KIND = 'draw_tool ground'
+GROUND_SUFFIX = '.ground.json'
+
+
+def make_ground(ground, w, h):
+    """The film's paper, or a flat colour, as a picture the size of a still, for a scene that is only drawn (a map, a
+    timeline, a mechanism, a comparison): {"color": "#efe7d6", "paper": 0..1 (how much of a paper's mottling, grain
+    and fibres; 0 is flat), "vignette": 0..1 (the corners a little darker), "seed": n}. Made by this tool, the same
+    every time for the same values: no model, nothing invented."""
+    g = ground if isinstance(ground, dict) else {}
+    base = Image.new('RGB', (w, h), hex_rgba(g.get('color', GROUND_COLOR))[:3])
+    paper = clamp(float(g.get('paper', 0.5) or 0))
+    rng = random.Random(int(g.get('seed', 7) or 0))
+    if paper > 0:
+        def noise(cells_w, cells_h, amp, blur=0.0):
+            cw, chh = max(2, cells_w), max(2, cells_h)
+            tex = Image.frombytes('L', (cw, chh), rng.randbytes(cw * chh)).resize((w, h), Image.Resampling.BICUBIC)
+            if blur:
+                tex = tex.filter(ImageFilter.GaussianBlur(blur))
+            tex = tex.point(lambda v, a=amp: int(128 + (v - 128) * a))
+            return Image.merge('RGB', (tex, tex, tex))
+        for cells, amp in ((48, 0.10), (12, 0.07)):         # slow mottling, then a finer one
+            base = ImageChops.add(base, noise(w // cells, h // cells, amp * paper), 1.0, -128)
+        base = ImageChops.add(base, noise(w // 2, h // 2, 0.075 * paper, 0.6), 1.0, -128)    # the grain
+        fibres = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(fibres)
+        for _ in range(int(900 * paper * (w * h) / (1920 * 1080))):
+            x, y, ang = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0, math.pi)
+            ln = rng.uniform(4, 22) * w / 1920
+            shade = (255, 255, 255, 26) if rng.random() < 0.5 else (60, 45, 30, 22)
+            d.line([(x, y), (x + ln * math.cos(ang), y + ln * math.sin(ang))], fill=shade, width=1)
+        base = Image.alpha_composite(base.convert('RGBA'), fibres).convert('RGB')
+    vig = clamp(float(g.get('vignette', 0.25 if paper > 0 else 0) or 0))
+    if vig > 0:
+        rad = Image.radial_gradient('L').resize((w, h), Image.Resampling.BICUBIC)
+        shade = rad.point(lambda v, a=vig: int(255 - max(0, v - 110) * 0.45 * a))
+        base = ImageChops.multiply(base, Image.merge('RGB', (shade, shade, shade)))
+    return base
+
+
+def cmd_ground(args):
+    """Write a ground as a still (PNG) with a small record beside it saying this tool made it and from what."""
+    ground, size = {}, None
+    if args.spec:
+        spec, cw, ch = load_spec(args.spec)
+        if not isinstance(spec.get('ground'), dict):
+            error('this spec has no "ground": give it one ({"color": "#efe7d6", "paper": 0.5}), or pass --color')
+        ground, size = dict(spec['ground']), (cw, ch)
+    for key, val in (('color', args.color), ('paper', args.paper), ('vignette', args.vignette), ('seed', args.seed)):
+        if val is not None:
+            ground[key] = val
+    if args.size:
+        try:
+            size = tuple(int(x) for x in str(args.size).lower().split('x'))
+        except ValueError:
+            error('--size must be like 1920x1088')
+    if not size or len(size) != 2:
+        error('give --size WxH (the size of the film\'s stills), or --spec for the spec\'s canvas')
+    if _hex6(ground.get('color', GROUND_COLOR)) is None:
+        error(f"the ground's color {ground.get('color')!r} is not a colour like #efe7d6")
+    outp = Path(args.out).expanduser().resolve()
+    outp.parent.mkdir(parents=True, exist_ok=True)
+    make_ground(ground, *size).save(outp)
+    rec = {'kind': GROUND_KIND, 'made_at': _utc_now(), 'out': str(outp), 'out_sha256': file_sha256(outp),
+           'size': list(size), 'ground': ground, 'tool_sha256': tool_sha256(),
+           'spec': str(Path(args.spec).expanduser().resolve()) if args.spec else None,
+           'note': 'a paper or flat ground made by draw_tool.py for a scene that is only drawn: no model made it'}
+    rp = outp.with_name(outp.stem + GROUND_SUFFIX)
+    rp.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    emit({'ok': True, 'file': str(outp), 'record': str(rp), 'size': list(size), 'ground': ground})
+
+
+def ground_status(still_path):
+    """Is this still a ground this tool made, unchanged since? {'ground': True|False, 'current', 'record', 'spec'}."""
+    p = Path(still_path)
+    rp = p.with_name(p.stem + GROUND_SUFFIX)
+    try:
+        rec = json.loads(rp.read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return {'ground': False, 'current': False, 'record': None, 'spec': None, 'made': None}
+    ok = isinstance(rec, dict) and rec.get('kind') == GROUND_KIND
+    return {'ground': ok, 'current': bool(ok and p.is_file() and _sha_or_none(p) == rec.get('out_sha256')),
+            'record': str(rp), 'spec': rec.get('spec') if ok else None, 'made': rec.get('ground') if ok else None}
+
+
 def cmd_check(args):
     ok_ffmpeg = shutil.which('ffmpeg') is not None
     try:
@@ -1813,10 +2688,25 @@ def cmd_check(args):
     except ImportError:
         ok_pillow = False
     fonts = {k: bool(font_path({'font': k})) for k in FONT_NAMES}
-    emit({'ok': ok_ffmpeg and ok_pillow, 'pillow': ok_pillow, 'ffmpeg': ok_ffmpeg, 'qtrle_available': True,
-          'supersample': SUPERSAMPLE,
-          'element_types': list(ELEMENT_TYPES), 'stroke_styles': list(STROKE_STYLES), 'icons': list(ICONS),
-          'fonts': fonts})
+    out = {'ok': ok_ffmpeg and ok_pillow, 'pillow': ok_pillow, 'ffmpeg': ok_ffmpeg, 'qtrle_available': True,
+           'supersample': SUPERSAMPLE,
+           'element_types': list(ELEMENT_TYPES), 'stroke_styles': list(STROKE_STYLES), 'icons': list(ICONS),
+           'reveals': list(REVEAL_KINDS), 'wipe_from': list(WIPE_FROM), 'vector_orders': list(VECTOR_ORDERS),
+           'svg_read': list(SVG_DRAWN), 'shapes_dir': str(SHAPES_DIR),
+           'fonts': fonts}
+    if getattr(args, 'spec', None):
+        # One spec read without drawing: what would stop its render or change what it shows (a missing file, a file
+        # outside the run, an SVG holding what this tool does not draw: each is said, never skipped).
+        try:
+            spec = json.loads(Path(args.spec).read_text(encoding='utf-8-sig'))
+        except (OSError, ValueError) as exc:
+            error(f'the spec cannot be read: {type(exc).__name__}: {exc}'[:400])
+        base = Path(args.spec).expanduser().resolve().parent
+        problems = spec_problems(spec, base)
+        out.update(ok=out['ok'] and not problems, spec=str(Path(args.spec).expanduser().resolve()),
+                   problems=problems, files=spec_files(spec, base),
+                   ground=spec.get('ground') if isinstance(spec, dict) else None)
+    emit(out, 1 if out.get('problems') else 0)
 
 
 # ------------------------------------------------------------------ the render record: what a clip was rendered from
@@ -1935,9 +2825,12 @@ def write_record(spec, spec_path, out_path, spec_hash, tool_hash, still, still_f
     here = out_path.parent
     spec_p = Path(spec_path).expanduser().resolve()
     try:
-        facts = spec_facts(spec)
+        facts = spec_facts(spec, spec_p.parent)
     except Exception as exc:            # the words and numbers are an extra: the provenance is written without them
         facts = {'texts': None, 'counters': None, 'colors': None, 'problems': [f'{type(exc).__name__}: {exc}'[:300]]}
+    files = [{'id': r['id'], 'kind': r['kind'], 'file': r['file'], 'path': r['path'],
+              'path_rel': _rel(r['path'], here) if r['path'] else None, 'sha256': _sha_or_none(r['path'])}
+             for r in facts.get('files') or []]
     has_still = still is not None
     rec = {'kind': RECORD_KIND, 'version': RECORD_VERSION, 'made_at': _utc_now(),
            'spec': str(spec_p), 'spec_rel': _rel(spec_p, here), 'spec_sha256': spec_hash,
@@ -1948,7 +2841,8 @@ def write_record(spec, spec_path, out_path, spec_hash, tool_hash, still, still_f
            'out_bytes': out_path.stat().st_size, 'tool': str(Path(__file__).resolve()), 'tool_sha256': tool_hash,
            'size': [int(size[0]), int(size[1])], 'fps': fps, 'frames': frames, 'duration_s': round(frames / fps, 6),
            'spec_dur_s': dur_s, 'supersample': supersample,
-           'texts': facts['texts'], 'counters': facts['counters'], 'colors': facts['colors']}
+           'texts': facts['texts'], 'counters': facts['counters'], 'colors': facts['colors'],
+           'files': files, 'ground': spec.get('ground') if isinstance(spec.get('ground'), dict) else None}
     if facts.get('problems'):
         rec['facts_problems'] = facts['problems']
     rp = record_path(out_path)
@@ -2105,6 +2999,8 @@ def _element_paint(el):
     """The colours an element is painted in, as (key, value, default): read the way its renderer reads them, a
     default being the renderer's own colour for a key the spec leaves out."""
     kind = el.get('type')
+    if kind == 'path' and el.get('d') and not el.get('points'):
+        kind = 'shape'                  # path data in a box is drawn as a vector shape
     out = []
 
     def given(key):                     # painted only when the spec gives it
@@ -2168,6 +3064,17 @@ def _element_paint(el):
     elif kind == 'morse':
         painted('color', '#2b1d14')
         painted('lit', '#d4a017')
+    elif kind in ('shape', 'morph'):
+        given('fill')
+        given('stroke')
+        for row in el.get('paths') or []:
+            if isinstance(row, dict):
+                out.extend((f'paths.{key}', row[key], False) for key in ('fill', 'stroke') if row.get(key))
+        if not el.get('svg') and not el.get('fill') and not el.get('stroke') and not el.get('paths'):
+            out.append(('stroke', '#ffffff', True))
+    elif kind == 'image':
+        if isinstance(el.get('border'), dict):
+            painted('color', '#ffffff', el['border'], 'border.color')
     for key, default in (('shadow', '#000000'), ('glow', '#fff2c0')):
         fx = el.get(key)
         if isinstance(fx, dict) and fx:     # as effects() reads it: `true` or {} draws nothing
@@ -2175,7 +3082,72 @@ def _element_paint(el):
     return out
 
 
-def spec_facts(spec):
+def spec_files(spec, base=None):
+    """The files a spec's elements use: [{id, type, kind: 'image' | 'svg', file, path (found from base, the spec's
+    folder; None when it cannot be used), problem}]. Reads no picture; with a base it only looks where each file is."""
+    rows = []
+    for el in _walk((spec or {}).get('elements') if isinstance(spec, dict) else None):
+        if not isinstance(el, dict):
+            continue
+        for kind, key in (('image', 'file'), ('svg', 'svg')):
+            if (kind == 'image' and el.get('type') == 'image') or (kind == 'svg' and el.get('svg')):
+                row = {'id': el.get('id'), 'type': el.get('type'), 'kind': kind, 'file': el.get(key), 'path': None,
+                       'problem': None}
+                if not isinstance(el.get(key), str) or not el.get(key).strip():
+                    row['problem'] = f'no {key} is named'
+                elif base is not None:
+                    try:
+                        row['path'] = str(asset_path(el[key], base))
+                    except (ValueError, OSError) as exc:
+                        row['problem'] = str(exc)[:300]
+                rows.append(row)
+    return rows
+
+
+def spec_problems(spec, base=None):
+    """What would stop a render or change what it shows, read from the spec and the files it names without drawing
+    anything: a file that is missing or outside the run, an SVG holding what this tool does not draw, path data that
+    cannot be read, a reveal or an order this tool does not know. A list of plain sentences; empty when all is well."""
+    out = []
+    for row in spec_files(spec, base):
+        if row['problem']:
+            out.append(f"{row['id']}: {row['problem']}")
+        elif row['kind'] == 'svg' and row['path']:
+            try:
+                got = read_svg(row['path'])
+            except Exception as exc:        # a file that is not XML, or path data that cannot be read
+                out.append(f"{row['id']}: {Path(row['path']).name} cannot be read: {type(exc).__name__}: {exc}"[:300])
+                continue
+            if not got['shapes']:
+                out.append(f"{row['id']}: {Path(row['path']).name} holds no outline this tool can draw")
+            out.extend(f"{row['id']}: {Path(row['path']).name}: {p}" for p in got['unsupported'])
+    for el in _walk((spec or {}).get('elements') if isinstance(spec, dict) else None):
+        if not isinstance(el, dict):
+            continue
+        eid = el.get('id')
+        if el.get('type') not in RENDERERS:
+            out.append(f"{eid}: unknown element type {el.get('type')!r}")
+        rows = [r for r in (el.get('paths') or []) if isinstance(r, dict)]
+        if el.get('d') and not el.get('points'):
+            rows.append(el)
+        if el.get('type') == 'morph':
+            rows += [side for side in (el.get('from'), el.get('to')) if isinstance(side, dict) and side.get('d')]
+        for r in rows:
+            try:
+                if not parse_path_d(r.get('d')):
+                    out.append(f'{eid}: its path data holds no line')
+            except ValueError as exc:
+                out.append(f'{eid}: {exc}'[:300])
+        for side in ('in', 'out'):
+            a = el.get(side) or {}
+            if a.get('kind') == 'wipe' and a.get('from', 'left') not in WIPE_FROM:
+                out.append(f"{eid}: a wipe comes from one of {', '.join(WIPE_FROM)}, not {a.get('from')!r}")
+        if el.get('order') and el['order'] not in VECTOR_ORDERS:
+            out.append(f"{eid}: order is one of {', '.join(VECTOR_ORDERS)}, not {el['order']!r}")
+    return out
+
+
+def spec_facts(spec, base=None):
     """The words, numbers and colours a drawing spec shows, from the spec alone (no rendering, no Pillow), for checks
     against the narration, the content rules and the approved palette. Times are seconds from the overlay's start (the
     clip's own clock), each element inside its group's window. Returns:
@@ -2189,7 +3161,7 @@ def spec_facts(spec):
       color, default}]; problems: what could not be read (the renderer would refuse it too).
     Facts only: nothing is judged here."""
     facts = {'dur_s': None, 'fps': None, 'shot': None, 'beat': None, 'elements': 0, 'texts': [], 'counters': [],
-             'colors': [], 'color_uses': [], 'problems': []}
+             'colors': [], 'color_uses': [], 'files': [], 'ground': None, 'problems': []}
     probs = facts['problems']
     if not isinstance(spec, dict):
         probs.append('the spec is not a JSON object')
@@ -2243,7 +3215,30 @@ def spec_facts(spec):
             if el.get('type') == 'group':
                 visit(el.get('children') or [], times)
     visit(spec.get('elements') or [], None)
-    facts['colors'] = sorted({u['color'] for u in facts['color_uses']})
+    # The files it uses (a picture of the film, a vector shape). With `base` (the spec's folder) the colours an SVG
+    # file is painted in are read too, so the palette check sees them.
+    facts['files'] = spec_files(spec, base)
+    for row in facts['files']:
+        if row['kind'] != 'svg' or not row['path']:
+            continue
+        try:
+            for sh in read_svg(row['path'])['shapes']:
+                for key in ('fill', 'stroke'):
+                    if sh.get(key):
+                        facts['color_uses'].append({'id': row['id'], 'type': row['type'], 'key': 'svg.' + key,
+                                                    'color': _hex6(sh[key]), 'default': False})
+        except Exception as exc:
+            probs.append(f"{row['id']}: {row['file']} cannot be read: {type(exc).__name__}: {exc}"[:300])
+    g = spec.get('ground')
+    if isinstance(g, dict):
+        facts['ground'] = dict(g)
+        col = _hex6(g.get('color', GROUND_COLOR))
+        if col is None:
+            probs.append(f"ground.color {g.get('color')!r} is not a colour the tool can paint")
+        else:
+            facts['color_uses'].append({'id': 'ground', 'type': 'ground', 'key': 'color', 'color': col,
+                                        'default': 'color' not in g})
+    facts['colors'] = sorted({u['color'] for u in facts['color_uses'] if u.get('color')})
     return facts
 
 
@@ -2274,7 +3269,8 @@ def render_status(spec_path, mov_path, still_path=None):
     over (None: the still the record names). Returns {"current": True|False, "reasons": [{"code", "detail"}], "notes",
     the paths, made_at, and the hashes now and as recorded}. Reason codes: no_record, record_unreadable,
     record_for_other_spec, record_for_other_output, spec_missing, spec_unreadable, spec_changed, mov_missing,
-    mov_changed, still_missing, still_changed, still_not_recorded (a still to check, none in the record). A note (the
+    mov_changed, still_missing, still_changed, still_not_recorded (a still to check, none in the record), file_missing,
+    file_changed (a picture or a vector shape the drawing was rendered with). A note (the
     renderer changed since) never makes a clip stale. Reads files only; writes nothing."""
     spec_path, mov_path = Path(spec_path), Path(mov_path)
     rp = record_path(mov_path)
@@ -2347,6 +3343,17 @@ def render_status(spec_path, mov_path, still_path=None):
                                      'from the record)')
             elif places and not any(_same_path(p, target) for p in places):
                 st['notes'].append(f"placed over {target}, drawn on {rec.get('still')}: the same picture (sha256)")
+    for row in rec.get('files') or []:      # a picture or a vector shape the drawing was rendered with
+        if not isinstance(row, dict):
+            continue
+        spots = ([base / str(row['path_rel'])] if row.get('path_rel') else []) + \
+                ([Path(str(row['path']))] if row.get('path') else [])
+        there = next((p for p in spots if p.is_file()), None)
+        if there is None:
+            why('file_missing', f"{row.get('file')} ({row.get('id')}) is missing: {mov_path.name} was rendered with it")
+        elif row.get('sha256') and _sha_or_none(there) != row['sha256']:
+            why('file_changed', f"{row.get('file')} ({row.get('id')}) is not the file {mov_path.name} was rendered "
+                                'with (its sha256 differs from the record)')
     try:
         if rec.get('tool_sha256') and rec['tool_sha256'] != tool_sha256():
             st['notes'].append('draw_tool.py has changed since this render (tool_sha256): rendered again, it may look '
@@ -2381,8 +3388,19 @@ if __name__ == '__main__':
     p = sub.add_parser('texts', help='the words the drawing shows, with their sizes, places and times')
     p.add_argument('--spec', required=True)
     p.set_defaults(func=cmd_texts)
-    p = sub.add_parser('check')
+    p = sub.add_parser('check', help='what this tool can draw; with --spec, what would stop the render of that spec')
+    p.add_argument('--spec', default=None, help='a drawing spec to read without drawing it: missing files, files '
+                   'outside the run, what an SVG holds that this tool does not draw')
     p.set_defaults(func=cmd_check)
+    p = sub.add_parser('ground', help='write a paper or flat ground as a still, for a scene that is only drawn')
+    p.add_argument('--out', required=True, help='the still (.png)')
+    p.add_argument('--spec', default=None, help='a spec with a "ground": its values and its canvas are used')
+    p.add_argument('--size', default=None, help='WxH, the size of the stills of the film (default: the canvas of the spec)')
+    p.add_argument('--color', default=None)
+    p.add_argument('--paper', type=float, default=None, help='0 flat .. 1 a strongly textured paper')
+    p.add_argument('--vignette', type=float, default=None)
+    p.add_argument('--seed', type=int, default=None)
+    p.set_defaults(func=cmd_ground)
     args = ap.parse_args()
     try:
         args.func(args)

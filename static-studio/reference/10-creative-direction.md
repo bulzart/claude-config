@@ -111,8 +111,11 @@ Each treatment decides:
   for humour, warmth or emotion, and what they never do.
 - **writing_voice**: sentence music, diction, devices it uses sparingly, and devices it avoids.
 - **structure_and_pace**: where it accelerates, where it holds, where the long breath comes.
-- **visual_language**: the medium, palette logic, composition and motion grammar, recurring motifs, when drawn
-  annotations appear, and what really moves, if anything: which kinds of moment in this film are shots that move
+- **visual_language**: the medium, palette logic, composition and motion grammar, recurring motifs, the film's drawn
+  language (what it really draws and animates: its stroke, the few colours that carry a meaning, the two or three
+  builds it stands on, a drawn motif that grows through it; or one sentence on why this telling is better with no
+  drawing; 04, "Choosing the instrument"), how a real brand, product, place or object is shown truthfully when the
+  subject is one (04, "Real things shown truly"), and what really moves, if anything: which kinds of moment in this film are shots that move
   (04, "Choosing the instrument"), how this look moves when it does, and what stays still on purpose. "Nothing moves:
   the stillness is the film" is a complete answer; "it moves throughout because it can" is not one.
 - **sound**: what music is for in this film, and where silence is. Music carries most of a film (the owner,
@@ -272,7 +275,9 @@ says:
 - `experience`: what the viewer should feel or understand by the end of it.
 - `narration_direction`: register and energy here, and what the words do (explain, tease, confide, react, joke,
   list, land, go quiet).
-- `visual_intent`: what the pictures show that the words don't; composition, motion, atmosphere.
+- `visual_intent`: what the pictures show that the words don't; composition, motion, atmosphere. When it names
+  something drawn or animated (a diagram, a count, a labelled build, a route traced), one of the beat's shots carries
+  that drawing: `shot-check` lists a beat that names one and has none.
 - `sound_direction`: music, bed, silence, a single sound with a job.
 - `pace`: brisk, unhurried, quickening, a held breath. It is read against this film's own pace, never a universal
   range, and slower is not better: once recorded, `narration-measure` reads each beat against the narration's median
@@ -438,16 +443,32 @@ Let the treatment evolve with the story: more distance in one beat, more intimac
 heavy one. Consistency means one world, one narrator and one visual logic, not one intensity. Never schedule
 humour, suspense or "a reset" at fixed intervals: place them where the material earns them.
 
-A beat's `narration_direction` is where the performance is decided, and it decides it for the writer, not for a tag:
-what the viewer should understand or discover here; the narrator's attitude to it (amused, wary, moved, matter-of-fact);
-the rhythm of the talk (quick and conversational, slow and plain, one long sentence then a short one); whether the
-words alone carry the feeling, which they usually should; whether one delivery tag would genuinely change something
-the writing can't; and how the voice sits with the picture and the sound (stepping back while a map explains, carrying
-a moment the picture only hints at). Give the narrator a verb for the beat (confide, warn, tease, marvel, deadpan,
-let go) and name the one word that carries it. Neither more expressive nor more restrained is better in itself: decide
-what this beat's delivery is for, and make it differ from the beats around it where the story changes (contrast holds
-a listener; one careful tone throughout is wallpaper). A calm, thoughtful beat can be the one people remember, when
-it is a choice.
+**The vocal delivery of each beat is decided here, before anything is recorded** (the owner, 2026-12-06). A beat's
+`narration_direction` says what the performance is: what the viewer should understand or discover here; the
+narrator's attitude to it (amused, wary, moved, matter-of-fact); the rhythm of the talk (quick and conversational,
+slow and plain, one long sentence then a short one); and how the voice sits with the picture and the sound (stepping
+back while a map explains, carrying a moment the picture only hints at). Give the narrator a verb for the beat
+(confide, warn, tease, marvel, deadpan, let go) and name the one word that carries it. Then say it in a form that can
+be checked after recording, and say how it will be reached:
+
+- `pace_relative` (`slower`, `same`, `faster`), `level_relative` (`quieter`, `same`, `fuller`) and `energy_relative`
+  (`calmer`, `same`, `livelier`): how this beat differs from the film's own usual. Most beats are `same` on most of
+  them; the ones that are not are where the story changes.
+- `delivery_plan`, one sentence: what gets the voice there. The shape of the sentences (short lines for the quick
+  beat, one long sentence that runs out of breath), the punctuation and the line breaks, a named cue on named lines
+  (`[deadpan]` on the button, `[quietly]` for the confidence), a performed pause, or the voice left alone, with why.
+  Writing and cues work together: the sentence gives the voice something to perform, and the cue says how. One test
+  decides each cue (05): it is used where the line is better to hear with it than without it, and left out where the
+  voice does it unprompted. What this narrator really does with a cue is read from its record (`voice-cues`), and a
+  cue the beat leans on that was never tried on this narrator goes into the calibration.
+
+Neither more expressive nor more restrained is better in itself, and no number of cues is right: decide what this
+beat's delivery is for, and make it differ from the beats around it where the story changes (contrast holds a
+listener; one careful tone throughout is wallpaper, and `plan-check` lists a map whose beats all ask for the same
+thing). A calm, thoughtful beat can be the one people remember, when it is a choice. What the right delivery is
+depends on the film: a how-to wants an even, clear voice that slows for the step that goes wrong; a survival story
+wants closeness and held breath; a history can be told dry; a science film wants wonder that does not gush; a what-if
+wants a straight face. Decide it for this one.
 
 The narrator is chosen for the treatment, per video (05, `voice-pick`): the voice that can be this narrator for this
 whole film, never one assumed for the subject or the niche. Its stability is chosen for the narrator too (steadier, or
@@ -485,15 +506,16 @@ reason.
   term, the line the picture can now carry instead. A script doctor can do it through one lens or two
   (`templates/script-doctor-brief.md`): *delight* (what would make a listener smile, lean in or repeat this) and
   *clarity* (every new name, term and number in the draft: is it needed, is it anchored, does it return; the hard
-  passage rewritten the clearest way they can). They return material to use, never a list of faults.
+  passage rewritten the clearest way they can). Either lens also reads each beat's delivery plan against its lines and says how the lines would get what the beat asks of the voice (a sentence reshaped, a full stop moved, a cue added or dropped, a pause placed or taken away). They return material to use, never a list of faults.
 - **Write for the ear.** Spoken rhythm, contractions where the narrator would use them, concrete nouns and verbs. Vary
   sentence length because the thought changes, not to a pattern. One idea per sentence when the idea is hard.
 - **Give the narrator a point of view and a relationship.** Curious, amused, moved, sceptical, fond: sincerely, where
   the material earns it. A narrator who reacts to what they are telling ("which is a strange thing to do in a
   blizzard") sounds like a person; one who only reports sounds like a reader.
-- **The voice performs, and the script plans it.** ElevenLabs v4's delivery and pause cues are part of every
-  narration where a moment calls for them (05): a line that settles, a beat before a reveal, restrained humour, a
-  hushed passage. Never a quota, never decoration, and never a cover for a sentence that is unclear: rewrite that.
+- **The voice performs, and the script plans it.** ElevenLabs v4's delivery and pause cues are an instrument the
+  narration plays (05): a line that settles, a beat before a reveal, restrained humour, a hushed passage, a dry
+  aside. One test decides each: the line is better to hear with the cue than without it. Never a quota in either
+  direction, never decoration, and never a cover for a sentence that is unclear: rewrite that.
 - **Context just in time.** Give the viewer what they need for the next moment, when they need it. A recap before the
   story begins is usually the first exit. If the title promises an experience, start the experience.
 - **Facts become experience.** Tie a number to a body, a decision, a comparison or a picture. Say each number once,
@@ -514,6 +536,13 @@ reason.
 - **End when it's over.** Answer the promise, then stop soon. A long tail of statistics after the emotional payoff
   empties the room. The same goes for the last silence: it lasts as long as the final picture and the sound need to
   resolve, not a fixed number of seconds of nothing.
+- **A pause is placed on purpose, and the voice makes it first.** Decide what it is for, where exactly it falls, and
+  who makes it, in this order (03, 05): the sentence and its punctuation (a full stop, a new line: the narrator's own
+  breath, measured for this voice); then a pause the narrator performs (a cue, an ellipsis, a dash), where the moment
+  wants more and it should sound like their own; then an edit hold, for silence the voice does not give. A pause made
+  in the performance sounds like the narrator; one inserted afterwards sounds like the edit, and a film whose every
+  pause is inserted has a narrator who never breathes. Never more pauses, longer ones or a slower read for their
+  own sake.
 - **Silence is a tool, not an ingredient.** The narrator's own rhythm comes first: the breath and the short gap after
   each line already give most moments their time. Hold a silence only where the viewer needs time the voice does not
   give, and judge it in its scene, not by its sentence:
@@ -539,16 +568,21 @@ reason.
   clean stop, never a softened tail; a hard reveal can cut straight to silence; a reflective beat can let the music
   hold the room while the voice rests; an ending can let the last image and the bed resolve together. Most transitions
   need nothing at all beyond the right length. When the voice does not land a line the silence needs landed: in parts
-  not yet recorded, write the ending to land (a full stop, a short last clause, a tag only where the writing cannot do
-  it); in recorded parts, a shorter silence, the picture or the bed usually serves before any paid re-recording. The
+  not yet recorded, write the ending to land (a full stop, a short last clause, and a cue where the landing is better
+  to hear with it); in recorded parts, a shorter silence, the picture or the bed usually serves before any paid
+  re-recording. The
   edit never fades a syllable, a release or a breath, and never adds sound to hide an empty moment (05).
 - **Delivery comes from the writing and its cues.** In TTS the voice and its settings set the character; the text
   sets the performance: punctuation, sentence length, line breaks, a question, direct address, and a delivery or
   pause cue wherever it gets a moment directly (05's catalogue; its scope stated, 05). Plan each important moment
-  as a performance: how the line lands, the silence and what it holds, how the next line starts again. After the first real parts, `narration-measure` writes
-  `delivery.json`: pitch range and movement, loudness contrast and rate per beat, next to what each beat asked for and
-  to the references' numbers. A beat asked to lift that measures flat gets rewritten in the parts not yet recorded:
-  shorter sentences, a turn of phrase, a question, a tag. The audio is never edited to fake it.
+  as a performance: how the line lands, the silence and what it holds, how the next line starts again. After the
+  first real parts, `narration-measure` writes `delivery.json`: pitch range and movement, loudness contrast and rate
+  per beat, next to what each beat asked for and to the references' numbers, and lists where the two part
+  (`delivery_signals`: a beat asked quieter, fuller, calmer or livelier that did not move; one register throughout;
+  a cue that changed nothing; 05, "Did it sound as asked"). Each is a place to listen, never a verdict. A beat asked
+  to lift that measures flat gets rewritten in the parts not yet recorded: shorter sentences, a turn of phrase, a
+  question, a cue this voice is known to answer. The audio is never edited to fake it. A figure can show that the
+  voice moved; only a person's ears can say that it sounds right, and the report keeps the two apart.
 
 ## 6. Picture and narration as one
 
@@ -573,6 +607,22 @@ reason.
   When a picture moves, the eye goes to it: do not put the line the film stands on over the most active second.
 - **Show the relationship.** When the words state a cause, a comparison, a route or a plan, the picture shows how the
   parts connect, revealed in the order the viewer needs it (04). Plan the drawing with the beat, not after the edit.
+- **Drawn, not painted to look drawn.** A real drawing is built in front of the viewer by the drawing tool: a line
+  that travels, bars that rise to one scale, a count that runs, a mechanism taken apart, a map whose route is traced
+  as the words follow it. It is one of the film's instruments with the same standing as a still and a take, and the
+  right one wherever the idea is a relation, an order, a quantity, a route, a mechanism or a change that words leave
+  abstract. A generated picture of a chart is not a drawing: the image model paints arrows, bars and labels loosely
+  or wrongly, and nothing in it can arrive on a word. Reach for a drawing as readily as for a still; leave it out
+  where the picture or the sentence already carries the moment. No share is aimed at, in either direction.
+- **What the treatment promised to draw is a promise.** The drawn explanations a locked treatment names are part of
+  the direction the owner approved. A plan that drops them is a change of direction and goes through
+  `direction-lock --revise` with its reason; it is never written off in a style note as something the edit may add
+  later. `shot-check` stops a plan with none of the promised drawings, and `timeline-check` a drawing planned and
+  never made.
+- **A real thing is shown truly, or honestly not shown.** A brand, a product, a logo, a map, an interface, a document
+  or a historical object the viewer knows is never left to the image model's invention: it is looked at on its own
+  pages, written down, and shown from an accurate drawing made here, in the film's plain lettering, or by honest
+  description (04). Never a near-miss logo, never invented product detail.
 - **One thing to read at a time.** Captions, drawn labels and words inside the picture compete for the same eyes. Give
   a label the time and the size to be read, keep it out of the caption band, and let a dense moment be carried by
   the picture or the words, not both at once (timeline-check lists small, short or covered words).

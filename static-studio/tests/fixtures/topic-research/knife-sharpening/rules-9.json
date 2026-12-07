@@ -1,0 +1,28 @@
+{
+ "about": "A paper exercise of 2026-12-06: what a director decides for this recorded plan under planning rules 9 (a real drawing has the standing of a still and a take; the image model is never asked to paint an arrow, a chart or a time line; each beat says how its delivery is reached). The plan itself is the exercise recorded on 2026-11-24, unchanged; these are the answers the shot check and the plan check now ask for. Nothing was generated, drawn or recorded for it, and nobody looked at the real things it shows: `real_things_note` says what a production does.",
+ "shots": {
+  "S8": {
+   "frame_prompt": "Warm gouache illustration, a chef's knife lying flat on a folded towel with its edge facing away, one adult fingertip resting lightly on the flat of the blade near the spine, well back from the edge, clean empty space between the finger and the edge, calm light, no text.",
+   "diagram_or_overlay": "an arrow drawn from the fingertip out across the edge and off it, on the word that says across; then a second stroke along the edge, drawn and struck through as the narration says never along it",
+   "why": "The plan already left room for a drawn arrow, but the word stood in the prompt, where the image model paints one of its own. This is the safety step of the film: the direction of the finger is the whole instruction, so it is drawn exactly and on its word."
+  },
+  "S17": {
+   "frame_prompt": "Ink-and-wash illustration, twelve clean white work aprons hanging on a row of hooks above a stainless bench on which three different plain kitchen knives lie side by side, clear wall space to the right of the aprons, no meat, no people, no text.",
+   "diagram_or_overlay": "two bars rising to one scale from the study's own two figures, the cutter's skill and the knife's steel, each landing on its spoken number, so the taller bar is exactly as much taller as the study found",
+   "why": "A painted chart shows 'one bar much taller'; a drawn one shows how much, and the study's figures are the point of the beat."
+  }
+ },
+ "beats": {
+  "B04": {
+   "narration_direction": "Slow and exact at the bench, like someone showing you with their own hands; the safety line said plainly, with no drama",
+   "pace_relative": "slower",
+   "level_relative": "same",
+   "energy_relative": "calmer",
+   "delivery_plan": "Short instructions carry it, one action a sentence. The check is one sentence that ends on 'never along it', with a full stop before it, so the narrator's own stop lets the warning stand. No cue: a how-to step said with an added feeling sounds like a sales line."
+  }
+ },
+ "real_things": {
+  "things": [],
+  "none_because": "the film shows a plain chef's knife, a whetstone, a strop and a honing steel as kinds of tool, never a maker's model; no brand, map, document or historical object appears"
+ }
+}

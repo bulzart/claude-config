@@ -435,12 +435,189 @@ class Overlay:
             self.add("group", children=kids, z=z, **{"in": self.IN("fade", t + d * b / max(1, len(pts)), 0.25),
                                                     "out": self.OUT(until)})
 
-    def spec(self):
+    # ---- pictures, vector shapes and reveals: a thing constructed in front of the viewer (2026-12-06)
+    @staticmethod
+    def reveal(t, d=1.0, kind="wipe", **kw):
+        """An entrance that uncovers a finished thing: kind "wipe" (from="left", "right", "top", "bottom" or "center";
+        soft feathers the edge; box={"center", "w", "h"} for a group whose parts move) or "paint" (a brush uncovers
+        it: path=[[x, y], ...] in shares of the frame, brush a share of the short side, or passes rows across it).
+        Given as enter= to picture(), shape() or group(), or as an element's "in"."""
+        return dict({"kind": kind, "start_s": round(t, 2), "dur_s": d}, **kw)
+
+    def _run_file(self, file):
+        """A file of this run as a drawing may use it: a shot's still by its id, or a path inside the run."""
+        if isinstance(file, str) and file in self.kit.plan:
+            p = self.kit.still_path(file)
+        else:
+            p = Path(file)
+            p = p if p.is_absolute() else self.kit.run / p
+        root = Path(self.kit.run).resolve()
+        try:
+            p.resolve().relative_to(root)
+        except ValueError:
+            raise KitError(f"{file}: a drawing uses only files of its own run (a still, a crop, a rendered reference "
+                           "drawing); nothing from elsewhere on the machine or from the web is placed in a film")
+        return str(p.resolve())
+
+    def picture(self, file, at, t, w=None, h=None, crop=None, enter=None, d=0.5, until=None, radius=None, border=None,
+                alpha=None, z=14, keys=None, out=None):
+        """A picture of the film placed in the drawing: a shot's still (its id, "S012"), a crop of one, or a rendered
+        reference drawing of the run. w or h: shares of the short side (the other follows the picture's shape); crop
+        [x0, y0, x1, y1] in shares of the picture; enter: a reveal() (the picture is uncovered by a wipe or a brush),
+        else it fades in over d; keys: keyframes ({"t", "dx", "dy", "scale", "rot", "alpha"}) to move it afterwards."""
+        return self.add("image", file=self._run_file(file), center=list(at), w=w, h=h, crop=crop, radius=radius,
+                        border=border, alpha=alpha, keys=keys, z=z,
+                        **{"in": enter or self.IN("fade", t, d), "out": out or self.OUT(until)})
+
+    def shape(self, at, t, d=1.2, svg=None, path=None, paths=None, viewbox=None, w=None, h=None, color=None, fill=None,
+              width=3.0, order=None, fill_at=None, fill_d=0.4, style="ink", until=None, z=17, enter=None, alpha=None,
+              skip_unsupported=None):
+        """A vector shape drawn stroke by stroke and then filled: an accurate outline of a real thing, a mechanism, a
+        symbol, a map's border. svg: a simple SVG file of the run (or a name from the studio's shapes folder); path:
+        SVG path data; paths: several ([{"d", "fill", "stroke", "width", "id"}]) in one space (viewbox [x, y, w, h]).
+        The outlines are drawn one after another over d (order: as_written, left_to_right, top_to_bottom, long_first)
+        and the fills arrive at fill_at (left out: over the last third). enter: a reveal() in place of the drawing.
+        `draw_tool.py check --spec` says what of an SVG file it cannot draw; nothing is skipped silently."""
+        if sum(x is not None for x in (svg, path, paths)) != 1:
+            raise KitError("a shape is one of: svg (a file), path (SVG path data) or paths (several)")
+        if svg is not None:
+            local = Path(svg) if Path(svg).is_absolute() else self.kit.run / svg
+            svg = self._run_file(svg) if local.is_file() else str(svg)   # else: a name in the studio's shapes folder
+        return self.add("shape", svg=svg, d=path, paths=paths, viewbox=list(viewbox) if viewbox else None,
+                        center=list(at), w=w, h=h, stroke=color if color is not None else (None if svg else self.ink),
+                        fill=fill, width=width, order=order, style=style, alpha=alpha, z=z,
+                        skip_unsupported=skip_unsupported,
+                        fill_in=None if fill_at is None else {"start_s": round(fill_at, 2), "dur_s": fill_d},
+                        **{"in": enter or self.IN("draw", t, d, ease="inout"), "out": self.OUT(until)})
+
+    def morph(self, at, a, b, t, d=1.0, viewbox=None, w=None, h=None, color=None, fill=None, fill_alpha=None,
+              width=3.0, until=None, z=17, ease="inout"):
+        """One outline changing into another over d from t: a and b are SVG path data or lists of points, in one
+        coordinate space (viewbox). A thing becoming another thing: a shape that grows, a border that moves."""
+        side = lambda o: {"d": o} if isinstance(o, str) else {"points": [list(p) for p in o], "closed": True}
+        return self.add("morph", center=list(at), viewbox=list(viewbox) if viewbox else None, w=w, h=h,
+                        stroke=self._c(color), fill=fill, fill_alpha=fill_alpha, width=width, z=z,
+                        over={"start_s": round(t, 2), "dur_s": d, "ease": ease},
+                        **{"from": side(a), "to": side(b), "out": self.OUT(until)})
+
+    def group(self, make, enter=None, until=None, z=None, keys=None):
+        """Several parts as one element, so one reveal (or one move) takes them together: make(d) adds the parts with
+        this overlay's own helpers; enter is a reveal() or an IN(); keys move the whole group."""
+        mark = len(self.el)
+        make(self)
+        kids, self.el = self.el[mark:], self.el[:mark]
+        if not kids:
+            raise KitError("a group needs at least one part")
+        return self.add("group", children=kids, keys=keys, z=z, **{"in": enter, "out": self.OUT(until)})
+
+    # ---- explanations built on the words
+    def counter(self, at, start, to, t, d, size=0.07, prefix=None, suffix=None, decimals=None, color=None, until=None,
+                plate=True, z=21):
+        """A figure that grows before the viewer, landing on `to` as the count's window ends (end it on the spoken
+        number). For something that really grows from `start`; a figure that is only stated appears whole (tag)."""
+        return self.add("counter", at=list(at), to=to, size=size, font="sans", fill=self._c(color), prefix=prefix,
+                        suffix=suffix, decimals=decimals, z=z,
+                        plate={"fill": self.paper, "alpha": 0.96, "stroke": self.ink, "pad": 0.012, "width": 2.2}
+                        if plate else None,
+                        **{"from": start, "in": self.IN("count", t, d), "out": self.OUT(until)})
+
+    def flow(self, steps, y=0.5, x0=0.14, x1=0.86, size=0.04, color=None, until=None, vertical=False, lead=0.4):
+        """A chain assembled as it is told: steps = [(label, t), ...]. Each step's plate arrives at its time and an
+        arrow is drawn to it from the step before, so a cause and its effect, a process or a relay is built in the
+        order the narration gives it. Left to right at height y (vertical=True: top to bottom at x = y, x0 and x1
+        then being the first and last heights). lead: how long before a step its arrow starts."""
+        n = len(steps)
+        if n < 2:
+            raise KitError("a flow has two steps or more")
+        cw, ch = self.kit.canvas
+        short = min(cw, ch)
+        pos = [x0 + (x1 - x0) * i / (n - 1) for i in range(n)]
+        half = [(len(str(lab)) * size * 0.56 * short / cw) / 2 + 0.014 for lab, _t in steps]
+        for i, (lab, t) in enumerate(steps):
+            at = [y, pos[i]] if vertical else [pos[i], y]
+            if i:
+                t_prev = steps[i - 1][1]
+                ta = max(t_prev + 0.1, t - lead)
+                if vertical:
+                    gap = size * short / ch * 0.95
+                    pts = [[y, pos[i - 1] + gap], [y, pos[i] - gap]]
+                else:
+                    pts = [[pos[i - 1] + half[i - 1], y], [pos[i] - half[i], y]]
+                self.arrow(pts, ta, d=max(0.15, min(0.45, t - ta)), color=color, smooth=False, until=until)
+            self.tag(at, str(lab), t, size=size, until=until)
+
+    def timeline(self, marks, y=0.72, x0=0.1, x1=0.9, t=0.3, d=1.0, span=None, size=0.036, color=None, until=None,
+                 stagger=True):
+        """A time line drawn left to right, its dates arriving as they are said: marks = [(value, label, t), ...],
+        the value placing the mark to scale (a year, a day, any number). span=(first, last) sets the ends when they
+        are not the first and last marks; stagger sets neighbouring labels above and below the line in turn."""
+        if not marks:
+            raise KitError("a time line needs its marks")
+        vals = [float(m[0]) for m in marks]
+        lo, hi = (float(span[0]), float(span[1])) if span else (min(vals), max(vals))
+        if hi <= lo:
+            raise KitError("a time line runs from an earlier value to a later one")
+        self.line([[x0, y], [x1, y]], t, d, color=color, width=3.4, until=until)
+        for k, (v, lab, tm) in enumerate(sorted(marks, key=lambda m: float(m[0]))):
+            x = x0 + (x1 - x0) * (float(v) - lo) / (hi - lo)
+            up = (k % 2 == 0) or not stagger
+            self.line([[x, y - 0.014], [x, y + 0.014]], tm, 0.15, color=color, width=3.4, until=until)
+            if lab:
+                self.tag([x, y - 0.06 if up else y + 0.06], str(lab), tm, size=size, until=until)
+
+    def compare(self, items, base=0.74, top=0.26, x0=0.22, x1=0.78, w=0.09, d=0.7, size=0.036, unit="", color=None,
+                until=None, figures=True, rule=None):
+        """Quantities side by side to one scale: items = [(label, value, t), ...] (a fourth entry: its colour). Each
+        bar rises from the base line at its time to a height in proportion to its value (the largest reaches `top`),
+        its label under it and its figure above it once it has risen. One scale for all of them: a bar is never drawn
+        larger than its number. rule: the time the base line is drawn (left out: just before the first bar)."""
+        if not items:
+            raise KitError("a comparison needs its quantities")
+        top_v = max(float(it[1]) for it in items)
+        if top_v <= 0:
+            raise KitError("a comparison is drawn from quantities above nothing")
+        cw, ch = self.kit.canvas
+        short = min(cw, ch)
+        n = len(items)
+        xs = [(x0 + x1) / 2] if n == 1 else [x0 + (x1 - x0) * i / (n - 1) for i in range(n)]
+        first = min(float(it[2]) for it in items)
+        half = w * short / cw / 2 + 0.03
+        self.line([[xs[0] - half, base], [xs[-1] + half, base]], max(0.0, first - 0.3) if rule is None else rule, 0.3,
+                  width=3.2, until=until)
+        for x, it in zip(xs, items):
+            lab, v, t = it[0], float(it[1]), float(it[2])
+            col = it[3] if len(it) > 3 else self._c(color, "main")
+            hh = (base - top) * v / top_v
+            self.add("rect", center=[x, base - hh / 2], w=w, h=hh * ch / short, fill=col, fill_alpha=1.0,
+                     stroke=self.ink, width=2.4, z=16,
+                     **{"in": self.IN("wipe", t, d, ease="out", **{"from": "bottom"}), "out": self.OUT(until)})
+            if lab:
+                self.tag([x, base + 0.05], str(lab), t, size=size, until=until)
+            if figures:
+                fig = f"{v:g}{unit}" if not isinstance(figures, dict) else str(figures.get(lab, f"{v:g}{unit}"))
+                self.tag([x, base - hh - 0.045], fig, t + d, size=size, until=until)
+
+    def spec(self, base=None):
         """The draw_tool spec. It carries the still's own move (still_motion), so the drawing rides with its picture:
-        write the images file (Framing) before the drawings, or the drawing slides against its still."""
+        write the images file (Framing) before the drawings, or the drawing slides against its still. A file the
+        drawing uses (a picture, an SVG) is named from the folder the spec is written in (base: the drawings folder
+        when left out), so the spec means the same in a copy of the run."""
         w, h = self.kit.canvas
+        base = Path(base or self.kit.vis / "drawings").resolve()
+
+        def named(els):
+            out = []
+            for e in els:
+                e = dict(e)
+                for k in ("file", "svg"):
+                    if e.get(k) and Path(str(e[k])).is_absolute():
+                        e[k] = os.path.relpath(str(e[k]), str(base)).replace("\\", "/")
+                if e.get("children"):
+                    e["children"] = named(e["children"])
+                out.append(e)
+            return out
         return {"canvas": f"{w}x{h}", "fps": self.kit.fps, "dur_s": self.dur, "shot": self.sid,
-                "still_motion": self.kit.frame_of(self.sid, self.default_scale), "elements": self.el}
+                "still_motion": self.kit.frame_of(self.sid, self.default_scale), "elements": named(self.el)}
 
 
 class Drawings:
@@ -477,7 +654,7 @@ class Drawings:
     def write(self):
         built = self.build()
         for name, _sid, d in built:
-            write_json(self.dir / f"{name}.json", d.spec())
+            write_json(self.dir / f"{name}.json", d.spec(self.dir))
         return len(built)
 
     def _run(self, *args):
@@ -496,8 +673,10 @@ class Drawings:
             if not bg.is_file():
                 made[sid] = "no still yet"
                 continue
-            spec = write_json(out_dir / f"{sid}.json", d.spec())
-            ts = sorted({round(min(d.dur - 0.1, e["in"]["start_s"] + e["in"]["dur_s"] + 0.15), 2) for e in d.el})
+            spec = write_json(out_dir / f"{sid}.json", d.spec(out_dir))
+            ts = sorted({round(min(d.dur - 0.1, e["in"]["start_s"] + e["in"]["dur_s"] + 0.15), 2) for e in d.el
+                         if e.get("in")} | {round(min(d.dur - 0.1, e["over"]["start_s"] + e["over"]["dur_s"] + 0.15), 2)
+                                            for e in d.el if e.get("over")} or {round(d.dur / 2, 2)})
             ts = ts[:: max(1, len(ts) // 3)][:3] + [round(d.dur - 0.1, 2)]
             r = self._run("preview", "--spec", spec, "--bg", bg, "--times", ",".join(str(t) for t in ts),
                           "--out", out_dir / f"{sid}.jpg", *(["--grid"] if grid else []))
@@ -517,6 +696,8 @@ class Drawings:
             mov = self.dir / str(rec.get("out_rel") or "-")
             if None in key or key in pool or not mov.is_file() or dt._sha_or_none(mov) != rec.get("out_sha256"):
                 continue
+            if any(dt._sha_or_none(Path(str(f.get("path") or "-"))) != f.get("sha256") for f in rec.get("files") or []):
+                continue                                # a picture or a shape it shows has changed since: draw it again
             pool[key] = (Path(shutil.copy2(mov, keep / f"{len(pool)}{mov.suffix}")), rec)
         return pool
 
@@ -3158,7 +3339,9 @@ class ShotPlan:
 
     shot(name, beat, start, end, ...) adds a shot: start is a few words of its first line, or (those words, the
     phrase inside that line the shot starts on); end a few words of its last line (the first, when left out). A shot
-    is given a picture of its own (prompt) or another shot's (reuses=its name); refs name the shots whose stills
+    is given a picture of its own (prompt), another shot's (reuses=its name), or none at all (ground=True, or
+    ground={"color": "#efe7d6", "paper": 0.5}): a drawn scene, the film's paper with a real drawing built on it
+    (overlay= says what is drawn; `static_core.py ground-stills` makes the paper); refs name the shots whose stills
     the picture is drawn from; clip=take(...) makes it a shot that moves, and a take's end names the shot whose still
     it ends on. write() numbers the shots S001... in order, so one can be added or cut without renumbering by hand,
     checks that each sits inside its beat and that a picture comes back only after it was shown, and writes
@@ -3188,17 +3371,24 @@ class ShotPlan:
         return line if isinstance(line, int) else self.lines.order.index(str(line)) + 1
 
     def shot(self, name, beat, start, end=None, *, comp, fam, new, cont="", overlay="none", prompt=None, reuses=None,
-             refs=(), upsample=None, carries=None, unsure=None, clip=None, **more):
+             ground=None, refs=(), upsample=None, carries=None, unsure=None, clip=None, **more):
         if name in self.names:
             raise KitError(f"two shots are named {name}")
-        if (prompt is None) == (reuses is None):
-            raise KitError(f"{name}: a shot has a picture of its own (prompt) or another shot's (reuses), one of the two")
+        if sum(x is not None and x is not False for x in (prompt, reuses, ground)) != 1:
+            raise KitError(f"{name}: a shot has a picture of its own (prompt), another shot's (reuses), or is a drawn "
+                           "scene on the film's paper (ground), one of the three")
+        if ground and str(overlay or "none").strip().lower() in ("", "none"):
+            raise KitError(f"{name}: a drawn scene says what is drawn on its paper (overlay=...): the paper alone "
+                           "shows nothing")
+        if ground and clip:
+            raise KitError(f"{name}: a drawn scene is animated by its drawing, never by a generated take")
         if beat not in self.beats:
             raise KitError(f"{name}: no beat {beat} in the scene plan")
         frag, phrase = (start, None) if isinstance(start, str) else start
         self.names[name] = len(self.rows)
         self.rows.append(dict(name=name, beat=beat, frag=frag, phrase=phrase, end=end or frag, comp=comp, fam=fam,
                               new=new, cont=cont, overlay=overlay, prompt=prompt, reuses=reuses, refs=list(refs),
+                              ground=(dict(ground) if isinstance(ground, dict) else {"paper": 0.5}) if ground else None,
                               upsample=upsample, carries=carries, unsure=unsure, clip=clip, more=more))
 
     @staticmethod
@@ -3259,6 +3449,8 @@ class ShotPlan:
                         todo += [self.names[r] for r in self.rows[at]["refs"] if r in self.names]
             if s["reuses"]:
                 d["reuses"] = self.sid(s["reuses"])
+            elif s.get("ground"):
+                d["ground"] = s["ground"]               # no generated picture: the film's paper, and a drawing on it
             else:
                 d["frame_prompt"] = s["prompt"]
                 if s["refs"]:
@@ -3322,6 +3514,9 @@ class ShotPlan:
         _write_text_as_it_was(self.kit.vis / "shot-plan.json", json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
         clips = [d for d in shots if d.get("medium") == "clip"]
         return {"shots": len(shots), "own_pictures": sum(1 for d in shots if d.get("frame_prompt")),
+                "drawn_scenes": sum(1 for d in shots if d.get("ground")),
+                "drawings": sum(1 for d in shots if str(d.get("diagram_or_overlay") or "none").strip().lower()
+                                not in ("", "none")),
                 "reuses": sum(1 for d in shots if d.get("reuses")), "takes": len(clips),
                 "take_seconds": round(sum(d["motion"]["seconds"] for d in clips), 1)}
 
