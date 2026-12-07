@@ -1,0 +1,998 @@
+{
+  "voices": {
+    "JBFqnCBsd6RMkjVDRZzb|eleven_v4|0.5|0.75": {
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "name": "George",
+      "cues": {
+        "[deadpan]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-082101-n5-companies",
+              "video": 1,
+              "line": "L005",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "take": "0b63cbf508745061273d:3407246",
+              "source": "narration-measure (read from the run afterwards)"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-082101-n5-companies",
+              "video": 1,
+              "line": "L047",
+              "where": "inside its line",
+              "result": "no_clear_change",
+              "moved": "pitch_range_st -0.38 (asked low)",
+              "take": "b468b60d81a7af48110f:5137597",
+              "source": "narration-measure (read from the run afterwards)"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CA: About two hundred times, though he isn't sure of the count.",
+              "where": "the start of its line",
+              "result": "no_clear_change",
+              "moved": "level -2 dB; pitch -5.88 st; pitch span +5.74 st; pace -2 %; line +0.06 s; silence before it -0.04 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CA-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: level, pitch"
+            }
+          ]
+        },
+        "[softly]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-082101-n5-companies",
+              "video": 1,
+              "line": "L065",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -8.7 (asked low)",
+              "take": "b468b60d81a7af48110f:5137597",
+              "source": "narration-measure (read from the run afterwards)"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CB: And he pictured a watch, floating inside the ball.",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "level -7.48 dB; pitch -7.79 st; pitch span -7.8 st; pace -1 %; line +0.04 s; silence before it -0.05 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CB-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: level, pitch, pitch span"
+            }
+          ]
+        },
+        "[amused]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CC: And Tadao put some of the money into a forest.",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "moved": "level +3.06 dB; pitch +3.37 st; pace -8 %; line +0.22 s; silence before it -0.19 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CC-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: level, pitch, pace, length"
+            }
+          ]
+        },
+        "[warmly]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CD: A watch that puts the time in your head, so you never have to look.",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "moved": "level -0.65 dB; pitch +0.45 st; pitch span +5.55 st; pace -7 %; line +0.26 s; silence before it -0.12 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CD-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            }
+          ]
+        },
+        "[wry]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CE: Ten thousand would have been a success, and most of the company doubte",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "moved": "level -0.25 dB; pitch -1.54 st; pitch span +1.92 st; pace +4 %; line -0.16 s; silence before it -0.05 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CE-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            }
+          ]
+        },
+        "[hushed]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CF: If nothing came, he planned to leave.",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "level -3.21 dB; pitch -3.22 st; pitch span -2.4 st; pace -3 %; line +0.06 s; silence before it +0.08 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CF-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: level, pitch"
+            }
+          ]
+        },
+        "[wondering]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CG: Wire enough of them together, and yes and no become arithmetic.",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "moved": "level +0.47 dB; pitch -0.36 st; pitch span -1.43 st; pace -11 %; line +0.46 s; silence before it +0.06 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CG-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            }
+          ]
+        },
+        "[matter-of-fact]": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "line": "CH: Casio dropped relays.",
+              "where": "the start of its line",
+              "result": "not_measured",
+              "moved": "level +2.02 dB; pitch -0.24 st; line +0.02 s; silence before it -0.06 s against the same line without the cue",
+              "take": "george-pauses-and-cues:CH-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: level"
+            }
+          ]
+        }
+      },
+      "rhythm": {
+        "20261206-082101-n5-companies": {
+          "by_mark": {
+            "line_break": {
+              "n": 73,
+              "median_s": 0.56,
+              "p10_s": 0.46,
+              "p90_s": 0.63,
+              "max_s": 0.87
+            },
+            "no_mark": {
+              "n": 1137,
+              "median_s": 0.0,
+              "p10_s": 0.0,
+              "p90_s": 0.0,
+              "max_s": 0.46
+            },
+            "comma": {
+              "n": 116,
+              "median_s": 0.26,
+              "p10_s": 0.0,
+              "p90_s": 0.42,
+              "max_s": 0.6
+            },
+            "full_stop": {
+              "n": 42,
+              "median_s": 0.51,
+              "p10_s": 0.1,
+              "p90_s": 0.7,
+              "max_s": 0.86
+            },
+            "colon": {
+              "n": 5,
+              "median_s": 0.4,
+              "p10_s": 0.36,
+              "p90_s": 0.76,
+              "max_s": 0.76
+            }
+          },
+          "lines_used": 74,
+          "words": 1404,
+          "longest_unprompted_s": 0.87,
+          "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
+          "date": "2026-12-06"
+        }
+      },
+      "pace": {
+        "20261206-082101-n5-companies": {
+          "wpm": 166,
+          "overall_wpm": 160.6,
+          "words": 1407,
+          "duration_s": 533.92,
+          "date": "2026-12-06"
+        }
+      },
+      "pause_techniques": {
+        "full stop": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W",
+              "join": 1,
+              "after": "thinking about nothing else.",
+              "gap_s": 0.53,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PB-W",
+              "join": 4,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.54,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PC-W",
+              "join": 2,
+              "after": "he planned to leave.",
+              "gap_s": 0.63,
+              "basis": "audio",
+              "full_stop_here_s": 0.63,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PD-W",
+              "join": 3,
+              "after": "park bench, he says.",
+              "gap_s": 0.55,
+              "basis": "audio",
+              "full_stop_here_s": 0.55,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W2",
+              "join": 1,
+              "after": "thinking about nothing else.",
+              "gap_s": 0.55,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CH-W",
+              "join": 2,
+              "after": "Casio dropped relays.",
+              "gap_s": 0.41,
+              "basis": "audio",
+              "full_stop_here_s": 0.43,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CH-N",
+              "join": 2,
+              "after": "Casio dropped relays.",
+              "gap_s": 0.45,
+              "basis": "audio",
+              "full_stop_here_s": 0.43,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M2A-W",
+              "join": 1,
+              "after": "thousand Minis a month.",
+              "gap_s": 0.47,
+              "basis": "audio",
+              "full_stop_here_s": 0.42,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M2B-W",
+              "join": 1,
+              "after": "thousand Minis a month.",
+              "gap_s": 0.37,
+              "basis": "audio",
+              "full_stop_here_s": 0.42,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M3A-W",
+              "join": 2,
+              "after": "The ten breaks first.",
+              "gap_s": 0.46,
+              "basis": "audio",
+              "full_stop_here_s": 0.47,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M3B-W",
+              "join": 2,
+              "after": "The ten breaks first.",
+              "gap_s": 0.48,
+              "basis": "audio",
+              "full_stop_here_s": 0.47,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W",
+              "join": 1,
+              "after": "park bench, he says.",
+              "gap_s": 0.54,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4B-W",
+              "join": 1,
+              "after": "park bench, he says.",
+              "gap_s": 0.56,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M5A-W",
+              "join": 1,
+              "after": "never have to look.",
+              "gap_s": 0.6,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M5A-W",
+              "join": 2,
+              "after": "for about thirty years.",
+              "gap_s": 0.45,
+              "basis": "audio",
+              "full_stop_here_s": 0.45,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M5B-W",
+              "join": 1,
+              "after": "never have to look.",
+              "gap_s": 0.49,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W2",
+              "join": 1,
+              "after": "park bench, he says.",
+              "gap_s": 0.5,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "ellipsis": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W",
+              "join": 2,
+              "after": "he planned to leave...",
+              "gap_s": 0.6,
+              "basis": "audio",
+              "full_stop_here_s": 0.63,
+              "over_full_stop_s": -0.03,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PB-W",
+              "join": 1,
+              "after": "thinking about nothing else...",
+              "gap_s": 0.63,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": 0.09,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W2",
+              "join": 2,
+              "after": "he planned to leave...",
+              "gap_s": 0.71,
+              "basis": "audio",
+              "full_stop_here_s": 0.63,
+              "over_full_stop_s": 0.08,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "dash": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W",
+              "join": 3,
+              "after": "park bench, he says",
+              "gap_s": 0.42,
+              "basis": "audio",
+              "full_stop_here_s": 0.55,
+              "over_full_stop_s": -0.13,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PB-W",
+              "join": 2,
+              "after": "he planned to leave",
+              "gap_s": 0.57,
+              "basis": "audio",
+              "full_stop_here_s": 0.63,
+              "over_full_stop_s": -0.06,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W2",
+              "join": 3,
+              "after": "park bench, he says",
+              "gap_s": 0.42,
+              "basis": "audio",
+              "full_stop_here_s": 0.55,
+              "over_full_stop_s": -0.13,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "line break": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W",
+              "join": 4,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.44,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": -0.1,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PB-W",
+              "join": 3,
+              "after": "park bench, he says.",
+              "gap_s": 0.54,
+              "basis": "audio",
+              "full_stop_here_s": 0.55,
+              "over_full_stop_s": -0.01,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PA-W2",
+              "join": 4,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.45,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": -0.09,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CA-W",
+              "join": 1,
+              "after": "stairs for each one.",
+              "gap_s": 0.41,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CA-N",
+              "join": 1,
+              "after": "stairs for each one.",
+              "gap_s": 0.45,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CB-W",
+              "join": 1,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.51,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CB-N",
+              "join": 1,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.56,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CC-W",
+              "join": 1,
+              "after": "The ring sold well.",
+              "gap_s": 0.25,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CC-N",
+              "join": 1,
+              "after": "The ring sold well.",
+              "gap_s": 0.44,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CD-W",
+              "join": 1,
+              "after": "still like to make.",
+              "gap_s": 0.49,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CD-N",
+              "join": 1,
+              "after": "still like to make.",
+              "gap_s": 0.61,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CE-W",
+              "join": 1,
+              "after": "hundred thousand a month.",
+              "gap_s": 0.41,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CE-N",
+              "join": 1,
+              "after": "hundred thousand a month.",
+              "gap_s": 0.46,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CF-W",
+              "join": 1,
+              "after": "himself one more week.",
+              "gap_s": 0.51,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CF-N",
+              "join": 1,
+              "after": "himself one more week.",
+              "gap_s": 0.43,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CG-W",
+              "join": 1,
+              "after": "say yes or no.",
+              "gap_s": 0.56,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CG-N",
+              "join": 1,
+              "after": "say yes or no.",
+              "gap_s": 0.5,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CH-W",
+              "join": 1,
+              "after": "threatened to walk out.",
+              "gap_s": 0.4,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:CH-N",
+              "join": 1,
+              "after": "threatened to walk out.",
+              "gap_s": 0.46,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M1A-W",
+              "join": 1,
+              "after": "why it had broken.",
+              "gap_s": 0.49,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M2A-W",
+              "join": 2,
+              "after": "company doubted even that.",
+              "gap_s": 0.5,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M3A-W",
+              "join": 1,
+              "after": "ten and a half.",
+              "gap_s": 0.5,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W",
+              "join": 2,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.48,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W",
+              "join": 3,
+              "after": "floating inside the ball.",
+              "gap_s": 0.61,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4B-W",
+              "join": 2,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.46,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W2",
+              "join": 2,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.45,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4A-W2",
+              "join": 3,
+              "after": "floating inside the ball.",
+              "gap_s": 0.55,
+              "basis": "audio",
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[short pause] inside a line": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PC-W",
+              "join": 1,
+              "after": "thinking about nothing else.",
+              "gap_s": 0.71,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": 0.17,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M5B-W",
+              "join": 2,
+              "after": "for about thirty years.",
+              "gap_s": 0.5,
+              "basis": "audio",
+              "full_stop_here_s": 0.45,
+              "over_full_stop_s": 0.05,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[pause] inside a line": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PC-W",
+              "join": 3,
+              "after": "park bench, he says.",
+              "gap_s": 0.63,
+              "basis": "audio",
+              "full_stop_here_s": 0.55,
+              "over_full_stop_s": 0.08,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PD-W",
+              "join": 1,
+              "after": "thinking about nothing else.",
+              "gap_s": 0.99,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": 0.45,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[short pause] at the start of a new line": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PC-W",
+              "join": 4,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.66,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": 0.12,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PD-W",
+              "join": 2,
+              "after": "he planned to leave.",
+              "gap_s": 0.99,
+              "basis": "audio",
+              "full_stop_here_s": 0.63,
+              "over_full_stop_s": 0.36,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M1B-W",
+              "join": 1,
+              "after": "why it had broken.",
+              "gap_s": 0.88,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M2B-W",
+              "join": 2,
+              "after": "company doubted even that.",
+              "gap_s": 0.4,
+              "basis": "audio",
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[pause, then normally] inside a line": {
+          "observations": [
+            {
+              "date": "2026-12-06",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-pauses-and-cues:PD-W",
+              "join": 4,
+              "after": "was bouncing a ball.",
+              "gap_s": 0.96,
+              "basis": "audio",
+              "full_stop_here_s": 0.54,
+              "over_full_stop_s": 0.42,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[pause] at the start of a new line": {
+          "observations": [
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M3B-W",
+              "join": 1,
+              "after": "ten and a half.",
+              "gap_s": 1.14,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "take": "george-moments-two-ways:M4B-W",
+              "join": 3,
+              "after": "floating inside the ball.",
+              "gap_s": 0.76,
+              "basis": "audio",
+              "source": "narration-trial"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
+  "updated": "2026-12-07"
+}
