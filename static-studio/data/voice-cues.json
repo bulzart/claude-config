@@ -44,6 +44,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: level, pitch"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_without",
+              "take": "george-pauses-and-cues:QA",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_without",
+                "words": "keep B",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QA",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         },
@@ -72,6 +90,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: level, pitch, pitch span"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_without",
+              "take": "george-pauses-and-cues:QB",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_without",
+                "words": "keep A",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QB",
+                "the_take_with_the_cue": "B"
+              }
             }
           ]
         },
@@ -89,6 +125,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: level, pitch, pace, length"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "not_chosen",
+              "take": "george-pauses-and-cues:QC",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "undecided",
+                "words": "keep (no pick). Why: version A looks more cheerful and colorful but its a bit too much, maybe a mix of both",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QC",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         },
@@ -106,6 +160,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_without",
+              "take": "george-pauses-and-cues:QD",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_without",
+                "words": "keep B",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QD",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         },
@@ -123,6 +195,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_with",
+              "take": "george-pauses-and-cues:QE",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_with",
+                "words": "keep A",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QE",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         },
@@ -140,6 +230,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: level, pitch"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_without",
+              "take": "george-pauses-and-cues:QF",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_without",
+                "words": "keep B. Why: for this scene the B option sounds better because A adds unnecessary addition",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QF",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         },
@@ -157,6 +265,24 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "kept_neither",
+              "take": "george-pauses-and-cues:QG",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "neither",
+                "words": "keep none of them",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QG",
+                "the_take_with_the_cue": "B"
+              }
             }
           ]
         },
@@ -174,6 +300,68 @@
               "source": "narration-trial",
               "changed": true,
               "note": "one take each; beyond what two takes of one request differ by: level"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_with",
+              "take": "george-pauses-and-cues:QH",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_with",
+                "words": "keep B",
+                "date": "2026-12-07",
+                "trial": "george-pauses-and-cues",
+                "question": "QH",
+                "the_take_with_the_cue": "B"
+              }
+            }
+          ]
+        },
+        "[short pause]": {
+          "observations": [
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_with",
+              "take": "george-moments-two-ways:Q1",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_with",
+                "words": "keep A",
+                "date": "2026-12-07",
+                "trial": "george-moments-two-ways",
+                "question": "Q1",
+                "the_take_with_the_cue": "A"
+              }
+            }
+          ]
+        },
+        "[pause]": {
+          "observations": [
+            {
+              "date": "2026-12-07",
+              "run": "20261206-proof-n5-companies-copy",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "heard_the_same",
+              "take": "george-moments-two-ways:Q3",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "same",
+                "words": "keep same",
+                "date": "2026-12-07",
+                "trial": "george-moments-two-ways",
+                "question": "Q3",
+                "the_take_with_the_cue": "A"
+              }
             }
           ]
         }
@@ -990,7 +1178,201 @@
             }
           ]
         }
-      }
+      },
+      "listening": [
+        {
+          "question": "Q2",
+          "said": "keep A",
+          "outcome": "kept",
+          "kept": "A",
+          "moment": "the Mini's forecast and what it sold (L047-L048)",
+          "takes": {
+            "A": {
+              "take": "M2B-W",
+              "cues": [
+                "[wry]",
+                "[short pause]",
+                "[amused]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "M2A-W",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "takes that differ in more than one thing",
+          "trial": "george-moments-two-ways",
+          "who": "the owner",
+          "date": "2026-12-07"
+        },
+        {
+          "question": "Q5",
+          "said": "keep A",
+          "outcome": "kept",
+          "kept": "A",
+          "moment": "the last lines (L074)",
+          "takes": {
+            "A": {
+              "take": "M5B-W",
+              "cues": [
+                "[warmly]",
+                "[short pause]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 0
+              }
+            },
+            "B": {
+              "take": "M5A-W",
+              "cues": [],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 0
+              }
+            }
+          },
+          "kind": "takes that differ in more than one thing",
+          "trial": "george-moments-two-ways",
+          "who": "the owner",
+          "date": "2026-12-07"
+        },
+        {
+          "question": "QR",
+          "said": "keep same",
+          "outcome": "same",
+          "moment": "the idea on the bench (L064-L066)",
+          "takes": {
+            "A": {
+              "take": "M4A-W2",
+              "cues": [
+                "[softly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            },
+            "B": {
+              "take": "M4A-W",
+              "cues": [
+                "[softly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            }
+          },
+          "kind": "one request sent twice",
+          "trial": "george-moments-two-ways",
+          "who": "the owner",
+          "date": "2026-12-07"
+        },
+        {
+          "question": "QP",
+          "said": "keep B",
+          "outcome": "kept",
+          "kept": "B",
+          "moment": "the week he gave himself, and the bench (the film's turn)",
+          "takes": {
+            "A": {
+              "take": "PC-W",
+              "cues": [
+                "[short pause]",
+                "[pause]",
+                "[short pause]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "PB-W",
+              "cues": [],
+              "marks": {
+                "ellipses": 1,
+                "dashes": 1,
+                "line breaks": 1
+              }
+            },
+            "C": {
+              "take": "PD-W",
+              "cues": [
+                "[pause]",
+                "[short pause]",
+                "[pause, then normally]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "D": {
+              "take": "PA-W",
+              "cues": [],
+              "marks": {
+                "ellipses": 1,
+                "dashes": 1,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "takes that differ in more than one thing",
+          "trial": "george-pauses-and-cues",
+          "who": "the owner",
+          "date": "2026-12-07"
+        },
+        {
+          "question": "QR",
+          "said": "keep same",
+          "outcome": "same",
+          "moment": "the week he gave himself, and the bench (the film's turn)",
+          "takes": {
+            "A": {
+              "take": "PA-W",
+              "cues": [],
+              "marks": {
+                "ellipses": 1,
+                "dashes": 1,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "PA-W2",
+              "cues": [],
+              "marks": {
+                "ellipses": 1,
+                "dashes": 1,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "one request sent twice",
+          "trial": "george-pauses-and-cues",
+          "who": "the owner",
+          "date": "2026-12-07"
+        }
+      ]
     }
   },
   "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",

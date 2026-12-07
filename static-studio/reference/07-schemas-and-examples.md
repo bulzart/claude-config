@@ -101,7 +101,11 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" narration-measure --
 #   -> it also writes what this narrator did with each cue and each punctuation mark into the shared voice record.
 # What is known about every cue on this narrator, and how long they pause at each mark (reads only; free):
 python "$HOME/.claude/static-studio/scripts/static_core.py" voice-cues --run "RUN" --video 1
+#   its "catalogue" lists every tag by kind beside what this narrator did with it (tried or untried); before a narrator
+#   is chosen, the same list alone: voice-cues --catalogue
 #   a person's listening, in their own words: voice-cues ... --heard "[deadpan]" --verdict works|no_effect|wrong --words "..."
+#   the lines a trial's listening page collected, whole (each pick read against the answer key and kept as the pick it was):
+#   voice-cues --run "RUN" --video 1 --answers @answers.txt
 #   what a finished, measured narration showed about its narrator, added to the shared record (the run is only read):
 #   voice-cues --run "RUN" --video 1 --learn [--name "Narrator name"]
 #   what a recorded trial showed (each way of pausing, each cue, what two identical takes differ by), added the same way:

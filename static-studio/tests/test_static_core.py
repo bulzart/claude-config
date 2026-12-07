@@ -529,7 +529,11 @@ class StaticStudioTests(unittest.TestCase):
                {'id':'L004','text':'[gunshot] It is over.','pause_after_s':5,'pause_via':'edit'}]
         tags,issues=core.script_tags(lines)
         self.assertEqual([t['tag'] for t in tags],['[pause]','[gunshot]'])
-        self.assertIn('audio_tag_not_for_narration:L004:[gunshot]',issues)
+        # no tag is excluded (the user, 2026-12-07): a sound tag is the director's to choose, and what it does to the
+        # track is said once, as a fact to choose with
+        self.assertEqual(issues,[])
+        self.assertEqual({t['status'] for t in tags},{'available'})
+        self.assertIn('inside the voice track',core.tags_to_know(tags)['[gunshot]'])
         plan,pissues=core.script_pause_plan(lines)
         self.assertIn('pause_L003_over_1s_needs_pause_via_tag_or_edit',pissues)
         self.assertEqual(core.edit_holds_s(lines),5.0)
@@ -4842,6 +4846,9 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIn('another voice',b['basis'])
         d=core.tag_estimate('[softly]','delivery',{})
         self.assertEqual((d['low_s'],d['high_s']),core.TAG_BAND_DELIVERY_S)
+        snd=core.tag_estimate('[applause]','sound_effect',{})                     # a sound takes its own time
+        self.assertEqual((snd['low_s'],snd['high_s']),core.TAG_BAND_PAUSE_UNKNOWN_S)
+        self.assertIn('a sound inside the voice track',snd['basis'])
         m=core.tag_estimate('[short pause]','pause',{'cue_observations':[{'tag':'[short pause]','excess_s':0.9},
                                                                          {'tag':'[short pause]','excess_s':1.4}]})
         self.assertEqual((m['low_s'],m['high_s'],m['n']),(0.9,1.4,2))
@@ -4855,8 +4862,15 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual({e['tag'] for e in res['tag_estimates']},{'[curious]','[pause]'})
         self.assertTrue(any(w.startswith('L013: a pause cue at the end of the line') for w in res['warnings']))
         self.assertFalse(any(w.startswith('L001: a pause cue') for w in res['warnings']))
+        self.assertIn('[pause]',res['tags_to_know'])                              # what the catalogue knows, said once
         script=json.loads((vd/'script.json').read_text()); script['lines'][0].pop('cue_scope'); save(vd/'script.json',script)
         self.assertIn('tag_L001_needs_its_scope',cli('plan-check','--run',self.run,'--video',1,expected=2)['issues'])
+        # a sound tag is open like every other (the user, 2026-12-07). It is an event, not a colour on words, so it has
+        # no scope to state; that it is rendered inside the voice track is said as a fact
+        script['lines'][2]['text']='[applause] '+script['lines'][2]['text']; save(vd/'script.json',script)
+        res=cli('plan-check','--run',self.run,'--video',1,expected=2)
+        self.assertFalse([i for i in res['issues'] if 'L003' in i and ('scope' in i or 'not_for_narration' in i)])
+        self.assertIn('inside the voice track',res['tags_to_know']['[applause]'])
 
     def test_cue_measured_on_the_audio_silence(self):
         """A pause cue at a line's end is measured on the silence in the audio, the basis the holds and the edit use:

@@ -2036,6 +2036,7 @@ CUE_TIER_WORDS = {
     'no_effect_here': 'measured on this narrator: no clear change',
     'opposite_here': 'measured on this narrator: the opposite of what it asks',
     'mixed_here': 'measured on this narrator: it worked in some places and not in others',
+    'not_preferred_here': 'heard on this narrator: on the line tried, a person kept the same line without it',
     'only_ears_can_tell': 'used on this narrator, on no axis a number can judge: a person has to hear it',
     'other_settings': 'tried on this voice with another model or settings only',
     'documented_untried': 'documented by ElevenLabs, never tried on this narrator',
@@ -2091,7 +2092,7 @@ def cue_evidence(tag, own=None, others=()):
             c[str(o.get('result'))] = c.get(str(o.get('result')), 0) + 1
         return c
     here, elsewhere = rows(own), [o for e in others or () for o in rows(e)]
-    t = tally(here)
+    t = tally([o for o in here if not o.get('heard')])          # figures only: what a person heard is kept apart
     good = t.get('as_asked', 0) + t.get('achieved', 0)
     flat = t.get('no_clear_change', 0) + t.get('short', 0)
     bad = t.get('opposite', 0)
@@ -2104,12 +2105,17 @@ def cue_evidence(tag, own=None, others=()):
         tier = ('custom_untried' if cat.get('pipeline_status') == 'custom' or cat.get('documented') is False
                 else 'documented_untried')
     heard = [o['heard'] for o in here if o.get('heard')]
-    listened = bool(heard and isinstance(heard[-1], dict) and heard[-1].get('verdict') in ('works', 'no_effect', 'wrong'))
+    verdicts = [h.get('verdict') for h in heard if isinstance(h, dict) and h.get('verdict') in HEARD_TIERS]
+    listened, heard_says = bool(verdicts), None
     if listened:
-        # a person's ears outrank a figure: the latest listening decides the tier
-        tier = {'works': 'works_here', 'no_effect': 'no_effect_here', 'wrong': 'opposite_here'}[heard[-1]['verdict']]
+        # a person's ears outrank a figure: the latest listening decides the tier. Kept with the cue on one line and
+        # without it on another, it is mixed, and each place is in heard_by_a_person
+        tier, heard_says = HEARD_TIERS[verdicts[-1]]
+        if 'better_with' in verdicts and 'better_without' in verdicts:
+            tier, heard_says = 'mixed_here', ('heard on this narrator: a person kept the line with it in one place and '
+                                              'without it in another (each is in heard_by_a_person)')
     tried = [o['changed'] for o in here if isinstance(o.get('changed'), bool)]
-    says = CUE_TIER_WORDS[tier]
+    says = heard_says or CUE_TIER_WORDS[tier]
     if tier == 'no_effect_here' and any(tried) and not listened:
         # set against the same line without it, the line did change, only not on the figure the cue's word names:
         # no number may call that nothing
@@ -2139,10 +2145,11 @@ def script_cue_evidence(tags, voice):
         rows.append({'line': t.get('line'), **ev})
     for key, ev in seen.items():
         lines = ', '.join(str(r['line']) for r in rows if r['tag'] == key)
-        if ev['tier'] in ('no_effect_here', 'opposite_here', 'mixed_here'):
-            notes.append(f'{key} ({lines}): {ev["says"]} ({ev["measured_here"]}'
-                         + (f'; where: {", ".join(ev["where"])}' if ev.get('where') else '')
-                         + '). Place it where it worked, word the line to carry the moment, or choose another cue')
+        if ev['tier'] in ('no_effect_here', 'opposite_here', 'mixed_here', 'not_preferred_here'):
+            facts = '; '.join(x for x in (f'figures: {ev["measured_here"]}' if ev.get('measured_here') else '',
+                                          f'where: {", ".join(ev["where"])}' if ev.get('where') else '') if x)
+            notes.append(f'{key} ({lines}): {ev["says"]}' + (f' ({facts})' if facts else '')
+                         + '. Place it where it worked, word the line to carry the moment, or choose another cue')
     untried = sorted(k for k, ev in seen.items() if ev['tier'] in ('documented_untried', 'custom_untried', 'other_settings'))
     if untried and v.get('voice_id'):
         notes.append('never tried on this narrator: ' + ', '.join(untried) + '. The calibration part carries each of them '
@@ -2266,7 +2273,7 @@ def classify_tag(inner):
     if entry:
         return entry
     if 'accent' in key:
-        return {'tag': key, 'category': 'accent_character', 'pipeline_status': 'not_for_narration'}
+        return {'tag': key, 'category': 'accent_character', 'pipeline_status': 'custom'}
     return {'tag': key, 'category': 'pause' if 'pause' in key else 'custom', 'pipeline_status': 'custom'}
 
 
@@ -2320,13 +2327,17 @@ def tag_estimate(tag, category, measured=None):
                     'n': 0, 'basis': 'catalogue value measured on another voice: a band until this voice is measured'}
         return {'tag': tag, 'low_s': TAG_BAND_PAUSE_UNKNOWN_S[0], 'high_s': TAG_BAND_PAUSE_UNKNOWN_S[1], 'n': 0,
                 'basis': 'pause wording not measured anywhere: an assumed band'}
+    if category == 'sound_effect':
+        return {'tag': tag, 'low_s': TAG_BAND_PAUSE_UNKNOWN_S[0], 'high_s': TAG_BAND_PAUSE_UNKNOWN_S[1], 'n': 0,
+                'basis': 'a sound inside the voice track, its length not measured anywhere: an assumed band'}
     return {'tag': tag, 'low_s': TAG_BAND_DELIVERY_S[0], 'high_s': TAG_BAND_DELIVERY_S[1], 'n': 0,
             'basis': 'delivery cue not measured on this voice: may slow or quicken its line a little (assumed band)'}
 
 
 def script_tags(lines):
-    """Every inline tag in the script, with its catalogue status. Refuses only what a pipeline rule excludes
-    (not_for_narration) and broken brackets; which tags fit the story is the agents' decision (05)."""
+    """Every inline tag in the script, with its catalogue kind. No tag is excluded (the user, 2026-12-07: every
+    ElevenLabs tag is in the workflow, and the agents pick): refused are only broken brackets and a line that is nothing
+    but tags; which tags fit the story is the agents' decision (05)."""
     found, issues = [], []
     for i, row in enumerate(lines):
         text = str(row.get('text') or '')
@@ -2338,11 +2349,64 @@ def script_tags(lines):
             found.append({'line': lid, 'index': i + 1, 'tag': entry['tag'], 'category': entry.get('category'),
                           'status': entry.get('pipeline_status'), 'at_line_start': not text[:m.start()].strip(),
                           'at_line_end': not text[m.end():].strip(), 'words_before': count_words(text[:m.start()])})
-            if entry.get('pipeline_status') == 'not_for_narration':
-                issues.append(f'audio_tag_not_for_narration:{lid}:{entry["tag"]}')
         if text.strip() and not strip_tags(text):
             issues.append(f'line_has_only_tags:{lid}')
     return found, issues
+
+
+def tags_to_know(tags):
+    """What the catalogue notes about each distinct tag a script uses, said once: facts to choose with (a sound tag is
+    rendered inside the voice track; an accent changes who seems to be speaking), never a refusal."""
+    out = {}
+    for t in tags or []:
+        note = (tag_catalogue().get(cue_key(t.get('tag'))) or {}).get('notes')
+        if note:
+            out.setdefault(t['tag'], note)
+    return out
+
+
+def cue_palette(own=None, others=(), narrator=False):
+    """The whole tag catalogue by kind: what a film's delivery is chosen from (the user, 2026-12-07: every ElevenLabs
+    tag is in the workflow, and the agents pick). With a narrator, each tag stands beside what that narrator has done
+    with it. Nothing here ranks, recommends or excludes a tag; what each does, with an example, is in the file."""
+    cat = tag_catalogue()
+    open_to_all = ('Every tag is open to every film and none is ranked: the choice is the director\'s, by what each '
+                   'moment needs (05: used where the line is better to hear with it than without it). What each tag '
+                   'does, with an example and what is known of it: ' + str(TAGS_FILE) + '.')
+    if not narrator:
+        kinds = {}
+        for t in cat.values():
+            kinds.setdefault(str(t.get('category') or 'custom'), []).append(t['tag'])
+        return {'tags': len(cat), 'kinds': kinds,
+                'reading': open_to_all + ' What a narrator really does with one is in their record, once one is chosen '
+                           '(voice-cues --run RUN --video NN).'}
+    tried = {cue_key(k): v for k, v in ((own or {}).get('cues') or {}).items()
+             if isinstance(v, dict) and v.get('observations')}
+    # a way of pausing measured in a trial is kept by place ("[pause] inside a line"): all places of one cue together
+    paused = {}
+    for tech, row in pause_technique_summary(own).items():
+        m = re.match(r'\[[^\]]+\]', tech)
+        if m:
+            p = paused.setdefault(cue_key(m.group(0)), [0, row['from_to_s'][0], row['from_to_s'][1]])
+            p[:] = [p[0] + row['measured'], min(p[1], row['from_to_s'][0]), max(p[2], row['from_to_s'][1])]
+    said = {k: f'measured in {n} take{"s" if n != 1 else ""}: {lo:g}-{hi:g} s of silence (pause_techniques, by place)'
+            for k, (n, lo, hi) in paused.items()}
+    for k in tried:
+        tier = cue_evidence(k, own, others)['tier']
+        said[k] = f'{said[k]}; {tier}' if k in said else tier
+    kinds = {}
+    for key, t in cat.items():
+        kind = kinds.setdefault(str(t.get('category') or 'custom'),
+                                {'tried_on_this_narrator': {}, 'untried_on_this_narrator': []})
+        if key in said:
+            kind['tried_on_this_narrator'][t['tag']] = said[key]
+        else:
+            kind['untried_on_this_narrator'].append(t['tag'])
+    ours = {k: said[k] for k in sorted(said) if k not in cat}
+    return {'tags': len(cat), 'kinds': {k: {a: b for a, b in v.items() if b} for k, v in kinds.items()},
+            'wording_of_our_own_tried_on_this_narrator': ours or None,
+            'reading': open_to_all + ' Untried means this narrator was never recorded with it, not that it does '
+                       'nothing: a cue the film leans on goes into the calibration first.'}
 
 
 def is_pause_tag(inner):
@@ -10056,7 +10120,7 @@ def plan_facts(rd, video):
     # names the words it should colour and where the delivery returns (cue_scope), so a local change stays local.
     by_lid = {str(r.get('id') or f'L{i + 1:03d}'): r for i, r in enumerate(lines)}
     issues += [f'tag_{lid}_needs_its_scope' for lid in
-               sorted({t['line'] for t in tags if t.get('category') != 'pause'})
+               sorted({t['line'] for t in tags if t.get('category') not in ('pause', 'sound_effect')})
                if n_words((by_lid.get(lid) or {}).get('cue_scope')) < 3]
     # A pause cue goes before the words that follow the silence: ElevenLabs "Place a tag before the words it affects",
     # and their examples put it before the next words or on its own line. At a line's end it is undocumented; one
@@ -10309,7 +10373,7 @@ def plan_facts(rd, video):
                              'script_wpm': script.get('pace_wpm'), 'voice_measured_wpm': measured.get('wpm'),
                              'voice_overall_wpm': measured.get('overall_wpm'),
                              'voice_per_line_gap_s': round(measured['per_line_overhead_s'], 3) if measured else None},
-            'audio_tags': tags, 'tag_time_s': tag_s, 'tag_time_range_s': [min(tag_low, tag_s), max(tag_high, tag_s)], 'tag_estimates': tag_bands, 'pause_plan': pause_plan, 'edit_holds_s': holds,
+            'audio_tags': tags, 'tags_to_know': tags_to_know(tags) or None, 'tag_time_s': tag_s, 'tag_time_range_s': [min(tag_low, tag_s), max(tag_high, tag_s)], 'tag_estimates': tag_bands, 'pause_plan': pause_plan, 'edit_holds_s': holds,
             'holds': holds_info, 'density': density, 'pacing': pacing,
             'pronunciation': {'file': pron['file'], 'terms': [{k: t[k] for k in ('term', 'say', 'how', 'confidence')}
                                                               | {'lines': len(pron['uses'].get(t['term']) or [])}
@@ -12077,7 +12141,7 @@ def cmd_narration_trial(args):
            'all_recorded': all_done, 'stopped': stop,
            'next': 'Give the user listening/listening.html (one page, blind, a player for every take; the folder '
                    'holds the same takes as files) and, after their notes, answer-key.md; record their impressions '
-                   'next to the measurements (a cue or a way of pausing they judged: voice-cues --heard). Decide the '
+                   'next to the measurements (the lines the page collects: voice-cues --answers). Decide the '
                    'voice lock (voice-pick) from both, never from the numbers alone.'}
     if stop:
         emit({**res, 'error': 'Stopped before ' + stop['run'] + ': ' + stop['why'] + '. Nothing more was sent; the takes '
@@ -16204,7 +16268,137 @@ def narration_listening_items(rd, video, facts, texts, ar, limit=8):
     return out[:limit]
 
 
-HEARD_VERDICTS = {'works': 'as_asked', 'no_effect': 'no_clear_change', 'wrong': 'opposite'}
+HEARD_VERDICTS = {'works': 'as_asked', 'no_effect': 'no_clear_change', 'wrong': 'opposite',
+                  # a blind pair, the same line with the cue and without it: which of the two the person would keep
+                  'better_with': 'preferred_with', 'better_without': 'preferred_without', 'same': 'heard_the_same',
+                  'neither': 'kept_neither', 'undecided': 'not_chosen'}
+# what a person's verdict makes of a cue: (tier, the sentence said of it; None = the tier's own words). A pick is one
+# person on one line in one place, and the sentence says so.
+HEARD_TIERS = {
+    'works': ('works_here', None), 'no_effect': ('no_effect_here', None), 'wrong': ('opposite_here', None),
+    'better_with': ('works_here', 'heard on this narrator: on the line tried, a person kept the line with it over the '
+                                  'same line without it'),
+    'better_without': ('not_preferred_here', 'heard on this narrator: on the line tried, a person kept the same line '
+                                             'without it'),
+    'same': ('no_effect_here', 'heard on this narrator: on the line tried, a person heard no difference worth choosing '
+                               'between the line with it and without it'),
+    'neither': ('only_ears_can_tell', 'heard on this narrator: on the line tried, a person kept neither take, with it '
+                                      'or without it: the line itself may want work'),
+    'undecided': ('only_ears_can_tell', 'heard on this narrator: on the line tried, a person did not choose between '
+                                        'the line with it and without it; their words are kept')}
+ANSWER_LINE_RE = re.compile(r'^\s*(?P<trial>[\w.-]+)\s+(?P<q>[\w-]+)\s*:\s*keep\s+(?P<pick>.+?)'
+                            r'(?:\.\s+Why:\s*(?P<why>.*))?\s*$')
+
+
+def take_asked(rec):
+    """What one trial take was asked to do, as a listener's pick is read against it: its words, its cues with where
+    each stands in its line, and the marks that are themselves a way of pausing."""
+    text = str(((rec or {}).get('sent') or {}).get('text') or '')
+    cues = []
+    for line in text.split('\n'):
+        for m in TAG_RE.finditer(line):
+            cues.append({'cue': cue_key(m.group(0)),
+                         'where': 'inside its line' if strip_tags(line[:m.start()]).strip() else 'the start of its line'})
+    return {'words': re.sub(r'[^a-z0-9]+', '', strip_tags(text).lower()), 'cues': cues,
+            'marks': {'ellipses': text.count('...') + text.count('\u2026'), 'dashes': len(re.findall(r'\s[\u2014\u2013]\s', text)),
+                      'line breaks': text.count('\n')}}
+
+
+def _left_over(a, b):
+    """The items of a that b does not also hold, counting repeats."""
+    b, out = list(b), []
+    for x in a:
+        if x in b:
+            b.remove(x)
+        else:
+            out.append(x)
+    return out
+
+
+def listening_answers(tdir, text, who='the owner'):
+    """A listener's picks from a trial's listening page (the lines it collects: "<trial> <question>: keep <pick>. Why:
+    ..."), read against the trial's answer key: which take each pick was, and what the takes of that question differed
+    in. Two takes of the same words that differ by one cue are a hearing of that cue (kept with it, kept without it,
+    the same, neither, not chosen); every other question stays the pick it was. Nothing is judged for the person.
+    Returns {'answers', 'cues': observations for the narrator's record, 'picks': the other picks, 'not_answered',
+    'not_read'}."""
+    tdir = Path(tdir)
+    report, key = read_json(tdir / 'report.json'), read_json(tdir / 'answer-key.json')
+    runs = report.get('runs') if isinstance(report.get('runs'), dict) else {}
+    trial = str(report.get('trial') or tdir.name)
+    labels = {}
+    for lab in key.get('labels') or []:
+        q = str(lab.get('question'))
+        labels.setdefault(q, {})[str(lab.get('label'))[len(q) + 1:]] = str(lab.get('run'))
+    answers, cues, picks, unread, seen = [], [], [], [], set()
+    for raw in str(text or '').splitlines():
+        m = ANSWER_LINE_RE.match(raw)
+        if not m or m.group('trial') != trial:
+            continue                                              # no answer line, or another trial's
+        q, pick, why = m.group('q'), m.group('pick').strip(), (m.group('why') or '').strip()
+        takes = labels.get(q)
+        if not takes:
+            unread.append(raw.strip())
+            continue
+        seen.add(q)
+        recs = {L: runs.get(r.replace('-', '|', 1)) or {} for L, r in takes.items()}
+        asked = {L: take_asked(rec) for L, rec in recs.items()}
+        said = raw.split(':', 1)[1].strip()                       # the person's own line, as they sent it
+        kept = pick if pick in takes else None
+        low = pick.lower()
+        outcome = ('kept' if kept else 'same' if low == 'same' else 'neither' if low.startswith('none')
+                   else 'not_chosen' if 'no pick' in low else 'another_file')
+        row = {'question': q, 'said': said, 'outcome': outcome, 'kept': kept,
+               'moment': next((r.get('moment') for r in recs.values() if r.get('moment')), None),
+               'takes': {L: {'take': takes[L], 'cues': [c['cue'] for c in asked[L]['cues']], 'marks': asked[L]['marks']}
+                         for L in sorted(takes)}}
+        variant = next((r.get('variant') for r in recs.values() if isinstance(r.get('variant'), dict)), {})
+        voice = {'voice_id': variant.get('voice_id'), 'model_id': variant.get('model_id'),
+                 'settings': {'stability': variant.get('stability'), 'similarity_boost': variant.get('similarity_boost')}}
+        one_cue = None
+        if len(takes) == 2 and len({a['words'] for a in asked.values()}) == 1:
+            (la, fa), (lb, fb) = sorted(asked.items())
+            only_a = _left_over([c['cue'] for c in fa['cues']], [c['cue'] for c in fb['cues']])
+            only_b = _left_over([c['cue'] for c in fb['cues']], [c['cue'] for c in fa['cues']])
+            if fa['marks'] == fb['marks'] and len(only_a) + len(only_b) == 1:
+                with_it = la if only_a else lb
+                cue = (only_a or only_b)[0]
+                one_cue = (cue, with_it, [c['where'] for c in asked[with_it]['cues'] if c['cue'] == cue][-1])
+            elif fa['marks'] == fb['marks'] and not only_a and not only_b:
+                row['kind'] = 'one request sent twice'
+        if one_cue and outcome != 'another_file':
+            cue, with_it, where = one_cue
+            verdict = {'kept': 'better_with' if kept == with_it else 'better_without', 'same': 'same',
+                       'neither': 'neither', 'not_chosen': 'undecided'}[outcome]
+            row.update({'kind': 'one line with a cue and without it', 'cue': cue, 'where': where, 'verdict': verdict,
+                        'with_the_cue': with_it})
+            cues.append({'tag': cue, 'line': None, 'take': f'{trial}:{q}', 'result': HEARD_VERDICTS[verdict], 'where': where,
+                         'heard': {'who': who, 'verdict': verdict, 'words': said, 'date': now()[:10], 'trial': trial,
+                                   'question': q, 'the_take_with_the_cue': with_it},
+                         'source': 'a person listening (a blind pair: the same line with the cue and without it)',
+                         'voice': voice})
+        else:
+            row.setdefault('kind', 'takes that differ in more than one thing')
+            picks.append({**row, 'trial': trial, 'who': who, 'date': now()[:10], 'voice': voice})
+        answers.append(row)
+    return {'trial': trial, 'answers': answers, 'cues': cues, 'picks': picks,
+            'not_answered': sorted(q for q in labels if q not in seen), 'not_read': unread}
+
+
+def voice_listening_update(setup, picks, path=None):
+    """A listener's picks that are not a hearing of one cue (two tellings of a moment, several ways of pausing, one
+    request sent twice), kept on the narrator's record as the picks they were: once per trial and question."""
+    path = Path(path or VOICE_CUES_FILE)
+    rec = voice_record(path)
+    key = voice_key(setup.get('voice_id'), setup.get('model_id'), setup.get('settings'))
+    e = rec['voices'].setdefault(key, {'voice_id': setup.get('voice_id'), 'model_id': setup.get('model_id') or 'eleven_v4',
+                                       'settings': setup.get('settings') or {}})
+    new = {(p.get('trial'), p.get('question')) for p in picks}
+    kept = [x for x in e.get('listening') or [] if (x.get('trial'), x.get('question')) not in new]
+    e['listening'] = (kept + [{k: v for k, v in p.items() if k != 'voice' and v is not None} for p in picks])[-VOICE_OBS_KEEP:]
+    rec['updated'] = now()[:10]
+    write_json(path, rec)
+    return {'file': str(path), 'voice': key, 'picks_kept': len(picks)}
 
 
 # ---- what a trial teaches about its narrator (05, "What works on this voice") ---------------------------------------
@@ -16470,9 +16664,59 @@ def cmd_voice_cues(args):
     if getattr(args, 'voice', None):
         settings = {k: v for k, v in (('stability', args.stability), ('similarity_boost', args.similarity)) if v is not None}
         voice = {'voice_id': args.voice, 'model_id': args.model or 'eleven_v4', 'settings': settings or voice.get('settings') or {}}
+    if getattr(args, 'answers', None):
+        # The lines a listening page collected, read against the answer keys of the trials they name. Only what the
+        # person picked is recorded, as the pick it was.
+        if not (getattr(args, 'run', None) and getattr(args, 'video', None)):
+            error('--answers reads the trials of one video: give --run and --video.')
+        text = str(args.answers)
+        if text.startswith('@'):
+            text = Path(text[1:]).expanduser().read_text(encoding='utf-8')
+        parsed = [(x.strip(), ANSWER_LINE_RE.match(x)) for x in text.splitlines() if x.strip()]
+        named = list(dict.fromkeys(m.group('trial') for _x, m in parsed if m))
+        base = rd / '60-voice' / f'video-{int(args.video):02d}' / 'trials'
+        out, wrote, not_read = [], [], [x for x, m in parsed if not m]
+        for trial in named:
+            tdir = base / trial
+            if not (tdir / 'answer-key.json').is_file():
+                not_read += [x for x, m in parsed if m and m.group('trial') == trial]     # no such recorded trial
+                continue
+            got = listening_answers(tdir, text, getattr(args, 'who', '') or 'the owner')
+            write_json(tdir / 'listening' / 'answers.json', {
+                'trial': got['trial'], 'recorded_at': now(), 'who': getattr(args, 'who', '') or 'the owner',
+                'answers': got['answers'], 'not_answered': got['not_answered'],
+                'reading': 'The picks as the listener sent them, each beside the take it was. Open answer-key.md for '
+                           'the figures of the same takes: the two are kept apart.'})
+            for setup in sorted({voice_key(c['voice'].get('voice_id'), c['voice'].get('model_id'), c['voice'].get('settings'))
+                                 for c in got['cues'] + got['picks']}):
+                def mine(rows):
+                    return [r for r in rows if voice_key(r['voice'].get('voice_id'), r['voice'].get('model_id'),
+                                                         r['voice'].get('settings')) == setup]
+                cs, ps = mine(got['cues']), mine(got['picks'])
+                v = (cs + ps)[0]['voice']
+                if cs:
+                    wrote.append(voice_record_update(v, rd.name, int(args.video), cs, source='a person listening'))
+                if ps:
+                    wrote.append(voice_listening_update(v, ps))
+            not_read += got['not_read']
+            out.append({'trial': got['trial'], 'file': str(tdir / 'listening' / 'answers.json'),
+                        'cues_heard': [{k: a.get(k) for k in ('question', 'cue', 'where', 'verdict', 'said')}
+                                       for a in got['answers'] if a.get('cue')],
+                        'other_picks': [{k: a.get(k) for k in ('question', 'kind', 'moment', 'outcome', 'kept', 'said', 'takes')}
+                                        for a in got['answers'] if not a.get('cue')],
+                        'not_answered': got['not_answered']})
+        emit({'ok': bool(out), 'trials': out, 'recorded': wrote, 'not_read': not_read or None,
+              'reading': 'A pick is one person on one line in one place: it says which take they would keep there, not '
+                         'what a cue does everywhere. The figures of the same takes are in each trial\'s report and '
+                         'answer key; the two are kept apart.'}, 0 if out else 2)
+        return
+    if getattr(args, 'catalogue', False) and not voice.get('voice_id'):
+        # before a narrator is chosen: every tag by kind, which is what a film's delivery is planned from
+        emit({'ok': True, 'file': str(TAGS_FILE), 'catalogue': cue_palette()})
+        return
     if not voice.get('voice_id') and not getattr(args, 'learn', False):
         error('Name the narrator: --voice ID (with --model, --stability, --similarity for one set-up), or --run and '
-              '--video for the video\'s voice lock.')
+              '--video for the video\'s voice lock. (--catalogue lists every tag by kind before a narrator is chosen.)')
     if getattr(args, 'learn', False):
         # A narration measured before this record existed: what it showed about its narrator is added from the run's
         # own files, which are only read here. Nothing is measured again, nothing is written into the run.
@@ -16503,7 +16747,7 @@ def cmd_voice_cues(args):
                   'yardstick': got['yardstick'], 'takes_not_read': got['takes_not_read'],
                   'reading': 'Figures from the takes\' own audio, one take a set-up. A silence is as long as it '
                              'measures; whether it sounds like the narrator\'s own breath, and whether a cue makes its '
-                             'line better to hear, is for a person: voice-cues --heard records what they say.'})
+                             'line better to hear, is for a person: voice-cues --answers records the lines their listening page collects.'})
             return
         lt = read_json(rd / '50-audio' / f'video-{n:02d}' / 'line-times.json')
         if not lt.get('complete') or not lt.get('lines'):
@@ -16537,8 +16781,10 @@ def cmd_voice_cues(args):
         return
     if getattr(args, 'heard', None):
         if args.verdict not in HEARD_VERDICTS or n_words(args.words) < 2:
-            error('--heard "[cue]" needs --verdict works|no_effect|wrong and --words with what the person said, in '
-                  'their own words. Only what a person really heard is recorded: never an agent\'s reading of a figure.')
+            error('--heard "[cue]" needs --verdict (works|no_effect|wrong for one take; better_with|better_without|same|'
+                  'neither|undecided for the same line with the cue and without it) and --words with what the person '
+                  'said, in their own words. Only what a person really heard is recorded: never an agent\'s reading of '
+                  'a figure. The lines a listening page collected go in whole with --answers.')
         wrote = voice_record_update(voice, getattr(args, 'run', None) and Path(args.run).name or 'listening', None, [{
             'tag': args.heard, 'line': getattr(args, 'line', None), 'take': f'heard-{now()}',
             'result': HEARD_VERDICTS[args.verdict], 'where': getattr(args, 'where', None),
@@ -16560,6 +16806,10 @@ def cmd_voice_cues(args):
           'rhythm': voice_rhythm(own) or None, 'paces': voice_paces(own) or None,
           'script_cues': script_rows[0] if script_rows else None,
           'worth_a_look': script_rows[1] if script_rows else None,
+          # a person's picks that are not a hearing of one cue: two tellings of a moment, several ways of pausing
+          'listening': own.get('listening') or None,
+          # everything there is to choose from, beside what this narrator has done with it
+          'catalogue': cue_palette(own, others, narrator=True),
           'reading': 'Measured means a figure moved (level, pitch range, pace, a silence): it does not mean the line '
                      'sounds right. Heard means a person listened and said so. A cue with neither is untried on this '
                      'narrator, whatever ElevenLabs documents: the calibration part carries it once before the whole '
@@ -21277,6 +21527,11 @@ def main():
                                                  'in place of the narration: each cue against its plain line, each '
                                                  'way of pausing against the full stop')
     p.add_argument('--name', default='', help='the narrator\'s name, for the record')
+    p.add_argument('--answers', default=None, help='the lines a listening page collected ("<trial> <question>: keep '
+                                                    '<pick>. Why: ..."), as text or @FILE: each pick is read against '
+                                                    'the trial\'s answer key and recorded as the pick it was')
+    p.add_argument('--catalogue', action='store_true', help='every tag by kind (all of ElevenLabs\' tags are open to '
+                                                            'every film), before a narrator is chosen')
     p.set_defaults(func=cmd_voice_cues)
     p = sub.add_parser('pace-profile', help='Pace and pauses of the references (and the measured narration)')
     p.add_argument('--run', required=True); p.add_argument('--refs', default=''); p.add_argument('--video', type=int)

@@ -197,7 +197,8 @@ Owns who speaks and how every line is performed.
   marvel, deadpan, let go), says how the voice differs there from the film's usual (pace, level, energy) and says
   what gets it there (the beat map's `delivery_plan`: the sentences, the punctuation, a named cue, a performed
   pause, or the voice left alone). Mark the one word that matters.
-- Play the cues as an instrument. A delivery cue is used where the line is better to hear with it than without it,
+- Play the cues as an instrument, chosen from the whole catalogue: no tag is excluded (05). A delivery cue is used
+  where the line is better to hear with it than without it,
   and left out where the voice does it unprompted (05): no quota either way, never decoration, never a patch for an
   unclear sentence. Know what each cue really does on this narrator before leaning on it (`voice-cues`); a cue in
   ElevenLabs' list is documented, not proven here.

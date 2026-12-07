@@ -574,7 +574,8 @@ reason.
   edit never fades a syllable, a release or a breath, and never adds sound to hide an empty moment (05).
 - **Delivery comes from the writing and its cues.** In TTS the voice and its settings set the character; the text
   sets the performance: punctuation, sentence length, line breaks, a question, direct address, and a delivery or
-  pause cue wherever it gets a moment directly (05's catalogue; its scope stated, 05). Plan each important moment
+  pause cue wherever it gets a moment directly (chosen from the whole of 05's catalogue, where no tag is excluded;
+  its scope stated, 05). Plan each important moment
   as a performance: how the line lands, the silence and what it holds, how the next line starts again. After the
   first real parts, `narration-measure` writes `delivery.json`: pitch range and movement, loudness contrast and rate
   per beat, next to what each beat asked for and to the references' numbers, and lists where the two part

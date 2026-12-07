@@ -10,8 +10,8 @@ never read, and like the trial's own guide the page does not say what was varied
 question stays in the answer key) or which pairs are one request sent twice. A file `listening/<question>-<some-name>.mp3` (a name longer than one letter) is shown under its question as
 an extra with its name in words, and `listening/<question>-<some-name>.txt` beside it as its one-line note.
 
-What the listener picks is collected at the foot of the page as plain lines to copy; what a person heard is then put
-on the narrator's record with `static_core.py voice-cues --heard`. Standard library only."""
+What the listener picks is collected at the foot of the page as plain lines to copy; those lines are then put on the
+narrator's record, whole, with `static_core.py voice-cues --run RUN --video NN --answers`. Standard library only."""
 from __future__ import annotations
 
 import argparse
@@ -186,7 +186,7 @@ def build(trial_dirs, out, title=None):
                         'takes': sum(len(q['takes']) for q in t['questions']),
                         'extras': sum(len(q['extras']) for q in t['questions'])} for t in trials],
             'reading': 'The page carries its audio and names no take. What the listener picks is recorded with '
-                       'static_core.py voice-cues --heard.'}
+                       'static_core.py voice-cues --run RUN --video NN --answers "<the lines it collects>".'}
 
 
 def main(argv=None):

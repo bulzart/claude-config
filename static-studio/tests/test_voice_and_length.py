@@ -359,6 +359,179 @@ class LengthFunctionTests(CoreCase):
         self.assertFalse(c.length_is_estimate({'mode': 'story'}))              # an older lock stays a commitment
 
 
+class WholeCatalogueTests(CoreCase):
+    """Every tag ElevenLabs documents is in the workflow, and the director picks (the user, 2026-12-07)."""
+
+    def test_no_tag_of_the_catalogue_is_refused_and_a_note_is_never_a_ban(self):
+        c = self.core
+        cat = c.tag_catalogue()
+        self.assertGreaterEqual(len(cat), 150)
+        self.assertEqual({t['pipeline_status'] for t in cat.values()}, {'available'})
+        lines = [{'id': f'L{i + 1:03d}', 'text': f'{t["tag"]} And then the night comes.'}
+                 for i, t in enumerate(cat.values())]
+        tags, issues = c.script_tags(lines)
+        self.assertEqual((len(tags), issues), (len(cat), []))
+        # the kinds that used to be refused are there to choose
+        for tag in ('[long pause]', '[gunshot]', '[crying]', '[british accent]', '[interrupting]', '[fart]'):
+            self.assertIn(tag, cat)
+        # wording of our own stays open too, an accent included
+        self.assertEqual(c.classify_tag('soft scottish accent')['pipeline_status'], 'custom')
+        self.assertEqual(c.script_tags([{'id': 'L001', 'text': '[soft scottish accent] He said no.'}])[1], [])
+        for t in cat.values():
+            self.assertNotIn('(02)', str(t.get('notes')), t['tag'])
+            self.assertNotIn('never ', str(t.get('notes')).lower(), t['tag'])
+        # the longest pause cue is not written off on another voice's figure: it is measured on the film's own narrator
+        self.assertIn('calibration', cat['[long pause]']['notes'])
+        self.assertIn('another voice', cat['[long pause]']['notes'])
+
+    def test_the_director_is_shown_all_of_it_beside_what_the_narrator_has_done(self):
+        c = self.core
+        self.observe('[softly]', 'as_asked')
+        self.observe('[unhurried]', 'opposite')                                # wording of our own
+        own, others = c.voice_entries(GEORGE['voice_id'], GEORGE['model_id'], GEORGE['settings'])
+        pal = c.cue_palette(own, others, narrator=True)
+        cat = c.tag_catalogue()
+        self.assertEqual(pal['tags'], len(cat))
+        shown = [t for k in pal['kinds'].values()
+                 for t in list(k.get('tried_on_this_narrator') or {}) + list(k.get('untried_on_this_narrator') or [])]
+        self.assertEqual(sorted(shown), sorted(t['tag'] for t in cat.values()))   # every tag, once
+        self.assertEqual(set(pal['kinds']), {t['category'] for t in cat.values()})
+        self.assertEqual(pal['kinds']['delivery']['tried_on_this_narrator'], {'[softly]': 'works_here'})
+        self.assertIn('[long pause]', pal['kinds']['pause']['untried_on_this_narrator'])
+        self.assertIn('[gunshot]', pal['kinds']['sound_effect']['untried_on_this_narrator'])
+        # a pause cue measured in a trial is kept by place: every place of it counts, with the silences it left
+        c.voice_record_update(GEORGE, 'run-a', 1, path=self.record, pauses=[
+            {'technique': '[pause] inside a line', 'take': 't1', 'join': 1, 'gap_s': 0.63},
+            {'technique': '[pause] at the start of a new line', 'take': 't2', 'join': 1, 'gap_s': 1.14},
+            {'technique': 'ellipsis', 'take': 't3', 'join': 1, 'gap_s': 0.6}])
+        own, others = c.voice_entries(GEORGE['voice_id'], GEORGE['model_id'], GEORGE['settings'])
+        pause = c.cue_palette(own, others, narrator=True)['kinds']['pause']
+        self.assertEqual(pause['tried_on_this_narrator'],
+                         {'[pause]': 'measured in 2 takes: 0.63-1.14 s of silence (pause_techniques, by place)'})
+        self.assertIn('[long pause]', pause['untried_on_this_narrator'])
+        self.assertNotIn('[pause]', pause['untried_on_this_narrator'])
+        self.assertEqual(pal['wording_of_our_own_tried_on_this_narrator'], {'[unhurried]': 'opposite_here'})
+        self.assertIn('not that it does nothing', pal['reading'])
+        # before a narrator is chosen: the same catalogue by kind, and nothing claimed about any voice
+        plain = c.cue_palette()
+        self.assertIn('[long pause]', plain['kinds']['pause'])
+        self.assertEqual(sum(len(v) for v in plain['kinds'].values()), plain['tags'])
+        self.assertNotIn('untried', json.dumps(plain['kinds']))
+
+
+class ListeningAnswersTests(CoreCase):
+    """A listener's picks from the listening page, read against the answer key and recorded as the picks they were:
+    nothing is judged for the person, and a pick is never turned into more than it said."""
+
+    ANSWERS = ('bench QA: keep A\n'
+               'bench QB: keep (no pick). Why: A is more cheerful but a bit too much\n'
+               'bench QM: keep same\n'
+               'bench QP: keep B. Why: it breathes\n'
+               'bench QR: keep same\n'
+               'another-trial Q1: keep A\n'
+               'bench QZ: keep A\n'
+               'not an answer line\n')
+
+    def trial(self):
+        self.run = self.dir / 'run'
+        t = self.run / '60-voice' / 'video-01' / 'trials' / 'bench'
+        (t / 'listening').mkdir(parents=True)
+        var = {'voice_id': 'VOICE-A', 'model_id': 'eleven_v4', 'stability': 0.5, 'similarity_boost': 0.75}
+
+        def run(text):
+            return {'sent': {'text': text}, 'moment': 'the bench', 'variant': dict(var)}
+        save(t / 'report.json', {'trial': 'bench', 'runs': {
+            'CA|W': run('A child was bouncing a ball.\n[softly] And he pictured a watch.'),
+            'CA|N': run('A child was bouncing a ball.\nAnd he pictured a watch.'),
+            'CB|W': run('The ring sold well.\n[amused] And he bought a forest.'),
+            'CB|N': run('The ring sold well.\nAnd he bought a forest.'),
+            'MA|W': run('The ten breaks first.\nMake it stronger.'),
+            'MB|W': run('The ten breaks first.\n[pause] Make it stronger.'),
+            'PA|W': run('He waited... Then he left \u2014 quietly.'),
+            'PB|W': run('He waited. [pause] Then he left, quietly.'),
+            'PA|W2': run('He waited... Then he left \u2014 quietly.')}})
+        save(t / 'answer-key.json', {'trial': 'bench', 'labels': [
+            {'question': q, 'label': f'{q}-{letter}', 'run': take} for q, letter, take in (
+                ('QA', 'A', 'CA-N'), ('QA', 'B', 'CA-W'), ('QB', 'A', 'CB-W'), ('QB', 'B', 'CB-N'),
+                ('QM', 'A', 'MB-W'), ('QM', 'B', 'MA-W'), ('QP', 'A', 'PA-W'), ('QP', 'B', 'PB-W'),
+                ('QR', 'A', 'PA-W'), ('QR', 'B', 'PA-W2'), ('QX', 'A', 'CA-W'), ('QX', 'B', 'CA-N'))]})
+        return t
+
+    def test_each_pick_is_read_against_the_key_and_kept_as_the_pick_it_was(self):
+        c = self.core
+        got = c.listening_answers(self.trial(), self.ANSWERS)
+        by = {a['question']: a for a in got['answers']}
+        # the same line with one cue and without it: a hearing of that cue
+        self.assertEqual([(a['question'], a['cue'], a['verdict'], a['where']) for a in got['answers'] if a.get('cue')],
+                         [('QA', '[softly]', 'better_without', 'the start of its line'),
+                          ('QB', '[amused]', 'undecided', 'the start of its line'),
+                          ('QM', '[pause]', 'same', 'the start of its line')])
+        self.assertEqual(by['QB']['said'], 'keep (no pick). Why: A is more cheerful but a bit too much')   # their words
+        # takes that differ in more than one thing stay a pick, with what each take was
+        self.assertEqual((by['QP']['kind'], by['QP']['kept']), ('takes that differ in more than one thing', 'B'))
+        self.assertEqual(by['QP']['takes']['A'], {'take': 'PA-W', 'cues': [], 'marks': {'ellipses': 1, 'dashes': 1, 'line breaks': 0}})
+        self.assertEqual(by['QP']['takes']['B']['cues'], ['[pause]'])
+        self.assertEqual((by['QR']['kind'], by['QR']['outcome']), ('one request sent twice', 'same'))
+        self.assertEqual([p['question'] for p in got['picks']], ['QP', 'QR'])
+        # what was not answered and what could not be read are said, never guessed
+        self.assertEqual((got['not_answered'], got['not_read']), (['QX'], ['bench QZ: keep A']))
+
+    def test_a_pick_sets_what_is_said_of_the_cue_and_no_more(self):
+        c = self.core
+        got = c.listening_answers(self.trial(), self.ANSWERS)
+        c.voice_record_update(GEORGE, 'run', 1, got['cues'], path=self.record, source='a person listening')
+        soft = self.evidence('[softly]')
+        self.assertEqual(soft['tier'], 'not_preferred_here')
+        self.assertIn('on the line tried, a person kept the same line without it', soft['says'])
+        self.assertEqual(soft['heard_by_a_person'][0]['words'], 'keep A')
+        self.assertIsNone(soft['measured_here'])                               # a pick is not a figure
+        self.observe('[softly]', 'as_asked', take='t9')                        # ... and a figure is not a pick
+        soft = self.evidence('[softly]')
+        self.assertEqual((soft['tier'], soft['measured_here']), ('not_preferred_here', {'as_asked': 1}))
+        self.assertEqual(soft['heard_by_a_person'][0]['the_take_with_the_cue'], 'B')
+        amused = self.evidence('[amused]')
+        self.assertEqual(amused['tier'], 'only_ears_can_tell')                 # not chosen is not a verdict
+        self.assertIn('did not choose', amused['says'])
+        self.assertIn('no difference worth choosing', self.evidence('[pause]')['says'])
+        # a script that uses the cue is told, as a place to look, never a refusal
+        rows, notes = c.script_cue_evidence([{'tag': '[softly]', 'line': 'L003'}], GEORGE)
+        self.assertIn('[softly] (L003): heard on this narrator', ' | '.join(notes))
+        self.assertIn("(figures: {'as_asked': 1}; where: the start of its line)", ' | '.join(notes))
+        # kept with it on another line: mixed, and both places stay readable
+        self.observe('[softly]', 'preferred_with', take='bench2:QA', where='inside its line',
+                     heard={'who': 'the owner', 'verdict': 'better_with', 'words': 'keep B', 'date': '2026-12-07'})
+        self.assertEqual(self.evidence('[softly]')['tier'], 'mixed_here')
+        self.assertEqual(len(self.evidence('[softly]')['heard_by_a_person']), 2)
+        # the other picks are kept once per trial and question
+        c.voice_listening_update(GEORGE, got['picks'], path=self.record)
+        c.voice_listening_update(GEORGE, got['picks'], path=self.record)
+        own, _others = c.voice_entries(GEORGE['voice_id'], GEORGE['model_id'], GEORGE['settings'])
+        self.assertEqual([(p['question'], p['outcome']) for p in own['listening']], [('QP', 'kept'), ('QR', 'same')])
+        self.assertNotIn('voice', own['listening'][0])
+
+    def test_the_command_takes_the_pages_lines_whole(self):
+        t = self.trial()
+        save(self.run / 'state.json', {'schema': self.core.SCHEMA})
+        with mock.patch.dict(os.environ, {'STATIC_STUDIO_VOICE_CUES': str(self.record)}):
+            self.assertIn('give --run and --video', cli('voice-cues', '--answers', self.ANSWERS, expected=2)['error'])
+            out = cli('voice-cues', '--run', self.run, '--video', 1, '--answers', self.ANSWERS)
+            self.assertEqual([x['cue'] for x in out['trials'][0]['cues_heard']], ['[softly]', '[amused]', '[pause]'])
+            self.assertEqual([x['question'] for x in out['trials'][0]['other_picks']], ['QP', 'QR'])
+            self.assertEqual(out['trials'][0]['not_answered'], ['QX'])
+            self.assertEqual(sorted(out['not_read']), ['another-trial Q1: keep A', 'bench QZ: keep A', 'not an answer line'])
+            self.assertIn('one person on one line in one place', out['reading'])
+            kept = json.loads((t / 'listening' / 'answers.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(kept['answers']), 5)
+            seen = cli('voice-cues', '--voice', 'VOICE-A', '--stability', 0.5, '--similarity', 0.75)
+            self.assertEqual([p['question'] for p in seen['listening']], ['QP', 'QR'])
+            self.assertEqual(seen['catalogue']['kinds']['delivery']['tried_on_this_narrator']['[softly]'], 'not_preferred_here')
+            # the same lines from a file, and nothing is added twice
+            f = self.dir / 'answers.txt'
+            f.write_text(self.ANSWERS, encoding='utf-8')
+            again = cli('voice-cues', '--run', self.run, '--video', 1, '--answers', f'@{f}')
+            self.assertEqual(sum(w.get('cue_observations_added', 0) for w in again['recorded']), 0)
+
+
 class VoiceCuesCommandTests(unittest.TestCase):
     """The read-only command, and the one thing it writes: what a person heard."""
 
@@ -377,6 +550,9 @@ class VoiceCuesCommandTests(unittest.TestCase):
         self.assertIn('Heard means a person listened', out['reading'])
         self.assertFalse(self.record.exists())                                 # reading writes nothing
         self.assertIn('Name the narrator', cli('voice-cues', expected=2)['error'])
+        # everything there is to choose from: beside a narrator, and before one is chosen
+        self.assertIn('[long pause]', out['catalogue']['kinds']['pause']['untried_on_this_narrator'])
+        self.assertIn('[long pause]', cli('voice-cues', '--catalogue')['catalogue']['kinds']['pause'])
 
     def test_what_a_person_heard_is_recorded_in_their_words_and_only_that(self):
         who = ('--voice', 'VOICE-A', '--stability', 0.5, '--similarity', 0.75)
