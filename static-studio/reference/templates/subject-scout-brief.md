@@ -14,6 +14,13 @@ you return is worth a second look and proves nothing: what shows that it matters
 
 Who watches, and what they come for: {{AUDIENCE}}
 
+What a video of this niche gives the person watching it, what holds one together from its first second to its last,
+and how long these videos run: {{EXPERIENCE}}
+
+(The director writes this paragraph before any subject is looked for, in their own words, from the niche's best
+videos, and gives every scout the same one. It is what a lead is weighed against: a promising topic is not yet a
+promising video of this niche.)
+
 What this audience has really chosen, passed over and never been offered, as far as it has been read: {{APPETITE}}
 
 Already in hand or already made, so not to be returned (a clearly different subject beside one of them is fine):
@@ -68,6 +75,11 @@ A lead is ready when you can tell it to a friend in one breath and they ask a qu
   interest in a subject is not evidence that anyone wants it, and neither is the effort it took to research.
 - Say what could be seen: the objects, places, creatures, drawings or processes a picture maker could work from, and
   whether anything in it is better watched happening than described.
+- **One story that carries the whole video.** The video will run about as long as this niche's videos do (above).
+  Look for a subject whose own story fills that length when it is told well, and say honestly how long yours runs
+  (`how_long_it_runs`). A lead that reaches the length only by joining separate events, cases or sources into one,
+  or by stretching a small story, is not that lead: say so (`joins`) and return it as what it is. A strong subject
+  that is too small alone is worth knowing about; a joined one offered as whole is how a video ends up being two.
 - Say what would go wrong: where it is thin, where the evidence is weaker than the story, where it needs something
   these videos never contain. The owner's rules (manual 02): no holiday, religious or superstitious narrative
   devices; nothing indecent, gory or distressing; every person shown is an adult; no graphic telling of a sensitive
@@ -96,7 +108,9 @@ One JSON object saved to `{{OUT}}`:
             "left_undone": "what the existing videos do not give",
             "why_a_viewer_would_pass": "the strongest reason someone scrolls past it",
             "what_would_go_wrong": "the honest weak points",
-            "how_long_it_runs": "a guess at how many minutes it holds when told well, and why"}],
+            "as_this_kind_of_video": "how it would give what a video of this niche gives (above), or what it would give instead",
+            "how_long_it_runs": "a guess at how many minutes its one story holds when told well, and why",
+            "joins": "no | yes: the separate events, cases or sources it would join to fill the video, and whether a viewer would feel one story or several"}],
  "best": ["the leads you would pitch first, by subject, with one sentence each on why"],
  "youtube_reach": "how you reached the platform (which tool, read on which day), or that you could not and what you tried",
  "looked_at_and_dropped": [{"subject": "...", "why": "..."}]}

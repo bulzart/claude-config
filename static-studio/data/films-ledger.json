@@ -341,6 +341,104 @@
     }
    ],
    "notes": "The first of our films with generated moving shots (LTX 2.5): 18 of 104 shots move, about 115 s of the screen time (17 %), the first 16 seconds all moving shots (the house asks for the first 10 to 15 to move). Four takes shorter than their shots are slowed to fill them instead of stopping short of the cut; the hand with the berries at 0:05 joined them at the ninth export, after a held first frame broke the opening's rule and, moved to the end, froze the hand mid-move. The rest are FLUX Klein stills, 52 shots carrying drawings. Six final watch reads by agents (simulated readers), one for each of the first six exports, each answered before the next export; the sixth stands for the released twelfth export, every change measured between the two files being named (cut-diff), so no seventh read was made. Twelve exports in all: the seventh carried the sixth read's fixes; the eighth and the ninth answered the owner's own listening; the tenth locked the narration and set the levels to the sound standard traced from another of our films; the eleventh stepped back the bright sounds' tops under the words (released 2 December); the twelfth (3 December) scored the music again around the narration, built on that film's own records, with music under 83 % of the film (69 % in the eleventh) and every stretch without it declared, and made the airs dark (audio only from the ninth on: the same pictures and timing; the tenth was never released) (owner_feedback). The owner listened to the eighth export and compared the ninth's narration with the other film; nobody has listened to or watched the eleventh or the released twelfth on record."
+  },
+  {
+   "run": "20261207-095240-n5-clone",
+   "video": 1,
+   "title": "Your Cruise Ship Loses All Power: 39 Minutes, Then 5 Days",
+   "released_on": "2026-12-08",
+   "length_s": 813.1,
+   "niche": "Survival scenarios you live through",
+   "subject": "two real cruise-ship blackouts told as one lived scenario: Viking Sky (2019, 39 minutes to the rocks, restarted itself) then Carnival Triumph (2013, one fire, five days on emergency power)",
+   "promise": "You are on board when a cruise ship loses all its power: thirty-nine minutes drifting toward the rocks on one real ship, then nearly five days in the dark on another, and you come away knowing why each thing happened and what you would do.",
+   "appetite": {
+    "standing": "direct",
+    "assumes": "that people who chose the event as a true story will choose it as a lived scenario, and that this niche's viewers will choose a ship as they chose a frozen city; neither is shown directly"
+   },
+   "opening": {
+    "kind": "a sensory hook felt by its loss: the ship's hum named, then stopped, with the stake stated plainly (39 minutes, one ship's length)",
+    "first_words": "You don't notice the hum. Nobody does.",
+    "first_picture": "the lounge full and warm while a storm sea heaves outside the windows: a ship that ignores the weather"
+   },
+   "ending": {
+    "kind": "a coda of plain advice tied to things the film showed, closing on the opening's idea (the hum is the ship working)",
+    "last_words": "That's the hum. It's the ship, looking after you.",
+    "last_picture": "the hum, now understood: a calm glass trembling on a sunny day",
+    "returns_to_opening_picture": false
+   },
+   "structure": "two ships in sequence: a short sharp crisis with a mechanism explained, then a long slow one lived day by day; one recurring sound (the hum) and recurring props (wine glass, pillbox, water glass) carry the viewer across",
+   "look": "A painted cinematic still, realistic but not photographic, visible soft brushwork, muted film colour",
+   "narrator": {
+    "voice": "Chris",
+    "model": "eleven_v4",
+    "wpm": 200
+   },
+   "devices": [
+    "the hum as the film's rule, heard by its absence",
+    "drawn mechanisms over a navy paper ground (oil pan, roll angle, dot count)",
+    "composite passengers followed as threads (green cardigan woman, man with the pillbox)",
+    "a corner clock and day dial for time"
+   ],
+   "pictures": {
+    "shots": 145,
+    "per_minute": 10.7,
+    "seen_again": 6,
+    "with_drawings": 65,
+    "moving": 13
+   },
+   "sound": {
+    "music_pieces": 10,
+    "music_share": 0.67,
+    "bed_under_voice_db": 23.5,
+    "held_silences": 4,
+    "master_lufs": -14.2
+   },
+   "weakest_stretch": {
+    "where": "09:05-10:16",
+    "what": "the Triumph fire and the list of what the emergency generator runs: an explanation over empty rooms, carried only by the pillbox thread",
+    "source": "final reader r1"
+   },
+   "readers_also_found": [
+    "pictures chosen for a room's name instead of its state (a lit galley under 'no kitchens', a lounge still glowing under 'completely dark'); remade",
+    "a 6 s pause on one held picture before a coda played like a false ending; cut to 3.5 s",
+    "about 200 wpm with many figures reads dense for a non-native viewer; the drawings carried the key numbers"
+   ],
+   "owner_feedback": [
+    "2026-12-08, before any upload: asked for an independent audit. Suspected that two incidents were told as if one ordeal, that the title and thumbnail implied one blackout, and that 8:14 felt like a new film. Then set that a premise is a working guess the director may drop, that this niche's own length is the goal and is met by the choice of subject, and that an 8:41 one-ship version is not the answer."
+   ],
+   "notes": "Release recorded locally 2026-12-08; not published at that time (uploading is the owner's step). Overnight finish with the owner's leave to decide; no paid credits spent after the narration. Audit of 2026-12-08: nothing of the finished film was changed. A second, honest package (two ships, said as two) is in 80-deliverables/video-01/package-two-ships/; an 8:39 cut of the storm ship alone is in workbench/recut-storm-ship/ as an experiment; the full-length one-story answer is on paper in 80-deliverables/video-01/full-length-answer.md. No person has watched any version.",
+   "lessons_from_this_film": [
+    {
+     "what": "an edit-from-reference still asked to switch the lamps off kept their glow, so 'dark' and 'thin light comes back' read as one picture",
+     "lines": "B03 (S037, S039)",
+     "cure": "name the off state concretely (shades dark, no glow, faces as silhouettes) and look at the pair side by side"
+    },
+    {
+     "what": "the opening-motion measure ended at a take slowed to fill its shot (fill slow), refusing a film that moved for 14 s",
+     "lines": "S001",
+     "cure": "static_core opening_motion counts a slowed take for its whole shot"
+    },
+    {
+     "what": "the subject was sized at 14 to 18 minutes across two ships, and neither story was sized alone; the film reaches its high point at about 3:00 to 5:15, closes completely at 8:14 and starts a second, lower story. The storm ship alone, cut from it, runs 8:39",
+     "lines": "the whole film; the hinge is L069-L070",
+     "cure": "a subject's size is the size of one story told whole (02, 'Its own size'); for this subject the one-story candidates are on paper in the run (full-length-answer.md)"
+    },
+    {
+     "what": "the first title read as one ship, and the first thumbnail joined the dark and torch of one ship with the rocks of the other, a moment that never happened; every simulated reader who saw the title expected one ship, and both paper-cut readers answered title_delivered 'partly'",
+     "lines": "publishing-package.md, thumbnail/thumbnail.jpg",
+     "cure": "a second package that says two ships, from the film's own pictures, kept beside the first"
+    },
+    {
+     "what": "the readers' finding about the promise was answered by putting a new number in the title, not by asking whether the premise still held; the blueprint's own story_risks had named 'the hinge restarting the film' and was not read back",
+     "lines": "direction.json (chosen_approach), blueprint.json (story_risks)",
+     "cure": "the question is asked at the premise when the research is in (02, 'Is this still the video?'), and story_risks is read back at the paper cut"
+    },
+    {
+     "what": "pictures were added twice to answer the comparison of cuts a minute with the models (7.8, then 10.4, then 10.8) before the reason was given",
+     "lines": "shot-plan.json",
+     "cure": "the comparison is said as a fact and refuses nothing since 2026-12-08"
+    }
+   ]
   }
  ]
 }

@@ -617,7 +617,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
        "appetite": {"standing": "...", "...": "an alternative is weighed as a video too"}}
     ],
     "selection": {"candidate": "T1", "why": "...", "decisive_material": ["M1"],
-                  "over_alternatives": [{"candidate": "T2", "why_not": "..."}],
+                  "over_alternatives": [{"candidate": "T2", "why_not": "optional: what else was weighed and why it lost, in your own words; nothing counts these"}],
                   "coverage": {"exists": [{"what": "a 40-minute overview", "by": "a large history channel",
                                            "how_it_tells_it": "hour by hour; this decision is one sentence in it"}],
                                "this_film_adds": "what a viewer of those gets here that they did not get there"},
@@ -644,9 +644,9 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
     "unknowns": ["retention: no analytics supplied"]
   },
   "approaches": [
-    {"id": "A1", "changes": ["structure"], "pitch": "...", "strongest_case": "...", "long_form_risk": "..."}
+    {"id": "A1", "pitch": "...", "strongest_case": "...", "long_form_risk": "..."}
   ],
-  "chosen_approach": {"id": "A1", "why": "...", "runner_up": "A3", "why_not_runner_up": "...", "exploration": "..."},
+  "chosen_approach": {"id": "A1", "why": "why this one is better for the viewer, and what else was weighed (as many approaches as really differ; one is enough when it is plainly right)"},
   "strategy": {"why_this_idea": "...", "viewer_experience": "...", "progression": "...", "fits_and_forced": "...",
                "facts_as_experience": "...", "picture_contribution": "...", "sound_and_breath": "...",
                "distinct_from_references": "..."},
@@ -881,13 +881,14 @@ way in only: `{"single_opening_why": "twelve words or more"}`.
              {"id": "regular", "text": "You watch a lot of videos of this kind and have seen the usual ones."}]}
 ```
 
-`image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. One of ours with no picture yet carries a `prompt` (and a `seed` when wanted): `shelf --make` draws it first, 1280x720, one picture per worker run (`purpose: promise`: allowed before any direction exists, kept in the run, never the film's thumbnail). `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost; then how each would tell a friend, the moment they would keep, where they would have left and what they wished for). Both are what simulated readers said, and are reported as that.
+`image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. One of ours with no picture yet carries a `prompt` (and a `seed` when wanted): `shelf --make` draws it first, 1280x720, one picture per worker run (`purpose: promise`: allowed before any direction exists, kept in the run, never the film's thumbnail). `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (the whole first: what the title made each reader expect and whether they got that video, whether it stayed one video to its end, how each would tell a friend, the moment they would keep, where they would have left and what they wished for; then stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost). Both are what simulated readers said, and are reported as that.
 
 `40-plans/video-NN/craft-choices.json` (the director writes it; 10 §1): `{"choices": [{"measure": "seen_again_share",
-"why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. The measures a reason
-is asked for are `pictures_per_min` (cuts a minute), `seen_again_share` (shots showing a picture seen before),
-`sound_under_voice_db` (the sound between the words) and `sound_moves_db` (how far that sound moves through the film),
-and only where the film lies outside every model. In `direction.json`, `evidence.models` (optional) names the
+"why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. A reason is asked
+for `sound_under_voice_db` (the sound between the words) and `sound_moves_db` (how far that sound moves through the
+film), and only where the film lies outside every model. `pictures_per_min` (cuts a minute) and `seen_again_share`
+(shots showing a picture seen before) are shown beside the models as facts: a reason may be written for them, and
+nothing waits for one. In `direction.json`, `evidence.models` (optional) names the
 references among `evidence.references` this film is read beside; left out, all of them are.
 
 One more measure is not the director's to answer alone: `opening_motion`. A film opens on shots that move for its

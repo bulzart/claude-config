@@ -27,7 +27,8 @@ Write one JSON object to `{{OUT}}`:
  "why": "what made you leave, or what kept you",
  "wished_for": ["what you wanted and did not get: a thing shown, a question answered, a slower passage, a laugh, a person"],
  "title_delivered": "yes | partly | no",
- "title_why": "what the title made you expect, and whether you got it"}
+ "title_why": "what the title made you expect, and whether you got it",
+ "one_video": "its high point (the stop), and whether everything after it still belonged to the same video or a stretch felt like another video starting (which stop, and why)"}
 ```
 
 One entry in `stops` for every stretch, in order; leave out `drift` and `lost` where there was none. Then stop. Read

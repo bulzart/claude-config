@@ -14,6 +14,10 @@ find matters.
 
 What the film is meant to give its viewer, as far as it is decided: {{PROMISE}}
 
+That promise is a working guess, made before you looked. You are the first to see whether the record carries it:
+say so plainly (`promise_check` below), and if the material holds a better video than the one promised, say which
+(`better_film`). Nobody is attached to the first idea.
+
 Who wants it, what they have already watched on it, and what those videos left them wanting: {{APPETITE}}
 
 ## Your hunt
@@ -85,6 +89,10 @@ One JSON object saved to `{{OUT}}`:
             "sources": [{"title": "...", "who": "author or institution", "url": "...", "read": "the page | the abstract only | a quotation of it in another source"}]}],
  "looked_for_and_not_found": ["..."],
  "leads_not_followed": ["..."],
+ "promise_check": {"carried": "what of the promised video the record really supports, at scene level",
+                   "not_carried": "what it promises that the record does not hold, or holds too thinly for a whole video",
+                   "would_need": "what the video would have to join from elsewhere, stretch or invent to deliver the promise as it stands; or 'nothing'"},
+ "better_film": "the video this material would make best, if it is not the one promised (another angle, a narrower or wider subject, a different question); or 'the one promised'",
  "best": ["the finds you would build the video on, by their first words, with a sentence each on why"]}
 ```
 

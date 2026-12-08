@@ -73,7 +73,8 @@ picture rhythm or on the sound between the words, the film does something none o
 the idea, sometimes an accident nobody chose. Decide which; then change it, or write the reason
 (`40-plans/video-NN/craft-choices.json`, 07; twelve words or more), which is shown beside the numbers at every later
 check. A range needs two measured models, and it is never a target: the models show what this audience is used to, not
-what this film must do.
+what this film must do. On picture rhythm nothing waits for the reason (2026-12-08: asked for, it was answered by
+adding pictures to move a figure); on the sound between the words the checks wait for the change or the reason.
 
 **Read what moves.** For each reference say what on screen really moves and what it gives the viewer there: footage
 of a place or a process, animation that *is* the explanation, a camera drifting over a still, a drawn build, or
@@ -93,7 +94,7 @@ what our own finished films did, read at the same moment so a habit is seen as o
 
 ## 2. From the story approach to an audiovisual treatment
 
-02 finds the *subject* (topic discovery: `subject`, what it offers this audience, its payoff and the value the film must carry) and chooses the *story*: the angle, the approaches (as many genuinely different ones as the subject allows, at least two, with the range explored in `chosen_approach.exploration`) and why one wins. The strategy's `progression` is how the subject's researched progression is told across the film's length, and each treatment shows in its samples how it makes the researched values land. The **treatment** decides how
+02 finds the *subject* (topic discovery: `subject`, what it offers this audience, its payoff and the value the film must carry) and chooses the *story*: the angle, the approaches (as many genuinely different ones as the subject allows; nothing counts them) and why one wins. The strategy's `progression` is how the subject's researched progression is told across the film's length, and each treatment shows in its samples how it makes the researched values land. The **treatment** decides how
 that story sounds and looks, as one idea. Write as many treatments of the chosen approach as genuinely differ:
 different narrators, different relationships between picture and word, different emotional temperatures. Not one
 treatment at three intensities. (The record takes two to four: the blind comparison needs two, so the second is a
@@ -184,7 +185,8 @@ No numbers decide this. Two things do:
    niche scope has its `boundary` (02), it is also asked whether each treatment is still a video about what was asked
    (for a niche: still a video of that niche); a "partly" or "no" becomes a finding. The reader also sees how each
    treatment unfolds (its movements, without your marks of where the promise is delivered) and says when it would
-   first get what the video promises and whether the middle would hold it. `review-record` seals its findings. Answer each one.
+   first get what the video promises, whether the middle would hold it and whether it stays one video to its end.
+   `review-record` seals its findings. Answer each one.
 2. **Your decision, with reasons.** Which treatment sustains the whole runtime (not the best first 30 seconds),
    fits the subject's truth and the audience's purpose, and keeps the promise the subject was chosen on (distinct from
    the references where that serves the viewer, never for its own sake); and what you take
@@ -229,7 +231,7 @@ brings no newer rule. A lock without the stamp was approved before 2026-11-24, a
 keeps its plan: the planning rules added that day reach it only as warnings that start "advisory (this direction was
 approved before the planning rules of 2026-11-24, which it need not follow): ..." in plan-check, shot-check,
 audio-check, media-check (both workers) and release-check's final review. They are: evidence from outside the locked
-niche (`evidence.borrowed`), `chosen_approach.exploration`, the comprehension classification and its grouping, the
+niche (`evidence.borrowed`), the comprehension classification and its grouping, the
 blueprint's `audience_knows`, the niche scope's `understood_as` and `boundary`, every payoff check (the candidate's
 `payoff`, the payoff value, each treatment's `carries_values` for it, `decision.carries_payoff`), a shot's
 `uncertainty_shown`, a music track's `serves`, a missing style lock, pace signals not examined, key moments not
@@ -267,7 +269,9 @@ independent readers find the same major problem, the revision between them did n
 treatment cause is answered by re-planning: revise the chosen treatment (its movements, its structure and pace, or
 another treatment) and re-lock with `--revise`, keeping what works (the voice, the strongest material, the samples
 that landed); the script and what follows it are rebuilt from the new plan and read afresh. A duration cause is a
-length decision the user approves. A kinder verdict from a later reader does not close a major problem that reader
+length decision the user approves. A premise cause (the subject does not carry the video as one story at this
+niche's size, or the film made is not the one its title promises) is answered at the premise (02, "Is this still
+the video?"): mending lines, or renaming the film after what was made, leaves the cause where it was. A kinder verdict from a later reader does not close a major problem that reader
 still names.
 
 ## 4. Beat direction: the treatment, moment by moment
@@ -377,7 +381,8 @@ every stretch pays in the same coin (fact, fact, fact), change some for a pictur
 
 **The first minute is chosen, not only written.** The opening carries the click and the first decision to stay, and
 the first one written is rarely the strongest the material allows. It is worked on early, before the whole script is
-written to follow it, and looked at again once the draft exists. Unless the way in is plainly right, write openings
+written to follow it, and looked at again once the draft exists. It starts from how this niche's best videos reward
+the click (§5, "Where the video starts from"), never from a slow build by habit. Unless the way in is plainly right, write openings
 that begin somewhere genuinely different from the same material (another moment, another person, the question
 instead of the scene, the viewer's own street instead of the past, the doing instead of the explaining), as many as
 are really different, each as
@@ -488,7 +493,8 @@ listener; one careful tone throughout is wallpaper, and `plan-check` lists a map
 thing). A calm, thoughtful beat can be the one people remember, when it is a choice. What the right delivery is
 depends on the film: a how-to wants an even, clear voice that slows for the step that goes wrong; a survival story
 wants closeness and held breath; a history can be told dry; a science film wants wonder that does not gush; a what-if
-wants a straight face. Decide it for this one.
+wants a straight face. Decide it for this one, starting from how this niche's best narrators talk (§5), not from a
+documentary read.
 
 The narrator is chosen for the treatment, per video (05, `voice-pick`): the voice that can be this narrator for this
 whole film, never one assumed for the subject or the niche. Its stability is chosen for the narrator too (steadier, or
@@ -507,6 +513,22 @@ tension, surprise, feeling, an odd point of view) and none of it is required: no
 or jokes, no mood forced where it does not belong. The research is the ground under the invention and stays in the
 workflow; the spoken words carry no citations, qualifications, jargon or disclaimers the viewer does not need, and
 an uncertainty or a line between real and imagined is said plainly, once, where it matters, in the story's voice.
+
+**The research is what the script stands on, not what it reads out** (the owner, 2026-12-08). A script is made of
+four kinds of sentence, and only the first needs a source: a claim someone could check (tied to the record, as
+always); an explanation or a reading of it; the writer's own voice (commentary, wit, an analogy, a thought
+experiment, a question, a tip, a callback, a connection the viewer will enjoy); and what is plainly imagined or
+illustrative. The last three are yours to write, true to the record and never dressed up as it: no invented events,
+quotations, findings or outcomes. A stretch that reads like a summary of research is rewritten as something that
+happens, is shown or is found out. These are things to reach for when a moment asks for one, never ingredients, and
+doing less is sometimes the better call. Judging the whole is the director's job alone: when the story already has
+enough, when the writing needs more of a person in it, when an explanation should become something shown, when the
+ending needs a better payoff. Nobody is asked to point these out.
+
+**Where the video starts from.** The register of this niche's best creators (the profile's first section, 02) is
+the starting point for the opening, the voice and the silences: how fast they reward the click, how they talk, how
+they keep moving. A slow cinematic opening, a theatrical read, long dramatic pauses, a dry reading or documentary
+exposition is a choice made for a reason this video gives, never where it starts; none of them is forbidden.
 
 - **Talk the first draft.** Before a line is written as narration, tell the film to one person who is no specialist,
   in your head, start to finish, as you would across a table ("you know the pigeons outside? Look at them properly

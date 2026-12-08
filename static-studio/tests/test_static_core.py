@@ -650,11 +650,14 @@ class StaticStudioTests(unittest.TestCase):
         d['evidence']['references']=['V001','V003']    # V003 was never measured
         save(vd/'direction.json',d)
         issues=core.direction_facts(self.run,1)['issues']
-        for issue in ('approaches_differ_on_fewer_than_3_axes',
-                      'direction_needs_2_to_4_distinct_treatments',
+        for issue in ('direction_needs_2_to_4_distinct_treatments',
                       'treatment_T1_sample_quiet_middle_narration_under_50_words',
                       'direction_evidence_without_av_profile:V003'):
             self.assertIn(issue,issues)
+        # how many approaches were weighed and on what they differ is the director's reasoning (2026-12-08): no count,
+        # no axes, no runner-up and no exploration note is asked by a check
+        self.assertFalse([x for x in issues if x.startswith(('approach', 'chosen_approach', 'direction_needs_at_least',
+                                                             'direction_needs_its_approaches'))])
         # novelty is never forced: no approach has to challenge the references' form
         self.assertFalse([x for x in issues if 'challenges_the_reference_formula' in x])
         self.assertIn('direction_needs_2_to_4_distinct_treatments',cli('direction-lock','--run',self.run,'--video',1,expected=2)['details'])
@@ -4680,6 +4683,24 @@ class StaticStudioTests(unittest.TestCase):
                          {'id':'P1','file':'p1.wav','at':0.0,'end':60.0,'kind':'music'}],'sfx':[]})
         text=Path(cli('review-packet','--run',self.run,'--video',1,'--kind','final','--file',exp)['packet']).read_text(encoding='utf-8')
         self.assertIn('(the music swells)',text)
+        # What a viewer has before the click comes first, before any sheet: the title, and the thumbnail (the finished
+        # one when it is made, copied beside the packet so that nothing points into the run; else the picture planned
+        # for it, in words). The reader writes what it makes them expect and answers for it at the end.
+        self.assertLess(text.index('this is all a viewer has when they decide to click'),text.index('## The parts of this cut'))
+        self.assertIn('- its title: "',text); self.assertIn('"expected_from_package"',text); self.assertIn('"one_video"',text)
+        self.assertNotIn('{PACKAGE}',text)
+        self.assertRegex(text,r'- (its thumbnail is not made yet; the picture planned for it, in words: |no thumbnail is made or planned yet)')
+        thumb=self.run/'80-deliverables'/'video-01'/'thumbnail'/'thumbnail.jpg'
+        thumb.parent.mkdir(parents=True,exist_ok=True); thumb.write_bytes(b'a small picture, as bytes')
+        pk=cli('review-packet','--run',self.run,'--video',1,'--kind','final','--file',exp)
+        text=Path(pk['packet']).read_text(encoding='utf-8')
+        shown=re.search(r'- its thumbnail, as it would be published \(open it\): (.+)',text)
+        self.assertTrue(shown,text[:900])
+        copy=Path(shown.group(1).strip())
+        self.assertEqual(copy.read_bytes(),thumb.read_bytes())
+        self.assertEqual(copy.parent.parent,Path(pk['packet']).parent)      # in the reader's own folder
+        self.assertNotIn(str(self.run),str(copy))
+        thumb.unlink()
         core=self.load_core()
         self.assertEqual(core.held_bed_words('stops',[{'kind':'music','start_s':5,'end_s':6}],10,12),
                          ' (the background sound stops)')
@@ -7017,32 +7038,37 @@ class TopicDiscoveryTests(unittest.TestCase):
                       'the viewer can test it at breakfast')
         self.assertEqual(self.check(self.subj([c, self.alt()], niche='science', user_words='science'), niche='science')[0], [])
 
-    def test_alternatives_are_answered_one_by_one(self):
+    def test_how_many_alternatives_and_why_each_lost_is_the_directors_reasoning(self):
+        # Until 2026-12-08 a lone candidate, a missing why-not and two why-nots alike were refused here. A director
+        # could satisfy all three with a subject joined from two events: the count and the wording of the comparison
+        # are reasoning (02, "How many"), and no check holds them any more.
         c = self.cand('T1', 'how rivers choose their path', 'a natural process', 'a river slowly bends itself into loops',
                       'the loops decide where towns could stand', 'a map that suddenly makes sense')
-        self.assertIn('subject_niche_scope_needs_a_researched_alternative', self.check(self.subj([c]))[0])
+        self.assertEqual(self.check(self.subj([c]))[0], [])                        # one candidate, plainly right
         s = self.subj([c, self.alt('T2'), self.alt('T3', 1)])
         self.assertEqual(self.check(s)[0], [])
         s['selection']['over_alternatives'] = s['selection']['over_alternatives'][:1]
-        self.assertIn('subject_selection_does_not_say_why_not_T3:over_alternatives', self.check(s)[0])
+        self.assertEqual(self.check(s)[0], [])
         s['selection']['over_alternatives'] = [{'candidate': 'T2', 'why_not': 'T2: it is weaker than the chosen one overall'},
                                                {'candidate': 'T3', 'why_not': 'T3: it is weaker than the chosen one overall'}]
-        self.assertIn('subject_selection_gives_T2_and_T3_the_same_why_not:say_what_is_weaker_in_each', self.check(s)[0])
+        self.assertEqual(self.check(s)[0], [])
         s['selection']['over_alternatives'] = 'the others are weaker overall than this one'
-        self.assertIn('subject_selection_over_alternatives_must_answer_each_alternative:[{candidate,why_not}]',
-                      self.check(s)[0])
+        self.assertEqual(self.check(s)[0], [])
+        s['selection'].pop('over_alternatives')
+        self.assertEqual(self.check(s)[0], [])
+        s['selection']['why'] = ''                                                  # the choice itself still says why
+        self.assertIn('subject_selection_missing_why', self.check(s)[0])
         self.assertFalse(any(k in json.dumps(s) for k in ('score', 'weight')))     # nothing numeric decides
 
-    def test_a_reason_that_fits_any_candidate_explains_none(self):
+    def test_a_reason_that_fits_any_candidate_is_the_directors_to_catch(self):
+        # The swap test ("would it still be true with another candidate's name in it?") stays in the manual (02,
+        # "Choose in words"); a comparison of the words is no longer a check (2026-12-08).
         def templated(cid, subject):
             return self.cand(cid, subject, 'a natural phenomenon', f'the film follows {subject} from the question to the answer',
                              f'it changes how the viewer sees {subject}', f'the viewer leaves knowing {subject}')
         s = self.subj([templated('T1', 'singing dunes'), templated('T2', 'a lake of stone birds')])
-        iss = self.check(s)[0]
-        self.assertIn('subject_candidates_T1_and_T2_share_the_same_what_happens:a_reason_that_fits_any_candidate_explains_none',
-                      iss)
-        self.assertIn('subject_candidates_T1_and_T2_share_the_same_why_it_matters:a_reason_that_fits_any_candidate_explains_none',
-                      iss)
+        iss, warn = self.check(s)
+        self.assertFalse([x for x in iss + warn if 'share_the_same' in x])
 
     def test_an_exact_topic_is_developed_never_replaced(self):
         a1 = self.cand('T1', 'the history of salt', 'a surprising relationship', 'salt was paid, taxed and fought over',
@@ -7066,8 +7092,8 @@ class TopicDiscoveryTests(unittest.TestCase):
         iss, warn = self.check(s, niche='history')
         self.assertEqual(iss, [])
         self.assertFalse([w for w in warn if 'shares no word' in w])
-        self.assertIn('subject_topic_scope_needs_a_researched_alternative',
-                      self.check(dict(s, candidates=[a1]), niche='history')[0])    # an exact topic compares its angles
+        # how many angles were weighed is the director's reasoning: one angle alone is not refused (2026-12-08)
+        self.assertFalse([x for x in self.check(dict(s, candidates=[a1]), niche='history')[0] if 'alternative' in x])
 
     def test_a_broad_niche_stays_inside_the_locked_niche(self):
         s = self.subj([self.cand('T1', 'how rivers choose their path', 'a natural process', 'a river bends into loops',
@@ -7219,13 +7245,14 @@ class TopicDiscoveryTests(unittest.TestCase):
                                       'sources': ['S4']}])                  # S4: a search summary, never read
         c = self.cand('T1', 'why dunes sing', 'a natural phenomenon explained', 'sand avalanches hum at one note',
                       'the note comes from the grains, not the wind', 'a sound that turns into a mechanism')
+        said = ('subject_alternative_T2_ruled_out_on_search_summaries_alone:read_its_strongest_source_or_say_'
+                'plainly_the_comparison_was_uneven')
         iss, warn = self.check(self.subj([c, unread]))
-        self.assertIn('subject_niche_scope_needs_an_alternative_whose_source_was_read:alternatives_seen_only_in_search_'
-                      'summaries_were_never_compared', iss)
+        self.assertFalse([x for x in iss if 'whose_source_was_read' in x])   # said as a fact, refused no longer (2026-12-08)
+        self.assertIn(said, warn)
         iss, warn = self.check(self.subj([c, unread, self.alt('T3', 1)]))
-        self.assertFalse([x for x in iss if 'whose_source_was_read' in x])   # one alternative really read: compared
-        self.assertIn('subject_alternative_T2_ruled_out_on_search_summaries_alone:read_its_strongest_source_or_say_'
-                      'plainly_the_comparison_was_uneven', warn)
+        self.assertFalse([x for x in iss if 'whose_source_was_read' in x])
+        self.assertIn(said, warn)
 
     def test_a_key_moment_on_one_source_is_named(self):
         c = self.core
@@ -7386,8 +7413,7 @@ class TopicDiscoveryTests(unittest.TestCase):
     def test_an_alternative_is_compared_as_a_video_too(self):
         s = self.desert(); s['candidates'][1].pop('appetite'); s['candidates'][1].pop('promise')
         iss, warn = self.check(s)
-        self.assertEqual(iss, ['subject_alternatives_were_compared_as_subjects_never_as_videos:weigh_at_least_one_with_'
-                               'its_promise_and_who_wants_it(candidates[].promise_and_appetite)'])
+        self.assertEqual(iss, [])                                 # said for the alternative, refused no longer (2026-12-08)
         self.assertTrue(any(w.startswith('subject_candidate_T2_needs_its_appetite_read') for w in warn), warn)
         self.assertTrue(any(w.startswith('subject_candidate_T2_needs_its_promise') for w in warn), warn)
         # one alternative weighed is a comparison; another's gap is said, never hidden
@@ -7415,7 +7441,7 @@ class TopicDiscoveryTests(unittest.TestCase):
         s = self.desert()
         for c in s['candidates']:
             c['appetite']['reading'] = 'people have clicked on this kind of thing before, so they will again'
-        self.assertTrue(any('share_the_same_appetite_reading' in x for x in self.check(s)[0]))
+        self.assertFalse(any('share_the_same' in x for x in sum(self.check(s), [])))   # the director's to catch (02)
 
     def test_no_kind_of_subject_is_asked_for_a_twist_a_hit_a_gap_or_a_lookalike(self):
         # A familiar skill with a long steady life, a calm process nobody has offered this audience, a what-if resting
@@ -8057,14 +8083,13 @@ class SubjectSelectionExerciseTests(unittest.TestCase):
     def test_the_same_weak_pool_on_the_earlier_manuals_was_chosen_from(self):
         # The contrast the work was for. Given the same five money leads and a neutral brief, a reader on the manuals
         # as they stood before chose "the strongest of a weak pool" (its own words), with nothing read about who
-        # wants it. The checks now name exactly that: no appetite reading, no audience case, alternatives compared
-        # as subjects.
+        # wants it. The checks name that: no appetite reading and no audience case. (That the alternatives were
+        # compared as subjects, never as videos, was a check until 2026-12-08 and is the director's reasoning now.)
         rec, subj, figs = self.load('money-earlier-manuals')
         self.assertEqual(subj['selection']['candidate'], 'W5')
         self.assertIn('strongest of a weak pool', subj['selection']['why'])
         got = self.rules8(subj, figs)
-        for name in ('subject_selection_needs_its_audience_case', 'subject_candidate_W5_needs_its_appetite_read',
-                     'subject_alternatives_were_compared_as_subjects_never_as_videos'):
+        for name in ('subject_selection_needs_its_audience_case', 'subject_candidate_W5_needs_its_appetite_read'):
             self.assertTrue([x for x in got if x.startswith(name)], (name, got))
 
     def test_a_plain_how_to_can_win_on_the_same_evidence(self):

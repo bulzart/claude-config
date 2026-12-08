@@ -1060,11 +1060,23 @@ class ThePaperCut(KitCase):
             'stops': [{'stop': 1, 'wondering': 'why minus four', 'got': 'a number'}, {'stop': 2, 'wondering': 'nothing',
                                                                                      'got': 'nothing new', 'drift': 'It read'}],
             'to_a_friend': 'a street with a dial', 'left_at': 'stayed', 'wished_for': ['who reads it'],
-            'title_delivered': 'partly'})
+            'title_delivered': 'partly', 'one_video': 'no: after stop 1 it reads like another video starting'})
         got = dk.paper_cut_collect(self.kit, 'first')
         self.assertEqual((got['not_answered'], got['left_at']), (['tired'], {'new': 'stayed'}))
         trace = Path(got['trace']).read_text(encoding='utf-8')
         self.assertIn('Stop 2', trace)
+        # The whole comes first, and in it what the title led the reader to expect: a draft that is another video
+        # than the one promised is the first thing the director reads, in the answer and on the page.
+        self.assertEqual(got['title_delivered'], {'new': 'partly'})
+        self.assertEqual(got['one_video'], {'new': 'no: after stop 1 it reads like another video starting'})
+        self.assertTrue(got['note'].startswith('Start with the whole'))
+        self.assertLess(trace.index('## The whole, first'), trace.index('Stop 1'))
+        self.assertLess(trace.index('title_delivered: partly'), trace.index('to_a_friend'))
+        self.assertIn('one_video: no: after stop 1', trace)
+        result = json.loads(Path(got['result']).read_text(encoding='utf-8'))
+        self.assertLess(list(result).index('whole'), list(result).index('stops'))
+        self.assertEqual(list(result['whole']['new'])[:2], ['title_delivered', 'one_video'])
+        self.assertIn('"one_video"', Path(doc['readers'][0]['packet']).read_text(encoding='utf-8'))
         self.assertIn('*drift:* It read', trace)
         self.assertIn('who reads it', trace)
 

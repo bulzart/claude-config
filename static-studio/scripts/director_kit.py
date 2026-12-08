@@ -2836,13 +2836,21 @@ def paper_cut_collect(kit, name="draft"):
                 continue
             if n in stops:
                 stops[n]["readers"][r["stance"]] = {k: s.get(k) for k in ("wondering", "got", "drift", "lost") if s.get(k)}
-        whole[r["stance"]] = {k: ans.get(k) for k in ("to_a_friend", "best_moment", "would_skip", "left_at", "why",
-                                                       "wished_for", "title_delivered", "title_why") if ans.get(k) is not None}
-    out = write_json(home / "result.json", {"name": name, "not_answered": missing, "stops": stops, "whole": whole,
+        whole[r["stance"]] = {k: ans.get(k) for k in ("title_delivered", "title_why", "one_video", "to_a_friend",
+                                                       "best_moment", "would_skip", "left_at", "why", "wished_for")
+                              if ans.get(k) is not None}
+    out = write_json(home / "result.json", {"name": name, "not_answered": missing, "whole": whole, "stops": stops,
                                             "what_this_is": "what agents given a stance said of a written draft; not an "
                                                             "audience, and nobody heard or saw anything"})
+    # The whole comes first, and in it what the title led each reader to expect: a draft that is another video than
+    # the one its title promises is the first thing to know, before any stretch is tuned (a film's two readers both
+    # answered "partly" at the foot of a long page, and the draft went on as it was).
     md = [f"# The paper cut, as its readers lived it ({name})", "",
-          "Agents given a stance, reading a written draft: evidence for the director, never an audience and never a vote.", ""]
+          "Agents given a stance, reading a written draft: evidence for the director, never an audience and never a vote.", "",
+          "## The whole, first", ""]
+    for stance, v in whole.items():
+        md += [f"**{stance}**", ""] + [f"- {k}: {json.dumps(val, ensure_ascii=False) if not isinstance(val, str) else val}"
+                                       for k, val in v.items()] + [""]
     for n in sorted(stops):
         s = stops[n]
         md += [f"## Stop {n}  ·  {int(s['start_s']) // 60:02d}:{int(s['start_s']) % 60:02d}  ·  {s['beat']}  ·  "
@@ -2850,16 +2858,17 @@ def paper_cut_collect(kit, name="draft"):
         for stance, v in s["readers"].items():
             md.append(f"- **{stance}** " + "  ".join(f"*{k}:* {v[k]}" for k in ("wondering", "got", "drift", "lost") if v.get(k)))
         md.append("")
-    md += ["## The whole", ""]
-    for stance, v in whole.items():
-        md += [f"**{stance}**", ""] + [f"- {k}: {json.dumps(val, ensure_ascii=False) if not isinstance(val, str) else val}"
-                                       for k, val in v.items()] + [""]
     (home / "trace.md").write_text("\n".join(md), encoding="utf-8", newline="")
     left = {st: v.get("left_at") for st, v in whole.items()}
-    return {"ok": True, "trace": str(home / "trace.md"), "result": str(out), "not_answered": missing, "left_at": left,
-            "note": "Read the trace down the page: where nobody was wondering anything, where two of them drifted at the "
-                    "same sentence, what they wished for. What they wished for is material to write; cure a sag at its "
-                    "cause (10 §4), and keep what they enjoyed."}
+    return {"ok": True, "trace": str(home / "trace.md"), "result": str(out), "not_answered": missing,
+            "title_delivered": {st: v.get("title_delivered") for st, v in whole.items()},
+            "one_video": {st: v.get("one_video") for st, v in whole.items()}, "left_at": left,
+            "note": "Start with the whole: what the title led each reader to expect and whether they got that video, and "
+                    "whether it stayed one video to its end. A reader who got another video than the one promised has "
+                    "found a question about the promise or the premise, not a line to mend. Then read the trace down the "
+                    "page: where nobody was wondering anything, where two of them drifted at the same sentence, what they "
+                    "wished for. What they wished for is material to write; cure a sag at its cause (10 §4), and keep "
+                    "what they enjoyed."}
 
 
 # ------------------------------------------------------------------------------------------------ the films ledger

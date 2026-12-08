@@ -497,7 +497,9 @@ MODEL_B = {'picture': {'shots': 200, 'cuts_per_min': 16.0, 'shot_length_s': {'p1
 FILM = {'picture': {'shots': 60, 'cuts_per_min': 6.0, 'shot_length_s': {'median': 9.0}, 'longest_shot_s': 30.0,
                     'same_picture_again': 18, 'moving_time_share': 0.3},
         'narration': {'pauses_per_min': 14.0, 'gap_level_rel_speech_db': {'p10': -31.0, 'median': -30.0, 'p90': -25.0}}}
-ASKED = ('pictures_per_min', 'seen_again_share', 'sound_under_voice_db', 'sound_moves_db')
+# A reason is asked for the sound between the words only. The two picture counts are shown beside the models as facts
+# and never asked (2026-12-08): asked, they worked as a quota, answered by adding pictures to move a figure.
+ASKED = ('sound_under_voice_db', 'sound_moves_db')
 WHY = ('each still is a painted map the viewer has to read, so it stands until the narration has walked the whole '
        'route across it')
 
@@ -543,21 +545,23 @@ class ModelsBesideTests(base.StaticStudioTests):
         self.assertEqual((row['sound_under_voice_db']['models'], row['sound_moves_db']['range']),
                          ({'V001': 20.0, 'V002': 25.0}, [20.0, 28.0]))
         self.assertIsNone(row['sound_moves_db']['before_export'])
-        # asked only where a viewer feels it: how long a picture stands is said, never asked
-        self.assertEqual([d['measure'] for d in f['departures'] if d['issue']], ['pictures_per_min'])
+        # the picture plan beside the models is said, never asked: how often the picture changes is the director's
+        self.assertEqual([d['measure'] for d in f['departures'] if d['issue']], [])
+        self.assertIn('pictures_per_min', [d['measure'] for d in f['departures']])
         self.assertIn('longest_picture_s', [d['measure'] for d in f['departures']])
-        res = self.check(expected=2)
-        self.assertEqual(res['issues'], self.crafts(res))
-        self.assertRegex(res['issues'][0], r'^craft_choice_pictures_per_min:0\.\d_here_every_model_is_higher_'
-                                           r'\(10_to_16\):change_it_or_say_why_in_craft-choices\.json$')
+        res = self.check()
+        self.assertTrue(res['ready'])
+        self.assertEqual(self.crafts(res), [])
+        self.assertTrue(any(w.startswith('cuts a minute (a new picture, or a return to one): 0.')
+                            and 'every model is higher (10 to 16' in w for w in res['warnings']), res['warnings'])
         self.assertEqual([r['measure'] for r in res['beside_the_models']['rows']], list(core.PICTURE_MEASURES))
         pic = res['pictures']
         self.assertEqual((pic['shots'], pic['stills'], pic['seen_again']['shots'], pic['most_shown']['times']), (5, 5, 0, 1))
         self.assertTrue(any(w.startswith('pictures: 5 still(s) in 5 shot(s) over ') and '; no picture returns; ' in w
                             for w in res['warnings']), res['warnings'])
-        # a token is not a reason; a sentence is, and it stays in sight at every check
+        # a reason may still be written; a sentence stays in sight at every check, and nothing waits for it
         save(choices, {'choices': [{'measure': 'pictures_per_min', 'why': 'slow on purpose'}]})
-        self.assertEqual(len(self.crafts(self.check(expected=2))), 1)
+        self.assertEqual(self.crafts(self.check()), [])
         save(choices, {'choices': [{'measure': 'pictures_per_min', 'why': WHY}]})
         res = self.check()
         self.assertTrue(res['ready'])
@@ -567,10 +571,11 @@ class ModelsBesideTests(base.StaticStudioTests):
         shots[3]['reuses'] = 'S1'
         shots[2]['composition'] = 'split'
         save(self.run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
-        res = self.check(expected=2)
-        self.assertEqual(self.crafts(res), ['craft_choice_seen_again_share:0.2_here_every_model_is_lower_(0_to_0.04):'
-                                            'change_it_or_say_why_in_craft-choices.json'])
+        res = self.check(expected=None)
+        self.assertEqual(self.crafts(res), [])
         said = ' | '.join(res['warnings'])
+        self.assertIn('shots that show a picture seen before (share of the shots): 0.2 here', said)
+        self.assertIn('every model is lower (0 to 0.04', said)
         self.assertIn('1 shot(s) show a picture seen before (20% of the shots, ', said)
         self.assertIn('pictures: B04 open(s) on a picture the viewer has already seen', said)
         self.assertIn('pictures: S3 set(s) two things side by side with nothing drawn on them', said)
@@ -598,13 +603,12 @@ class ModelsBesideTests(base.StaticStudioTests):
         self.assertTrue(row['before_basis'].startswith('planned: returns with nothing new drawn on them'))
         shots[3].pop('diagram_or_overlay')
         save(self.run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
-        # a direction approved before these rules hears it as advice
+        # a direction approved before these rules is asked nothing either
         lock = read(vd / 'direction-lock.json')
         save(vd / 'direction-lock.json', {**lock, 'planning_rules': 5})
         res = self.check(expected=None)
         self.assertFalse(self.crafts(res))
-        self.assertTrue(any(w.startswith('advisory (this direction was approved before planning rules it need not '
-                                         'follow): craft_choice_seen_again_share') for w in res['warnings']), res['warnings'])
+        self.assertFalse([w for w in res['warnings'] if 'craft_choice_' in w], res['warnings'])
         save(vd / 'direction-lock.json', lock)
         # the whole comparison as a page: read only, written where it is asked for
         before = {p: p.stat().st_mtime_ns for p in self.run.rglob('*') if p.is_file()}
@@ -630,7 +634,8 @@ class ModelsBesideTests(base.StaticStudioTests):
         self.assertEqual((row['sound_under_voice_db']['export'], row['sound_under_voice_db']['outside']), (30.0, 'over'))
         self.assertEqual((row['sound_moves_db']['export'], row['sound_moves_db']['outside']), (6.0, 'under'))
         self.assertEqual((row['pauses_per_min']['export'], row['pauses_per_min']['outside']), (14.0, None))
-        self.assertEqual([d['measure'] for d in f['departures'] if d['issue']], list(ASKED[1:]))
+        self.assertEqual([d['measure'] for d in f['departures'] if d['issue']], list(ASKED))
+        self.assertIn('seen_again_share', [d['measure'] for d in f['departures']])     # said, with no issue
         # the director may hold only some of the references as models; one model gives no range
         d = read(vd / 'direction.json')
         d['evidence']['models'] = ['V002', 'V099']
@@ -808,7 +813,7 @@ class ReleaseCraftTests(audit.ReleaseStateTests):
         res = self.release(out, record=False)
         self.assertTrue(res['ready'], res['issues'])
         self.assertEqual(len([w for w in res['warnings'] if w.startswith(
-            'advisory (this direction was approved before planning rules it need not follow): craft_choice_')]), 4)
+            'advisory (this direction was approved before planning rules it need not follow): craft_choice_')]), 2)
 
 
 if __name__ == '__main__':

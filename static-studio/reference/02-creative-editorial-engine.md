@@ -6,9 +6,9 @@ A video is exceptional when a stranger is glad they clicked, stays because they 
 
 Niches differ in density, humour and narrator distance, and subjects inside one niche differ again. So nothing in this manual is a recipe. **Each method below is a possibility, to be used where the subject invites it and left alone where it does not**; none is a required structure, and no check asks for one. What the result is never allowed to be: a ten-minute encyclopedia paraphrase, a documentary of fake suspense, a row of image prompts read aloud, a bare list of tips with nothing carrying it (a counted list done well is a form some audiences reward), a pitch, or a school assignment.
 
-The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows, two at least (there is no fixed number to fill): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first; explain then do vs do then explain), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). The form this audience already rewards, done better, is one of them and may be the right one: no approach is asked to break with the references (the test is "Turning the idea": better for the viewer, never different). Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): what each `changes` (perspective, scale, structure, voice, visualization; between them at least three of these), its `pitch`, its `strongest_case` and its `long_form_risk`. Then `chosen_approach` with its `runner_up` and why it lost, and its `exploration`: what range of ways to tell it was considered and why these approaches cover it. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by what its leading pull asks for ("Where the pull lies": for an inquiry, a genuine open question; for a how-to, how surely and how soon the viewer can use it; for a marvel, how much there is to look at; for a life or a place, how good the company is), and then by richness of evidence, how long it genuinely runs when told well, what it means for people, visual potential, unique viewpoint, feasibility and an ending that is earned.
+The user chooses a **niche**, not a forced title or story form. The writer has creative discretion over a *new* subject and angle inside it ("Finding the subject" below). For the chosen subject, explore the range of ways it could be told before choosing, and write down as many **substantively different** approaches as it genuinely allows (there is no number to fill, and nothing counts them): contrast perspective (insider vs bystander), scale (one decision vs whole system), structure (event chronology vs consequence-first; explain then do vs do then explain), voice (practical guide vs intimate inquiry), and visualization (diagram-led vs artifact-led). The form this audience already rewards, done better, is one of them and may be the right one: no approach is asked to break with the references (the test is "Turning the idea": better for the viewer, never different). Reject near-identical variants where only a person/date/location changed: five battles told the same way are one approach, not five. Record them in `40-plans/video-NN/direction.json` → `approaches` (10, 07): each one's `pitch`, its `strongest_case` and its `long_form_risk`. Then `chosen_approach` and its `why`: in your own words, what else was weighed and why this one is better for the viewer. Among the ways weighed is always the plain one, this subject's strongest single story told whole; an approach that needs separate events, cases or sources joined to carry the video is weighed against that one and against another subject. The comparison is the reasoning, not a score. Rank **not by mathematical virality scores** but by what its leading pull asks for ("Where the pull lies": for an inquiry, a genuine open question; for a how-to, how surely and how soon the viewer can use it; for a marvel, how much there is to look at; for a life or a place, how good the company is), and then by richness of evidence, how long it genuinely runs when told well, what it means for people, visual potential, unique viewpoint, feasibility and an ending that is earned.
 
-No title, hook or narrator performance can save a premise with only three minutes of substance. If research finds no depth, return to topic exploration *before recording*. Never add invented “facts,” pointless facts, filler, machine-gun rhetorical questions or theatrical fake stakes to reach the duration.
+No title, hook or narrator performance can save a premise with only three minutes of substance. If research finds no depth, return to topic exploration *before recording*. A premise is a working guess until the script is written ("Is this still the video?" below): the director serves the viewer, never an earlier decision. Never add invented “facts,” pointless facts, filler, machine-gun rhetorical questions or theatrical fake stakes to reach the duration.
 
 **Comprehension without simplification.** A first-time viewer should always know who matters, what is happening and why it matters, while the film keeps its complexity, wit and surprises. Confusion is a cause to find (a name never set up, too much at once, a payoff too far from its set-up, a picture that shows something else), not a reason to explain everything; a mystery the viewer wants solved is a promise, and stays (03 "What the viewer knows at each turn").
 
@@ -239,7 +239,9 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   separate scouts with different lenses find what one search does not (`templates/subject-scout-brief.md`; 00 §7):
   as many as the scope needs, at least one of them starting from the viewer's side, and none for a narrow scope or
   an exact topic. Each brief's `{{APPETITE}}` slot takes the appetite notes (or says plainly that they are not
-  written yet). Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
+  written yet), and its `{{EXPERIENCE}}` slot the first section of the niche's creative profile, word for word
+  (what a video of this niche gives its viewer, and how long these run; never a request for a composite, never
+  minutes to fill). Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
   who would want it and what shows that, and an honest word on whether the platform was really reached. Scouts that
   agree are one mind agreeing with itself: a lead is confirmed by evidence, never by a count of scouts.
 - **Research the material, not titles.** For each promising candidate (an event, a mechanism, a phenomenon, a problem
@@ -306,16 +308,25 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   user, whose decision is recorded in `runtime_decision` (`decided_by: "user"`, their words, the decision: another
   length through the lock, another angle). Never invented developments, repetition, slower speech, pauses or extra
   exposition to fill it. State the story's own size as a range, `runtime.natural_minutes: [low, high]`: how long this
-  material runs when it is told well, neither stretched nor squeezed. The length follows it: a length the story sets
-  is the chosen treatment's own (03), and a Standard or own length outside the range goes to the user before a script
-  is written to it.
+  material runs when it is told well, neither stretched nor squeezed. **It is the size of one story told whole:**
+  what would be joined to it from another event, case or source to reach a length is not part of its size.
+  **The niche's usual length is the goal, and it is met here, at the choice of subject** (the owner, 2026-12-08):
+  this niche's viewers are used to videos of about that size and depth (the profile's first section; the length
+  lock's references), so the subject to find is one whose own story carries it. One that comes up small gets deeper
+  research and a stronger telling first; still small, it gives way to a better subject. Never padding, a slower
+  voice, a second story added for size, or a needlessly short video; and a flat stretch in a subject that does
+  carry the length is a storytelling problem to solve, not a reason to cut the video short or add another story.
+  A length the story sets is the chosen treatment's own (03); a Standard or own length the chosen subject still
+  cannot reach goes to the user before a script is written to it.
 - **Can we make it?** `feasibility`: whether stills, drawings, maps, shots that move, voice and music can carry it;
   and, for anything the viewer will copy, whether it can be shown exactly (04, "Choosing the instrument").
-- **How many.** No fixed number: research until a strong decision is supported, and stop there. Leads that
-  overlap (two scouts' versions of one trouble, a subject and one of its chapters) are joined into one finalist,
-  said to be joined, and sized from their parts. An open scope (a niche,
-  a subject, an exact topic's angles) needs at least one researched alternative, because a choice with nothing to choose
-  from is the first idea that came up. Compare genuinely different alternatives, not five versions of one idea.
+- **How many.** No fixed number, and no check counts them: research until a strong decision is supported, and
+  stop there. A choice with nothing to choose from is usually the first idea that came up, so on an open scope (a
+  niche, a subject, an exact topic's angles) weigh genuinely different alternatives, not five versions of one idea,
+  and at every finalist ask whether a better subject exists. Leads that are the *same* subject seen twice (two
+  scouts' versions of one trouble, a subject and one of its chapters) are one finalist. Leads that are *different*
+  events, cases or stories stay separate finalists, each sized alone: joined, they pass any size and make a video
+  that is two.
 - **Weigh each finalist as a video, while you are still choosing.** A subject is never chosen; a video is. For each
   finalist (the scouts do part of it as they go; the director takes the look for the finalists itself, in the
   browser, which reaches the platform where web search and fetch do not; where even that fails, "When a page cannot
@@ -427,11 +438,12 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   so honestly (the checks hear that as advice there), and the plan they approve and the release sheet say it once,
   in a plain line. Turning a pool down is a result of the work. The expensive mistake is the film nobody chose.
 - **Choose in words, on the evidence.** `selection`: the candidate, `why` it is the strongest opportunity in scope, the
-  material the choice rests on (`decisive_material`), and for each alternative why not (`over_alternatives`: one entry
-  per candidate, each its own reason). Say when it was close. No scores, weights or thresholds, on either side: no
+  material the choice rests on (`decisive_material`), and what else was weighed and why it lost, in your own words
+  (`over_alternatives` holds a reason per candidate when there is one to give; nothing counts or compares the
+  entries). Say when it was close. No scores, weights or thresholds, on either side: no
   view count, multiple or share decides anything. Put every reason through
   the swap test: if it would still be true with another candidate's name in it ("it changes how the viewer sees X"), it
-  explains nothing, and the checks refuse reasons two candidates share. Signs of a shallow choice, to catch in yourself:
+  explains nothing. Signs of a shallow choice, to catch in yourself:
   the first plausible search result; fame doing the work; a reference's title repeated without further research; a
   sensational claim preferred over better-supported material; conflict or a climax assumed where the subject offers
   understanding; material that can't fill the length; an empty field read as an opening; a simulated reader's click,
@@ -443,7 +455,10 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
 - **What it will be clicked for.** The chosen finalist's promise becomes the film's working promise
   (`selection.promise`), revised freely as the film takes shape. It is what the
   treatments, the opening and the readers are held to: the script's cold reader is given the title and says by which
-  line the film's offer was clear (06).
+  line the film's offer was clear (06). It binds both ways: when the honest film is not the one the title and the
+  picture promise, the package changes or the premise does; a film is never bent to keep a title. And a package is
+  one promise: a title that reads as one event over several, or a picture that joins moments that never shared a
+  frame, promises a video that does not exist.
 - **Carry the value forward.** `value_to_carry`: the findings the film must deliver (`what`, `why_it_matters`,
   `certainty`; `rests_on`: the material ids it stands on, never said more surely than they allow; `needs_first`: the
   values the viewer must hold before it). Each is carried by a beat (`carries` in the beat map), after what it needs
@@ -457,6 +472,16 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   what each beat carries and how sure it is (the media gate), so a possibility is never drawn as a documented fact. One
   the film no longer needs (never the payoff's) goes in `dropped` with the reason. Research identifies the opportunity; the director decides
   how to realise it, and may leave out what weakens the experience, never silently.
+- **Is this still the video?** (the owner, 2026-12-08) A subject, a promise and a way of telling it are working
+  guesses, never commitments to make work. When the research is in (the hunters' `promise_check` and `better_film`)
+  and before any approach is written, ask it once, honestly: does the record carry the promised video, as one
+  story, at about the depth and size this niche's viewers are used to? What the video would have to join from
+  separate events, stretch or invent to keep its promise is the sign to look for. Then, on your own authority:
+  keep it; turn it around a stronger find; take another angle or structure; or drop it for a better subject (another
+  finalist, or a new look). Write the answer as one paragraph in `30-research/video-NN/research-notes.md`. A subject
+  the owner named exactly stays theirs: it is developed as well as it can be, and they are told what was found. A
+  pivot inside the scope the owner gave needs no approval; a change of that scope is theirs. Once is enough: this
+  is a question asked at the right moment, never a loop.
 - **When it changes.** Another subject is another film: everything follows. A new angle on the chosen subject (its own
   description) is another story: the beat map, script and shot plan follow, and the media follow them where they
   changed. A researched value that changes reaches only the beats that carry it, their lines and their shots. A
@@ -525,7 +550,8 @@ for it. Ways of getting there, to be used as the subject invites:
 - **Separate searchers find different gold** (`templates/research-hunter-brief.md`, one hunt written for each; as
   many as the subject needs; its `{{APPETITE}}` slot takes the chosen subject's appetite reading and audience case,
   so that the hunt serves the viewer the film was chosen for). What two of them return independently matters; what one of them alone found is often
-  the best thing in the film.
+  the best thing in the film. Each also returns its `promise_check` and `better_film`: they are the first to see
+  whether the record carries the promised video, and what it would have to join, stretch or invent to keep it.
 
 The story bank (`30-research/video-NN/story-bank.md`) holds the result: each find with its source, how sure it is,
 what it does to the viewer, how it could be shown, and how far down it has been taken.
@@ -598,16 +624,19 @@ Treat the title/thumbnail as the **opening contract** (the working promise writt
 
 **A film that mixes grounds is told as one thing** (the owner, 2026-12-07; a film set an imagined night on a road beside two real incidents and one test on one car, and its readers kept losing which was which, however carefully each sentence was hedged). An imagined scenario the viewer lives through, real events and measured findings can share a film, and often make the best ones. What the viewer needs is to know what the film *is* and what they are promised: a scenario they live through (the real cases are what it draws on), an investigation of something that happened (the scenario is an illustration), or real cases set side by side. Decide that early and build the film as that one thing; a disclaimer at the top does not do the work of structure. At each change of ground the viewer learns which they are on from a line the story would say anyway ("that is the made-up part; this next bit happened, in Virginia, in 2022"), in the narrator's own voice, never as a legal caveat and never on every scene: only where it matters to what the viewer takes away. Truth holds at the level of the telling, not only the sentence: a source that supports a line does not make the scene's implication true, a single case or a single test is told as one and not as the rule, and advice the film gives says plainly how far its evidence reaches. Where the boundary matters the beat map may mark each beat's ground (`reality`, `switch_line`; 07), and `plan-check` then lists a change no line announces; an ordinary film marks nothing.
 
+**Several cases in one video are one video, or they are not in it** (the owner, 2026-12-08). Ask of them what a viewer would feel: do they develop one question; does each build on the one before; do they reach a payoff together; or does the second feel like another video starting once the first has ended? A recurring figure, one voice, a motif or a matching look hold a picture together; they do not make two stories one. No number of cases is right or wrong: one story told whole, several that climb, a scenario that draws on many are all open. When they will not join, tell the strongest whole, or choose the subject that carries the video alone.
+
 ## Adaptive methodology: creative profiles and episode strategy
 
 There is no fixed formula for how-to, historical, counterfactual, or any other niche. The right creative approach depends on the specific subject, the evidence from the references, and what this particular video is trying to achieve. Discover it; don't assume it.
 
 ### Generate a creative profile per niche
 
-After the niches are discovered (01, "Discovering the niches"), generate a **creative profile** for each niche of the map. Store it as `20-analysis/creative-profiles/[niche-slug].md`. This is a diagnostic summary—not a template—covering what appears to work for that audience and format, what weaknesses the references show, and what creative territory remains unexplored.
+After the niches are discovered (01, "Discovering the niches"), generate a **creative profile** for each niche of the map. Store it as `20-analysis/creative-profiles/[niche-slug].md`. The locked niche's profile is written **before any subject is looked for** (the command's order of the creative work): its first section, below, is what every scout is given and what a subject is weighed against. This is a diagnostic summary—not a template—covering what appears to work for that audience and format, what weaknesses the references show, and what creative territory remains unexplored.
 
 Each profile should capture, with reference IDs and timestamps:
 
+- **What this niche gives its viewer** (first, a short paragraph in your own words, from the cards' `story_form` and `viewer_experience` and the cohort's own measures): what a viewer comes to live through or to get; what carries them from the first second to the last; what builds up as it goes; what makes a video of it feel complete; how much of it they are used to getting (the depth and the usual length of its videos); how the best ones reward the click in their opening, how the narrator sounds as a person, what keeps each stretch moving and what makes them a pleasure to watch. For each, **why it works** on this audience, and whether it is central to the niche or one channel's habit. This is the experience a subject is chosen to deliver and a treatment is asked to equal or better: a purpose to understand, never a script to copy, and never carried over to another niche.
 - **Audience expectations and viewing purpose:** what viewers likely arrive wanting, and whether references meet or deliberately subvert that.
 - **Storytelling mechanisms** that appear to sustain interest—curiosity development, revelation timing, emotional movement, information density (in a how-to: when the viewer is first asked to do something, how a step is shown so that it can be copied, how a caution is given). Label each `[I]` (plausible inference) unless confirmed by actual analytics `[M]`.
 - **Emotional and intellectual register:** how humor, tension, awe, curiosity, reflection, and warmth appear—and whether they feel earned or manufactured.

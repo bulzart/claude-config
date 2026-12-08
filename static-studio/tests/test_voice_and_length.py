@@ -743,6 +743,11 @@ class EstimateLengthTests(_Fixtures):
         self.assertEqual(len(thin), 1, res['issues'])
         self.assertIn('tell_the_owner_now', thin[0])
         self.assertIn('never_pad', thin[0])
+        # the niche's length is met at the subject (2026-12-08): the stop names deeper research or a better subject,
+        # and no longer offers to add story; a second story added for size is named beside padding
+        self.assertIn('a_better_subject', thin[0])
+        self.assertIn('a_second_story_added_for_size', thin[0])
+        self.assertNotIn('add_story', thin[0])
         # the owner's own words settle it: said as a fact from then on, never a refusal
         self.owner_says(vd, 'keep it this short, the story is whole')
         res = cli('plan-check', '--run', self.run, '--video', 1, expected=2)

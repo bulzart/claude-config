@@ -3666,7 +3666,6 @@ def tts_text(text, terms):
 # The code enforces the PROCESS: what has to exist, in what order, for which version, and that every reviewer
 # finding is answered. It never judges the work: whether a treatment, a script or a cut is good is decided by the
 # agents and the independent reviewers (10-creative-direction.md, 06). A passed gate means the process happened.
-APPROACH_AXES = ('perspective', 'scale', 'structure', 'voice', 'visualization')
 STRATEGY_KEYS = ('why_this_idea', 'viewer_experience', 'progression', 'fits_and_forced', 'facts_as_experience',
                  'picture_contribution', 'sound_and_breath', 'distinct_from_references')
 TREATMENT_KEYS = ('narrator', 'writing_voice', 'structure_and_pace', 'visual_language', 'sound',
@@ -3805,12 +3804,6 @@ def sample_label(samples, m):
         if isinstance(samples.get(k), dict):
             return k.replace('_', ' ')
     return m.replace('_', ' ')
-
-
-def _reason_key(text, own):
-    """A reason with the candidate's own subject words taken out: two candidates left with the same words were given
-    the same reason, and a reason that fits every candidate explains none of them."""
-    return ' '.join(t for t in re.findall(r"[a-z0-9']+", strip_tags(str(text or '')).lower()) if t not in own)
 
 
 def candidate_read_sources(c, cidx, ledger):
@@ -4499,23 +4492,19 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
     ids = [str(c.get('id') or '').strip() for c in cands]
     if not cands or len(set(ids)) != len(ids) or '' in ids:
         iss.append('subject_needs_researched_candidates_with_distinct_ids')
-    elif kind in ('niche', 'subject', 'topic') and len(cands) < 2:
-        # a choice with nothing to choose from is the first idea that came up (an exact topic compares its angles)
-        iss.append(f'subject_{kind}_scope_needs_a_researched_alternative')
     elif kind in ('niche', 'subject', 'topic'):
-        # An alternative ruled out on search summaries alone was never compared: the five exercises of 2026-11-24 read
-        # 3-5 sources for the subject they had in mind and 0-1 for the others, which then lost for being unread.
+        # How many subjects were weighed, and why each of the others lost, is the director's reasoning (02, "How
+        # many"; the command's order of the creative work): until 2026-12-08 a count, a why-not for each alternative
+        # and a test that no two reasons matched were refused here, and a director could satisfy every one of them
+        # with a subject joined from two. What stays is a fact said where it is true: an alternative ruled out on
+        # search summaries alone was never compared (the five exercises of 2026-11-24 read 3-5 sources for the subject
+        # they had in mind and 0-1 for the others, which then lost for being unread).
         sel_ = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
         chosen_id = str(sel_.get('candidate') or '').strip()
-        unread = [str(c.get('id')) for c in cands if str(c.get('id')) != chosen_id
-                  and not candidate_read_sources(c, claims_index(claims), ledger)]
-        alts_n = len([c for c in cands if str(c.get('id')) != chosen_id])
-        if alts_n and len(unread) == alts_n:
-            iss.append(f'subject_{kind}_scope_needs_an_alternative_whose_source_was_read:alternatives_seen_only_in_'
-                       'search_summaries_were_never_compared')
-        for a in unread:
-            warn.append(f'subject_alternative_{a}_ruled_out_on_search_summaries_alone:read_its_strongest_source_or_'
-                        'say_plainly_the_comparison_was_uneven')
+        for c in cands:
+            if str(c.get('id')) != chosen_id and not candidate_read_sources(c, claims_index(claims), ledger):
+                warn.append(f'subject_alternative_{c.get("id")}_ruled_out_on_search_summaries_alone:read_its_strongest_'
+                            'source_or_say_plainly_the_comparison_was_uneven')
     sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
     chosen = str(sel.get('candidate') or '').strip()
     if chosen not in ids:
@@ -4540,26 +4529,6 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
                 if weak:
                     iss.append(f'subject_choice_rests_on_{x}_whose_claims_are_not_confirmed:' + ','.join(weak) +
                                ':corroborate_them_or_rest_the_choice_on_stronger_material')
-    # every alternative is answered on its own terms, and differently from the others
-    alts = [i for i in ids if i and i != chosen]
-    oa = sel.get('over_alternatives')
-    answered = {str(x.get('candidate') or '').strip(): x for x in (oa if isinstance(oa, list) else [])
-                if isinstance(x, dict)}
-    if alts and not isinstance(oa, list):
-        iss.append('subject_selection_over_alternatives_must_answer_each_alternative:[{candidate,why_not}]')
-    why_nots, id_toks = {}, {i.lower() for i in ids if i}
-    for a in alts:
-        x = answered.get(a) or {}
-        if n_words(x.get('why_not')) < MIN_FIELD_WORDS:
-            iss.append(f'subject_selection_does_not_say_why_not_{a}:over_alternatives')
-        ca = next((c for c in cands if str(c.get('id')) == a), {})
-        key = _reason_key(x.get('why_not'), id_toks | set(re.findall(
-            r"[a-z0-9']+", f"{ca.get('subject') or ''} {ca.get('angle') or ''}".lower())))
-        if n_words(key) >= 3:
-            why_nots.setdefault(key, []).append(a)
-    for key, who in why_nots.items():
-        if len(who) > 1:
-            iss.append(f'subject_selection_gives_{"_and_".join(who)}_the_same_why_not:say_what_is_weaker_in_each')
     if kind in ('topic', 'story') and sel.get('keeps_user_scope') is not True:
         # an exact topic or story is developed, never replaced (the user's direction)
         iss.append(f'subject_exact_{kind}_must_be_kept:selection.keeps_user_scope')
@@ -4585,13 +4554,6 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
                 and ch_ap and not [x for x in ch_ap.get('looked') or [] if isinstance(x, dict) and x.get('reached') is True]):
             iss.append('subject_selection_says_none_found_but_no_look_reached:nothing_found_by_a_look_that_did_not_reach_'
                        'is_not_none:say_not_reached_and_what_was_read_instead(coverage.not_reached)')
-    if kind in ('niche', 'subject', 'topic') and alts and ch is not None:
-        # an alternative with no promise and no appetite reading was compared as a subject, never as a video
-        if not [c for c in cands if str(c.get('id')) in alts and not appetite_issues(str(c.get('id')), c, False)
-                and not selection_promise_issues(c.get('promise'))]:
-            iss.append('subject_alternatives_were_compared_as_subjects_never_as_videos:weigh_at_least_one_with_its_'
-                       'promise_and_who_wants_it(candidates[].promise_and_appetite)')
-    reasons = {}
     for c in cands:
         cid = str(c.get('id'))
         strict = cid == chosen
@@ -4621,19 +4583,6 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
         if not strict and selection_promise_issues(c.get('promise')):
             warn.append(f'subject_candidate_{cid}_needs_its_promise:the_title_and_picture_it_would_be_clicked_for_'
                         'before_it_is_compared(promise{working_title,thumbnail_idea,viewer_expects})')
-        own = set(re.findall(r"[a-z0-9']+", f"{c.get('subject') or ''} {c.get('angle') or ''}".lower()))
-        ap = c.get('appetite') if isinstance(c.get('appetite'), dict) else {}
-        for k, text in (('what_happens', c.get('what_happens')), ('why_it_matters', c.get('why_it_matters')),
-                        ('reward', c.get('reward')), ('appetite_reading', ap.get('reading')),
-                        ('why_pass', ap.get('why_pass'))):
-            key = _reason_key(text, own)
-            if n_words(key) >= 3:
-                reasons.setdefault((k, key), []).append(cid)
-    for (k, _), who in reasons.items():
-        if len(set(who)) > 1:
-            (iss if chosen in who else warn).append(
-                f'subject_candidates_{"_and_".join(sorted(set(who)))}_share_the_same_{k}:'
-                'a_reason_that_fits_any_candidate_explains_none')
     if ch is not None:
         # the chosen material carries the locked length, or the shortfall went to the user: re-selection (another
         # candidate or angle) or the user's own decision, never padding
@@ -4846,8 +4795,8 @@ def music_beat_direction(b):
 
 def direction_facts(rd, video):
     """Structure of 40-plans/video-NN/direction.json (10-creative-direction.md): evidence read from measured
-    references, at least two approaches that differ in how the story is told (with the range considered), the episode
-    strategy, two to four audiovisual treatments with sample moments, and the decision. Presence and shape only."""
+    references, the approaches that were weighed and the one chosen with its reason, the episode strategy, two to four
+    audiovisual treatments with sample moments, and the decision. Presence and shape only."""
     vd = video_dir(rd, video)
     d = read_json(vd / 'direction.json')
     out = {'issues': [], 'warnings': [], 'direction_sha256': None, 'treatments_sha256': None,
@@ -4933,31 +4882,23 @@ def direction_facts(rd, video):
         warn.append('this direction was locked before topic discovery existed (no subject research on record)')
     apps = [a for a in d.get('approaches') or [] if isinstance(a, dict)]
     ids = [str(a.get('id') or '').strip() for a in apps]
-    # As many approaches as the subject genuinely allows, two at least, differing between them on three axes or more;
-    # the director says what range was considered (a fixed five pushed padding, 2026-11-24 audit)
-    if len(apps) < 2 or len(set(ids)) != len(ids) or '' in ids:
-        iss.append('direction_needs_at_least_2_distinct_approaches')
-    axes = set()
+    # How many ways of telling it were weighed, on what they differ and which came second is the director's reasoning
+    # (02, "The approach"; the command's order of the creative work), not a form to fill: a minimum count, five fixed
+    # axes, a required runner-up and an exploration note were checked here until 2026-12-08 and read by no tool. What
+    # the tools need is the approach the film is told by, among those written down, with its reason.
+    if not apps or len(set(ids)) != len(ids) or '' in ids:
+        iss.append('direction_needs_its_approaches_with_distinct_ids')
     for a in apps:
-        aid = a.get('id')
-        changes = [str(x).strip().lower() for x in a.get('changes') or []]
-        if not changes or any(x not in APPROACH_AXES for x in changes):
-            iss.append(f'approach_{aid}_changes_must_name:' + '/'.join(APPROACH_AXES))
-        axes |= set(changes) & set(APPROACH_AXES)
         for k in ('pitch', 'strongest_case', 'long_form_risk'):
             if n_words(a.get(k)) < MIN_FIELD_WORDS:
-                iss.append(f'approach_{aid}_missing_{k}')
-    if apps and len(axes) < 3:
-        iss.append('approaches_differ_on_fewer_than_3_axes')
+                iss.append(f'approach_{a.get("id")}_missing_{k}')
     # No approach is asked to challenge the references' form (the check that did was removed on 2026-12-05): the test
     # of an idea is whether it is better for the viewer, never whether it is different (02 "Turning the idea").
     ca = d.get('chosen_approach') if isinstance(d.get('chosen_approach'), dict) else {}
-    if ca.get('id') not in ids or ca.get('runner_up') not in ids or ca.get('runner_up') == ca.get('id'):
-        iss.append('chosen_approach_and_runner_up_must_be_two_listed_approaches')
-    for k in ('why', 'why_not_runner_up', 'exploration'):
-        if n_words(ca.get(k)) < MIN_FIELD_WORDS:
-            iss.append(f'chosen_approach_missing_{k}' + (':the_range_of_ways_to_tell_it_considered_and_why_these_cover_it'
-                                                         if k == 'exploration' else ''))
+    if ca.get('id') not in ids:
+        iss.append('chosen_approach_must_be_a_listed_approach')
+    if n_words(ca.get('why')) < MIN_FIELD_WORDS:
+        iss.append('chosen_approach_missing_why')
     strat = d.get('strategy') if isinstance(d.get('strategy'), dict) else {}
     for k in STRATEGY_KEYS:
         if n_words(strat.get(k)) < MIN_FIELD_WORDS:
@@ -8314,11 +8255,14 @@ def writing_signals(lines, language='en'):
 # mix before the export, the export before its release. Measurements, never verdicts: a film may differ from every
 # model it has, and where it does on a habit a viewer feels, the director says why (craft-choices.json).
 MODEL_MEASURES = (
-    # key, what it is, digits shown, asked for its reason when the film lies outside every model
-    ('pictures_per_min', 'cuts a minute (a new picture, or a return to one)', 1, True),
+    # key, what it is, digits shown, asked for its reason when the film lies outside every model. The two picture
+    # counts are shown and never asked (2026-12-08): asked, they worked as a quota. A film at 7.8 cuts a minute
+    # beside models at 12.6 to 22.5 answered twice by adding pictures (10.4, then 10.8) before it gave the reason it
+    # had been free to give all along. How often the picture changes is the director's, read beside the models' own.
+    ('pictures_per_min', 'cuts a minute (a new picture, or a return to one)', 1, False),
     ('picture_stands_s', 'how long a picture stands, median (s)', 1, False),
     ('longest_picture_s', 'the longest a picture stands (s)', 1, False),
-    ('seen_again_share', 'shots that show a picture seen before (share of the shots)', 2, True),
+    ('seen_again_share', 'shots that show a picture seen before (share of the shots)', 2, False),
     ('moving_time_share', 'time the picture is moving (share)', 2, False),
     ('pauses_per_min', 'pauses a minute (0.3 s or more)', 1, False),
     ('long_pauses_per_min', 'pauses of 0.8 s or more a minute', 2, False),
@@ -8842,6 +8786,8 @@ def opening_motion(rows):
             break
         take = motion_seconds(m)
         through.append(str(s.get('id')))
+        if str(m.get('fill') or 'hold') == 'slow':
+            take = max(take, d)   # a take slowed to fill its shot moves for the whole shot (CLIP_FILLS)
         if take + OPENING_REST_S < d:
             moving += take
             ends = f'{s.get("id")} holds its last frame for {d - take:.1f} s after its take'
@@ -10415,8 +10361,9 @@ def plan_facts(rd, video):
         issues.append('script_forecast_misses_locked_length_by_over_8pct')
     # An estimated length (03): how long these words are likely to run, as a range, and the script's substance in
     # words beside the niche's films, which no narrator's pace changes. A script clearly under them is said to the
-    # owner now, before anything is recorded: answered by story the viewer would miss or by the owner's own words,
-    # never by padding, a slower voice or silence.
+    # owner now, before anything is recorded. The niche's length is met at the subject (02, "Its own size"): the
+    # answer is what the research has not yet mined, a stronger telling or a better subject, or the owner's own
+    # words; never padding, a slower voice, silence or a second story added for size.
     length_view = None
     if estimate and lines:
         sub = length_substance(words, lock)
@@ -10435,8 +10382,10 @@ def plan_facts(rd, video):
             if said:
                 warnings.append(msg + f' (the owner: "{said[:140]}")')
             else:
-                issues.append(msg + ':tell_the_owner_now;_then_add_story_the_viewer_would_miss,_or_record_their_own_'
-                                    'words_(craft-choices.json,_measure_length,_why,_user_words);_never_pad')
+                issues.append(msg + ':tell_the_owner_now;_the_answer_is_at_the_subject_(what_the_research_has_not_yet_'
+                                    'mined,_a_stronger_telling,_or_a_better_subject),_or_their_own_words_(craft-'
+                                    'choices.json,_measure_length,_why,_user_words);_never_padding,_a_slower_voice_or_'
+                                    'a_second_story_added_for_size')
         elif sub.get('over'):
             warnings.append(f'the script carries {sub["script_words"]} words, well over this niche\'s longest reference '
                             f'({sub["ceiling_words"]}): run the boredom pass before recording; a '
@@ -13206,7 +13155,10 @@ def timeline_facts(rd, video):
                 issues.append(f'shot_{sid}_missing_from_timeline')
             elif abs(min(seen[sid]) - float(s.get('start_s') or 0)) > 0.5:
                 issues.append(f'shot_{sid}_starts_off_its_retimed_time')
-    if lock and abs(cursor - lock['target_length_s']) > max(4, lock['target_length_s'] * lock.get('tolerance_export_pct', .025)):
+    # under an estimate the film is its narration with its decided holds (03): the edit plan's length, checked below;
+    # only a committed length is a target the timeline must meet
+    if lock and not length_is_estimate(lock) and abs(cursor - lock['target_length_s']) > max(
+            4, lock['target_length_s'] * lock.get('tolerance_export_pct', .025)):
         issues.append('timeline_misses_locked_target')
     if plan.get('edit_duration_s') and seq and abs(cursor - plan['edit_duration_s']) > 0.5:
         issues.append('timeline_end_differs_from_edit_plan')   # the project drifted from the retimed shots
@@ -18143,144 +18095,15 @@ def house_rules(rd, video):
                 '; '.join(f'{th["what"]} (never shown: {", ".join(th["avoid"])})' for th in shown) + '.')
     return out
 
-SCRIPT_BRIEF = """# Cold read: {TITLE}
+# The readers' briefs are plain text beside the other briefs (reference/templates/reader-*.md), not code: what a reader
+# is asked is edited as text. `{NAME}` is a slot _fill fills; `{{` and `}}` stand for a brace of the answer's JSON.
+def _brief_text(name):
+    return (ROOT / 'reference' / 'templates' / name).read_text(encoding='utf-8')
 
-You are a first-time viewer, not an editor. Below is the complete narration of a long-form YouTube video
-(about {MINUTES} minutes, narrated over illustrated stills). You get only the title, the words and the silences the
-writer intends, on purpose: no plan, no rationale, no earlier reader's view. Read nothing else and do not change any
-file except the one you are asked to write.
 
-Read it all the way through as someone who clicked the title. Be honest, specific and fair: say what works as
-plainly as what does not. Refer to the line ids exactly as they appear below.
+SCRIPT_BRIEF = _brief_text('reader-script-brief.md')
 
-You are reading, not hearing. Words in [square brackets] are delivery directions the narrator will be given; they are
-never spoken. Judge the personality and tone the writing implies, and the delivery the directions ask for, as
-intentions: never say how the voice sounds or whether a direction works, which only the recording can show.
-"(silence after this line: about N s in all)" is the whole silence the writer intends there, a proposal not yet fitted
-to a recording. A pause direction next to such a silence (at the end of the line, or at the start of the next one) is
-part of that same wait and never free: judge the whole wait as written, and notice where silences and pause
-directions follow one another.
-
-Think about:
-1. What the video promised, and whether it delivered.
-2. When you first got what the opening made you want (the experience, the answer or the result you came for), and
-   what came before it: which stretches gave you something on the way (a discovery, tension, a laugh, an
-   explanation that clicked, a reason to care) and which only made you wait for it. A long build is fine when it
-   rewards you, and a slow, quiet passage can be exactly right: say so. Write this in "promise". Note there too the
-   first line by which you knew what this video was going to give you ("clear_at"): the point where you could have
-   told a friend what it is and why to watch it.
-3. Would you have watched to the end? If not: the line where you would have stopped, and what would have kept you.
-   If so: the weakest stretch you sat through, and what carried you past it. (What you would do, not a score.)
-4. Where your attention dropped, and why: facts with no consequence for anyone, the same point made again, a list
-   read aloud, a sentence pattern repeating, textbook register, explaining what you had already felt, exposition
-   before you cared, background you were given before you knew why it mattered. Roughly how long each stretch felt.
-   Did the length feel earned, or did any part feel like filling?
-5. Following it by ear, the first time: who or what each thing is when it matters (a person and what they want, a
-   place, a term, a part of a machine); what has happened and what is happening now; why each new fact matters. Where did you have to stop and work something out? Where
-   did a line lean on something you were never told, or told so long before that you had lost it (at the moments
-   that matter most, did you still have the name, place or fact they rest on)? Where did too many new names, numbers
-   or places arrive at once? Where was something deliberately held back, and did that feel like a promise (you
-   wanted to know) or like being lost? Complexity you enjoyed is not a problem: say so.
-6. Where the narration suggests a cause, a prediction, a link or a certainty that its own words do not support
-   (two things connected by place or theme told as if one caused or foresaw the other).
-7. What feels formulaic: devices used so often they stop working (count them).
-8. The strongest passages, and why they work.
-9. The narrator the writing implies: personality, warmth, wit or emotion where the material invites it; or a reader
-   of facts; or someone straining for drama.
-10. Lines hard to follow by ear: number pile-ups, very long sentences, tangled grammar, jargon.
-11. The ending: does it land and answer what the opening promised; is anything after the payoff too long or too short.
-12. The intended delivery and silences: which directions serve their moment and which push the narration into
-   theatre or decoration. For each intended silence: does it feel needed, or does it delay what you want to know
-   next? Would you become impatient? Does it help the joke, the reveal or the feeling, or would the line land as well
-   going straight on? Would it make the narrator sound unnaturally slow? Would a first-time viewer understand why it
-   is there? A silence you would cut or shorten is a finding.
-13. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
-   turn, a discovery, an explanation that clicks, a joke's payoff, a solution, a feeling). Keep three judgements apart
-   for each, because they fail separately: what happened (could you retell it?); why it matters within this video (in
-   your own words, using ONLY what the narration told you: if you know why from your own knowledge and the words never
-   gave it, say so, because a first-time viewer may not know it); and whether it paid off for you. Not every video
-   needs danger, a conflict or a twist: name the reward this one offers. Something held back on purpose that you want
-   to learn later is not a failure: mark it "withheld".
-   For each, also: what would have been different if it had not happened, or had failed, and for whom, in one plain
-   sentence from the narration alone ("would_be_different"; "I could not tell" is an answer); and when the narration let
-   you know why it matters: before the moment, at the moment, only afterwards, or never ("learned_when"). That something
-   worked, failed or surprised someone is what happened: follow the consequence one step further, to what it changes
-   and for whom. Judge as a first-time viewer who knows nothing of the subject beyond these words, and who may be
-   watching in a language that is not their first: a reason carried only by an idiom, a technical word or a verdict
-   given after the fact may not reach them.
-
-Then list your findings, the most important first, each concrete enough to act on: what you noticed, what you think
-causes it (likely_cause: for example "a name nobody introduced", "no consequence for anyone", "the same point again",
-"too much at once", "waiting too long for the payoff"), and what it does to a viewer. Severity "major": a viewer would
-likely stop watching, lose the thread or stop trusting the video there (a long sag, a confusing stretch, a
-contradiction, a broken or unearned ending). "minor": polish. Report every major problem, however many there are;
-group small polish points together rather than leave out anything serious.
-
-Do not invent facts. If a fix needs a new fact, write "needs a sourced detail".
-
-Write your answer as JSON, and nothing else, to: {OUT}
-{{
-  "reviewer": "fresh cold reader",
-  "verdict": {{"promise": "...", "delivered": "...", "watched_to_end": "yes | no",
-              "would_stop_at": "<the line id where you would have stopped, or none>", "why": "..."}},
-  "promise": {{"promised": "what the opening made you want, in your words",
-              "clear_at": "the first line by which you knew what this video would give you, or never",
-              "first_delivered": "the line where you first got it, or never",
-              "waiting": [{{"lines": "{EX_RANGE}", "felt": "anticipation | delay",
-                           "why": "what this stretch gave you on the way, or why it only made you wait"}}]}},
-  "strongest": [{{"lines": "{EX_RANGE}", "why": "..."}}],
-  "developments": [{{"lines": "{EX_RANGE}", "what_happened": "...", "why_it_matters": "... (or: I could not tell)",
-                    "would_be_different": "...", "learned_when": "before | at the moment | only afterwards | never",
-                    "why_from": "the video | my own knowledge | unclear", "event": "clear | partly | unclear",
-                    "significance": "clear | partly | unclear | withheld",
-                    "reward": "landed | partly | missed | not the point here", "note": "..."}}],
-  "findings": [{{"id": "F1", "severity": "major or minor", "lines": ["{EX_LINE}"], "problem": "...",
-                 "likely_cause": "...", "viewer_impact": "...", "suggestion": "..."}}]
-}}
-Line ids: only ids that appear below, one id or a range such as "{EX_RANGE}" ("lines" may list several:
-["L003", "{EX_RANGE}"]). "waiting" lists the stretches before the first delivery, each felt one way or the other
-(it may be empty when nothing made you wait).
-
-## The narration
-"""
-
-TREATMENT_BRIEF = """# Treatment comparison (blind)
-
-Below are {K} different ways to make the same long-form YouTube video: how it sounds (the narrator and the
-writing) and how it looks (pictures, motion, sound), each shown through how it unfolds over the whole video and three
-short sample moments. The labels are
-random. You get nothing else, on purpose: read nothing else and change no file except the one you are asked to write.
-
-The video: {PREMISE}
-{LENGTH}
-
-Judge them as a viewer choosing what to watch {FOR_LONG}, not by the best first 30 seconds:
-1. Which would you most want to watch to the end, and why?
-2. For each: where it would wear thin over a long video; what feels fresh; what feels like a template, or like
-   any other video in this genre; whether the voice and the pictures feel like one idea.
-3. Which narrator would you enjoy {FOR_LONG}, and which would tire you (too flat, too theatrical,
-   too cute, too much like a lecture)?
-4. Anything in a sample that breaks the house rules.
-5. From how each one unfolds: when would you first get what this video promises, what would you get before that,
-   and would its middle hold you or leave you waiting? The samples are its best moments; the way it unfolds is the
-   rest of the video.{SIZE_Q}
-
-Findings, the most important first: each names the treatment label, severity "major" (this treatment would not
-hold a long watch, or has a serious flaw) or "minor", the problem, why it matters to a viewer, and a suggestion.
-Report every serious flaw, however many; group small points together.
-
-{HOUSE_RULES}
-
-Write your answer as JSON, and nothing else, to: {OUT}
-{{
-  "reviewer": "fresh reader",
-  "would_watch": "<the label you would most want to watch>",
-  "why": "...",
-  "per_treatment": {{"A": "...", "B": "..."}},{SIZE_JSON}
-  "findings": [{{"id": "F1", "severity": "major or minor", "treatment": "<label>", "problem": "...",
-                 "viewer_impact": "...", "suggestion": "..."}}]
-}}
-"""
+TREATMENT_BRIEF = _brief_text('reader-treatment-brief.md')
 
 # With no length fixed yet (the story sets it), the reader is told so and asked about each treatment's own size.
 TREATMENT_LENGTH_OPEN = ('Narrated over illustrated stills. Its length is not fixed yet: each treatment says below how '
@@ -18298,102 +18121,11 @@ treatment whether it is a video about that, "yes", "partly" or "no", and why, in
 "on_request": {"A": "yes: ...", "B": "partly: ..."}
 """
 
-FINAL_BRIEF = """# Final watch review: {TITLE}
-
-You review the finished video as a viewer would experience it. You cannot play it; you have its watch sheets: one
-image per minute, a frame every 5 seconds with the words spoken under it. Open every sheet in order and read them
-like a film. Then open its shot sheets: one frame of every shot in order, taken late in the shot, so a short shot
-that falls between two watch-sheet frames is seen too, and a drawing that builds while a picture stands is seen as it
-stands at the end of its shot. Below them are a few measurements per minute (facts, not verdicts). Read nothing else and change no file
-except the one you are asked to write. You cannot hear the narration or the music: judge delivery only from the words
-and the measurements, and say so; never claim how the voice sounds. A list below says where music, ambience and
-effects play in this cut and how far under the voice: use it for what the sound does and when (a long stretch with
-none, music that never changes, an effect at every turn), never for how it sounds.
-
-Judge it as it comes to you, not against a generic checklist. You are not told what any part is meant to do or make
-you feel, on purpose: that comparison is made afterwards, from your account.
-1. Part by part (the parts are listed below by time only): what did each give you, what did you feel or understand
-   there, and where did your attention drift?
-2. Where does it get visually repetitive, or the pictures stop adding anything to the words (a slideshow)?
-3. Where do picture and words not connect, or contradict each other?
-4. Where does it stop feeling like something you chose to watch (a lecture, a list read aloud, a dry report)? Where
-   does it drag or rush?
-5. Continuity breaks: a person, place, object, light or time of day that jumps without reason.
-6. The first minute and the ending.
-7. Anything on screen or in the words that breaks the house rules, however it is carried: said outright,
-   paraphrased or implied, or only shown in a picture.
-8. The held silences listed below (the voice stops; the picture stays). For each, from the words around it, the
-   shot on screen and its length: would it feel like a moment worth the wait, or dead air? Would you become
-   impatient there? Does it help the line before it land, or delay what comes next? You cannot hear it or see motion
-   inside a shot, so say what you can judge and what you cannot. A silence you would cut or shorten is a finding.
-9. Following it as a first-time viewer: at each turn, do you know who and what matters, and why? Where does a
-   picture show a different person, place or thing than the words name? Where is a jump in place or time unclear?
-   Where did you need something the video gave too briefly, or so long before that you had lost it?
-10. What you are meant to read on screen (names, numbers, labels on maps or drawings): could you read it at this
-   size, and was it there long enough? Do the captions cover it or compete with it?
-11. Drawings and movement: where they make a relationship, a change or a direction clear, and where they only
-   decorate. And the other way round: where the words state a comparison, a quantity, an order, a route or how
-   something works while the picture only stands there, so the viewer is told and never shown. Where a real,
-   recognisable thing is on screen (a maker's product, a mark, a map, a document): does it look like the real one as
-   far as you know it, and is any lettering on it garbled or invented?
-12. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
-   turn, a discovery, an explanation that clicks, a joke's payoff, a solution, a feeling). Keep three judgements apart
-   for each, because they fail separately: what happened (could you retell it?); why it matters within this video (in
-   your own words, using ONLY what the video's words and pictures gave you: if you know why from your own knowledge and
-   the video never gave it, say so, because a first-time viewer may not know it); and whether it paid off. Not every
-   video needs danger, a conflict or a twist: name the reward this one offers. Something held back on purpose that you
-   want to learn later is not a failure: mark it "withheld".
-   For each, also: what would have been different if it had not happened, or had failed, and for whom, in one plain
-   sentence from the video alone ("would_be_different"; "I could not tell" is an answer); and when the video let you know
-   why it matters: before the moment, at the moment, only afterwards, or never ("learned_when"). That something worked, failed
-   or surprised someone is what happened: follow the consequence one step further, to what it changes and for whom.
-   Judge as a first-time viewer who knows nothing of the subject beyond this video, and who may be watching in a
-   language that is not their first: a reason carried only by an idiom, a technical word or a verdict given after the
-   fact may not reach them.
-13. Would you have watched to the end? If not: the moment you would have left, and what would have kept you. If so:
-   the weakest stretch you sat through, and what carried you past it. (What you would do, not a score.)
-
-Findings, the most important first, each with "at" as "mm:ss-mm:ss" (a problem that recurs: several, comma-
-separated), severity "major" (a viewer would likely leave, get lost or stop trusting it there) or "minor", the problem, what you think causes it (likely_cause: for
-example "the picture repeats the words", "no new information for a minute", "too much on screen to read", "a name
-with no face"), why it matters to a viewer, and a suggestion. Report every major problem, however many there are;
-group small polish points together rather than leave out anything serious.
-
-{HOUSE_RULES}
-
-Write your answer as JSON, and nothing else, to: {OUT}
-{{
-  "reviewer": "fresh final reviewer",
-  "verdict": {{"delivered": "what the video promised early on, in your words, and whether it kept it",
-                "watched_to_end": "yes | no", "would_stop_at": "<mm:ss where you would have left, or none>",
-                "why": "..."}},
-  "developments": [{{"at": "mm:ss-mm:ss", "what_happened": "...", "why_it_matters": "... (or: I could not tell)",
-                    "would_be_different": "...", "learned_when": "before | at the moment | only afterwards | never",
-                    "why_from": "the video | my own knowledge | unclear", "event": "clear | partly | unclear",
-                    "significance": "clear | partly | unclear | withheld",
-                    "reward": "landed | partly | missed | not the point here", "note": "..."}}],
-  "findings": [{{"id": "F1", "severity": "major or minor", "at": "mm:ss-mm:ss", "problem": "...",
-                 "likely_cause": "...", "viewer_impact": "...", "suggestion": "..."}}]
-}}
-"""
+FINAL_BRIEF = _brief_text('reader-final-brief.md')
 
 
 # Added to the final packet only when the cut has shots that move (a production of stills gets the brief as it was).
-FINAL_MOTION = """
-## Shots that move in this cut (motion sheets)
-Some shots here are moving pictures, not stills. You still cannot play them: each has a motion sheet, with the frames of
-the shot in order, twice a second, and what was measured on it (how much of it moves, whether it has come to rest by
-its end, where in the frame it changed). Open each. For each one: does the movement show something the words need you
-to see happen, or would a still have told you the same? Does anything change that should not (a face, a hand, the
-lines of a building, the drawing style itself)? Does the shot stop in the middle of a move? Does the still before or
-after it look poorer beside it? A moving shot that adds nothing, or that looks wrong, is a finding like any other. You
-cannot judge how smooth it is from a sheet: say so.
-
-The opening is a case of its own: this film is meant to move from its first frame. Look at the shots of its first
-fifteen seconds beside the first words. Do they show what those words are about, happening, so that a stranger who has
-not yet decided to stay is given something to watch? Or is it movement placed in front of the film (a mood, a
-landscape, a slow drift) while the words do the work alone? Say which, and what you would have wanted to see.
-"""
+FINAL_MOTION = _brief_text('reader-final-motion.md')
 
 
 def _fill(template, **kw):
@@ -18566,7 +18298,23 @@ def cmd_review_packet(args):
             b = str(s.get('beat_id'))
             lo, hi = spans.get(b, (s['start_s'], s['end_s']))
             spans[b] = (min(lo, s['start_s']), max(hi, s['end_s']))
-        text = _fill(FINAL_BRIEF, TITLE=title, HOUSE_RULES=HOUSE_RULES, OUT=out_path)
+        # What a viewer has before the click is shown first: the title and the thumbnail (the finished one when it is
+        # made, else the picture the promise describes, in words). The reader writes what it makes them expect before
+        # opening a sheet and says at the end whether they got it, so a package that promises another video than the
+        # one that was made is seen by someone who never saw the plan. The file is copied beside the packet; no path
+        # inside the run is named.
+        thumb = rd / '80-deliverables' / f'video-{n:02d}' / 'thumbnail' / 'thumbnail.jpg'
+        idea = str(selection_promise(read_json(vd / 'direction.json')).get('thumbnail_idea') or '').strip()
+        if thumb.is_file():
+            (iso / 'package').mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(thumb, iso / 'package' / thumb.name)
+            picture = f'its thumbnail, as it would be published (open it): {iso / "package" / thumb.name}'
+        elif idea:
+            picture = f'its thumbnail is not made yet; the picture planned for it, in words: {idea}'
+        else:
+            picture = 'no thumbnail is made or planned yet: go by the title alone, and say so'
+        text = _fill(FINAL_BRIEF, TITLE=title, PACKAGE=f'- its title: "{title}"\n- {picture}', HOUSE_RULES=HOUSE_RULES,
+                     OUT=out_path)
         # The parts by time only: what each is meant to do stays with the director, who compares the reader's account
         # with each beat's experience when answering (brief #5, 14.1: no rationale before the reader's own judgement)
         text += '\n## The parts of this cut (by time only)\n'
@@ -18775,40 +18523,7 @@ OPENING_STANCES = (
     'You clicked half by accident while doing something else, and you will leave at the first dull moment.')
 OPENING_KEPT_LOOK = 0.5    # under this share of the chosen opening's words in the script's first lines: a place to look
 
-OPENING_BRIEF = """# First impressions (blind)
-
-{STANCE}
-
-Nothing below is finished: these are plans on paper for a video narrated over illustrated stills. You get nothing
-else, on purpose: read nothing else and change no file except the one you are asked to write. Answer as you would
-act, not as a critic would write.
-{SHELF}
-## The opening
-
-Below are {K} ways the SAME video could begin: about its first minute, as the words you would hear and what you would
-see. Everything after it would be the same video. The labels are random.
-
-For each one:
-- what it makes you want to know or see next, in your own words ("nothing" is an answer);
-- where, if anywhere, your attention would slip, and why;
-- what you now think the video is, and what it will give you;
-- whether it sounds like every other video of its kind, or like this one only.
-
-Then: which one you would keep watching, and why; and what in the others you would not want to lose.
-
-{HOUSE_RULES} List anything that breaks them in "flags".
-
-Write your answer as JSON, and nothing else, to: {OUT}
-{{
-  "reviewer": "fresh reader",{SHELF_JSON}
-  "openings": {{"A": {{"wants_to_know": "...", "slips_at": "... (or: nowhere)", "thinks_it_is": "...",
-                      "like_every_other": "yes | partly | no, and why"}}{MORE_OPENINGS}}},
-  "keep_watching": "<the label you would keep watching>",
-  "why": "...",
-  "keep_from_others": "...",
-  "flags": []
-}}
-"""
+OPENING_BRIEF = _brief_text('reader-opening-brief.md')
 
 OPENING_SHELF = """
 ## The shelf

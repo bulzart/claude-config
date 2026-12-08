@@ -68,6 +68,19 @@ fascinating and clear for this viewer, and nothing because a format expects it. 
 talking to someone, never a researcher presenting findings: the research stays underneath, and the words carry no
 citations, caveats or jargon the viewer does not need.
 
+**The research is what you stand on, not what you read out.** Only a checkable claim needs the record behind it.
+Explaining it, and everything of your own (a joke, an analogy, a thought experiment, a question, a tip, a callback, a
+connection the viewer will enjoy, a scene plainly imagined), is yours to write: true to the record, never dressed up
+as it. No invented events, quotations, findings or outcomes. These are things to reach for when a moment asks for
+one, never ingredients to include, and sometimes less is better. Begin from how this niche's best creators sound and
+move (the profile above): a slow cinematic opening, a theatrical read, long dramatic pauses or documentary exposition
+is a choice you make for a reason this subject gives, never where you start.
+
+**One video.** If your telling uses more than one case, event or example, they have to be one video: one question
+running through them, each building on the one before, a payoff they reach together. A shared narrator, a recurring
+figure or a matching look holds the picture together; it does not make two stories one. If they will not join, tell
+the strongest one whole and say what you left out.
+
 What these videos never contain (the owner's rules, manual 02): no holiday, religious or superstitious narrative
 devices; nothing indecent, gory or distressing (nobody shown dead or injured, no nudity, no children or anyone who
 looks like one in the pictures); a sensitive subject is told without graphic detail.
