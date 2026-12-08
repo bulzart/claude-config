@@ -4883,7 +4883,7 @@ def direction_facts(rd, video):
     apps = [a for a in d.get('approaches') or [] if isinstance(a, dict)]
     ids = [str(a.get('id') or '').strip() for a in apps]
     # How many ways of telling it were weighed, on what they differ and which came second is the director's reasoning
-    # (02, "The approach"; the command's order of the creative work), not a form to fill: a minimum count, five fixed
+    # (02, "Turning the idea"; the command's order of the creative work), not a form to fill: a minimum count, five fixed
     # axes, a required runner-up and an exploration note were checked here until 2026-12-08 and read by no tool. What
     # the tools need is the approach the film is told by, among those written down, with its reason.
     if not apps or len(set(ids)) != len(ids) or '' in ids:
