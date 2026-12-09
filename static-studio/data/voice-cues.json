@@ -1649,6 +1649,273 @@
           "date": "2026-12-09"
         }
       ]
+    },
+    "cjVigY5qzO86Huf0OWal|eleven_v4|0.5|0.75": {
+      "voice_id": "cjVigY5qzO86Huf0OWal",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "cues": {
+        "[quietly]": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "preferred_with",
+              "take": "count-delivery:Q1",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_with",
+                "words": "keep B",
+                "date": "2026-12-09",
+                "trial": "count-delivery",
+                "question": "Q1",
+                "the_take_with_the_cue": "B"
+              }
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "C1: Four thousand, seven hundred and seventy-three Greeks.",
+              "where": "the start of its line",
+              "result": "no_clear_change",
+              "moved": "level -1.95 dB; pace -19 %; line +0.5 s; silence before it +0.08 s against the same line without the cue",
+              "take": "count-delivery:C1-W",
+              "source": "narration-trial",
+              "changed": true,
+              "note": "one take each; beyond what two takes of one request differ by: pace, length"
+            }
+          ]
+        },
+        "[pause]": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "where": "the start of its line",
+              "result": "heard_the_same",
+              "take": "count-delivery:Q2",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "same",
+                "words": "keep same",
+                "date": "2026-12-09",
+                "trial": "count-delivery",
+                "question": "Q2",
+                "the_take_with_the_cue": "B"
+              }
+            }
+          ]
+        }
+      },
+      "listening": [
+        {
+          "question": "Q3",
+          "said": "keep B",
+          "outcome": "kept",
+          "kept": "B",
+          "moment": "the count (L099-L100)",
+          "takes": {
+            "A": {
+              "take": "C1-W",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "C1-X",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "one request sent twice",
+          "trial": "count-delivery",
+          "who": "the owner",
+          "date": "2026-12-09"
+        },
+        {
+          "question": "QR",
+          "said": "keep same",
+          "outcome": "same",
+          "moment": "the count (L099-L100)",
+          "takes": {
+            "A": {
+              "take": "C1-W",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "C1-W2",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "one request sent twice",
+          "trial": "count-delivery",
+          "who": "the owner",
+          "date": "2026-12-09"
+        }
+      ],
+      "pause_techniques": {
+        "full stop": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-W",
+              "join": 1,
+              "after": "and added them up.",
+              "gap_s": 0.54,
+              "basis": "audio",
+              "full_stop_here_s": 0.58,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-W2",
+              "join": 1,
+              "after": "and added them up.",
+              "gap_s": 0.58,
+              "basis": "audio",
+              "full_stop_here_s": 0.58,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-N",
+              "join": 1,
+              "after": "and added them up.",
+              "gap_s": 0.62,
+              "basis": "audio",
+              "full_stop_here_s": 0.58,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C2-W",
+              "join": 1,
+              "after": "and added them up.",
+              "gap_s": 0.52,
+              "basis": "audio",
+              "full_stop_here_s": 0.58,
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-X",
+              "join": 1,
+              "after": "and added them up.",
+              "gap_s": 0.64,
+              "basis": "audio",
+              "full_stop_here_s": 0.58,
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "line break": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-W",
+              "join": 2,
+              "after": "wall, by his reckoning.",
+              "gap_s": 0.56,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-W2",
+              "join": 2,
+              "after": "wall, by his reckoning.",
+              "gap_s": 0.49,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-N",
+              "join": 2,
+              "after": "wall, by his reckoning.",
+              "gap_s": 0.48,
+              "basis": "audio",
+              "source": "narration-trial"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C1-X",
+              "join": 2,
+              "after": "wall, by his reckoning.",
+              "gap_s": 0.59,
+              "basis": "audio",
+              "source": "narration-trial"
+            }
+          ]
+        },
+        "[pause] at the start of a new line": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "take": "count-delivery:C2-W",
+              "join": 2,
+              "after": "wall, by his reckoning.",
+              "gap_s": 0.72,
+              "basis": "audio",
+              "source": "narration-trial"
+            }
+          ]
+        }
+      }
     }
   },
   "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
