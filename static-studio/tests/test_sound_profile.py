@@ -183,6 +183,25 @@ class PlantedSoundTests(unittest.TestCase):
         self.assertEqual(self.res['mastering']['format']['stereo']['lr_correlation'], 1.0)
         self.assertEqual(self.res['mastering']['format']['codec'], 'aac')
 
+    def test_the_models_own_sound_where_the_mix_is_silent_is_not_read_as_music(self):
+        # 2026-12-09: Demucs wrote noise into the music stem at about 33 dB under the voice through 3 s of digital
+        # silence; read as it stood, that was music playing alone and no silent pause anywhere
+        voc, mus = planted()
+        rng = np.random.default_rng(3)
+        a, b = int(25.0 * SR), int(28.0 * SR)
+        art = mus.copy()
+        art[a:b] += rng.standard_normal(b - a) * (VOICE_A / math.sqrt(2)) * 10 ** (-33 / 20)
+        with tempfile.TemporaryDirectory() as d:
+            m = stl.scan(write(Path(d) / 'music.wav', art))
+        scans = {**self.scans, 'music': m, 'other': m}
+        r = stl.measure(self.mix, scans, WORDS, DUR, ebu=EBU)
+        self.assertEqual(r['music_alone']['count'], 1)                       # 10-15 s only
+        self.assertEqual(r['silences']['silent_stretches'], 1)
+        self.assertEqual(r['silences']['pauses']['silent']['count'], 1)
+        floor = r['narration']['pause_floor_rel_voice_db']['in_pauses_with_no_music']
+        self.assertEqual(floor['pauses'], 1)
+        self.assertAlmostEqual(floor['median'], -50.0, delta=1.0)              # the planted room
+
     def test_no_words_measures_nothing_relative_to_the_voice(self):
         r = stl.measure(self.mix, self.scans, [], DUR, ebu=EBU)
         self.assertIn('no Whisper words', r['note'])

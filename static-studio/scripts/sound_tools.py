@@ -30,7 +30,7 @@ import math
 
 import numpy as np
 
-METHOD_VERSION = 'sound-profile-1'
+METHOD_VERSION = 'sound-profile-2'
 HOP_S = 0.05                 # one envelope value per 50 ms
 BLOCK_S = 30.0               # a WAV is read 30 s at a time
 NFFT = 8192                  # the spectrum: Hann-windowed frames of 8192 samples, no overlap, averaged
@@ -50,6 +50,11 @@ PAUSE_CLASS_MIN_S = 0.5      # the pauses sorted into silent / music under / oth
 NEAR_FULL_SCALE = 0.98       # a sample at or above this (absolute) counts as near full scale
 CLIP_RUN = 3                 # three or more consecutive near-full-scale samples in one channel: a clipped run
 FLOOR_DB = -120.0
+# A stem's 50 ms level is capped at the mix's plus this. Measured 2026-12-09 (a real narration and two real music
+# tracks mixed at 10 to 30 LU apart): the true separate tracks rose above the mix in 0.1% of frames or fewer, by 3.9 dB
+# at most; Demucs's music stem rose above it in up to 17% of the frames, by up to 40 dB, and wrote -55 to -80 dBFS
+# of its own sound into 3 s of digital silence, which read as music playing alone and hid every silent pause.
+STEM_OVER_MIX_DB = 3.0
 MIX_BANDS = (('sub', 20, 60), ('low', 60, 250), ('low_mid', 250, 2000), ('presence', 2000, 5000),
              ('air', 5000, 12000))
 VOICE_BANDS = (('rumble', 20, 120), ('body', 120, 500), ('presence', 2000, 5000), ('sibilance', 5000, 9000))
@@ -58,10 +63,20 @@ MAX_MOVES = 300
 
 LIMITS = [
     'The stems are a model\'s separation (torchaudio Hybrid Demucs, HDEMUCS_HIGH_MUSDB_PLUS), not the original tracks. '
-    'Measured on this PC (2026-12-04): about -41 dB of the voice leaks into the music stems, so music "under speech" '
-    'can read no lower than about 40 dB under the voice even where there is none; in the pauses there is no leak.',
-    'A music bed under talk reads 4 to 9 dB too low (the model gives part of it to the voice); under talk a bed is '
-    'measurable from about 28 dB below the voice. A bed in the pauses reads true.',
+    'Measured on this PC with two voices (2026-12-04, 2026-12-09): 33 to 41 dB under the voice leaks into the music '
+    'stems, so music "under speech" reads no lower than about 30 to 40 dB under the voice even where there is none.',
+    'Checked against the truth (2026-12-09: a real narration and two real tracks, one pulsing and one held, mixed 10 '
+    'to 30 LU apart): music_lu_under_voice came within 1 LU (the pulse) and 2 LU (the held chord) from 10 to 25 LU '
+    'under, and read 1 to 1.5 LU too loud at 30; the music in the pauses within 2.5 dB down to 25 dB under the voice '
+    'and 3 at 30; the music under the words, by 15 s windows, within about 3 dB (a bed under talk read 4 to 9 dB low '
+    'in the test of 2026-12-04), and 4 dB too loud at 30 where the voice\'s leak adds; the ladder\'s shares within '
+    'about 0.05 (0.1 at 30 dB under); music alone within 0.5 s from 10 to 20 LU under and about 2 s too long at 25 '
+    'to 30; the silent pauses within one; the whole video\'s loudness and the voice\'s loudness, tone and evenness '
+    'within 0.1. The dB readings are medians of 50 ms frames: a pulse reads about 6 dB further under the voice than '
+    'its loudness says, a held chord about 1 dB.',
+    'The model writes faint sound of its own where the mix is quiet or silent: each stem\'s 50 ms level is capped at '
+    'the mix\'s plus 3 dB (STEM_OVER_MIX_DB), which the true tracks never pass. The voice\'s floor in its pauses '
+    'holds some of the music: only pauses with no music read the room.',
     'Sung voices land in the vocals stem with the narrator; a stretch with no Whisper words and a loud vocals stem is '
     'singing, an untranscribed voice, or a voice clip.',
     'Sound effects, risers and impacts land in "other" or "drums": this tells instruments from the voice, not music '
@@ -233,10 +248,15 @@ def measure(mix, stems, words, duration_s, ebu=None, fmt=None, checks=None):
     ebu = ebu or {}
     hop = float(mix['hop_s'])
     n = min([len(mix['env_db'])] + [len(stems[k]['env_db']) for k in STEMS if k in stems])
-    voc, mus = stems['vocals']['env_db'][:n], stems['music']['env_db'][:n]
+    # a part of the sound is never louder than the whole beyond what two parts cancelling allow: each stem's 50 ms
+    # level is capped at the mix's plus STEM_OVER_MIX_DB, which removes what the model writes of its own where the
+    # mix is quiet or silent (measured 2026-12-09, see STEM_OVER_MIX_DB)
+    cap = mix['env_db'][:n] + STEM_OVER_MIX_DB
+    env = {k: np.minimum(stems[k]['env_db'][:n], cap) for k in STEMS if k in stems}
+    voc, mus = env['vocals'], env['music']
     sp = speech_mask(n, hop, words)
     vm = _med(voc[sp]) if sp.any() else None
-    rel = {k: stems[k]['env_db'][:n] - vm for k in STEMS if k in stems} if vm is not None else {}
+    rel = {k: env[k] - vm for k in env} if vm is not None else {}
     dur = float(duration_s or n * hop)
 
     def lufs(name, key='integrated_lufs'):
@@ -426,11 +446,13 @@ def measure(mix, stems, words, duration_s, ebu=None, fmt=None, checks=None):
         s_ = _sl(float(w['start_s']), float(w['end_s']), hop, n)
         if s_.stop > s_.start:
             wl.append(_db(float(np.power(10.0, voc[s_] / 10.0).mean())))
-    gaps = []
+    gaps, bare = [], []
     for g0, g1 in word_gaps(words):
         s_ = _sl(g0 + GAP_TRIM_S, g1 - GAP_TRIM_S, hop, n)
         if s_.stop > s_.start:
             gaps.append(_med(rel['vocals'][s_]))
+            if _med(rel['music'][s_]) <= SILENT_DB:
+                bare.append(gaps[-1])               # no music under this pause to leak into the vocals stem
     thirds = []
     for i in range(3):
         s_ = _sl(dur * i / 3, dur * (i + 1) / 3 + hop, hop, n)
@@ -452,7 +474,11 @@ def measure(mix, stems, words, duration_s, ebu=None, fmt=None, checks=None):
                                                           if wl else None, 'words': len(wl)}},
         'tonal_balance_rel_db': vs.get('bands_rel_db'),
         'pause_floor_rel_voice_db': {'p10': _r(_pct(gaps, .1)), 'median': _r(_med(gaps)), 'p90': _r(_pct(gaps, .9)),
-                                     'pauses': len(gaps)},
+                                     'pauses': len(gaps),
+                                     'in_pauses_with_no_music': {'median': _r(_med(bare)), 'pauses': len(bare)},
+                                     'reads': 'all pauses include the music that leaked into the vocals stem (with '
+                                              'music under them it read 45 to 53 dB under the voice where the room '
+                                              'was 60 under, 2026-12-09); the pauses with no music read the room'},
         'level_across_windows_rel_db': {'p10': _r(_pct(wv, .1)), 'median': _r(_med(wv)), 'p90': _r(_pct(wv, .9))},
         'level_by_third_rel_db': thirds,
         'voice_to_music_across_windows_db': {'p10': _r(_pct(vtm, .1)), 'median': _r(_med(vtm)),
