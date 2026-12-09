@@ -1141,6 +1141,7 @@ def ref_evidence_row(rd, st, vid, row, card, av, review):
                     'restricted_n': sum(1 for x in segs if x.get('action') == 'restrict_visuals'),
                     'story_without_exclusions': swe.get('status') if isinstance(swe, dict) else swe,
                     'reviewed': bool(review)},
+        'sound': read_json(ref_sound_path(rd, vid)).get('summary') or {},
         'measured': bool(s)}
 
 
@@ -1168,6 +1169,12 @@ def evidence_markdown(rows, missing):
                 f'while speaking · pitch range {num(nar.get("pitch_range_st"), " st")} · longest pause '
                 f'{num(nar.get("longest_pause_s"), " s")} · pauses of 0.8 s+ {num(nar.get("pauses_0_8s_plus_per_min"))}'
                 f'/min · level in the gaps {num(nar.get("gap_level_db"), " dB")}',
+                *([f'- **Sound:** {num(snd.get("integrated_lufs"), " LUFS")} (true peak {num(snd.get("true_peak_dbtp"), " dBTP")}, '
+                   f'range {num(snd.get("loudness_range_lu"), " LU")}) · voice {num(snd.get("narration_lufs"), " LUFS")} · '
+                   f'music {num(snd.get("music_lu_under_voice"), " LU")} under the voice · music within 30 dB of the '
+                   f'voice {num(snd.get("music_within_30_db_share"))} of the runtime · music with no words '
+                   f'{num(snd.get("music_alone_s"), " s")} · music moves {num(snd.get("music_moves_per_min"))}/min'
+                   ] if (snd := r.get('sound') or {}) else []),
                 f'- **Runtime and pace:** {rt["duration_s"]} s ({"long-form" if rt["longform"] else "under the long-form floor"})'
                 f' · {num(rt.get("words"))} words · rate p10-p90 {num(rt["rate_p10_p90_wpm"][0])}-'
                 f'{num(rt["rate_p10_p90_wpm"][1])} wpm',
@@ -11908,23 +11915,53 @@ def hold_process_lock(lockf, label):
     return release
 
 
-def loudness_stats(path, af=None):
+def loudness_stats(path, af=None, timeout=180):
     """Integrated loudness (LUFS), loudness range (LU) and true peak (dBTP) of one file, by ffmpeg's EBU R128 meter
     (local, free); af: a filter the sound goes through first (a bed's low cut). Never raises: {'error': ...} when it
     can't be read."""
     try:
         cp = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-vn', '-af',
                              (f'{af},' if af else '') + 'ebur128=peak=true', '-f', 'null', '-'],
-                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {'error': f'{type(exc).__name__}: {str(exc)[:120]}'}
-    tail = (cp.stderr or '').rsplit('Summary:', 1)[-1]
+    return _ebur128_summary(cp.stderr)
+
+
+def _ebur128_summary(stderr):
+    tail = (stderr or '').rsplit('Summary:', 1)[-1]
 
     def num(rx):
         m = re.search(rx, tail)
         return float(m.group(1)) if m else None
     return {'integrated_lufs': num(r'I:\s*(-?[\d.]+|-inf)\s*LUFS'), 'loudness_range_lu': num(r'LRA:\s*(-?[\d.]+)\s*LU'),
             'true_peak_dbtp': num(r'Peak:\s*(-?[\d.]+|-inf)\s*dBFS')}
+
+
+_EBU_FRAME = re.compile(r'\bt:\s*([\d.]+)\s+TARGET:.*?\bS:\s*(-?[\d.]+|-inf)')
+
+
+def loudness_over_time(inputs, timeout=900):
+    """The same EBU R128 meter as loudness_stats, with its frame log: integrated, range and true peak, and
+    'short_term' [(t, LUFS)], the 3 s short-term loudness every 0.1 s. inputs: one file, or several files that are
+    added together first (amix, no level change: a reference's stems added back). Never raises: {'error': ...}."""
+    files = [inputs] if isinstance(inputs, (str, Path)) else list(inputs)
+    cmd = ['ffmpeg', '-hide_banner', '-nostats', '-v', 'verbose']
+    for f in files:
+        cmd += ['-i', str(f)]
+    meter = 'ebur128=peak=true:framelog=verbose'
+    if len(files) == 1:
+        cmd += ['-vn', '-af', meter]
+    else:
+        cmd += ['-filter_complex', ''.join(f'[{i}:a]' for i in range(len(files)))
+                + f'amix=inputs={len(files)}:normalize=0:duration=longest,{meter}']
+    try:
+        cp = subprocess.run(cmd + ['-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8',
+                            errors='replace', timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {'error': f'{type(exc).__name__}: {str(exc)[:120]}'}
+    st = [(float(t), float(s)) for t, s in _EBU_FRAME.findall(cp.stderr or '')]
+    return {**_ebur128_summary(cp.stderr), 'short_term': st}
 
 
 def trial_measure(rec, passage, pron_terms, language, args):
@@ -17831,6 +17868,177 @@ def export_av_path(rd, video, fingerprint):
     return rd / '70-edit' / f'video-{int(video):02d}' / 'av' / f"export-{fingerprint.split(':')[0][:10]}.json"
 
 
+STEMS_PYTHON = os.environ.get('AWL_STEMS_PYTHON') or r'C:\Users\Bulzart\Documents\AI\tools\acestep_python.cmd'
+
+
+def ref_sound_path(rd, vid):
+    return rd / '20-analysis' / 'sound' / f'{vid}.json'
+
+
+def _sound_tools():
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import sound_tools
+    return sound_tools
+
+
+def audio_format(path):
+    """The source's first audio stream: codec, sample rate, channels, bit rate (ffprobe)."""
+    try:
+        j = json.loads(run_cmd(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries',
+                                'stream=codec_name,sample_rate,channels,bit_rate', '-of', 'json', str(path)], timeout=35))
+    except (RuntimeError, ValueError):
+        return {}
+    s = (j.get('streams') or [{}])[0]
+
+    def num(k):
+        try:
+            return int(s.get(k))
+        except (TypeError, ValueError):
+            return None
+    return {'codec': s.get('codec_name'), 'sample_rate': num('sample_rate'), 'channels': num('channels'),
+            'bit_rate_kbps': round(num('bit_rate') / 1000) if num('bit_rate') else None}
+
+
+def run_stems_worker(job, timeout):
+    """One stems_worker.py job in its own Python (STEMS_PYTHON: a launcher .cmd or a python.exe with torch and
+    torchaudio); its last stdout line is its answer."""
+    with tempfile.TemporaryDirectory() as tmp:
+        jf = Path(tmp) / 'stems-job.json'
+        jf.write_text(json.dumps(job), encoding='utf-8')
+        try:
+            p = subprocess.run(['cmd', '/c', STEMS_PYTHON, str(Path(__file__).resolve().parent / 'stems_worker.py'),
+                                str(jf)],
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {'ok': False, 'error': f'{type(exc).__name__}: {str(exc)[:200]}'}
+    lines = [x for x in (p.stdout or '').splitlines() if x.strip().startswith('{')]
+    try:
+        res = json.loads(lines[-1]) if lines else {}
+    except ValueError:
+        res = {}
+    if not res:
+        res = {'ok': False, 'error': 'the stems worker gave no answer', 'stderr': (p.stderr or '')[-1200:]}
+    elif not res.get('ok'):
+        res['stderr'] = (p.stderr or '')[-1200:]
+    return res
+
+
+def _sound_one(rd, vid, row, words, wav, rec, sig, st_mod):
+    """Every meter and scan of one reference whose stems are made, then its sound file."""
+    from concurrent.futures import ThreadPoolExecutor
+    files = rec['files']
+    dur = float(rec.get('duration_s') or row.get('duration_s') or 0)
+    tmo = int(120 + dur * 0.6)
+    jobs = {'source': (loudness_stats, row['source_path'], tmo), 'mix': (loudness_over_time, wav, tmo),
+            'vocals': (loudness_over_time, files['vocals'], tmo),
+            'recombined': (loudness_over_time, [files['vocals'], files['music']], tmo),
+            **{k: (loudness_stats, files[k], tmo) for k in ('music', 'drums', 'bass', 'other')}}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        futs = {k: ex.submit(fn, path, timeout=t) for k, (fn, path, t) in jobs.items()}
+        mix_scan = st_mod.scan(wav, bands=st_mod.MIX_BANDS)
+        scans = {k: st_mod.scan(files[k], bands=st_mod.VOICE_BANDS if k == 'vocals' else None)
+                 for k in st_mod.STEMS}
+        ebu = {k: f.result() for k, f in futs.items()}
+    errors = {k: v['error'] for k, v in ebu.items() if v.get('error')}
+    av_gap = ((read_json(ref_av_path(rd, vid)).get('summary') or {}).get('narration') or {}).get('gap_level_rel_speech_db')
+    prof = st_mod.measure(mix_scan, scans, words, dur, ebu=ebu,
+                          fmt=audio_format(row['source_path']),
+                          checks={'av_gap_level_rel_speech_db': av_gap,
+                                  'residual_rel_mix_db': rec.get('residual_rel_mix_db')})
+    prof = {'ref': vid, 'source': {'id': vid, 'fingerprint': row.get('fingerprint'), 'file': row.get('relative_path')},
+            **prof,
+            'method': {'version': st_mod.METHOD_VERSION, 'stems': rec.get('model'), 'device': rec.get('device'),
+                       'separation_s': rec.get('seconds'),
+                       'meters': 'ffmpeg EBU R128 (ebur128, true peak): the source file (loudness_stats), the '
+                                 'extracted 44.1 kHz mix with its frame log, each stem, and vocals + music added back',
+                       'envelopes': f'RMS of the mono downmix every {st_mod.HOP_S * 1000:.0f} ms, lined up with '
+                                    'Whisper\'s word times (transcript.json)',
+                       **({'meter_errors': errors} if errors else {})},
+            'limits': st_mod.LIMITS, 'signature': sig, 'made_at': now()}
+    write_json(ref_sound_path(rd, vid), prof)
+    return prof
+
+
+def cmd_sound_profile(args):
+    """How the references sound (sound_tools.py, stems_worker.py): their loudness and mastering, the voice alone,
+    and the music under and between the words, from Demucs stems lined up with the words. Measurements, never
+    verdicts. The whole video's loudness is read on the source file by the studio's own meter (loudness_stats);
+    the stems' readings stand beside it."""
+    rd, st = run_folder(args)
+    stm = _sound_tools()
+    vids = cards_inventory(rd)
+    refs = list(vids) if str(args.refs).strip().lower() == 'all' else normalize_refs(args.refs)
+    if not refs:
+        error('Give --refs all, or --refs V001,V002.')
+    model = 'torchaudio HDEMUCS_HIGH_MUSDB_PLUS'
+    results, todo = {}, []
+    for vid in refs:
+        row = vids.get(vid)
+        if not row:
+            error('Unknown reference ID (or a duplicate).', vid)
+        if not row.get('has_audio'):
+            results[vid] = {'skipped': 'no audio stream'}
+            continue
+        tpath = rd / '10-media' / vid / 'transcript.json'
+        if not tpath.is_file():
+            error('No transcript for this reference: run prepare first.', vid)
+        words = transcript_words(read_json(tpath))
+        sig = {'fingerprint': row.get('fingerprint'), 'words': len(words), 'method': stm.METHOD_VERSION,
+               'model': model}
+        old = read_json(ref_sound_path(rd, vid))
+        if old.get('signature') == sig and not args.force:
+            results[vid] = {'file': str(ref_sound_path(rd, vid)), 'cached': True, 'summary': old.get('summary')}
+            continue
+        todo.append((vid, row, words, sig))
+    batches, cur, secs = [], [], 0.0
+    for t in todo:
+        d = float(t[1].get('duration_s') or 0)
+        if cur and secs + d > args.batch_minutes * 60:
+            batches.append(cur)
+            cur, secs = [], 0.0
+        cur.append(t)
+        secs += d
+    if cur:
+        batches.append(cur)
+    device = 'cpu' if args.cpu_approved else 'cuda'
+    for batch in batches:
+        with tempfile.TemporaryDirectory(prefix='sound-profile-') as tmp:
+            items, wavs = [], {}
+            for vid, row, words, sig in batch:
+                wav = Path(tmp) / vid / 'mix.wav'
+                wav.parent.mkdir(parents=True, exist_ok=True)
+                p = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-i',
+                                    str(row['source_path']), '-vn', '-ac', '2', '-ar', '44100', '-c:a', 'pcm_f32le',
+                                    str(wav)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+                if p.returncode or not wav.is_file():
+                    results[vid] = {'error': 'the sound could not be extracted: ' + (p.stderr or '')[-200:]}
+                    continue
+                out_dir = (rd / '10-media' / vid / 'stems') if args.keep_stems else (Path(tmp) / vid / 'stems')
+                items.append({'wav_in': str(wav), 'out_dir': str(out_dir)})
+                wavs[str(wav)] = (vid, row, words, sig)
+            if not items:
+                continue
+            total = sum(float(w[1].get('duration_s') or 0) for w in wavs.values())
+            res = run_stems_worker({'op': 'separate', 'device': device, 'items': items}, timeout=int(900 + total))
+            if not res.get('ok'):
+                error('The stems could not be made (nothing was measured for this batch).',
+                      {'refs': [w[0] for w in wavs.values()], **{k: res.get(k) for k in ('error', 'stderr', 'trace')
+                                                                  if res.get(k)}})
+            for rec in res.get('items') or []:
+                vid, row, words, sig = wavs[rec['wav_in']]
+                prof = _sound_one(rd, vid, row, words, rec['wav_in'], rec, sig, stm)
+                results[vid] = {'file': str(ref_sound_path(rd, vid)), 'summary': prof.get('summary'),
+                                'separation_s': rec.get('seconds'), 'skipped_separation': rec.get('skipped')}
+                print(f'sound-profile: {vid} measured', file=sys.stderr, flush=True)
+    emit({'ok': True, 'profiles': results,
+          'reading': 'Measurements, not verdicts: how loud each reference is and how it is mastered (the source '
+                     'file\'s own meter first, the stems\' readings beside it in cross_checks), the voice alone, and '
+                     'the music under and between the words. Read a number with the file\'s limits and beside the '
+                     'reference\'s watch sheets; compare only references measured the same way.'})
+
+
 def cmd_av_profile(args):
     """Measured evidence of how a video works over time (av_tools.py): the references (--refs), or this video's
     export (--video NN --file). Writes the measurements and one watch sheet per minute (frames every 5 s with the
@@ -21607,6 +21815,13 @@ def main():
                    'medium transcribes it, cached)')
     p.add_argument('--no-sheets', action='store_true'); p.add_argument('--force', action='store_true')
     add_whisper_args(p); p.set_defaults(func=cmd_av_profile)
+    p = sub.add_parser('sound-profile', help='How the references sound: loudness and mastering, the voice alone, the '
+                       'music under and between the words (Demucs stems on the GPU); measurements only')
+    p.add_argument('--run', required=True); p.add_argument('--refs', required=True, help='all, or V001,V002')
+    p.add_argument('--keep-stems', action='store_true', help='Keep the stems in 10-media/V###/stems/ (else deleted)')
+    p.add_argument('--batch-minutes', type=float, default=90.0, help='Minutes of sound separated per worker call')
+    p.add_argument('--cpu-approved', action='store_true', help='Separate on the CPU (only on the owner\'s word)')
+    p.add_argument('--force', action='store_true'); p.set_defaults(func=cmd_sound_profile)
     p = sub.add_parser('direction-lock', help='Lock the creative direction before the script is written')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--late', default='', help='Only for a video whose script existed first: why (recorded, shown)')

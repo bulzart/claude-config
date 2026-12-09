@@ -362,8 +362,12 @@ agents or a tool must read the same way. Whoever comes next reads those files an
 and its one-page handoff say where things stand): nobody reconstructs a decision from code. Each thing is written
 once, in the one format that fits it, with only as much structure as its readers need. No script is written to fill
 a brief, hold a decision or pass a message: those go straight to their file. Code is for what has to be computed or
-built (the kit's builders for a script that goes through several rounds are that: they keep its line references
-current, 04).
+built: media processing, the GPU and memory, measurements and other deterministic calculations, timing and
+synchronisation, technical automation, the CapCut build and the export checks (the kit's builders for a script that
+goes through several rounds are that: they keep its line references current, 04). New technical work reuses the tool
+that already does it reliably (one loudness meter, one transcript, one GPU lease) and adds no second orchestration
+layer and no schema that no tool needs (the owner, restated 2026-12-09: an autonomous production team whose agents
+work through readable files and shared context, while code does the technical work).
 
 ## 8. Senses
 

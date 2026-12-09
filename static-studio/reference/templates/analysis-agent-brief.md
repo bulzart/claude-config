@@ -22,8 +22,9 @@ at once.
 - Already done for every reference: `prepare` (2 fps frames `RUN/10-media/V###/sampled-frames/` with
   `frame-index.json`; Whisper medium transcript `RUN/10-media/V###/transcript.json` + `.txt`), `av-profile`
   (measurements `RUN/20-analysis/av/V###.json`, one watch sheet per minute `RUN/20-analysis/av/V###/sheet-NNN.jpg`) and
-  the shot sheets (`RUN/20-analysis/content/V###-shots/sheet-NNN.jpg` + `index.json`). Do not run prepare or av-profile
-  again.
+  the shot sheets (`RUN/20-analysis/content/V###-shots/sheet-NNN.jpg` + `index.json`), and, when the run has it,
+  `sound-profile` (`RUN/20-analysis/sound/V###.json`: the loudness and mastering of the whole video and of the voice,
+  the music under and between the words, from Demucs stems). Do not run prepare, av-profile or sound-profile again.
 - Your to-do file: `{{TODO}}`. Read it first when you are resumed or compacted; tick each reference when its three
   files are saved.
 
@@ -42,7 +43,7 @@ at once.
 
 ## For each reference, in order
 
-1. Read the transcript (`.txt`; `.json` for word times) and the av-profile JSON.
+1. Read the transcript (`.txt`; `.json` for word times), the av-profile JSON and the sound-profile JSON if there is one.
 2. Open **every** watch sheet in order (a frame every 5 s with the words under it), then **every** shot sheet (one
    frame of every shot). Look at the thumbnail.
 3. `content-review --ref V### --signals`: places to look closer, never verdicts. Look closer where it matters:
@@ -84,7 +85,10 @@ at once.
      what the words do not and where it only repeats them, on-screen text, recurring characters and places, how real
      things are shown, colour and composition),
      `sound_map` (the bed's measured level, where music enters, drops, swells or stops and what the story is doing
-     then, effects and held silences; say plainly what is measured and what is inferred, since nobody here hears it),
+     then, effects and held silences; the sound-profile measures the music's level under the voice, how much of the
+     runtime it is there, the music with no words, its moves with their times and words, which pauses are silent, and
+     the mastering of the whole video and of the voice: read it as [O] beside the sheets, with its limits; say plainly
+     what is measured and what is inferred, since nobody here hears it),
      `ending_anatomy`, `title_thumbnail_anatomy` (look at the thumbnail; is the promise kept, and where),
      `research_and_accuracy` (what evidence the narration uses, how it hedges, every error you found), and
      `bar_to_beat` (at its weakest and at its best stretches, what a better video would do: what would make it

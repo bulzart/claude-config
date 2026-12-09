@@ -95,7 +95,10 @@ transcribes the reference videos. Medium is the owner's rule for all audio; the 
   design (they belong to the PC, not to the pipeline).
 - **Environment variables:** `AWL_IMAGE_PYTHON` (the picture launcher) and `AWL_IMAGE_ROOT` (the ComfyUI portable
   folder); `AWL_VIDEO_PYTHON` to name another video launcher than the default; `AWL_MUSIC_PYTHON` and `AWL_MUSIC_ROOT`
-  for ACE-Step; `ELEVENLABS_API_KEY`.
+  for ACE-Step; `AWL_STEMS_PYTHON` for the references' Demucs stems (`sound-profile`, `scripts/stems_worker.py`: a
+  Python with torch and torchaudio with CUDA; default the ACE-Step launcher `acestep_python.cmd`; the model is
+  torchaudio's `HDEMUCS_HIGH_MUSDB_PLUS`, its weights in torch's hub cache, `torchaudio/models/hdemucs_high_trained.pt`);
+  `ELEVENLABS_API_KEY`.
 - **In the shell's own Python** (3.12 here): `faster-whisper`, `numpy`, `opencv-python`, `librosa`, `soundfile`,
   `Pillow`; and `ffmpeg` and `ffprobe` on the path. `python scripts/static_core.py doctor --whisper` says what is
   missing.

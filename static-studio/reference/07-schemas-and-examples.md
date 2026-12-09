@@ -804,6 +804,19 @@ export also `shot_sheets` (one frame of every shot, for the final reviewer, take
 narration measures for the recorded voice, per beat (`spans`, with what each beat asked for) and next to the
 references'. All of it is measurement; none of it is a verdict.
 
+`20-analysis/sound/V###.json` per reference (`sound-profile`): `mastering` {`loudness` {`integrated_lufs`,
+`loudness_range_lu`, `true_peak_dbtp`, `from`, `by_meter` {`source_file`, `extracted_mix_frame_log`, `stems_added_back`},
+`difference_lu`}, `short_term_lufs` {`p10`, `median`, `p90`, `by_third`, `opening_minute`, `after_the_opening_minute`,
+`opening_minus_rest_lu`}, `dynamics` {`peak_to_loudness_db`, `crest_db`, `near_full_scale_samples`, `clipped_runs`, ...},
+`tonal_balance_rel_db` {sub, low, low_mid, presence, air}, `format` {codec, sample rate, channels, bit rate, stereo}},
+`narration` {`loudness`, `compression`, `tonal_balance_rel_db` {rumble, body, presence, sibilance},
+`pause_floor_rel_voice_db`, `level_across_windows_rel_db`, `level_by_third_rel_db`, `voice_to_music_across_windows_db`},
+`stems_loudness` (each stem's LUFS; `music_lu_under_voice`, and the same for drums, bass and other), `windows` (every
+15 s: speech share, the mix's short-term loudness, the voice and the music under speech and in the gaps, drums, bass,
+other, voice to music), `ladder`, `music_alone`, `moves`, `silences`, `cross_checks`, `summary` (the row
+`niche-evidence` shows), `method`, `limits`, `signature`. Levels "rel voice" are dB against the voice's median 50 ms
+level while it speaks. Measurement, never a verdict.
+
 ## Real CapCut timeline (agent measured from project)
 
 `70-edit/video-01/timeline.json`:
