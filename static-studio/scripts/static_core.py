@@ -8996,7 +8996,79 @@ def models_beside_facts(rd, video, export_file=None, sound=None):
                      f'_({rng[0]:g}_to_{rng[1]:g}):change_it_or_say_why_in_craft-choices.json')
             said += ': a choice, or something nobody chose? (craft-choices.json holds the answer)'
         out['departures'].append({'measure': key, 'said': said, 'issue': issue})
+    stems = music_by_stems_models(rd, refs)
+    if stems:
+        mv = [s['music_lu_under_voice'] for s in stems.values() if s.get('music_lu_under_voice') is not None]
+        ours = None
+        sr = read_json(sound_review_path(rd, n))
+        if sr and sr.get('tracks_digest') == sound_tracks_digest(rd, n):
+            lv = [p.get('heard_under_voice_db') if p.get('heard_under_voice_db') is not None else p.get('under_voice_db')
+                  for p in sr.get('placements') or [] if p.get('kind') == 'music' and not p.get('unreadable')]
+            lv = [float(x) for x in lv if x is not None]
+            if lv:
+                ours = {'quietest': round(max(lv), 1), 'least_quiet': round(min(lv), 1),
+                        'median': round(statistics.median(lv), 1), 'pieces': len(lv),
+                        'how': 'each music piece of this film against its voice, as a loudness meter reads both '
+                               '(sound-review), by the project\'s own files'}
+        out['music_by_stems'] = {'models': stems, 'range_lu': [min(mv), max(mv)] if len(mv) >= 2 else None,
+                                 'this_film': ours, 'how_read': STEMS_HOW_READ}
     return out
+
+
+STEMS_HOW_READ = (
+    'each model\'s music alone, separated from its voice by Demucs (sound-profile, 20-analysis/sound/V###.json): its '
+    'loudness in LU under the voice\'s (the meter master-sound and bed-levels read, so it compares with this film\'s '
+    'music "as a loudness meter reads both"), its typical level under the words and between them (dB under the '
+    'voice), and the older reading of the whole mix between the words beside it. Where the two readings between the '
+    'words are far apart, something besides music fills the pauses (room tone, effects) or the separation is off '
+    'there: read that model\'s file. Shown, never asked: no reason is asked for a film outside these figures.')
+
+
+def music_by_stems_models(rd, refs):
+    """{ref: the music under the voice as its Demucs stems give it, beside the older gap reading} for the refs with a
+    sound-profile; {} when none has one. All levels as positive dB (or LU) under the voice."""
+    out = {}
+    for v in refs:
+        sp = read_json(ref_sound_path(rd, v))
+        if not sp.get('stems_loudness'):
+            continue
+        w = [x['music_under_speech_rel_db'] for x in sp.get('windows') or [] if x.get('music_under_speech_rel_db') is not None]
+        cc = (sp.get('cross_checks') or {}).get('level_in_pauses_rel_speech_db') or {}
+        stem_p = (cc.get('music_stem_in_the_same_pauses_rel_voice') or {}).get('median')
+        mix_p = (cc.get('from_the_mix') or {}).get('median')
+        old = ((read_json(ref_av_path(rd, v)).get('summary') or {}).get('narration') or {}).get(
+            'gap_level_rel_speech_db') or {}
+
+        def neg(x):
+            return None if x is None else round(-float(x), 1)
+        out[v] = {'music_lu_under_voice': sp['stems_loudness'].get('music_lu_under_voice'),
+                  'music_under_the_words_db': neg(statistics.median(w)) if w else None,
+                  'music_between_the_words_db': neg(stem_p),
+                  'whole_mix_between_the_words_db': neg(mix_p),
+                  'older_reading_between_the_words_db': neg(old.get('median')),
+                  'music_within_30_db_share': (((sp.get('ladder') or {}).get('music') or {}).get('all') or {}).get('30'),
+                  'stems_added_back_minus_source_lu': (((sp.get('mastering') or {}).get('loudness') or {})
+                                                       .get('difference_lu') or {}).get('stems_added_back_minus_source')}
+    return out
+
+
+def music_by_stems_markdown(ms):
+    """The music under the voice by the models' Demucs stems, as a short table (shown, never asked)."""
+    if not ms or not ms.get('models'):
+        return ''
+
+    def c(v):
+        return '' if v is None else f'{v:g}'
+    rows = ''.join(f'| {v} | {c(s.get("music_lu_under_voice"))} | {c(s.get("music_under_the_words_db"))} | '
+                   f'{c(s.get("music_between_the_words_db"))} | {c(s.get("older_reading_between_the_words_db"))} | '
+                   f'{c(s.get("music_within_30_db_share"))} |\n' for v, s in ms['models'].items())
+    ours = ms.get('this_film')
+    return ('\n## The music under the voice, by the models\' Demucs stems (shown, never asked)\n\n'
+            '| model | music, LU under the voice | under the words, dB | between the words, dB | the older reading '
+            'between the words, dB | share of the runtime within 30 dB |\n|---|---|---|---|---|---|\n' + rows
+            + (f'\nThis film\'s music: {ours["quietest"]:g} to {ours["least_quiet"]:g} LU under the voice '
+               f'(median {ours["median"]:g}, {ours["pieces"]} pieces), as a loudness meter reads both.\n' if ours else '')
+            + f'\n{ms["how_read"]}\n')
 
 
 def models_beside_markdown(facts, title=''):
@@ -9019,6 +9091,7 @@ def models_beside_markdown(facts, title=''):
             'every model on a habit a viewer feels, the reason is on record or still to give.\n\n' + head + body
             + '\n## Where this film lies outside every model\n\n'
             + ('\n'.join('- ' + d['said'] for d in facts.get('departures') or []) or '- nowhere') + '\n'
+            + music_by_stems_markdown(facts.get('music_by_stems'))
             + ('\n## Notes\n\n' + '\n'.join('- ' + x for x in facts['notes']) + '\n' if facts.get('notes') else ''))
 
 
@@ -14580,6 +14653,10 @@ def bed_level_context(rd, video):
                              'how_read': 'the level between the words of each finished film against its voice (room '
                                          'tone and effects included), and how far it moves from its quiet tenth to '
                                          'its loud tenth: sound-review reads this film\'s mix the same way'}
+        stems = music_by_stems_models(rd, refs)
+        if stems:
+            out.setdefault('models', {})['music_by_stems'] = stems
+            out['models']['music_by_stems_how_read'] = STEMS_HOW_READ
     return out
 
 
@@ -21518,7 +21595,8 @@ def cmd_sound_review(args):
           'hits_closest_to_the_voice': sorted(hit_rows, key=lambda r: r['db_under_the_voice_hits'])[:6],
           # the sounds that sit closest to the voice where the words are carried (1-4 and 4-8 kHz), a typical moment
           'closest_where_the_words_are_carried': sorted(band_rows, key=lambda r: r['closest_db'])[:6],
-          'beside_the_models': {'models': beside['models'], 'rows': heard, 'notes': beside['notes']},
+          'beside_the_models': {'models': beside['models'], 'rows': heard, 'notes': beside['notes'],
+                                **({'music_by_stems': beside['music_by_stems']} if beside.get('music_by_stems') else {})},
           'craft_choices_asked': [dp['issue'] for dp in beside['departures'] if dp['issue']
                                   and dp['measure'] not in PICTURE_MEASURES],
           'file_against_project': ({'passages_measured': len(measured),

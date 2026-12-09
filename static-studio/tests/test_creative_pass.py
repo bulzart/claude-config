@@ -525,6 +525,36 @@ class ModelsBesideTests(base.StaticStudioTests):
     def crafts(self, res):
         return [x for x in res['issues'] if x.startswith('craft_choice_')]
 
+    def test_the_models_music_by_their_stems_is_shown_beside_the_older_reading_and_never_asked(self):
+        self.write_plan()
+        models(self.run)
+        core = self.load_core()
+        self.assertNotIn('music_by_stems', core.models_beside_facts(self.run, 1))      # no sound-profile yet
+        for v, lu, under, pause, mixp in (('V001', 18.0, -24.0, -22.0, -20.5), ('V002', 31.0, -38.0, -45.0, -30.0)):
+            save(self.run / '20-analysis/sound' / f'{v}.json', {
+                'stems_loudness': {'music_lu_under_voice': lu},
+                'windows': [{'music_under_speech_rel_db': under}, {'music_under_speech_rel_db': under - 2}],
+                'cross_checks': {'level_in_pauses_rel_speech_db': {
+                    'from_the_mix': {'median': mixp}, 'music_stem_in_the_same_pauses_rel_voice': {'median': pause}}},
+                'ladder': {'music': {'all': {'30': 0.8}}},
+                'mastering': {'loudness': {'difference_lu': {'stems_added_back_minus_source': 0.1}}}})
+        f = core.models_beside_facts(self.run, 1)
+        ms = f['music_by_stems']
+        self.assertEqual(ms['range_lu'], [18.0, 31.0])
+        self.assertEqual(ms['models']['V001'], {
+            'music_lu_under_voice': 18.0, 'music_under_the_words_db': 25.0, 'music_between_the_words_db': 22.0,
+            'whole_mix_between_the_words_db': 20.5, 'older_reading_between_the_words_db': 20.0,
+            'music_within_30_db_share': 0.8, 'stems_added_back_minus_source_lu': 0.1})
+        self.assertIsNone(ms['this_film'])                                          # no sound review yet
+        self.assertIn('Shown, never asked', ms['how_read'])
+        self.assertFalse([d for d in f['departures'] if 'stems' in str(d)])           # never a departure or an issue
+        page = core.models_beside_markdown(f)
+        self.assertIn("by the models' Demucs stems (shown, never asked)", page)
+        self.assertIn('| V002 | 31 | 39 | 45 | 25 |', page)
+        ctx = core.bed_level_context(self.run, 1)
+        self.assertEqual(ctx['models']['music_by_stems']['V002']['music_lu_under_voice'], 31.0)
+        self.assertEqual(ctx['models']['between_their_words']['V001']['db_under_the_voice'], 20)   # the older one stays
+
     def test_the_picture_plan_is_set_beside_the_models_before_a_still_is_made(self):
         vd = self.write_plan()
         shots = self.shots_for_plan()
