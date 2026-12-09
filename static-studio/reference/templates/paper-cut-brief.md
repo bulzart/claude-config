@@ -1,6 +1,6 @@
 # A video, on paper
 
-{{STANCE}}
+{{VIEWER}}{{STANCE}}
 
 The file `{{PAPER}}` is a whole YouTube video before it is made: its title, then {{STOPS}} stretches in order. Each
 stretch says what is on the screen, what is heard under the voice, and the words the narrator speaks. Read it the way

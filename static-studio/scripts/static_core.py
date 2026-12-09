@@ -18182,6 +18182,33 @@ def _fill(template, **kw):
     return out.replace('{{', '{').replace('}}', '}')
 
 
+# Who a blind reader is, as a viewer of this niche (the owner, 2026-12-09): the director's one paragraph per niche,
+# written after the appetite notes (02). It says who watches videos of this kind and what they have seen, thank and
+# punish, never what this video intends, so it goes to every reader; a run without it gives its readers none.
+VIEWER_BLOCK = ('## The viewer you are\n\nThis is who usually watches videos of this kind, and what they have seen '
+                'before. It describes you, not anything you are about to see: judge what is in front of you by what '
+                'it gives you, and know of its subject only what it tells you.\n\n{TEXT}\n\n')
+
+
+def niche_viewer(rd):
+    """(text, path) of the locked niche's viewer paragraph (20-analysis/audience/viewer-<niche id>.md), or ('', None)."""
+    nid = str(read_json(Path(rd) / 'state.json').get('selected_niche_id') or '').strip()
+    p = Path(rd) / '20-analysis' / 'audience' / f'viewer-{nid}.md' if nid else None
+    if not p or not p.is_file():
+        return '', None
+    lines = p.read_text(encoding='utf-8').strip().splitlines()
+    while lines and (lines[0].startswith('#') or not lines[0].strip()):     # a title line is the file's, not the reader's
+        lines.pop(0)
+    text = '\n'.join(lines).strip()
+    return (text, p) if text else ('', None)
+
+
+def viewer_block(rd):
+    """The packet block for the niche's viewer paragraph; empty when the run has none (nothing is refused)."""
+    text, _ = niche_viewer(rd)
+    return VIEWER_BLOCK.replace('{TEXT}', text) if text else ''
+
+
 def _mmss(t):
     t = max(0, int(round(float(t or 0))))
     return f'{t // 60:02d}:{t % 60:02d}'
@@ -18236,8 +18263,10 @@ def cmd_review_packet(args):
     # review-record fetches the findings from there and keeps a copy in the run.
     iso = Path(tempfile.gettempdir()) / 'static-studio-reads' / uuid.uuid4().hex[:16]
     out_path = iso / 'findings.json'
+    viewer = viewer_block(rd)
+    viewer_file = niche_viewer(rd)[1]
     meta = {'kind': kind, 'round': rnd, 'video': n, 'created_at': now(), 'findings_file': str(out_path),
-            'isolated_dir': str(iso), 'brief_version': BRIEF_VERSION}
+            'isolated_dir': str(iso), 'brief_version': BRIEF_VERSION, 'viewer_file': str(viewer_file or '')}
     if kind == 'script':
         if not read_json(vd / 'direction-lock.json'):
             error('Lock the creative direction first (direction-lock): the script is written from it, and read after it.')
@@ -18256,6 +18285,7 @@ def cmd_review_packet(args):
         ex_range = f'{ids[ex_k]}-{ids[min(len(ids) - 1, ex_k + 3)]}' if ids else 'L001-L004'
         text = _fill(SCRIPT_BRIEF, TITLE=title, MINUTES=minutes, OUT=out_path, EX_RANGE=ex_range,
                      EX_LINE=ids[min(len(ids) - 1, 2)] if ids else 'L003')
+        text = text.replace('{VIEWER}', viewer)      # the director's words: never run through _fill
         # The cold reader gets the title, the words and each intended silence only: no house rules or exclusion
         # records (the editorial and compliance stages check those), no picture or sound plans, no count or sum of
         # the silences and no baseline gap to measure them against (the user, 2026-11-22: no priming). Each silence
@@ -18296,7 +18326,7 @@ def cmd_review_packet(args):
                      FOR_LONG='for as long as it runs' if open_length else f'for {minutes} minutes',
                      SIZE_Q=TREATMENT_SIZE_QUESTION if open_length else '',
                      SIZE_JSON=TREATMENT_SIZE_JSON if open_length else '',
-                     HOUSE_RULES=HOUSE_RULES, OUT=out_path)
+                     HOUSE_RULES=HOUSE_RULES, OUT=out_path).replace('{VIEWER}', viewer)
         # An exact topic or story: the reader also says whether each treatment is still a video about what was asked
         # (word overlap can't tell; a fresh reader can). Its "partly" or "no" becomes a finding the director answers.
         asked = (d.get('subject') or {}).get('scope') if isinstance(d.get('subject'), dict) else {}
@@ -18361,7 +18391,7 @@ def cmd_review_packet(args):
         else:
             picture = 'no thumbnail is made or planned yet: go by the title alone, and say so'
         text = _fill(FINAL_BRIEF, TITLE=title, PACKAGE=f'- its title: "{title}"\n- {picture}', HOUSE_RULES=HOUSE_RULES,
-                     OUT=out_path)
+                     OUT=out_path).replace('{VIEWER}', viewer)
         # The parts by time only: what each is meant to do stays with the director, who compares the reader's account
         # with each beat's experience when answering (brief #5, 14.1: no rationale before the reader's own judgement)
         text += '\n## The parts of this cut (by time only)\n'
@@ -18479,6 +18509,7 @@ def cmd_review_packet(args):
                           'answers file). Spend a new reader only where a major choice changed and you can no longer '
                           'see the draft')
     emit({'ok': True, 'kind': kind, 'round': rnd, 'packet': str(packet), 'findings_file': str(out_path),
+          'viewer': str(viewer_file) if viewer_file else 'none written (02: the viewer paragraph of the niche)',
           **({'before_the_read': before} if before else {}),
           'next': ('Run review-read --kind ' + kind + ' (the reader as its own restricted process), or spawn ONE fresh '
                    'agent of type static-cold-reader (it can only Read and Write the paths it is given) with no other '
@@ -18827,6 +18858,7 @@ def cmd_opening_packet(args):
                      HOUSE_RULES=HOUSE_RULES, SHELF_JSON=OPENING_SHELF_JSON if entries else '', OUT=out_path,
                      MORE_OPENINGS=more)
         text = text.replace('{SHELF}', shelf_text)       # titles are the makers' own words: never run through _fill
+        text = text.replace('{VIEWER}', viewer_block(rd))
         for lab, cid in labels.items():
             c = cands[cid]
             text += (f'\n## Opening {lab}\nWhat you hear: {strip_tags(c.get("narration") or "")}\n'
@@ -18840,9 +18872,11 @@ def cmd_opening_packet(args):
             'kind': 'opening', 'round': rnd, 'video': n, 'created_at': now(), 'findings_file': str(out_path),
             'isolated_dir': str(iso), 'brief_version': BRIEF_VERSION, 'subject_sha256': sha, 'labels': labels,
             'shelf': {i: {'ours': x['ours'], 'title': x['title']} for i, x in entries.items()},
-            'stance': OPENING_STANCES[(k - 1) % len(OPENING_STANCES)], 'packet': str(packet)})
+            'stance': OPENING_STANCES[(k - 1) % len(OPENING_STANCES)], 'packet': str(packet),
+            'viewer_file': str(niche_viewer(rd)[1] or '')})
         made.append({'round': rnd, 'packet': str(packet), 'findings_file': str(out_path)})
     emit({'ok': True, 'packets': made, 'openings': len(cands), 'shelf_entries': len(ours) + len(others),
+          'viewer': str(niche_viewer(rd)[1] or 'none written (02: the viewer paragraph of the niche)'),
           'warnings': c_warn,
           'next': 'Give each packet to its own fresh reader: opening-read (each as its own restricted process), or '
                   'spawn one agent of type static-cold-reader per packet with no other context, its whole prompt: '

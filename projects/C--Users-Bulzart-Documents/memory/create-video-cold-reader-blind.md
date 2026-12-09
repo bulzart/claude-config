@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 24e34d07-fc5a-4377-8a48-dcbcee1ff513
-  modified: 2026-11-22T19:48:55.310Z
+  modified: 2026-12-09T18:20:20.057Z
 ---
 
 User 2026-11-22 (brief #4 Part 12.1, then focused corrections): blind-reader independence must be ENFORCED in the
@@ -19,6 +19,14 @@ stays" (keep each silence's own total); (4) valid line ids in the examples, no p
 findings so a serious problem is dropped; (5) a pause cue next to a planned silence is part of that wait, never free:
 the reader judges the intended wait, the recording and the edit measure and reconcile it. Keep the focus on what a
 first-time viewer finds interesting, confusing, boring, repetitive, moving or satisfying, with causes and impact.
+
+**Amended by the user 2026-12-09:** every blind reader (script, treatment, opening, final, shelf, paper cut, picture
+read) also gets the niche's viewer paragraph (`20-analysis/audience/viewer-<niche id>.md`, written by the director
+after the appetite notes, manual 02 "The viewer paragraph"; about 350 words, the user's length). It says who they are as a viewer of this niche (what they
+come for, have seen many times, thank, and punish), never what this video intends. It holds no reference names, times,
+lengths, paces or other numbers, no technique checklist, no subject or plan, and no house rules. The user picked this
+over "the paragraph plus the technique catalogue" and "the whole profile". With no file, the packets carry no block,
+and nothing is refused.
 
 **Why:** a reader who can see the plan or is told the numbers confirms the plan instead of reporting the experience;
 the context-aware editorial review and the Creative Director then weigh the findings against the full evidence.

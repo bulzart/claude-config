@@ -98,6 +98,16 @@ Look at each reference's title and thumbnail together, as the viewer met them (t
 folder): what is promised, what is shown, what is held back, and which packages travelled furthest. A package read
 by its title alone, because the picture was not seen, is said to be that.
 
+**The viewer paragraph** (the owner, 2026-12-09). With the appetite notes, write once for the locked niche
+`20-analysis/audience/viewer-<niche id>.md` (`viewer-N1.md`): about 350 words (the owner, 2026-12-09) in a few short
+paragraphs, in a viewer's terms, saying who watches videos of this kind and what they come for, what they have watched many times (what will
+feel familiar to them), what they thank a video for, and what makes them leave, complain or stop trusting one. Draw
+it from the profile's first section, its "Audience expectations", "The bar to beat" and "Keep in mind", the
+appetite notes and the comments. It never holds a reference's name, title, channel or time, a length, a pace or
+any other number, a technique given as an instruction, anything of this video's subject or plan, or the house
+rules. Every blind reader is given it (06), so that they judge as one of this niche's viewers: it says who they
+are, never what the film intends. A run without it gives its readers none, and nothing is refused.
+
 **Reading a figure.** A view count is the easiest number in the world to misread. Read each one:
 
 - *Against its own channel, never against another channel's raw count.* A video at six times its channel's usual
@@ -241,7 +251,7 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   an exact topic. Each brief's `{{APPETITE}}` slot takes the appetite notes (or says plainly that they are not
   written yet), and its `{{EXPERIENCE}}` slot the first section of the niche's creative profile, word for word
   (what a video of this niche gives its viewer, and how long these run; never a request for a composite, never
-  minutes to fill). Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
+  minutes to fill); its `{{PROFILE}}` slot the profile's path, of which a scout reads only "Keep in mind". Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
   who would want it and what shows that, and an honest word on whether the platform was really reached. Scouts that
   agree are one mind agreeing with itself: a lead is confirmed by evidence, never by a count of scouts.
 - **Research the material, not titles.** For each promising candidate (an event, a mechanism, a phenomenon, a problem
@@ -549,7 +559,8 @@ for it. Ways of getting there, to be used as the subject invites:
   usually already in the primary paper.
 - **Separate searchers find different gold** (`templates/research-hunter-brief.md`, one hunt written for each; as
   many as the subject needs; its `{{APPETITE}}` slot takes the chosen subject's appetite reading and audience case,
-  so that the hunt serves the viewer the film was chosen for). What two of them return independently matters; what one of them alone found is often
+  so that the hunt serves the viewer the film was chosen for; its `{{PROFILE}}` slot the niche profile's path, read
+  for its "Accuracy traps" and "Keep in mind"). What two of them return independently matters; what one of them alone found is often
   the best thing in the film. Each also returns its `promise_check` and `better_film`: they are the first to see
   whether the record carries the promised video, and what it would have to join, stretch or invent to keep it.
 
@@ -646,6 +657,13 @@ Each profile should capture, with reference IDs and timestamps:
 - **Open appetite:** what this audience has shown it wants and has not been given, or has been given badly, with what shows it (the references' public figures and their channels' lists, read as "Who wants it, and how we know" says; `[M]` for a figure, `[I]` for what is read into it). What the references merely don't do is not a gap until something shows a viewer would want it.
 - **What to avoid copying:** distinctive aesthetic choices, structural devices, or voice identities that belong to those creators.
 - **How picture, voice and sound work together** in these videos, from their watch sheets and measurements (`av-profile`, 01): the rhythm of cuts against sentences, where the voice lifts or settles, where music sits, what each does when the story turns. Label measured `[O]` and inferred `[I]`; note what makes them enjoyable, not only what they contain.
+- **The shape of a video here** (from the cards' `structure_map`, `opening_anatomy` and `ending_anatomy`): where the minutes go, when the first reward lands and the viewer is oriented, how long the context is held back, how the best ones end and how long after their last payoff. Give the members' own figures side by side, and where they disagree say so: it is the range a new video works within, never a template.
+- **Technique catalogue**, grouped by the cards' device categories (`opening`, `carrying`, `explanation`, `emotion`, `humour`, `picture`, `sound`, `pacing`, `ending`, `promise`; from `transferable_devices`, `plants_and_payoffs`, `writing_craft`, `explanation_craft`, `visual_inventory`): each technique in one or two lines with the references and times it is seen at, what it does for this viewer, and how a new video could use it differently. Merge a technique seen in several members into one entry with all its sources; leave out what only one video does unless it is the best thing in it. A category the niche never uses says so.
+- **The bar to beat** (from `bar_to_beat`, `creative_strengths` and `weaknesses_or_tradeoffs`): the best thing each strong member does, which a new video must match or better, and the stretches where these videos lose the viewer, with what a better video would do there.
+- **Accuracy traps** (from `research_and_accuracy`): the kinds of error these videos make (a figure on screen that disagrees with the voice, a misnamed person, a picture from the wrong place or period, an unsupported study claim), so that a new video's research and pictures watch for them.
+- **Keep in mind** (last, at most ten lines): what a scout, a treatment writer or the director must not forget when making a new video for this audience, each line pointing to the section above that holds its evidence.
+
+**How long, and how it is read.** The profile is the one niche-wide digest the planning agents read instead of the cards, so it holds what they need to decide and nothing they would only skim: usually 2,500 to 4,500 words, under the headings above, in that order. Its first section stays one short paragraph, because it is handed word for word to every scout and treatment writer. Every claim points to its evidence by reference and time (`V023 12:54`) instead of copying the card, so an agent that needs more opens the card at that place. Nothing is repeated between sections, between profiles or from the niche synthesis: the synthesis compares the niches with each other, while the profile looks inside one.
 
 A technique found effective in one niche may inspire a genuinely different application elsewhere. Cross-niche experimentation is encouraged when it serves the specific subject and audience—but transferred techniques must be adapted to the destination context, not transplanted wholesale.
 

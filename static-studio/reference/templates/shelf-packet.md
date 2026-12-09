@@ -1,6 +1,6 @@
 # A shelf of videos
 
-{{STANCE}}
+{{VIEWER}}{{STANCE}}
 
 You are on YouTube with a little time and nothing decided. These are the videos on your screen, each as its title and
 its small picture. Some of them exist already and some do not exist yet; you are not told which, and it does not

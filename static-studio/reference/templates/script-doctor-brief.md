@@ -26,6 +26,9 @@ you can; the place where a concrete case should come before its rule.)
 - The claims and how sure each is: `{{CLAIMS}}`.
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
 - The treatment it is written in: `{{TREATMENT}}` (the narrator, the writing voice, the course of feeling).
+- How the best videos of this niche write: `{{PROFILE}}`, only its first section, its technique catalogue at the
+  categories your lens needs (`humour`, `explanation`, `emotion`, `ending` and the like), "The bar to beat" and
+  "Keep in mind". Evidence of what this audience enjoys, never lines to borrow.
 
 ## What you return
 

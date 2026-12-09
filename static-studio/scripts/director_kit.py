@@ -2334,8 +2334,10 @@ def picture_read(kit, film=None, out_dir=None):
     packet = out_dir / "packet.md"
     packet.write_text(brief.replace("{{SHEETS}}", "\n".join(f"- `{s}`" for s in sheets))
                       .replace("{{COUNT}}", str(len(rows))).replace("{{OUT}}", str(answers))
-                      .replace("{{LENGTH}}", av._mmss(rows[-1]["end_s"])), encoding="utf-8", newline="")
+                      .replace("{{LENGTH}}", av._mmss(rows[-1]["end_s"]))
+                      .replace("{{VIEWER}}", _core().viewer_block(kit.run)), encoding="utf-8", newline="")
     return {"ok": True, "packet": str(packet), "answers": str(answers), "sheets": sheets, "pictures": len(rows),
+            "viewer": str(_core().niche_viewer(kit.run)[1] or "none written (02: the viewer paragraph of the niche)"),
             "from": "the exported film" if film else "the stills and the takes (before the export)", "not_made_yet": missing,
             "spawn": f'one fresh agent of type static-cold-reader whose whole prompt is: Read only {packet} and follow it exactly.',
             "note": "The reader sees pictures and times only. What they say is evidence for the picture plan, never a "
@@ -2645,7 +2647,8 @@ def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
         answer = rdir / "answer.json"
         packet = rdir / "packet.md"
         packet.write_text(brief.replace("{{STANCE}}", str(st["text"]).strip()).replace("{{SHELF}}", shown)
-                          .replace("{{OUT}}", str(answer)), encoding="utf-8", newline="")
+                          .replace("{{OUT}}", str(answer)).replace("{{VIEWER}}", _core().viewer_block(kit.run)),
+                          encoding="utf-8", newline="")
         readers.append({"n": k, "stance": str(st.get("id") or k), "order": [str(x["id"]) for x in order],
                         "packet": str(packet), "answer": str(answer)})
     write_json(home / "key.json", {"name": name, "video": kit.video,
@@ -2656,6 +2659,7 @@ def shelf(kit, items_file, name="shelf", seed=11, out_dir=None):
     return {"ok": True, "look_first": sheets, "key": str(home / "key.json"),
             "readers": [{"stance": r["stance"], "packet": r["packet"]} for r in readers],
             "neighbours": sum(1 for x in items if not x.get("ours")),
+            "viewer": str(_core().niche_viewer(kit.run)[1] or "none written (02: the viewer paragraph of the niche)"),
             "spawn": "for each packet, one fresh agent of type static-cold-reader whose whole prompt is: "
                      "Read only <packet> and follow it exactly.",
             "then": f"director_kit.py shelf --run RUN --video {kit.video} --name {name} --collect",
@@ -2828,13 +2832,14 @@ def paper_cut(kit, stances_file=None, name="draft", out_dir=None):
             paper, answer, packet = rdir / "video.md", rdir / "answer.json", rdir / "packet.md"
             paper.write_text(text, encoding="utf-8", newline="")
             packet.write_text(brief.replace("{{STANCE}}", str(st["text"]).strip()).replace("{{PAPER}}", str(paper))
-                              .replace("{{STOPS}}", str(len(rows))).replace("{{OUT}}", str(answer)),
-                              encoding="utf-8", newline="")
+                              .replace("{{STOPS}}", str(len(rows))).replace("{{OUT}}", str(answer))
+                              .replace("{{VIEWER}}", _core().viewer_block(kit.run)), encoding="utf-8", newline="")
             readers.append({"n": k, "stance": str(st.get("id") or k), "packet": str(packet), "answer": str(answer)})
         write_json(home / "key.json", {"name": name, "stops": [{"stop": r["stop"], "beat": r["beat"], "start_s": r["start_s"],
                                                                "lines": [x["id"] for x in r["said"]]} for r in rows],
                                        "readers": readers, "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")})
         doc.update({"readers": [{"stance": r["stance"], "packet": r["packet"]} for r in readers],
+                    "viewer": str(_core().niche_viewer(kit.run)[1] or "none written (02: the viewer paragraph of the niche)"),
                     "spawn": "for each packet, one fresh agent of type static-cold-reader whose whole prompt is: "
                              "Read only <packet> and follow it exactly.",
                     "then": f"director_kit.py paper-cut --run RUN --video {kit.video} --name {name} --collect"})

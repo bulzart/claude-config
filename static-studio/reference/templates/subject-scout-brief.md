@@ -23,6 +23,9 @@ promising video of this niche.)
 
 What this audience has really chosen, passed over and never been offered, as far as it has been read: {{APPETITE}}
 
+What a new video for this audience must not forget: the "Keep in mind" of the niche's creative profile,
+`{{PROFILE}}` (that section only; the rest of the profile is for the people who will tell the story).
+
 Already in hand or already made, so not to be returned (a clearly different subject beside one of them is fine):
 {{ALREADY}}
 

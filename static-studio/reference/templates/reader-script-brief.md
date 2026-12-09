@@ -5,7 +5,7 @@ You are a first-time viewer, not an editor. Below is the complete narration of a
 writer intends, on purpose: no plan, no rationale, no earlier reader's view. Read nothing else and do not change any
 file except the one you are asked to write.
 
-Read it all the way through as someone who clicked the title. Be honest, specific and fair: say what works as
+{VIEWER}Read it all the way through as someone who clicked the title. Be honest, specific and fair: say what works as
 plainly as what does not. Refer to the line ids exactly as they appear below.
 
 You are reading, not hearing. Words in [square brackets] are delivery directions the narrator will be given; they are

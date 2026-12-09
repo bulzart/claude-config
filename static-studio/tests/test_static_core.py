@@ -952,6 +952,37 @@ class StaticStudioTests(unittest.TestCase):
         kept=json.loads((vd/'reviews/script-r1-findings.json').read_text(encoding='utf-8'))
         self.assertEqual(kept['findings'][0]['likely_cause'],'a name nobody introduced')
 
+    def test_every_reader_is_told_who_they_are_as_a_viewer_of_the_niche(self):
+        """The owner, 2026-12-09: the niche's viewer paragraph goes to the blind readers (who they are, never what the
+        film intends); a run without one gives them none, and nothing is refused."""
+        vd=self.write_plan(review_script=False)
+        st=json.loads((self.run/'state.json').read_text(encoding='utf-8'))
+        nid=st.get('selected_niche_id') or 'N1'
+        st['selected_niche_id']=nid
+        save(self.run/'state.json',st)
+        aud=self.run/'20-analysis'/'audience'
+        aud.mkdir(parents=True,exist_ok=True)
+        para='You watch battle stories for the decision behind them, and you leave when a video pads.'
+        (aud/f'viewer-{nid}.md').write_text('\n'.join([f'# Viewer of {nid}','',para,'']),encoding='utf-8')
+        packet=cli('review-packet','--run',self.run,'--video',1,'--kind','script')
+        text=Path(packet['packet']).read_text(encoding='utf-8')
+        self.assertIn('## The viewer you are',text)
+        self.assertIn(para,text)
+        self.assertNotIn(f'# Viewer of {nid}',text)                                   # the file's title stays out
+        self.assertLess(text.index(para),text.index('## The narration'))
+        self.assertNotIn('{VIEWER}',text)
+        self.assertNotIn(str(self.run.resolve()),text)
+        self.assertNotIn('House rules',text)
+        self.assertTrue(packet['viewer'].endswith(f'viewer-{nid}.md'))
+        meta=json.loads((vd/'reviews/packet-script-r1.json').read_text(encoding='utf-8'))
+        self.assertTrue(meta['viewer_file'].endswith(f'viewer-{nid}.md'))
+        core=self.load_core()
+        (aud/f'viewer-{nid}.md').unlink()
+        self.assertEqual(core.viewer_block(self.run),'')
+        self.assertEqual(core.niche_viewer(self.run),('',None))
+        empty=core._fill(core.SCRIPT_BRIEF,TITLE='T',MINUTES=10,OUT='o',EX_RANGE='L001-L002',EX_LINE='L001')
+        self.assertNotIn('The viewer you are',empty.replace('{VIEWER}',core.viewer_block(self.run)))
+
     def test_a_problem_two_readers_find_is_traced_to_its_cause(self):
         """Repeated structural finding (case C), a harmless format slip (case J) and a substantive re-plan (case I):
         the second reader's major problem that the first reader also found is not closed by rewording; a structural

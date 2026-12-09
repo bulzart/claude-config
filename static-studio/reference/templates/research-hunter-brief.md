@@ -20,6 +20,9 @@ say so plainly (`promise_check` below), and if the material holds a better video
 
 Who wants it, what they have already watched on it, and what those videos left them wanting: {{APPETITE}}
 
+What this audience checks and what a new video for it must not forget: the niche's creative profile, `{{PROFILE}}`,
+its "Accuracy traps" and "Keep in mind" only (what to watch for while you read, never a list of finds to bring).
+
 ## Your hunt
 
 {{HUNT}}

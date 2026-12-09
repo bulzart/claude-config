@@ -68,6 +68,31 @@ at once.
      wholly of animation, is recorded as that), `delight`,
      `information_density`, `creative_strengths`, `weaknesses_or_tradeoffs`, `transferable_devices`,
      `metrics: {"supplied": false}`, `unknowns`.
+   - **The craft fields** (01, "The card is the craft record every later agent works from"): every later agent
+     (niche discovery, the creative profiles, the scouts, the treatment writers, the director studying the works that
+     set the bar) reads your card instead of the video, so write down how it is made, from the sheets, words and
+     measurements you already have open:
+     `structure_map` (every section with its times, its job and its share of the runtime),
+     `opening_anatomy` (what the first sentence does, when the title's promise is confirmed, when the first reward
+     lands and what it is, when the viewer is oriented, what context is held back and until when),
+     `plants_and_payoffs` (what is planted, when, and where and how it is paid; a plant never paid is recorded too),
+     `writing_craft` (sentence rhythm, how numbers are made concrete, the analogies and anchors, humour and its
+     mechanism, the joints between beats, direct address, signposting: each with times, words located by their first
+     few words, never quoted at length),
+     `explanation_craft` (how its hardest ideas are taught: the order, the anchor, the picture, the load),
+     `visual_inventory` (shares of runtime per instrument from the shot sheets and av-profile, where the picture gives
+     what the words do not and where it only repeats them, on-screen text, recurring characters and places, how real
+     things are shown, colour and composition),
+     `sound_map` (the bed's measured level, where music enters, drops, swells or stops and what the story is doing
+     then, effects and held silences; say plainly what is measured and what is inferred, since nobody here hears it),
+     `ending_anatomy`, `title_thumbnail_anatomy` (look at the thumbnail; is the promise kept, and where),
+     `research_and_accuracy` (what evidence the narration uses, how it hedges, every error you found), and
+     `bar_to_beat` (at its weakest and at its best stretches, what a better video would do: what would make it
+     wonderful, not only what is wrong).
+     `transferable_devices` covers the whole craft, each device with a `category` (`opening`, `carrying`,
+     `explanation`, `emotion`, `humour`, `picture`, `sound`, `pacing`, `ending`, `promise`). Fill each field with what
+     this video really has, however much or little that is: no field has a number of entries to reach, and an empty
+     field says why ("no humour", "wholly stills").
    Label every assertion `[O]` (observed at a timestamp, measurements included), `[I]` (inferred), `[U]` (unknown).
    No view counts or retention exist: never claim a hook "worked".
 5. Write `RUN/20-analysis/V###-notes.md`: the 3-6 most useful mechanisms with timestamps, what makes it *enjoyable*,

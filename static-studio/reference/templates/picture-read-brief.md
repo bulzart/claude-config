@@ -6,7 +6,7 @@ picture moves" is one frame of a short moving shot. You know nothing else about 
 script, not what anyone hoped you would see. That is the point. Nobody is asking you to be kind or to guess what was
 intended.
 
-The video runs {{LENGTH}} and has {{COUNT}} pictures. Open every sheet, in order, and look at every picture:
+{{VIEWER}}The video runs {{LENGTH}} and has {{COUNT}} pictures. Open every sheet, in order, and look at every picture:
 
 {{SHEETS}}
 

@@ -496,7 +496,7 @@ listener; one careful tone throughout is wallpaper, and `plan-check` lists a map
 thing). A calm, thoughtful beat can be the one people remember, when it is a choice. What the right delivery is
 depends on the film: a how-to wants an even, clear voice that slows for the step that goes wrong; a survival story
 wants closeness and held breath; a history can be told dry; a science film wants wonder that does not gush; a what-if
-wants a straight face. Decide it for this one, starting from how this niche's best narrators talk (§5), not from a
+wants a straight face. Decide it for this one, starting from how this niche's best narrators talk (§5; the profile's "Narrator personality"), not from a
 documentary read.
 
 The narrator is chosen for the treatment, per video (05, `voice-pick`): the voice that can be this narrator for this

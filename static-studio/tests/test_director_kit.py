@@ -841,6 +841,19 @@ class TheOpeningProved(unittest.TestCase):
         self.assertNotIn('thaws', packet)
         self.assertNotIn('meltwater', packet.lower())
         self.assertEqual(sorted(p.name for p in out.iterdir()), ['packet.md', 'pictures-01.jpg'])
+        self.assertIn('none written', doc['viewer'])
+        self.assertNotIn('The viewer you are', packet)
+        # the niche's viewer paragraph, when the run has one, tells the reader who they are (the owner, 2026-12-09)
+        put(self.run / 'state.json', {'schema': 'test', 'selected_niche_id': 'N1'})
+        (self.run / '20-analysis' / 'audience').mkdir(parents=True, exist_ok=True)
+        (self.run / '20-analysis' / 'audience' / 'viewer-N1.md').write_text(
+            'You watch history explainers for the cause behind the famous event.', encoding='utf-8')
+        doc = dk.picture_read(dk.Kit(self.run, 1), out_dir=Path(self.tmp) / 'read2')
+        packet = Path(doc['packet']).read_text(encoding='utf-8')
+        self.assertIn('## The viewer you are', packet)
+        self.assertIn('the cause behind the famous event', packet)
+        self.assertNotIn('{{', packet)
+        self.assertTrue(doc['viewer'].endswith('viewer-N1.md'))
 
 
 class TheShelf(KitCase):

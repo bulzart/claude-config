@@ -5,7 +5,7 @@ writing) and how it looks (pictures, motion, sound), each shown through how it u
 short sample moments. The labels are
 random. You get nothing else, on purpose: read nothing else and change no file except the one you are asked to write.
 
-The video: {PREMISE}
+{VIEWER}The video: {PREMISE}
 {LENGTH}
 
 Judge them as a viewer choosing what to watch {FOR_LONG}, not by the best first 30 seconds:

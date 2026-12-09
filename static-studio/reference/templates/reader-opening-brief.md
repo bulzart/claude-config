@@ -1,6 +1,6 @@
 # First impressions (blind)
 
-{STANCE}
+{VIEWER}{STANCE}
 
 Nothing below is finished: these are plans on paper for a narrated video whose pictures are still to be made. You get nothing
 else, on purpose: read nothing else and change no file except the one you are asked to write. Answer as you would

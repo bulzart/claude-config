@@ -252,7 +252,7 @@ more>"}]`, in direction.json for a treatment and in beat-map.json for a beat.
 
 ## Reference cards (agent generated)
 
-Create `20-analysis/cards/V001.json` for every unique video in `00-inventory/references.json`. Required minimum: `reference_id`, `niches` (what the video is about: its subject matter, a list), `story_form` (how it tells it: one primary form), and `viewer_experience` (list of timed meaningful moments); `viewer_reward` keeps what the viewer comes for apart from the rest (01). The analysing agent leaves `cohort_id` out: comparable cohorts are decided in the niche map, with every reference in view. The detailed suggested schema is in manual 01; include actual timestamps, source vs interpretation, script delivery, shot/form analysis and tradeoffs.
+Create `20-analysis/cards/V001.json` for every unique video in `00-inventory/references.json`. Required minimum: `reference_id`, `niches` (what the video is about: its subject matter, a list), `story_form` (how it tells it: one primary form), and `viewer_experience` (list of timed meaningful moments); `viewer_reward` keeps what the viewer comes for apart from the rest (01). The analysing agent leaves `cohort_id` out: comparable cohorts are decided in the niche map, with every reference in view. The detailed suggested schema is in manual 01; include actual timestamps, source vs interpretation, script delivery, shot/form analysis and tradeoffs, and the craft fields (01, "The card is the craft record every later agent works from": `structure_map`, `opening_anatomy`, `plants_and_payoffs`, `writing_craft`, `explanation_craft`, `visual_inventory`, `sound_map`, `ending_anatomy`, `title_thumbnail_anatomy`, `research_and_accuracy`, `bar_to_beat`, and a `category` on each of the `transferable_devices`). No tool requires them; a card without them stays valid.
 
 ## Analysis plan and niche discovery (`analysis-plan`, `niche-evidence`, `niche-map.json`, `niche-check`, `niche-lock`)
 
@@ -689,7 +689,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
    {"ref": "V0MM", "unread": "the watch page would not load, tried twice on 5 Dec"}]}
 ```
 
-Figures are written as the page shows them (`"1.1M"`, or the exact count), with `published` (a date) or `age` (as shown). The sums the tools show (days, views a day, times the channel's usual) are arithmetic to read, never a score: views say what was clicked and how widely a video was shown, never what was watched or enjoyed. `20-analysis/audience/appetite-notes.md` holds what the figures show for the niche: what this audience chose, what it passed over, what it has never been offered.
+Figures are written as the page shows them (`"1.1M"`, or the exact count), with `published` (a date) or `age` (as shown). The sums the tools show (days, views a day, times the channel's usual) are arithmetic to read, never a score: views say what was clicked and how widely a video was shown, never what was watched or enjoyed. `20-analysis/audience/appetite-notes.md` holds what the figures show for the niche: what this audience chose, what it passed over, what it has never been offered. `20-analysis/audience/viewer-<niche id>.md` is the viewer paragraph every blind reader is given (02): about 350 words of plain text, a title line allowed; `review-packet`, `opening-packet`, `shelf`, `paper-cut` and `picture-read` put it under "The viewer you are" and report the file they used (`viewer`).
 
 `30-research/video-01/sources.md`, one entry per source (the `Access` line is what the checks read):
 

@@ -26,8 +26,12 @@ This is a starting point, not a cage: if the material shows you a better way in 
   the same thing better in a way they would notice, and it answers the reason a viewer would pass (`why_pass`).
 - The story bank: `{{STORY_BANK}}` (every find worth a viewer's time, ranked; the best are the spine).
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
+- What this niche's audience has really chosen, passed over and never been offered (the niche's appetite notes):
+  `{{APPETITE}}`. It is about the niche, where the chosen candidate's `appetite` is about this subject.
 - The claims and how sure each is: `{{CLAIMS}}`. A claim marked disputed or legend is told as one.
-- How the best videos of this niche work: `{{PROFILE}}` (evidence, not a formula).
+- How the best videos of this niche work: `{{PROFILE}}` (evidence, not a formula). Read its first section, "The shape of
+  a video here", "The bar to beat" and "Keep in mind"; open the technique catalogue at the categories your way of
+  telling leans on, and a card only at a place the profile points to.
 
 ## The form (fixed by the production, not by you)
 

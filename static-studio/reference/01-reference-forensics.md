@@ -95,8 +95,59 @@ A detailed card in `20-analysis/cards/V###.json` should include these additional
   "creative_strengths": ["..."],
   "weaknesses_or_tradeoffs": ["..."],
   "transferable_devices": [
-    {"from_time_s": 185, "observed_technique": "...", "audience_function": "...",
+    {"from_time_s": 185, "category": "explanation", "observed_technique": "...", "audience_function": "...",
      "possible_adaptation": "...", "constraint": "do not copy the original wording or unique scene"}
+  ],
+  "structure_map": [
+    {"start_s": 0, "end_s": 38, "section": "cold open", "job": "the stakes and the question, before any context",
+     "share": 0.05}
+  ],
+  "opening_anatomy": {"first_sentence_does": "...", "promise_confirmed_at_s": 6, "first_reward_at_s": 14,
+                      "first_reward": "...", "orientation_by_s": 30, "context_withheld_until_s": 95,
+                      "what_keeps_them_past_30s": "[I] ..."},
+  "plants_and_payoffs": [
+    {"planted_at_s": 22, "what": "an unexplained object / a question / a promise", "paid_at_s": 610,
+     "how_paid": "...", "kind": "question|object|line|picture|character|callback"}
+  ],
+  "writing_craft": {
+    "sentence_rhythm": "[O] e.g. long set-up then a two-word line at 01:12, 04:40",
+    "numbers_made_concrete": [{"at": "03:10", "how": "a figure set against something a person can picture"}],
+    "analogies_and_anchors": [{"at": "02:00", "anchor": "what the new idea is tied to", "for": "which idea"}],
+    "humour": [{"at": "05:22", "mechanism": "deadpan understatement after a big fact"}],
+    "joints": "[O] how beats hand over: 'but', 'so', a question, a hard cut, a title card",
+    "direct_address": "[O] who the narrator speaks to and how often",
+    "signposting": "[O] how the viewer is told where they are",
+    "words_located_not_quoted": true
+  },
+  "explanation_craft": [
+    {"at": "06:10-06:55", "idea": "the hardest idea in the video", "taught_by": "the order, the anchor, the picture",
+     "load": "[I] one new thing at a time, or several at once"}
+  ],
+  "visual_inventory": {
+    "instruments": {"held_still": 0.0, "camera_move_on_still": 0.0, "drawn_build": 0.0, "animation": 0.0,
+                    "footage": 0.0, "text_card": 0.0, "basis": "[O] shot sheets and av-profile, shares of runtime"},
+    "picture_does_beyond_words": [{"at": "07:40", "what": "a scale, a relation or a consequence the words leave out"}],
+    "picture_only_repeats_words": [{"at": "09:12", "what": "..."}],
+    "on_screen_text": "[O] how much, how big, how long, what it carries",
+    "recurring_characters_and_places": "[O] who returns and how they stay recognisable",
+    "real_things_shown": [{"thing": "a logo, a map, a document, a real person", "how": "itself, redrawn, described, avoided"}],
+    "colour_and_composition": "[O] palette, what colour means, framing for a small screen"
+  },
+  "sound_map": {
+    "bed": "[O] measured level in the gaps; where a bed is present or absent",
+    "music_moves": [{"at": "04:15", "what": "enters, drops out, swells, stops", "story_is_doing": "..."}],
+    "effects_and_silence": [{"at": "00:33", "what": "a sound effect or a held silence", "for": "..."}],
+    "heard_vs_inferred": "[U] no agent hears: say which of this is measured and which inferred from the sheets"
+  },
+  "ending_anatomy": {"last_payoff_at_s": 0, "end_s": 0, "how_it_lands": "...", "last_line_does": "...",
+                     "call_to_action": "none | where and what", "loops_to_opening": false},
+  "title_thumbnail_anatomy": {"title_words": 0, "title_device": "question, paradox, number, ranking, POV...",
+                              "thumbnail_text": "...", "thumbnail_subject": "...", "reads_at_phone_size": "[I] ...",
+                              "promise_kept": "[O]/[I] where the video pays it, or where it does not"},
+  "research_and_accuracy": {"evidence_used": "studies named, figures, quotes, maps, none", "hedging": "[O] how certainty is said",
+                            "errors_found": [{"at": "10:00", "what": "on-screen figure disagrees with the narration"}]},
+  "bar_to_beat": [
+    {"where": "08:30-10:10", "what_a_better_video_would_do": "[I] what would make this stretch wonderful, not only what is wrong with it"}
   ],
   "metrics": {"supplied": false},
   "unknowns": ["Actual audience retention has not been provided"]
@@ -109,6 +160,23 @@ for and leaves with, `visual_medium` its look, `narrator_character` and `narrati
 its measured runtime. A video can share a subject with one reference and a format with another; keeping the fields
 apart is what lets the niches be discovered afterwards rather than assumed now. The analysing agent leaves `cohort_id`
 out: comparable cohorts are decided with every reference in view ("Discovering the niches").
+
+**The card is the craft record every later agent works from** (the owner, 2026-12-09). The niche map, the synthesis,
+the creative profiles, the scouts, the treatment writers and the director's own study of the works that set the bar all
+read it instead of the video, so it holds how the video is made, not only what it says. The craft fields
+(`structure_map`, `opening_anatomy`, `plants_and_payoffs`, `writing_craft`, `explanation_craft`, `visual_inventory`,
+`sound_map`, `ending_anatomy`, `title_thumbnail_anatomy`, `research_and_accuracy`, `bar_to_beat`) each answer one
+question a later desk will ask: where do the minutes go, how does it earn the first half-minute, what does it plant and
+pay, how are its sentences, numbers, analogies and jokes built, how does it teach its hardest idea, what does the
+picture do that the words do not, what does the sound do when the story turns, how does it end, what do the title and
+thumbnail promise and is it kept, how sure is it of its facts, and what would a better video do at its weakest and its
+best stretches. Each entry is timed and labelled `[O]`, `[I]` or `[U]`, and fills only with what this video really has:
+a video with no humour has no humour entries, a video made wholly of stills says so. No field has a number of entries
+to reach. `transferable_devices` covers the whole craft, each device with its `category` (`opening`, `carrying`,
+`explanation`, `emotion`, `humour`, `picture`, `sound`, `pacing`, `ending`, `promise`), so a later agent can find every
+technique of one kind across the folder. The notes keep the long readings (the first minute sentence by sentence, the
+chain of questions); the card keeps what a later agent will look up. A card written before these fields existed stays
+usable; it is enriched only when the director decides a later step needs it.
 
 **Watch the reference as a film: `av-profile --run "RUN" --refs V###,...`** (10 §1). It measures the narration (speaking rate per window and how it varies, pitch range and word-to-word movement, loudness contrast, the level under the voice in its gaps) and the picture (cuts, shot lengths, moving and still time, brightness and saturation, the same picture coming back), side by side in 15-second windows with the words spoken (a pause belongs to the window it starts in, so one that crosses a window's edge is still counted), and writes one **watch sheet** per minute to `20-analysis/av/V###/`: a frame every 5 seconds with its words underneath. Open the sheets in order: they are the closest thing to watching that an agent has, and they show what the viewer sees *while* each sentence is heard. The same functions measure this run's narration and export later, so the numbers compare directly; they are measurements, never verdicts. `pace-profile` remains the quick view of pace and pauses alone.
 
@@ -165,6 +233,9 @@ notes and content review:
    across its members, (d) story-engine candidates, (e) medium and style choices and their limits, (f) pacing ranges
    (measured), (g) techniques worth borrowing from other niches, with the trade-off. An animated graphic from a short
    how-to may help a 20-minute strategic history explanation; its aggressive pacing probably should not be copied.
+   The synthesis is the cross-niche view the niche choice is made from: it compares the niches with each other and
+   leaves what lies inside one niche (its techniques, its shape, its bar) to that niche's creative profile (02), which
+   it does not repeat.
 4. `niche-check --run "RUN"` checks form and traceability only: every reference is a member of a niche or an outlier,
    every member has its reason, formats, evidence and cohorts name members, the evidence is current. It gathers what a
    presentation needs (each cohort's durations and median, the Standard it would give and whether `length` would

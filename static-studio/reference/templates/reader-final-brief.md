@@ -10,7 +10,7 @@ and the measurements, and say so; never claim how the voice sounds. A list below
 effects play in this cut and how far under the voice: use it for what the sound does and when (a long stretch with
 none, music that never changes, an effect at every turn), never for how it sounds.
 
-Before you open a sheet: this is all a viewer has when they decide to click. Look at it, and write down what it makes
+{VIEWER}Before you open a sheet: this is all a viewer has when they decide to click. Look at it, and write down what it makes
 you expect ("expected_from_package" in your answer) before you read on. You are asked about it again at the end.
 {PACKAGE}
 
