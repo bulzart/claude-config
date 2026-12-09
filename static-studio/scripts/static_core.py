@@ -1276,7 +1276,7 @@ def cmd_niche_evidence(args):
     # a pure function of the analyses (no time, no batch): the same cards give the same evidence, byte for byte
     ev = {'schema': 'niche-evidence-v1', 'references': rows, 'cards_sha256': shas, 'not_complete': missing,
           'dimensions': ['subject', 'format', 'viewer_reward', 'visual_style', 'narration', 'runtime_and_pacing',
-                         'content'],
+                         'content', 'sound'],
           'reading': 'Evidence, not groups: each dimension is listed apart. A niche is what the audience comes for; '
                      'a format, a look or a voice that several references share is not a niche by itself.'}
     aside = sorted(set_aside_refs(rd))

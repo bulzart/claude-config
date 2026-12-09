@@ -271,8 +271,10 @@ carries `set_aside` (the ids) and covers the working set only.
 viewer_reward{reward, from}, visual_style{visual_medium, cuts_per_min, shot_median_s, moving_time_share},
 narration{narrator_character, speech_rate_wpm, pitch_range_st, longest_pause_s, pauses_0_8s_plus_per_min,
 silence_share, gap_level_db}, runtime_and_pacing{duration_s, minutes, longform, words, rate_p10_p90_wpm},
-content{excluded, excluded_n, restricted_n, story_without_exclusions}}`, plus `cards_sha256` (what the evidence was
-made from). It holds no time and no batch: the same cards give the same evidence.
+content{excluded, excluded_n, restricted_n, story_without_exclusions}, sound{integrated_lufs, true_peak_dbtp,
+loudness_range_lu, narration_lufs, music_lu_under_voice, music_within_30_db_share, music_alone_s, music_moves_per_min,
+silent_pauses, ...}}` (`sound`: the `summary` of `20-analysis/sound/V###.json`, empty before `sound-profile`), plus
+`cards_sha256` (what the evidence was made from). It holds no time and no batch: the same cards give the same evidence.
 
 `20-analysis/niche-map.json` (the director writes it, 01):
 

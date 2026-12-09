@@ -8378,7 +8378,7 @@ class NicheDiscoveryTests(unittest.TestCase):
         self.assertNotIn('r1-a', first[1].decode('utf-8'))
         self.assertEqual(set(data['references'][0]) - {'ref', 'file', 'card', 'language', 'measured'},
                          {'subject', 'format', 'viewer_reward', 'visual_style', 'narration', 'runtime_and_pacing',
-                          'content'})                                          # each dimension apart
+                          'content', 'sound'})                                 # each dimension apart
 
     def test_any_evidence_supported_number_of_niches(self):
         one = {'niches': [self.niche('N1', 'lighthouses', ['V001', 'V002', 'V003'])],
