@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 7fc9d62e-0060-451b-ac57-51ba1b5e07fe
-  modified: 2026-12-09T19:37:07.202Z
+  modified: 2026-12-09T19:39:35.562Z
 ---
 
 The owner, 2026-12-09: "incorporate and implement Demucs when analysing the references ... how much music and
@@ -33,7 +33,11 @@ beside the music stem (`cross_checks`).
 
 **Accuracy, checked against the truth 2026-12-09** (scratch scripts `sound_accuracy.py`, `film_accuracy.py` in the
 session scratchpad; a real ElevenLabs narration + two real ACE-Step tracks mixed 10-30 LU apart):
-- music_lu_under_voice within 1 LU (pulse) / 2 LU (held chord) from 10 to 25 LU under, 1-1.5 LU too loud at 30.
+- Real film (n5 run's mastered export vs its voice/music/effects rebuilt from project files, corr 0.9985): every
+  music piece read 0.9-2.3 LU further under the voice than true (whole film 2.2) -> a model's figure is ~1.5 LU
+  low beside our film's; voice LUFS/LRA/tone/evenness exact; music in pauses 1.4 dB; silent and music-under pauses
+  counted exactly; moves undercounted (12 vs ~20); ladder share at 20 dB halved (0.14 vs 0.27).
+- Test mix: music_lu_under_voice within 1 LU (pulse) / 2 LU (held chord) from 10 to 25 LU under, 1-1.5 too loud at 30.
 - Whole-video LUFS, voice LUFS, voice tone, word evenness: within 0.1.
 - 50 ms-frame readings (music under words / in pauses) within about 3 dB; floor 30-40 dB under the voice under talk.
 - A pulse's frame median reads ~6 dB further under the voice than its LU; a held chord ~1 dB.
