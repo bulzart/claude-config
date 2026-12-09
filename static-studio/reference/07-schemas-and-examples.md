@@ -81,9 +81,10 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" voice-candidates --r
   --count 5 --design 2 --design-description "<the locked treatment's narrator: character, register, age, accent, delivery>" \
   --design-text "A sample of the actual script, 100-1000 characters, read exactly as it will be sent."
 #   (Voice Design is billed: without --execute the designs are only priced.)
-# The narrator for THIS video's treatment: voice, model, both settings and the reason (an example value, not a default).
+# The narrator for THIS video's treatment: voice, model, both settings and the reason (the settings are ElevenLabs'
+# narration preset, 0.7 / 0.5; another value only for a reason heard on this narrator: 05).
 python "$HOME/.claude/static-studio/scripts/static_core.py" voice-pick --run "RUN" --video 1 \
-  --voice-id "ID_FROM_CANDIDATES_JSON" --name "Narrator name" --settings '{"stability":0.65,"similarity_boost":0.8}' \
+  --voice-id "ID_FROM_CANDIDATES_JSON" --name "Narrator name" --settings '{"stability":0.7,"similarity_boost":0.5}' \
   --reason "the treatment's narrator: warm, dry, unhurried; this voice holds that register without strain"
 # Optional, billed, approved first: a controlled trial (each question changes one thing). Priced without --execute.
 python "$HOME/.claude/static-studio/scripts/static_core.py" narration-trial --run "RUN" --video 1 \
@@ -476,12 +477,12 @@ Under `50-audio/video-01/`, the TTS tool creates `manifest.json`: voice/model/la
   "generated_voice_id": "REAL_ACCOUNT_VOICE_ID",
   "name": "Narrator name",
   "model_id": "eleven_v4",
-  "settings": {"stability": 0.65, "similarity_boost": 0.8},
+  "settings": {"stability": 0.7, "similarity_boost": 0.5},
   "reason": "the treatment's narrator: warm, dry, unhurried; this voice holds that register without strain",
   "treatment": "T1", "production_rev": 1, "narrator_sha256": "...", "voice_rev": 1, "same_voice_as": [],
   "preview_wpm": 195,
   "measured": {"voice_id": "REAL_ACCOUNT_VOICE_ID", "model_id": "eleven_v4",
-               "settings": {"stability": 0.65, "similarity_boost": 0.8},
+               "settings": {"stability": 0.7, "similarity_boost": 0.5},
                "wpm": 187, "overall_wpm": 171.4, "words": 1356, "speech_s": 435.1, "duration_s": 486.2, "lines": 122,
                "per_line_overhead_s": 0.41, "tag_costs_s": {"[pause]": 1.9},
                "parts": [1], "measured_at": "2026-11-19T15:30:00+00:00"},
@@ -498,9 +499,9 @@ settings.
 {"title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
  "updated": "2026-11-20",
  "voices": {
-   "REAL_ACCOUNT_VOICE_ID|eleven_v4|0.5|0.75": {
+   "REAL_ACCOUNT_VOICE_ID|eleven_v4|0.7|0.5": {
      "voice_id": "REAL_ACCOUNT_VOICE_ID", "model_id": "eleven_v4", "name": "Narrator name",
-     "settings": {"stability": 0.5, "similarity_boost": 0.75},
+     "settings": {"stability": 0.7, "similarity_boost": 0.5},
      "cues": {
        "[softly]": {"observations": [
          {"date": "2026-11-19", "run": "20261119-132200-history", "video": 1, "line": "L065",

@@ -10867,7 +10867,9 @@ def model_limit(model):
 
 
 # ---------------------------------------------------------------- parts that follow the story
-PART_TARGET_CHARS = 3500     # an engineering guideline for one request, not a rule
+PART_TARGET_CHARS = 2300     # a guideline for one request, not a rule: ElevenLabs lists text length among the causes
+                             # of a voice changing partway through, and a narrator changed colour ~2,000 characters
+                             # into a 3,600-character part (2026-12-09; the user, 2026-12-10)
 PART_SOFT_MAX = 1.5          # a whole beat may run to this multiple of the target before it is split
 # A part that follows the beat map's chapters (beats marked chapter_start) may hold a whole chapter up to this size:
 # one request of ~7,000 characters took ~95 s here (measured ~75 characters a second), well inside the 180 s wait.
@@ -12523,7 +12525,7 @@ def parse_voice_settings(raw, model_id):
     try:
         voice_settings = json.loads(raw) if raw else {}
     except ValueError as exc:
-        error('--settings must be valid JSON (e.g. \'{"stability": 0.7, "similarity_boost": 0.8}\').', str(exc))
+        error('--settings must be valid JSON (e.g. \'{"stability": 0.7, "similarity_boost": 0.5}\').', str(exc))
     if not isinstance(voice_settings, dict):
         error('--settings must be a JSON object.')
     # ElevenLabs' v4 pages: "Both variants use two voice settings: Stability and Similarity"; "Style and Speed sliders
@@ -21771,8 +21773,9 @@ def main():
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--voice-id', required=True); p.add_argument('--name', default='')
     p.add_argument('--model-id', default='eleven_v4', choices=TTS_MODELS)
-    p.add_argument('--settings', default='', help='JSON: {"stability": S, "similarity_boost": M}, both chosen for '
-                   'this narrator (stability: consistency between generations against expressive range)')
+    p.add_argument('--settings', default='', help='JSON: {"stability": 0.7, "similarity_boost": 0.5}: ElevenLabs\' '
+                   'narration preset, the default for every narrator; another value only for a reason heard on this '
+                   'narrator (stability: consistency between generations against expressive range)')
     p.add_argument('--reason', default='', help='Why this voice and these settings fit the treatment\'s narrator')
     p.add_argument('--replace', action='store_true', help='Change this video\'s narrator deliberately (a revision)')
     p.set_defaults(func=cmd_voice_pick)
