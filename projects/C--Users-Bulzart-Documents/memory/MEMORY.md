@@ -1,6 +1,6 @@
 - [Avast HTTPS scanning breaks TLS](avast-https-scanning-breaks-tls.md) — uv needs UV_SYSTEM_CERTS=1, Python truststore; keep hf_xet on; winget --source winget; breaks chunked replies and local HTTP
 - [Local AI installs + memory guard](local-ai-installs.md) — ACE-Step 1.5 + FLUX 3 Klein int8 in Documents\AI, always under tools\memguard.py; page file 12-16 GB; Smart App Control OFF
-- [This PC's pipeline tooling](pc-pipeline-tooling.md) — Python312, whisper medium (av<19), real claude.exe first on PATH, ffmpeg full, capcut-cli 0.25, CapCut 9.8 (no Pro); Git Bash fork fixed 11-16
+- [This PC's pipeline tooling](pc-pipeline-tooling.md) — Python312, whisper medium (av<19), real claude.exe first on PATH, ffmpeg full, capcut-cli 0.25, CapCut 9.8 (no Pro)
 - [CapCut text preset locked](capcut-text-preset-locked.md) — /analyze-then-pick always uses the user's preset (03_Oct_2026_v09), text centred; never replace unasked
 - [~/.claude git versioning](claude-folder-git-versioning.md) — local repo + auto-commit hooks, allow-list .gitignore; origin bulzart/claude-config (PUBLIC), push pc only on the user's say
 - [Neurogum package forms](neurogum-package-forms.md) — closed cartons/pouch only, vary forms; Peppermint + Spearmint only; sizes from product_properties.txt
@@ -114,7 +114,7 @@
 - [content review](create-video-content-review.md) — user 2026-11-21: per-reference safety vs religion/superstition vs holiday, kept apart; selective exclusion
 - [Whisper on the GPU](create-clips-gpu-whisper.md) — user 2026-11-21: cuda float16 incl. the recorder; kept while recording, yields to GPU leases / low VRAM; `cc.py gpu`
 - [music removed on evidence only](create-clips-music-isolation.md) — long videos only: identity + claim-risk index per interval, only outcome A removes (Demucs, then SAM); never "safe"
-- [SAM Audio Base installed](sam-audio-base-install.md) — 2026-11-21: Documents\AI\sam-audio venv; streamed loader (Windows commit), shims, 10 s windows; escalation only, measured vs Demucs
+- [SAM Audio Base installed](sam-audio-base-install.md) — 2026-11-21: Documents\AI\sam-audio venv; streamed loader (Windows commit), shims, 10 s windows; escalation only
 - [Local neural fingerprint](local-neural-fingerprint.md) — 2026-11-21: LAION open weights + local index (music-index); names only indexed songs; under-talk limit measured
 - [CapCut export ignores clip volume](capcut-export-ignores-clip-volume.md) — measured 2026-11-22: a clip at volume 0 still sounds in the GUI export; silence the media itself
 - [Isolation / Non-Isolation](create-clips-music-mode.md) — user 2026-11-22: start question, state music_isolation_mode; only gates the music step; old runs = Isolation
@@ -149,3 +149,4 @@
 - [every composition open](create-video-every-composition-open.md) — user 2026-12-08: all takes, all stills or any mix, opening too; no quota; drawings untouched
 - [film size: 1440p default](create-video-film-size-1440p.md) — user 2026-12-09: every new run/clone 2560x1440, 1080p only on the user's word; takes enlarged
 - [real things judged](create-video-real-things-judged.md) — user 2026-12-08: way chosen by judgement, no generic stand-in; photo question open
+- [shown accurately](create-video-shown-accurately.md) — user 2026-12-09: real name + researched words first, exact lettering, beings well formed

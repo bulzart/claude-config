@@ -282,12 +282,21 @@ class DrawnPlanTests(_Fixtures):
         plan['shots'][1]['diagram_or_overlay'] = 'the stove drawn accurately over the painted bench, its parts named'
         save(vis / 'shot-plan.json', plan)
         self.assertTrue(self.check()['ready'])
-        # the image model is never asked for the mark, and a prompt naming the thing says that it shows it
+        # a prompt may ask the image model for the mark (the owner, 2026-12-09). A shot that does so and names no real
+        # thing is told that nothing sets its picture beside the real mark; a shot that names the thing is asked nothing.
+        # And a prompt naming the thing says that it shows it
         words = plan['shots'][3]['frame_prompt']
+        before = dict(plan['shots'][3])
         plan['shots'][3]['frame_prompt'] = words + ', the maker logo stamped on the tank'
         save(vis / 'shot-plan.json', plan)
-        self.assertTrue(any(x.startswith('shot_S4_asks_the_image_model_for_brand_lettering:logo:')
-                            for x in self.check(2)['issues']))
+        res = self.check()
+        self.assertFalse(any('brand_lettering' in x for x in res['issues']), res['issues'])
+        self.assertTrue(any(w.startswith('shot S4 asks the image model for logo and names no real thing it shows')
+                            for w in res['warnings']), res['warnings'])
+        plan['shots'][3].update(shows_real=['R01'], refs=[str(ref)])
+        save(vis / 'shot-plan.json', plan)
+        self.assertFalse(any('asks the image model for' in w for w in self.check()['warnings']))
+        plan['shots'][3] = before
         plan['shots'][3]['frame_prompt'] = words + ', beside a Halden field stove'
         save(vis / 'shot-plan.json', plan)
         res = self.check()

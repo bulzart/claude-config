@@ -40,11 +40,13 @@ counted up); an accurate drawn model of a real product or object that is then ta
 they move when the words need them to, and they can carry a whole passage with no generated picture under them. A shot that moves is a few seconds long (up to about ten),
 generated from one of the film's own stills: weather and atmosphere, a process unfolding, a mechanism working, hands at
 a task, a figure walking, a scene changing from one picture to another. It is invented motion, so it is never evidence
-of how a real event looked and never a real, named person; exact text, numbers and precise mechanics belong in a
-drawing. So does anything real that has to look right: a real brand's product, a logo, a map, a document, an
-interface, a historical object. The image model invents those unless it is steered, so the production looks at the real thing and gets it
-right: precise words where they are enough, an accurate drawing made here where they are not (as the picture, laid
-over a painted one, or steering it), or the name in the film's own plain lettering: never a near-miss logo, never a
+of how a real event looked, and it shows a real, named person only doing what the record holds; what the film itself
+tells the viewer in exact text, numbers and precise mechanics belongs in a drawing. Anything real that has to look
+right (a real person, a real brand's product, a logo, a building, a place, a map, a document, an interface, a
+historical object) is looked at first and then shown the way that gets it right: painted by its real name from the
+researched description, its marks and lettering asked for exactly, each picture checked beside the real one; an
+accurate drawing made here where painting does not hold it (as the picture, laid over a painted one, or steering
+it); or the name in the film's own plain lettering: never a near-miss logo, never a
 made-up product detail, never a generic stand-in for the thing a scene is about. Say which things have to be the real
 ones. Nothing about the mix is settled: **every composition is open.** The film may be
 all shots that move, all held stills, or any mix of stills, camera moves, drawings and takes, and so may its opening

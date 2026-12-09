@@ -3013,8 +3013,12 @@ def picture_looks_path(rd, video):
     return rd / '60-visuals' / f'video-{int(video):02d}' / 'content-looks.json'
 
 
-# A look's own issue categories beyond the content reviews': a person the picture's prompt does not ask for.
-LOOK_CATEGORIES = ('excluded_theme', 'people_not_asked_for', 'inaccurate_real_thing')
+# A look's own issue categories beyond the content reviews': a person the picture's prompt does not ask for, a real
+# thing shown inaccurately, a living being that is wrongly formed, lettering or a number that does not read as it was
+# asked for, and a thing, a grip or a contact that could not be (04, "Shown accurately": the owner, 2026-12-09). Each is
+# a look, in every style; nothing here measures any of them.
+LOOK_CATEGORIES = ('excluded_theme', 'people_not_asked_for', 'inaccurate_real_thing', 'malformed_being',
+                   'wrong_lettering', 'physically_wrong')
 NOBODY_SEEN = re.compile(r'(?i)\s*(none|no one|nobody|no people|no person|no-one)\b[\s\S]*')
 
 
@@ -6961,6 +6965,16 @@ CAPTION_MINORS = re.compile(r"\b(child|children|boy|boys|girl|girls|kid|kids|bab
 CAPTION_TEXT = re.compile(r"\b(text|lettering|inscription|inscriptions|typography|caption|captions|headline|headlines|"
                           r"logo|logos|subtitle|subtitles)\b", re.I)
 CAPTION_QUOTED = re.compile('["\u201c\u201d]([^"\u201c\u201d\n]{2,80})["\u201c\u201d]')
+
+
+def quoted_pieces(text):
+    """The words a prompt or a caption gives in quotation marks, as the image model writes them: a caption that joins
+    the prompt's lines into one block ("first line\\nsecond line", a real FLUX caption, 2026-12-09) is that many
+    pieces, each compared on its own."""
+    out = []
+    for q in CAPTION_QUOTED.findall(str(text or '')):
+        out += [p.strip() for p in re.split(r'\\n|\n', q) if p.strip()]
+    return out
 CAPTION_NEGATION = re.compile(r"\b(no|not|without|never|nor|none|avoid|avoiding|absent|exclude|excluding|free of)\b", re.I)
 # "remove all people" in an edit caption written from a reference image rules people out (a real FLUX caption, 2026-11-24),
 # but only for what closely follows the verb: "remove the fog to reveal two soldiers" still asks for soldiers
@@ -7051,15 +7065,21 @@ def caption_review_with(themes, request, caption, content_note=None, style=None,
         if unsure - req_unsure:
             notes.append('caption_says_' + ','.join(sorted(unsure - req_unsure)) +
                          ':words_that_may_name_people:look_for_people_in_the_still_when_it_lands')
-    if not _affirmed(CAPTION_TEXT, req):
+    # a prompt that gives words in quotation marks asks for written text, whatever it calls it ("written on the board
+    # in white chalk", 2026-12-09: its caption said "lettering" and was stopped for adding text)
+    if not _affirmed(CAPTION_TEXT, req) and not quoted_pieces(req):
         txt = _affirmed(CAPTION_TEXT, cap)
         if txt:
             iss.append('caption_adds_written_text:' + ','.join(sorted(txt)))
     # words in quotation marks are what the image model writes into the picture: the ones the approved prompt does not
     # give were invented by the upsampler (a real caption, 2026-11-24: "a ledger of handwritten names" became eight
-    # legible invented names)
-    quoted = [q.strip() for q in CAPTION_QUOTED.findall(cap)]
-    new_words = [q for q in dict.fromkeys(quoted) if q and q.lower() not in req.lower()]
+    # legible invented names). The prompt's own words stay its own when the caption joins its lines into one block,
+    # or runs the prompt's separately quoted pieces together as one (a real caption, 2026-12-09: sixteen numerals
+    # the prompt gave one by one came back as one quoted row, and the caption was stopped for words it had not added).
+    req_low = ' '.join(req.lower().split())
+    req_plain = ' '.join(re.sub('["\u201c\u201d]', ' ', req.lower()).split())
+    new_words = [q for q in dict.fromkeys(quoted_pieces(cap))
+                 if ' '.join(q.lower().split()) not in req_low and ' '.join(q.lower().split()) not in req_plain]
     if new_words:
         iss.append('caption_adds_words_to_draw:' + '|'.join(new_words[:6])[:120])
     rw, cw = _caption_words(req), _caption_words(cap)
@@ -8369,12 +8389,13 @@ def shot_draws(s):
 # The owner's briefs of 2026-12-06. A real drawing (made with draw_tool, placed by CapCut) has the same standing as a
 # still and a take. What only a drawing does exactly (an arrow, a labelled bar, a time line, a brand's lettering) is
 # never asked of the image model; a drawing the plan gives a shot is made; a scene may be only drawn, on the film's
-# paper (`ground`), with no generated picture under it. A real brand, product, logo, map, interface, document or
-# historical object is looked at and written down (30-research/video-NN/real-things.json) and shown the way the director
-# judges gets it right (the owner, 2026-12-08): from precise words each picture of which is set beside the real thing,
-# from a checked reference drawing, in the film's own plain lettering, or not at all: never from the model's invention,
-# and no authentic file is placed in a film. Nothing here counts drawings or asks for one: the checks list a promise not
-# kept and a tool asked for what it cannot do.
+# paper (`ground`), with no generated picture under it. A real person, brand, product, logo, building, place, machine,
+# map, interface, document or historical object is looked at and written down (30-research/video-NN/real-things.json)
+# and shown the way the director judges gets it right (the owner, 2026-12-08 and 2026-12-09): painted by its real name
+# from researched words, its mark and lettering included, each picture set beside the real thing; from a checked
+# reference drawing; in the film's own plain lettering; or not at all. Never a near miss kept because the model made
+# it, and no authentic file is placed in a film. Nothing here counts drawings or asks for one: the checks list a
+# promise not kept, and a mark asked for with no real thing named to set its picture beside.
 GROUND_ENGINE = 'draw_tool ground'
 REAL_SHOWN_AS = ('precise_prompt', 'reference_drawing', 'plain_lettering', 'described_only', 'not_shown')
 _RULED_OUT = re.compile(r"\b(no|not|without|never|free of|free from|avoid|avoiding|omit|lacking|none of|nor|neither|"
@@ -8445,17 +8466,20 @@ def _reference_drawing_file(rd, thing):
 
 def real_things_facts(rd, video, shots):
     """(issues, warnings, facts) on the real things a film shows. The question is asked of every film once: which
-    real brands, products, logos, maps, interfaces, documents or historical objects does it show (each looked at on
-    its pages and written down), or none and why. A thing shown by a reference drawing has that drawing on disk and a
-    recorded comparison with the real thing; a shot names the real things it shows (`shows_real`); a generated
-    picture of one is steered by the reference drawing or carries the accurate drawing itself; the image model is
-    never asked for a brand's lettering."""
+    real people, brands, products, logos, buildings, places, machines, maps, interfaces, documents or historical
+    objects does it show (each looked at on its pages and written down), or none and why. A thing shown by a
+    reference drawing has that drawing on disk and a recorded comparison with the real thing; a shot names the real
+    things it shows (`shows_real`), which is what sets its picture beside the real one; a generated picture of a drawn
+    thing is steered by the reference drawing or carries the accurate drawing itself. A prompt may ask the image model
+    for a mark or a brand's lettering (the owner, 2026-12-09): one that does so and names no real thing is a warning,
+    because nothing then sets the result beside the real mark."""
     n = int(video)
     things, doc = real_things(rd, n)
     iss, warn = [], []
     if 'things' not in doc:
-        iss.append('real_things_not_considered:does_this_film_show_a_real_brand,_product,_logo,_map,_interface,_document_'
-                   'or_historical_object?look_at_each_and_write_it_down(30-research/video-NN/real-things.json),'
+        iss.append('real_things_not_considered:does_this_film_show_a_real_brand,_product,_logo,_person,_building,_place,'
+                   '_machine,_map,_interface,_document_or_historical_object?look_at_each_and_write_it_down'
+                   '(30-research/video-NN/real-things.json),'
                    'or_say_none_and_why("things":[],"none_because")')
     elif not things and n_words(doc.get('none_because')) < MIN_NOTE_WORDS:
         iss.append('real_things_not_considered:an_empty_list_says_why_this_film_shows_no_real_thing(none_because)')
@@ -8493,10 +8517,11 @@ def real_things_facts(rd, video, shots):
         if not prompt:
             continue
         asked = asked_for(prompt, BRAND_LETTERING)
-        if asked:
-            iss.append(f'shot_{sid}_asks_the_image_model_for_brand_lettering:' + ','.join(w.replace(' ', '_') for w in asked)
-                       + ':the_model_invents_lettering;an_accurate_mark_is_a_real_drawing_laid_over_the_picture,'
-                         'or_the_name_stands_in_the_films_own_plain_lettering')
+        if asked and not [r for r in ids if r in things]:
+            warn.append(f'shot {sid} asks the image model for ' + ', '.join(asked) + ' and names no real thing it shows '
+                        '(shows_real): a real mark is asked for by what it reads and where it sits, and its picture is '
+                        'set beside the real one; left to the model it is an invented mark (right only for an invented '
+                        'business)')
         refs = {Path(str(r)).stem.lower() for r in s.get('refs') or []}
         for rid in ids:
             t = things.get(rid) or {}
@@ -19791,11 +19816,11 @@ def cmd_real_things(args):
          'reference_drawing': t.get('reference_drawing'), 'compared': t.get('compared'),
          'shots': facts['shown_in'].get(rid) or []} for rid, t in things.items()],
           'issues': iss, 'warnings': warn,
-          'rule': 'A real thing is shown from what was looked at, the way that gets it right: precise words for the '
-                  'image model (each picture set beside the real thing), an accurate reference drawing (a real vector '
-                  'drawing, compared with the real thing), the film\'s own plain lettering, or not at all. Never the '
-                  'image model\'s invention, never a near-miss logo, never a generic stand-in for a thing a scene is '
-                  'about, and no authentic file is placed in a film.'},
+          'rule': 'A real thing is shown from what was looked at, the way that gets it right: painted by its real '
+                  'name from researched words, its mark and lettering asked for exactly (each picture set beside the '
+                  'real thing), an accurate reference drawing (a real vector drawing, compared with the real thing), '
+                  'the film\'s own plain lettering, or not at all. Never a near miss kept because the model made it, '
+                  'never a generic stand-in for a thing a scene is about, and no authentic file is placed in a film.'},
          0 if not iss else 2)
 
 

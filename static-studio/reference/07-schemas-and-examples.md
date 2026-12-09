@@ -131,7 +131,8 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" style-lock --run "RU
   --style-prompt "gouache illustration, warm muted palette" --departs-when "photorealistic, flat vector, neon" \
   --palette "#8A5A3C,#D9C7A3"
 python "$HOME/.claude/static-studio/scripts/static_core.py" shot-check --run "RUN" --video 1   # before stills; retime-shots refuses a failing plan
-# The real things the film shows (a brand, a product, a logo, a map, an interface, a document, a historical object; 04):
+# The real things the film shows (a person, a brand, a product, a logo, a building, a place, a machine, a map, an
+# interface, a document, a historical object; 04):
 # written once in 30-research/video-01/real-things.json, then listed with what each still needs. --compared records a
 # reference drawing looked at beside the real thing. Nothing is downloaded and no authentic file is placed in a film.
 python "$HOME/.claude/static-studio/scripts/static_core.py" real-things --run "RUN" --video 1
@@ -239,7 +240,7 @@ the index. Every picture of an edit: `content-review --video NN --pictures --fil
 "note": "a ridge road in snow at dawn, two trucks, nobody in sight"}]}` (a picture whose shot names a real thing, `shows_real`, also answers `"accuracy": {"matches": true|false, "note": "five
 words or more: what was compared with what"}`, and `matches: false` is an `issue` of the category
 `inaccurate_real_thing`: the still is made again or the thing is drawn, never left near enough; an `issue` also names its `category`, which is
-`people_not_asked_for` when someone appears that the still's prompt does not ask for; `people` is required for a still
+`people_not_asked_for` when someone appears that the still's prompt does not ask for and `malformed_being` when a person, an animal or any other creature in it is wrongly formed, in whatever style (04, "Living beings, properly formed"), `wrong_lettering` when lettering or a number in it does not read as it was asked for, and `physically_wrong` when a thing, a grip or a contact in it could not be (04, "Shown accurately"); `people` is required for a still
 whose record carries a `people_question`: `"none"`, or no one, nobody, no people, a note may follow, or who appears; `never_show_checked` is
 required while the cited references' reviews rule anything out); `content-review --ref V### --archive` moves a review
 and its closer looks to `20-analysis/content-archive/V###-r<n>/` before a blind second review; saved in `60-visuals/video-NN/content-looks.json`
@@ -1046,7 +1047,8 @@ carries the thing's own describing words (`prompt_words`), is steered by the thi
 name among the shot's `refs`: asked for when the thing is shown as a `reference_drawing`), or the thing is drawn on the
 shot (`diagram_or_overlay`). A prompt that asks the image model for an arrow, a chart, a graph, labels or a time line gives
 those to a drawing, or keeps the painted one on the director's word: `"painted_graphic": "five words or more: why the
-painted one is right here"`. A prompt never asks for a logo, a wordmark or brand lettering. A beat that had a drawing
+painted one is right here"`. A prompt that asks for a logo, a wordmark or a brand's lettering says what it reads and where it sits, and its shot
+names the real thing (`shows_real`): `shot-check` warns of one that names none. A beat that had a drawing
 or a shot that moves at the last passing `shot-check` and has none now says why on one of its shots:
 `"instrument_change": "five words or more: why the film is better without it"` (04, "Carried through, or changed on
 purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving`) for that comparison.
@@ -1060,7 +1062,7 @@ purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving
   "proportions": "the case about as wide as it is tall; the face a little under half the case's width",
   "colours": "matt black resin, a red rule round the face, grey liquid-crystal digits",
   "lettering": "the model name in small capitals above the face, written here exactly as it reads",
-  "prompt_words": "optional: the words every prompt that shows it carries, word for word (shape, parts and where they sit, materials, colours; never its lettering)",
+  "prompt_words": "optional: the words every prompt that shows it carries, word for word (its real name, shape, parts and where they sit, materials, colours, its lettering in quotation marks)",
   "sources": ["https://... the maker's own page", "https://... a museum's record"],
   "looked_at": "2026-12-06, in the browser pane",
   "shown_as": "reference_drawing",
@@ -1068,8 +1070,8 @@ purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving
   "compared": {"at": "...", "how": "...", "differences": "none seen", "sha256": "...", "file": "..."}}]}
 ```
 
-`shown_as` is `precise_prompt` (painted by the image model from words that describe the real thing itself, each
-picture set beside it), `reference_drawing` (an accurate drawn model of it, made with the drawing tool and compared
+`shown_as` is `precise_prompt` (painted by the image model, called by its real name, from words that describe the real
+thing itself, its marks and lettering included, each picture set beside it), `reference_drawing` (an accurate drawn model of it, made with the drawing tool and compared
 with the real thing), `plain_lettering` (its name set in the film's own lettering, with no mark), `described_only`
 (the picture shows the kind of thing and claims no more: for a thing whose exact look does not matter in its scene) or
 `not_shown`. Which one is the director's judgement of what the thing is to the film (04, "Real things shown truly"). `recognised_by` (eight words or more) and `sources` are

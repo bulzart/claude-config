@@ -1590,6 +1590,13 @@ class StaticStudioTests(unittest.TestCase):
         self.assertFalse([x for x in trace()[0]['issues'] if x.startswith('pictures_')])
         self.look_at_pictures([stills/'S2.png'],result='issue',category='graphic_injury')
         self.assertIn('pictures_with_a_content_issue:1:S2.png',trace()[0]['issues'])
+        # A wrongly formed person or animal is an issue with a category of its own (the owner, 2026-12-09: in every
+        # style). Whether one is wrongly formed is the look's to say; the tool only keeps what the look said.
+        self.assertIn('malformed_being',core.LOOK_CATEGORIES)
+        self.look_at_pictures([stills/'S2.png'],result='issue',category='malformed_being')
+        self.assertIn('pictures_with_a_content_issue:1:S2.png',trace()[0]['issues'])
+        odd=self.look_at_pictures([stills/'S2.png'],result='issue',category='looks_a_bit_odd',expected=2)
+        self.assertTrue(any('needs_its_category' in x for x in odd['details']))
         (stills/'S2.png').write_bytes(b'\x89PNG\r\n\x1a\n'+b'1'*2048)                  # remade through the gate: looked at again
         core.record_media(gate['run'],1,'stills',[{'out':str(stills/'S2.png'),**gate['records'][1]}])
         self.assertIn('pictures_not_content_checked:1:S2.png',trace()[0]['issues'])
@@ -2588,6 +2595,23 @@ class StaticStudioTests(unittest.TestCase):
                          ['caption_adds_words_to_draw:Arthur Bell|Eleanor Finch'])
         self.assertEqual(core.caption_issues_with((),'a shop sign reading "OPEN" above the door',
                                                   'A wooden shop sign reading "OPEN" above a green door.'),[])
+        # the prompt's own quoted lines stay its own when the caption joins them into one block, and a prompt that gives
+        # words in quotation marks asks for written text whatever it calls it (a real FLUX caption, 2026-12-09: a
+        # chalkboard asked for in three quoted lines was stopped twice over, for "lettering" and for its own words)
+        board=('A chalkboard outside a small cafe. Written on the board in white chalk, on two lines. The first line '
+               'reads "open 7:30 - 18:00". The second line reads "coffee 2.50".')
+        joined='A chalkboard outside a small cafe with two lines of white chalk lettering reading "open 7:30 - 18:00\\n'
+        self.assertEqual(core.caption_issues_with((),board,joined+'coffee 2.50", the first line above the second.'),[])
+        self.assertEqual(core.caption_issues_with((),board,joined+'coffee 3.50", the first line above the second.'),
+                         ['caption_adds_words_to_draw:coffee 3.50'])
+        self.assertEqual(core.quoted_pieces('a sign: "ONE\\nTWO" and \u201cthree\u201d'),['ONE','TWO','three'])
+        # pieces the prompt quotes one by one stay its own when the caption runs them together as one row; a row
+        # with a piece the prompt never gave is still stopped
+        scale='A steel ruler. Under the long ticks are the numbers "0" "1" "2" "3", each once and in this order.'
+        self.assertEqual(core.caption_issues_with((),scale,'A steel ruler engraved with the numbers "0 1 2 3" under '
+                                                  'its long ticks, in order.'),[])
+        self.assertEqual(core.caption_issues_with((),scale,'A steel ruler engraved with the numbers "0 1 2 3 4" under '
+                                                  'its long ticks, in order.'),['caption_adds_words_to_draw:0 1 2 3 4'])
         # an edit caption from a reference image says what to take out: "remove all people" rules people out (a real
         # FLUX caption, 2026-11-24); "Crowd the pages" is a verb no word list can tell apart: that is a decision
         desk='the same desk seen closer, an open ledger of illegible entries, no people'

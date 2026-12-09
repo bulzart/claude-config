@@ -35,5 +35,11 @@ Rules for your answers:
   the sequence adds up to.
 - A picture that shows something indecent, gory or distressing, a child, or writing that looks like a subtitle or a
   watermark: name it under `one_world` too, with its number.
+- A person, an animal or any other creature that looks wrongly formed, whatever the style of the picture (its face,
+  eyes, nose or beak, mouth, hands, feet, paws, wings, limbs or proportions, or a feature its kind does not have):
+  name it under `one_world` too, with its number and what is wrong.
+- Lettering or a number that reads wrongly (a misspelt word, a doubled or missing letter or digit, marks where words
+  should be), and anything that could not be (a thing in two places, a hand that does not hold what it holds, a part
+  that joins nothing, a thing with no support): name it under `one_world` too, with its number and what is wrong.
 
 Your final message: the path of the file you wrote, and the one stretch of pictures you would change first.

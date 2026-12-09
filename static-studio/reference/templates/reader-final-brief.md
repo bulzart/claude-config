@@ -39,7 +39,11 @@ you feel, on purpose: that comparison is made afterwards, from your account.
    decorate. And the other way round: where the words state a comparison, a quantity, an order, a route or how
    something works while the picture only stands there, so the viewer is told and never shown. Where a real,
    recognisable thing is on screen (a maker's product, a mark, a map, a document): does it look like the real one as
-   far as you know it, and is any lettering on it garbled or invented?
+   far as you know it, and is any lettering on it garbled or invented? Where a person, an animal or any other
+   creature is on screen, in whatever style: does it look properly formed (its face, eyes, hands, limbs, proportions,
+   the features of its kind), or is something about it wrong? Where a word or a number can be read in a picture: does
+   it read rightly, and does it agree with what is being said? And does anything look as if it could not be (a hand
+   that does not hold what it holds, a thing in two places, a part that joins nothing)?
 12. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
    turn, a discovery, an explanation that clicks, a joke's payoff, a solution, a feeling). Keep three judgements apart
    for each, because they fail separately: what happened (could you retell it?); why it matters within this video (in

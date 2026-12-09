@@ -116,7 +116,8 @@ Each treatment decides:
   language (what it really draws and animates: its stroke, the few colours that carry a meaning, the two or three
   builds it stands on, a drawn motif that grows through it; or one sentence on why this telling is better with no
   drawing; 04, "Choosing the instrument"), how a real brand, product, place or object is shown truthfully when the
-  subject is one (04, "Real things shown truly"), and what really moves, if anything: which kinds of moment in this film are shots that move
+  subject is one (04, "Real things shown truly"), how this look draws a person or an animal so that it is simplified
+  and still properly formed (04, "Living beings, properly formed"), and what really moves, if anything: which kinds of moment in this film are shots that move
   (04, "Choosing the instrument"), how this look moves when it does, and what stays still on purpose. "Nothing moves:
   the stillness is the film" is a complete answer; "it moves throughout because it can" is not one.
 - **sound**: what music is for in this film, and where silence is. Music carries most of a film (the owner,
@@ -673,13 +674,16 @@ exposition is a choice made for a reason this video gives, never where it starts
   `direction-lock --revise` with its reason; it is never written off in a style note as something the edit may add
   later. `shot-check` stops a plan with none of the promised drawings, and `timeline-check` a drawing planned and
   never made.
-- **A real thing is shown truly, or honestly not shown.** A brand, a product, a logo, a map, an interface, a document
-  or a historical object the viewer knows is never left to the image model's invention: it is looked at on its own
-  pages, written down, and shown the way that gets it right (04): from precise words, from an accurate drawing made
-  here (as the picture, laid over it, or steering the stills and the takes made from them), in the film's plain
-  lettering, or by honest description where its exact look does not matter. Which way is your judgement, thing by
-  thing. Never a near-miss logo, never invented product detail, never a generic stand-in for the thing a scene is
-  about, and a thing that returns is the same thing in every picture.
+- **Whatever the story rests on is shown accurately** (04, "Shown accurately"). A particular person, brand, product,
+  logo, building, place, machine, map, interface, document or historical object the viewer knows is looked at on its
+  own pages, written down, and shown the way that gets it right: painted by its real name from the researched words,
+  its marks and lettering asked for exactly; from an accurate drawing made here (as the picture, laid over it, or
+  steering the stills and the takes made from them); in the film's plain lettering; or by honest description where
+  its exact look does not matter. Direct generation gets the first serious try wherever it has a fair chance, and
+  which way stands is your judgement, thing by thing, from the pictures. Never a near miss kept because the model
+  made it, never invented product detail, never a generic stand-in for the thing a scene is about, and a thing that
+  returns is the same thing in every picture. Words and numbers that carry meaning read exactly as the research has
+  them, a living being is properly formed in every style, and a real person does only what the record holds.
 - **One thing to read at a time.** Captions, drawn labels and words inside the picture compete for the same eyes. Give
   a label the time and the size to be read, keep it out of the caption band, and let a dense moment be carried by
   the picture or the words, not both at once (timeline-check lists small, short or covered words).

@@ -251,6 +251,12 @@ Owns what the viewer sees every second.
   dense stretch one device stays on screen instead of a new card each time.
 - Truth in pictures: the known is drawn as known, the guessed as guessed, and real things look like themselves (find
   out what they looked like before describing them).
+- A living being is properly formed, in every picture and every style: a person, an animal, any creature has the
+  face, the limbs, the proportions and the traits that are its own, drawn loosely or exactly. A style may simplify a
+  being, never deform it (04, "Living beings, properly formed").
+- Whatever a scene rests on is that one: the person, the product, the building, the word, the number. Looked at,
+  called by its name, described from that looking, asked for exactly, read beside its reference, and built by hand
+  where the image model will not hold it (04, "Shown accurately").
 - The thumbnail is a poster: one idea, readable at the size of a stamp, a question in an image.
 
 Bar: *with the sound off, does this still tell a story, and would a viewer scrubbing through want to stop and watch?*

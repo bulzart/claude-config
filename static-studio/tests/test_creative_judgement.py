@@ -218,5 +218,103 @@ class EveryCompositionIsOpenTests(unittest.TestCase):
             self.assertIn(kept, m, kept)
 
 
+class LivingBeingsAreProperlyFormedTests(unittest.TestCase):
+    """The owner, 2026-12-09: a person, an animal or any other creature is right in itself in every picture and in
+    every style. It is a matter of words at the decisions and of looking; these tests only keep the words in place."""
+
+    STUDIO = TEMPLATES.parent.parent
+
+    def read(self, path):
+        return ' '.join(path.read_text(encoding='utf-8').split())
+
+    def test_the_rule_stands_where_a_being_is_planned_made_and_looked_at(self):
+        ref = self.STUDIO / 'reference'
+        manual = self.read(ref / '04-visual-direction.md')
+        head = '## Living beings, properly formed (a person, an animal, a bird, a fish, an insect, any creature)'
+        self.assertIn(head, manual)
+        section = manual[manual.index(head):manual.index('## A shot that moves')]
+        for form in ('still', 'take', 'drawing', 'cartoon', 'diagram'):          # every form the film can show one in
+            self.assertIn(form, section, form)
+        for part in ('face', 'eyes', 'beak', 'jaw', 'proportions', 'hands', 'paws', 'wings', 'posture', 'age'):
+            self.assertIn(part, section, part)
+        for f in (ref / '04-visual-direction.md', ref / '06-quality-controls.md',
+                  self.STUDIO.parent / 'commands' / 'create-video.md'):
+            text = self.read(f)
+            self.assertIn('may simplify a being', text, f.name)                  # stylised is allowed, deformed is not
+            self.assertIn('malformed_being', text, f.name)
+        self.assertIn('malformed_being', self.read(ref / '07-schemas-and-examples.md'))
+        self.assertIn('wrongly formed', self.read(TEMPLATES / 'picture-read-brief.md'))
+        self.assertIn('properly formed', self.read(TEMPLATES / 'reader-final-brief.md'))
+
+    def test_a_look_can_say_it(self):
+        if str(self.STUDIO / 'scripts') not in sys.path:
+            sys.path.insert(0, str(self.STUDIO / 'scripts'))
+        import static_core
+        for category in ('malformed_being', 'wrong_lettering', 'physically_wrong', 'inaccurate_real_thing'):
+            self.assertIn(category, static_core.LOOK_CATEGORIES)
+
+
+class ShownAccuratelyTests(unittest.TestCase):
+    """The owner, 2026-12-09: whatever a scene rests on (a particular person, creature, product, building, place,
+    machine, document, word or number) is shown as that one. Direct generation by the real name and the researched
+    description gets the first serious try, lettering is asked for exactly, and what the image model will not hold is
+    drawn. It is a matter of research, words and looking; these tests keep one coherent set of words in place."""
+
+    STUDIO = TEMPLATES.parent.parent
+    COMMAND = STUDIO.parent / 'commands' / 'create-video.md'
+
+    def read(self, path):
+        return ' '.join(path.read_text(encoding='utf-8').split())
+
+    def everything(self):
+        ref = self.STUDIO / 'reference'
+        return sorted(ref.glob('*.md')) + sorted(TEMPLATES.glob('*.md')) + [self.COMMAND, self.STUDIO / 'README.md']
+
+    def test_one_standard_stands_where_the_decisions_are_made(self):
+        ref = self.STUDIO / 'reference'
+        manual = self.read(ref / '04-visual-direction.md')
+        heads = ['## Shown accurately (whatever the story needs to be itself)', '## Real things shown truly (',
+                 '## Lettering and numbers that carry meaning',
+                 '## Living beings, properly formed (a person, an animal, a bird, a fish, an insect, any creature)',
+                 '## A shot that moves']
+        places = [manual.index(h) for h in heads]                    # all there, in this order
+        self.assertEqual(places, sorted(places))
+        for words in ('Give direct generation a serious try', 'by its real name', 'in quotation marks',
+                      'Accurate after the motion too', 'the method changes', '11-what-the-makers-hold.md',
+                      'No logo file, product photo or screenshot is downloaded', 'reconstruction'):
+            self.assertIn(words, manual, words)
+        record = ref / '11-what-the-makers-hold.md'
+        self.assertTrue(record.is_file())
+        command = self.read(self.COMMAND)
+        for words in ('11-what-the-makers-hold.md', 'Shown accurately', 'real name', 'wrong_lettering',
+                      'physically_wrong', 'malformed_being'):
+            self.assertIn(words, command, words)
+        quality = self.read(ref / '06-quality-controls.md')
+        for words in ('wrong_lettering', 'physically_wrong', 'inaccurate_real_thing', 'Shown accurately'):
+            self.assertIn(words, quality, words)
+        self.assertIn('Lettering or a number that reads wrongly', self.read(TEMPLATES / 'picture-read-brief.md'))
+        self.assertIn('does it read rightly', self.read(TEMPLATES / 'reader-final-brief.md'))
+
+    def test_the_older_prohibitions_are_gone_everywhere(self):
+        # what the standard replaced: a future production must not inherit both
+        gone = ('never asked for a logo', 'never asks for a logo', "never left to the image model's invention",
+                'never asked for a chart, arrow, number or word', 'named person is not animated',
+                'never its lettering', 'is never given an act, a look or an expression by a take',
+                'no prompt asks the image model for a logo')
+        for f in self.everything():
+            text = self.read(f).lower()
+            for words in gone:
+                self.assertNotIn(words.lower(), text, (f.name, words))
+
+    def test_a_prompt_may_ask_for_a_mark_and_the_check_only_warns(self):
+        if str(self.STUDIO / 'scripts') not in sys.path:
+            sys.path.insert(0, str(self.STUDIO / 'scripts'))
+        import inspect
+        import static_core
+        body = inspect.getsource(static_core.real_things_facts)
+        self.assertNotIn('asks_the_image_model_for_brand_lettering', body)
+        self.assertIn('asks the image model for', body)
+
+
 if __name__ == '__main__':
     unittest.main()
