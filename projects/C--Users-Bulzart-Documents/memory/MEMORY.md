@@ -145,8 +145,9 @@
 - [a premise is a hypothesis](create-video-premise-is-a-hypothesis.md) — user 2026-12-08: keep, turn or drop it; never stitch or pad to save an idea
 - [niche DNA + length](create-video-niche-dna-and-length.md) — user 2026-12-08: the niche's experience before the subject; its length is the goal
 - [YouTube-first](create-video-youtube-first.md) — user 2026-12-08: not films or documentaries; research is the foundation, not the script
-- [plain text over Python](create-video-plain-text-over-python.md) — user 2026-12-08: reasoning and hand-offs in md/json; Python for technical work only
+- [plain text over Python](create-video-plain-text-over-python.md) — user 2026-12-08, restated 12-09: hand-offs in md/json; Python for technical work; reuse tools, no new orchestration
 - [every composition open](create-video-every-composition-open.md) — user 2026-12-08: all takes, all stills or any mix, opening too; no quota; drawings untouched
 - [film size: 1440p default](create-video-film-size-1440p.md) — user 2026-12-09: every new run/clone 2560x1440, 1080p only on the user's word; takes enlarged
 - [real things judged](create-video-real-things-judged.md) — user 2026-12-08: way chosen by judgement, no generic stand-in; photo question open
 - [shown accurately](create-video-shown-accurately.md) — user 2026-12-09: real name + researched words first, exact lettering, beings well formed
+- [sound-profile (Demucs)](create-video-sound-profile.md) — user 2026-12-09: references' stems, music share, mastering; whole-video LUFS by the existing meter first
