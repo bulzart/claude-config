@@ -1494,8 +1494,163 @@
           "date": "2026-12-07"
         }
       }
+    },
+    "Xb7hH8MSUJpSbSDYk0k2|eleven_v4|0.5|0.75": {
+      "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "listening": [
+        {
+          "question": "Q1",
+          "said": "keep B",
+          "outcome": "kept",
+          "kept": "B",
+          "moment": "the rebuild and the boast (L010-L013, the boast's middle sentence left out)",
+          "takes": {
+            "A": {
+              "take": "P1-ALI",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            },
+            "B": {
+              "take": "P1-ERI",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            },
+            "C": {
+              "take": "P1-GEO",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            },
+            "D": {
+              "take": "P1-DAN",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            },
+            "E": {
+              "take": "P1-CHR",
+              "cues": [
+                "[deadpan]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 2
+              }
+            }
+          },
+          "kind": "takes that differ in more than one thing",
+          "trial": "voice-audition",
+          "who": "the owner",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    "onwK4e9ZLuTAKqWW03F9|eleven_v4|0.5|0.75": {
+      "voice_id": "onwK4e9ZLuTAKqWW03F9",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "listening": [
+        {
+          "question": "Q3",
+          "said": "keep none of them",
+          "outcome": "neither",
+          "moment": "the count (L099-L100)",
+          "takes": {
+            "A": {
+              "take": "P3-DAN",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "B": {
+              "take": "P3-CHR",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "C": {
+              "take": "P3-GEO",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "D": {
+              "take": "P3-ALI",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            },
+            "E": {
+              "take": "P3-ERI",
+              "cues": [
+                "[quietly]"
+              ],
+              "marks": {
+                "ellipses": 0,
+                "dashes": 0,
+                "line breaks": 1
+              }
+            }
+          },
+          "kind": "takes that differ in more than one thing",
+          "trial": "voice-audition",
+          "who": "the owner",
+          "date": "2026-12-09"
+        }
+      ]
     }
   },
   "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
-  "updated": "2026-12-07"
+  "updated": "2026-12-09"
 }
