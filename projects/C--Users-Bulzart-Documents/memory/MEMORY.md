@@ -100,7 +100,7 @@
 - [WPM: measure from transcripts, never estimate](wpm-calibrate-from-transcripts.md) — compute word_count/duration per niche cluster before pace_wpm; estimates run low (143 vs 198)
 - [No cross-session messages](no-cross-session-messages.md) — user 2026-11-20: never message other Claude sessions to check their work; read state.json/outputs/CapCut, or ask the user
 - [adaptive-niche guardrail](create-video-adaptive-niche-guardrail.md) — 9-point shift never drifts; direction locked before script; code enforces process, never quality
-- [narration direction](create-video-narration-direction.md) — user 2026-11-20/22: per-video voice lock, v4 has no speed, purposeful tags, paid trials only after a yes
+- [narration direction](create-video-narration-direction.md) — user 2026-11-20/22: per-video voice lock, v4 has no speed, purposeful tags, paid trials only after a yes ; settings 0.7/0.5 + ~2,300-char parts (2026-12-10)
 - [CapCut desktop automation](capcut-desktop-automation.md) — on the user's yes (cc.py desk / capcut_desk.py); shared screen: wait for idle, no shots of the user's windows
 - [One pipeline per session](one-pipeline-per-session.md) — user 2026-11-20: a brief naming another pipeline means this session's pipeline; others are read-only references
 - [captions](create-video-captions.md) — user 2026-11-20: Luckiest Guy box | Montserrat Bold yellow word | none, asked once; captions.py, Whisper word times
