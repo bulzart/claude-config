@@ -9021,7 +9021,10 @@ STEMS_HOW_READ = (
     'music "as a loudness meter reads both"), its typical level under the words and between them (dB under the '
     'voice), and the older reading of the whole mix between the words beside it. Where the two readings between the '
     'words are far apart, something besides music fills the pauses (room tone, effects) or the separation is off '
-    'there: read that model\'s file. Demucs reads music a little further under the voice than it plays: on a '
+    'there: read that model\'s file. The loudness is the meter\'s integrated reading, which leaves out what lies more '
+    'than 10 LU under the loud parts: where it is far above the typical level under the words (5 LU against 31 dB, '
+    'say), a few loud passages carry it (hits, an effect, music in the clear) and the bed under the words is far '
+    'quieter. Demucs reads music a little further under the voice than it plays: on a '
     'finished film of this pipeline, checked against its own files (2026-12-09), each of six pieces read 0.9 to 2.3 '
     'LU further under, so a model\'s figure beside this film\'s (read from its own files) is about 1.5 LU low. Shown, '
     'never asked: no reason is asked for a film outside these figures.')
