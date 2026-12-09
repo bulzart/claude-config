@@ -8,7 +8,7 @@ lines of a building, the drawing style itself)? Does the shot stop in the middle
 after it look poorer beside it? A moving shot that adds nothing, or that looks wrong, is a finding like any other. You
 cannot judge how smooth it is from a sheet: say so.
 
-The opening is a case of its own: this film is meant to move from its first frame. Look at the shots of its first
-fifteen seconds beside the first words. Do they show what those words are about, happening, so that a stranger who has
-not yet decided to stay is given something to watch? Or is it movement placed in front of the film (a mood, a
-landscape, a slow drift) while the words do the work alone? Say which, and what you would have wanted to see.
+When the film's first shots are among them, look at those beside the first words. Do they show
+what those words are about, happening, so that a stranger who has not yet decided to stay is given something to
+watch? Or is it movement placed in front of the film (a mood, a landscape, a slow drift) while the words do the work
+alone? Say which, and what you would have wanted to see.

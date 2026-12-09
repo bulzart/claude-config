@@ -1,7 +1,7 @@
 # Cold read: {TITLE}
 
 You are a first-time viewer, not an editor. Below is the complete narration of a long-form YouTube video
-(about {MINUTES} minutes, narrated over illustrated stills). You get only the title, the words and the silences the
+(about {MINUTES} minutes, narrated, with pictures made for it). You get only the title, the words and the silences the
 writer intends, on purpose: no plan, no rationale, no earlier reader's view. Read nothing else and do not change any
 file except the one you are asked to write.
 

@@ -42,15 +42,17 @@ generated from one of the film's own stills: weather and atmosphere, a process u
 a task, a figure walking, a scene changing from one picture to another. It is invented motion, so it is never evidence
 of how a real event looked and never a real, named person; exact text, numbers and precise mechanics belong in a
 drawing. So does anything real that has to look right: a real brand's product, a logo, a map, a document, an
-interface, a historical object. The image model invents those, so the production looks at the real thing and redraws
-it accurately, or sets the name in the film's own plain lettering: never a near-miss logo, never a made-up product
-detail. Plan such pictures as drawings. Two things about motion are settled. **The film opens moving:** its first 10 to 15 seconds are shots that
-move, two or three of them cut on the words (one take is about five seconds, or eight to ten in a drawn look), showing
-what the first words are about, happening. **After the opening the film is image-heavy, not image-exclusive:** stills
-are its foundation and most of it holds, and at every scene you weigh in earnest whether the viewer should watch it
+interface, a historical object. The image model invents those unless it is steered, so the production looks at the real thing and gets it
+right: precise words where they are enough, an accurate drawing made here where they are not (as the picture, laid
+over a painted one, or steering it), or the name in the film's own plain lettering: never a near-miss logo, never a
+made-up product detail, never a generic stand-in for the thing a scene is about. Say which things have to be the real
+ones. Nothing about the mix is settled: **every composition is open.** The film may be
+all shots that move, all held stills, or any mix of stills, camera moves, drawings and takes, and so may its opening
+(one take is about five seconds, or eight to ten in a drawn look). Start from how this niche's best videos look and
+open, and why that works on their viewers; then at every scene weigh in earnest whether the viewer should watch it
 happen (an action that continues, a demonstration, a place that changes, an explanation that is a process, a short
-sequence of shots of one scene). Use stillness where it works best and motion where it makes the scene better; there
-is no share to reach and none to stay under, and motion is never added to have more of it. Drawing is weighed the same
+sequence of shots of one scene) or see it held. Use stillness where it works best and motion where it makes the scene
+better; there is no share to reach and none to stay under, and neither is chosen out of habit. Drawing is weighed the same
 way at every scene: where the words carry a relation, an order, a quantity, a route, a mechanism or a change that would
 stay abstract, a drawing that builds as the narrator explains is often the clearest and most enjoyable picture there
 is. A film that never draws where it should has left an instrument out by habit; a film that draws on everything has
@@ -103,8 +105,9 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   it is staged (set up and turned, looked at slowly, watched through, demonstrated, solved a beat early by the
   viewer, a scene, a joke, a plain sentence with room). They need not be staged alike.
 - `visual_language`: the look, what the pictures do that the words do not, the motifs that return changed, what the
-  opening shows moving, and which scenes after it the viewer watches happen instead of seeing a picture of them (and
-  why those). And the film's drawn language: what it draws and how (the stroke, the few colours that carry a meaning,
+  film is made of (held pictures, camera moves, drawings, shots that move: one of them or which mix, and why that suits
+  this niche and this subject), what the opening shows, and which scenes the viewer watches happen instead of seeing a
+  picture of them (and why those). And the film's drawn language: what it draws and how (the stroke, the few colours that carry a meaning,
   the two or three builds the film stands on, a drawn motif that grows through it), or one sentence on why this
   telling is better with no drawing. Where the subject is a real brand, product, place or object: what the viewer has
   to recognise and how the film shows it truthfully.
@@ -128,8 +131,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   without it, a delivery cue in square brackets before the words it colours, such as `[quietly]` or `[amused]`; most
   lines carry none, and a pause is first a full stop, a new line or an ellipsis)
   and `picture` (what the viewer sees meanwhile: each picture as it changes with the words, what in it moves if
-  anything, and what is heard besides the voice; for the opening, its first 10 to 15 seconds shot by shot: what each
-  shot shows happening and the words it is cut on; for a drawn passage, what is drawn first, what joins it, and on
+  anything, and what is heard besides the voice; for the opening, its first seconds shot by shot: what each
+  shot shows, held or happening, and the words it is cut on; for a drawn passage, what is drawn first, what joins it, and on
   which words). Talk them before you write them: say each sample to one person
   across a table, then set that down.
 - `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for. They keep

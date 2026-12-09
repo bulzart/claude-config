@@ -124,6 +124,8 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" holds --run "RUN" --
 # Each one decided: the WHOLE silence after the line (the voice's own gap included), or --no-hold, and why.
 python "$HOME/.claude/static-studio/scripts/static_core.py" hold-decide --run "RUN" --video 1 --line L042 \
   --stage narration --total 1.4 --reason "the map finishes drawing the route; longer and the next line waits"
+# The size this film is made at (04, "The film's size"): 1920x1080, or 2560x1440 chosen before the run's first picture.
+python "$HOME/.claude/static-studio/scripts/static_core.py" film-size --run "RUN" [--size 2560x1440]
 # The look every still carries, after direction-lock and the style bible (example words, not a default; a change: --why):
 python "$HOME/.claude/static-studio/scripts/static_core.py" style-lock --run "RUN" --video 1 \
   --style-prompt "gouache illustration, warm muted palette" --departs-when "photorealistic, flat vector, neon" \
@@ -858,7 +860,7 @@ entry and keeps the old answer under `superseded`.
 ```json
 {"candidates": [{"id": "O1", "way_in": "the frozen bird on the shore, before any explanation",
                  "narration": "about the first minute as spoken, 50 words or more",
-                 "picture": "what is on screen through it; its first 10 to 15 seconds shot by shot, each shot with the words it is cut on and what is seen happening (04, The film opens moving)"},
+                 "picture": "what is on screen through it; its first seconds shot by shot, each shot with the words it is cut on and what is seen, held or happening (04, How the film opens)"},
                 {"id": "O2", "way_in": "...", "narration": "...", "picture": "..."}],
  "shelf": {"ours": [{"id": "P1", "title": "...", "thumbnail": "what the small picture shows"}],
            "others": ["titles this film would sit beside"]},
@@ -891,15 +893,10 @@ film), and only where the film lies outside every model. `pictures_per_min` (cut
 nothing waits for one. In `direction.json`, `evidence.models` (optional) names the
 references among `evidence.references` this film is read beside; left out, all of them are.
 
-One more measure is not the director's to answer alone: `opening_motion`. A film opens on shots that move for its
-first 10 to 15 seconds (04), and `release-check` refuses one that does not (`opening_does_not_move`). Only the owner
-sets that aside for a film, so the choice carries their own words beside the reason: `{"measure": "opening_motion",
-"why": "twelve words or more: what this film opens on instead and why", "user_words": "what the owner said, as they
-said it"}`. A reason without `user_words` does not clear it.
-
-The opening of a shot plan under this rule, as an example (three shots of one scene, 4.6 s, 5.2 s and 4.4 s of
-narration; each a take no longer than its shot's words need, none with a lead hold; the first still that holds is
-S004):
+An opening that moves, as an example of a shot plan (three shots of one scene, 4.6 s, 5.2 s and 4.4 s of narration;
+each a take no longer than its shot's words need, none with a lead hold; the first still that holds is S004). It is
+one way to open among others (04, "How the film opens"): an opening on held pictures or on a drawing is planned the
+same way, its shots without `medium`:
 
 ```json
 [{"id": "S001", "beat_id": "B01", "line_start": "L001", "line_end": "L001", "composition": "close",
@@ -918,9 +915,7 @@ S004):
   "new_thing": "the question, as a picture the viewer can hold", "frame_prompt": "..."}]
 ```
 
-`shot-check` gives this as a fact (`pictures.opening`: `{"moving_s": 14.2, "shots": ["S001", "S002", "S003"],
-"ends": "S004 is a still", "asked_s": [10.0, 15.0]}`) and, while it is under ten seconds, says so among its warnings
-as a place to look. A drawn look can open on one take on twos instead (`"seconds": 8, "fps": 15`) and one more.
+A drawn look can carry the same opening on one take on twos (`"seconds": 8, "fps": 15`) and one more.
 
 `40-plans/video-NN/length-intent.json` (`length --mode story` writes it before a treatment is chosen): the user's choice
 that the story sets the length. The lock then carries `mode: "story"` and `story_size` (the treatment, its movements'
@@ -1046,9 +1041,10 @@ drawing.
 (`shot_SNNN_ground_needs_its_drawing`), and `timeline-check` one whose drawing was never made
 (`drawing_planned_for_SNNN_was_never_made`), as it does for any drawing the plan gives a shot.
 
-A shot that shows a real thing names it: `"shows_real": ["R01"]` (ids of `real-things.json`, below). Its picture is
-steered by the thing's reference drawing (the file's name among the shot's `refs`), or the thing is drawn on the shot
-(`diagram_or_overlay`). A prompt that asks the image model for an arrow, a chart, a graph, labels or a time line gives
+A shot that shows a real thing names it: `"shows_real": ["R01"]` (ids of `real-things.json`, below). Its picture
+carries the thing's own describing words (`prompt_words`), is steered by the thing's reference drawing (the file's
+name among the shot's `refs`: asked for when the thing is shown as a `reference_drawing`), or the thing is drawn on the
+shot (`diagram_or_overlay`). A prompt that asks the image model for an arrow, a chart, a graph, labels or a time line gives
 those to a drawing, or keeps the painted one on the director's word: `"painted_graphic": "five words or more: why the
 painted one is right here"`. A prompt never asks for a logo, a wordmark or brand lettering. A beat that had a drawing
 or a shot that moves at the last passing `shot-check` and has none now says why on one of its shots:
@@ -1064,6 +1060,7 @@ purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving
   "proportions": "the case about as wide as it is tall; the face a little under half the case's width",
   "colours": "matt black resin, a red rule round the face, grey liquid-crystal digits",
   "lettering": "the model name in small capitals above the face, written here exactly as it reads",
+  "prompt_words": "optional: the words every prompt that shows it carries, word for word (shape, parts and where they sit, materials, colours; never its lettering)",
   "sources": ["https://... the maker's own page", "https://... a museum's record"],
   "looked_at": "2026-12-06, in the browser pane",
   "shown_as": "reference_drawing",
@@ -1071,9 +1068,11 @@ purpose"); `shot-check.json` keeps each beat's `instruments` (`drawing`, `moving
   "compared": {"at": "...", "how": "...", "differences": "none seen", "sha256": "...", "file": "..."}}]}
 ```
 
-`shown_as` is `reference_drawing` (an accurate drawn model of it, made with the drawing tool and compared with the
-real thing), `plain_lettering` (its name set in the film's own lettering, with no mark), `described_only` (the picture
-shows the kind of thing and claims no more) or `not_shown`. `recognised_by` (eight words or more) and `sources` are
+`shown_as` is `precise_prompt` (painted by the image model from words that describe the real thing itself, each
+picture set beside it), `reference_drawing` (an accurate drawn model of it, made with the drawing tool and compared
+with the real thing), `plain_lettering` (its name set in the film's own lettering, with no mark), `described_only`
+(the picture shows the kind of thing and claims no more: for a thing whose exact look does not matter in its scene) or
+`not_shown`. Which one is the director's judgement of what the thing is to the film (04, "Real things shown truly"). `recognised_by` (eight words or more) and `sources` are
 required. A `reference_drawing` is a file of this run and carries `compared`, written by `real-things --compared` and
 tied to the file's hash: a drawing changed afterwards asks for a new comparison. A film that shows no real thing says
 so in the same file: `{"things": [], "none_because": "five words or more"}`. The question is asked once of every film

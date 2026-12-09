@@ -213,8 +213,8 @@ moves which the approved shot plan gave a beat is carried through or changed on 
 2026-12-06: each beat's delivery plan, what a drawing does exactly never asked of the image model, a planned drawing
 made, a real thing shown from a checked drawing, 04 and 05; 8, the owner's brief of 2026-12-05: each finalist's appetite
 reading and promise, the choice's audience case, and the public figures of the niche's references, 02 "Who wants
-it, and how we know"; 7, the owner's rule of 2026-11-30: the film opens on 10 to 15
-seconds of shots that move, 04; a direction locked before it is not asked, and its film is checked as it was; 3, the
+it, and how we know"; 7, the moving opening of 2026-11-30, which the owner withdrew on 2026-12-08: the number keeps
+its place and asks nothing (04, "How the film opens"); 3, the
 storytelling rules of 2026-11-24: each treatment's
 movements with its promise marked, the decision's `promise_and_delivery` and `length_fit`, and a key moment's
 dependency never called a mystery unless it is withheld, 03; 4, the pacing rules of 2026-11-25: the decision's
@@ -419,16 +419,18 @@ moments at most: it is a way of writing, not a form to fill, and nothing checks 
 `sound_direction` are then written from it, and a beat that wants a shot that moves says so there, with what has to be
 seen happening.
 
-**The opening's first 10 to 15 seconds move** (04, "The film opens moving"; the owner's rule). So the opening is
-written as shots from its first draft: for each of its two or three shots, the words it is cut on (a take is about
-five seconds, or eight to ten in a drawn look: some twelve to twenty words) and what the viewer watches happen under
-them. What moves is the hook's own picture, never a mood ahead of the film: if the first line asks where a thing came
-from, the thing is on screen in the first second, doing something; if it asks the viewer to try something, the doing
-is. Each opening written for the contest says its
+**How the film opens is written with its pictures** (04, "How the film opens"). What the viewer sees in the first
+seconds is the director's decision: shots that move, a held picture, a drawing that builds, or a mix, chosen from how
+the niche's best videos open and from what this hook needs. So the opening is written as shots from its first draft:
+the words each shot is cut on and what the viewer sees under them (for a shot that moves: a take is about five
+seconds, or eight to ten in a drawn look, some twelve to twenty words, and what the viewer watches happen). What is
+shown is the hook's own picture, never a mood ahead of the film: if the first line asks where a thing came from, the
+thing is on screen in the first second; if it asks the viewer to try something, the doing is. Each opening written
+for the contest says its
 shots this way in its `picture`, so the readers judge the first seconds the viewer will really get. Then the same
 question is carried through the whole outline, scene by scene and in both directions (04, "Weigh it at every scene"):
-which scenes the viewer should watch happen, and which are stronger held. Stills stay the foundation; motion is a real
-choice all the way through, not a treat kept for one moment.
+which scenes the viewer should watch happen, and which are stronger held. Every composition is open (04): no
+instrument is the foundation, and none is a treat kept for one moment.
 
 **Who and what the viewer is following.** A film often sags where it has stopped following anything: the
 person, the object or the question that carried the opening goes missing for minutes while facts are delivered. Name
@@ -673,8 +675,11 @@ exposition is a choice made for a reason this video gives, never where it starts
   never made.
 - **A real thing is shown truly, or honestly not shown.** A brand, a product, a logo, a map, an interface, a document
   or a historical object the viewer knows is never left to the image model's invention: it is looked at on its own
-  pages, written down, and shown from an accurate drawing made here, in the film's plain lettering, or by honest
-  description (04). Never a near-miss logo, never invented product detail.
+  pages, written down, and shown the way that gets it right (04): from precise words, from an accurate drawing made
+  here (as the picture, laid over it, or steering the stills and the takes made from them), in the film's plain
+  lettering, or by honest description where its exact look does not matter. Which way is your judgement, thing by
+  thing. Never a near-miss logo, never invented product detail, never a generic stand-in for the thing a scene is
+  about, and a thing that returns is the same thing in every picture.
 - **One thing to read at a time.** Captions, drawn labels and words inside the picture compete for the same eyes. Give
   a label the time and the size to be read, keep it out of the caption band, and let a dense moment be carried by
   the picture or the words, not both at once (timeline-check lists small, short or covered words).
@@ -693,12 +698,12 @@ exposition is a choice made for a reason this video gives, never where it starts
    narration or the budget, the user's own answer.
 3. **The narrator, then a representative calibration** (05). The user's listening choice for this treatment, the smallest paid recording that shows the whole performance the script asks for, then the first real parts: the pace (a forecast tested on them, never a target; a conflict with the length goes to the user), every line heard, and `delivery.json` for the performance.
 4. **Prove the opening before the volume.** Once the first part of the narration is recorded and measured and the
-   opening's pictures are made (its stills and the takes of its first 10 to 15 seconds, each read on its motion
+   opening's pictures are made (its stills, its drawings, and its takes where it moves, each read on its motion
    sheet), render the first minute or so as an animatic (`director_kit.py animatic --run "RUN" --video NN --seconds
    75`: the real narration, the real pictures and takes cut on the measured lines, a bed when one is named; a small
    local file with its watch sheet, never a deliverable, never shown as the film). Read it as the first minute a
-   stranger gets: does the film move from its first frame and keep moving through its first ten seconds, is that
-   motion the hook's own picture, does the first held still bring something new, does something new arrive when the
+   stranger gets: is what opens the film the hook's own picture, does it give the eye something in the first
+   second, does the picture that follows bring something new, does something new arrive when the
    words turn. A look, a rhythm or a kind of motion that fails here is changed for the cost of a few pictures, before
    eighty are built on it.
 5. **The sound, measured; then the final watch review** (05, 06). `sound-review` after `timeline-check` shows what the sound of the cut does before an export is spent, and on the mastered file it writes the listening sheet for the user: the few passages only ears can judge. The final reviewer gets the export's watch sheets, the motion sheet of every shot that moves, the parts by time only, the held silences and where the sound plays; what each part is meant to do stays with you, to compare with its account when you answer. Its key moments are reconciled the same way. Fix, re-export, and measure the new file against the one the reader saw (`cut-diff`, 06): the read stands for it when every change is named and every correction is found in it; a broad change gets a read of its own. `release-check` confirms every gate for that exact file, and `--record` puts the release on record; `deliverable` names the file to hand over.

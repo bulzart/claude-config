@@ -1,6 +1,6 @@
 # static-studio: the `/create-video` pipeline
 
-Narrated, image-led long-form YouTube videos, made on one PC. The command is `commands/create-video.md` (in this
+Narrated long-form YouTube videos, their pictures (stills, drawings, shots that move) made on one PC. The command is `commands/create-video.md` (in this
 repository's root); everything it reuses is in this folder. This page is for whoever (a person or an agent) opens the
 repository on another PC: what the pipeline is made of, which model files it needs, where they go, and what was
 measured on the PC it was built on.
@@ -102,20 +102,25 @@ transcribes the reference videos. Medium is the owner's rule for all audio; the 
 
 ## What was measured on the PC it was built on (RTX 3060 12 GB, 16 GB RAM, Windows 11)
 
-- A still (1920x1088, 16 steps): about a minute. One still per worker run.
+- A film is made at 1920x1080 or at 2560x1440 (`static_core.py film-size`), one size for the whole film.
+- A still (1920x1088, 16 steps): about a minute; at 2560x1440 about 1.8 times that, with no more memory. One still per
+  worker run.
 - A take: made at 1472x832 and enlarged to its still's size. One take may ask at most 200 megapixel-frames: 5 seconds
   at 30 frames a second, or 8 to 10 seconds at 15 with every frame shown twice. About four and a half minutes for five
-  seconds; GPU peak about 11.6 GB. One take per worker run. These figures are in `config.json` (`video`) and are this
-  PC's: a PC with more memory should measure its own before raising them.
+  seconds; GPU peak about 11.6 GB. One take per worker run. In a 2560x1440 film a take short enough to fit that limit
+  is made at 2048x1152 instead (up to 5.4 seconds with every frame shown twice), about half as long again to make.
+  These figures are in `config.json` (`video`) and are this PC's: a PC with more memory should measure its own before
+  raising them.
 - One GPU job at a time (a lease file says who holds the card): a take never runs beside a still, music or Whisper,
   and CapCut stays closed while a take renders.
 
 ## How a film uses the two picture makers
 
-Image-heavy, not image-exclusive. FLUX stills are the foundation and most of a film holds. Every film opens on 10 to
-15 seconds of shots that move, and after that the director weighs at every scene whether the viewer should watch it
-happen or see it held (manual 04, "Choosing the instrument"). There is no share of motion to reach and none to stay
-under.
+Every composition is open. A film may be all FLUX stills, all LTX shots that move, or any mix with camera moves and
+drawings, and so may its opening: the director weighs at every scene whether the viewer should watch it happen or
+see it held, starting from how the niche's best videos look (manual 04, "Choosing the instrument"). There is no share
+of motion to reach and none to stay under. A take is made from a FLUX picture, its first frame, so a film that moves
+throughout still makes one picture for each take.
 
 ## Where to start reading
 

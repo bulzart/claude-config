@@ -14,10 +14,12 @@
     "engine": "ltx-2.5-22b-distilled-int8",
     "width": 1472,
     "height": 832,
+    "large_width": 2048,
+    "large_height": 1152,
     "max_megapixel_frames": 200.0,
     "start_s": 60.0,
     "s_per_megapixel_frame": 1.15,
     "s_per_megapixel_frame_flf": 1.5,
-    "note": "The video maker of this PC (RTX 3060 12 GB, 16 GB RAM), as measured on 2026-11-29 with the user's own programs open (manual 04, 'A shot that moves'). A take is made at width x height (the stills' shape within 0.3 %) and its clip is enlarged to its still's size. max_megapixel_frames is what one take may ask of the RAM (megapixels x frames): 187 (5 s at 30 fps) left 2.8 GB free, 249 fell to 0.9 GB with the guard's warning, 320 (5 s at the stills' own 1920x1088) was stopped by the memory guard. The seconds are the forecast shot-check prints: about 4.5 minutes for 5 s from one still, 5.5 for a first-and-last-frame take. Change a figure only from a new measurement on this PC."
+    "note": "The video maker of this PC (RTX 3060 12 GB, 16 GB RAM), as measured on 2026-11-29 with the user's own programs open (manual 04, 'A shot that moves'). A take is made at width x height (the stills' shape within 0.3 %) and its clip is enlarged to its still's size. max_megapixel_frames is what one take may ask of the RAM (megapixels x frames): 187 (5 s at 30 fps) left 2.8 GB free, 249 fell to 0.9 GB with the guard's warning, 320 (5 s at the stills' own 1920x1088) was stopped by the memory guard. The seconds are the forecast shot-check prints: about 4.5 minutes for 5 s from one still, 5.5 for a first-and-last-frame take. Change a figure only from a new measurement on this PC. Added 2026-12-08: a film may be made at 2560x1440 (static_core.py film-size). Its stills are made at that size (FLUX: about 75 s a still against 46 at 1920x1088, the same 11.8 GB at its peak). A take is not made at 2560x1440 (the worker's longer edge ends at 2048, and 5 s there would ask 269 megapixel-frames at 15 fps and 564 at 30 against max_megapixel_frames; not tried): for a film wider than 1920 a take whose megapixels x frames fit max_megapixel_frames is made at large_width x large_height (2048x1152, exact 16:9) and every other take at width x height; its clip is enlarged to its still's size either way. Measured at 2048x1152: 172 megapixel-frames (5 s at 15 fps) ran in 232 s against 149 s at 1472x832, 3.3 GB of RAM free at its lowest; 191 (5.4 s at 15 fps, first and last frame) ran in 346 s with 1.5 GB free on a day that began with 7 GB free. GPU peak 11.6 GB at both sizes. Remove large_width and large_height to make every take at width x height."
   }
 }

@@ -172,5 +172,51 @@ class BriefsCarryTheNewQuestionsTests(unittest.TestCase):
                 self.assertNotIn(never, low, (fn, never))
 
 
+class EveryCompositionIsOpenTests(unittest.TestCase):
+    """The owner, 2026-12-08: a film may be all takes, all stills or any mix, its opening included. Nothing the agents
+    read settles an instrument in advance, for any niche."""
+
+    STUDIO = TEMPLATES.parent.parent
+    BRIEFS = ('treatment-writer-brief.md', 'reader-final-motion.md', 'reader-script-brief.md', 'reader-opening-brief.md',
+              'reader-final-brief.md', 'reader-treatment-brief.md', 'paper-cut-brief.md', 'subject-scout-brief.md',
+              'research-hunter-brief.md')
+
+    def read(self, path):
+        return ' '.join(path.read_text(encoding='utf-8').split())
+
+    def everything(self):
+        files = [TEMPLATES / n for n in self.BRIEFS] + sorted((self.STUDIO / 'reference').glob('*.md'))
+        return files + [self.STUDIO / 'README.md', self.STUDIO.parent / 'commands' / 'create-video.md']
+
+    def test_no_text_settles_the_opening_or_ranks_an_instrument(self):
+        for f in self.everything():
+            low = self.read(f).lower()
+            for never in ('opens moving', '10 to 15 seconds', 'first ten seconds', 'image-heavy', 'image-led',
+                          'stills stay the foundation', 'stills are the foundation', 'stays the foundation',
+                          'opening_does_not_move', 'never frozen into a still', 'second medium'):
+                self.assertNotIn(never, low, (f.name, never))
+        for n in self.BRIEFS:                               # what a reader is told the video is holds for any mix
+            self.assertNotIn('illustrated stills', self.read(TEMPLATES / n).lower(), n)
+
+    def test_the_principle_stands_where_the_pictures_are_decided(self):
+        for f in (self.STUDIO / 'reference' / '04-visual-direction.md', self.STUDIO / 'reference' / '00-craft-core.md',
+                  TEMPLATES / 'treatment-writer-brief.md', self.STUDIO.parent / 'commands' / 'create-video.md'):
+            self.assertIn('very composition is open', self.read(f), f.name)
+        picture_manual = (self.STUDIO / 'reference' / '04-visual-direction.md').read_text(encoding='utf-8')
+        self.assertIn('### How the film opens', picture_manual)
+        self.assertIn('all shots that move, all held stills, or any mix', self.read(self.STUDIO / 'reference' / '04-visual-direction.md'))
+        # what a take needs on this PC is said as a fact of the tools, never as a rank among the instruments
+        self.assertIn('It is a fact of the tools, not a rank among the instruments', self.read(self.STUDIO / 'reference' / '04-visual-direction.md'))
+
+    def test_the_drawing_system_is_still_spoken_of_as_it_was(self):
+        # the drawing family, its five ways and the carried-through rule stand word for word
+        m = self.read(self.STUDIO / 'reference' / '04-visual-direction.md')
+        for kept in ('The drawing is a family of its own, with the same standing as the still and the take',
+                     'Carried through, or changed on purpose', 'What the treatment promised to draw is drawn',
+                     '## Drawn and animated explanations (encouraged, not an exception)',
+                     "## Static plus subtle motion (the still's own instruments)"):
+            self.assertIn(kept, m, kept)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -233,13 +233,13 @@ Owns what the viewer sees every second.
   held; a relation, a quantity or an order is drawn on it; something the viewer has to see *happen* (the step done, the
   mechanism working, the weather arriving, one state becoming another) is a shot that really moves. Motion is chosen
   for what it shows, never because it is available or looks expensive, and never to have more of it.
-- The film opens moving, and after that it is image-heavy, not image-exclusive (04; the owner's rule). The first 10 to
-  15 seconds are shots that move, showing what the first words are about, happening: two or three shots cut on the
-  words, planned with the opening's lines and made and proved first. From there stills are the foundation and most of
-  the film holds, and every scene is weighed in earnest for what it would gain from being watched: an action that
-  continues, a demonstration, a place that changes, an explanation that is a process, a short sequence of one scene.
-  No share is aimed at and none is a ceiling. A scene that happens, told over a frozen picture out of habit, is as
-  much a miss as a take that only makes a readable picture stir.
+- Every composition is open (04; the owner, 2026-12-08). A film may be all shots that move, all held stills, or any
+  mix of stills, camera moves, drawings and takes, and so may its opening: no instrument is the foundation, nothing is
+  settled in advance, and no share is aimed at or is a ceiling. Start from how the niche's best videos look and why
+  that works on their viewers, then weigh every scene in earnest for what it would gain from being watched or from
+  being held: an action that continues, a demonstration, a place that changes, an explanation that is a process, a
+  short sequence of one scene. A scene that happens, told over a frozen picture out of habit, is as much a miss as a
+  take that only makes a readable picture stir.
 - A new picture costs a minute of this PC and no money, a shot that moves five. Plan as many as the story has things
   to show, and say the hours openly; never economise pictures into repetition.
 - Compose for the eye and for a small screen: one subject, a clear point of focus, depth, light with a source and a

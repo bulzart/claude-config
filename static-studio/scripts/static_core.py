@@ -183,6 +183,66 @@ def run_folder(args):
     return rd, st
 
 
+# The sizes a film is made at (the owner, 2026-12-08: up to 1440p). A run's own is state.json "format", 1920x1080 until
+# `film-size --size` changes it, which it does before the run's first picture only. Everything made for the film
+# follows it: the stills, the drawings' canvas, the CapCut canvas and the export the release is checked against. A take
+# is made at a size this PC carries (take_size: config.json "video") and its clip is brought to its still's size
+# (video_worker).
+FILM_SIZES = ((1920, 1080), (2560, 1440))
+
+
+def film_size(rd):
+    """(width, height) of this run's film (state.json "format"); 1920x1080 for a run that names none."""
+    fmt = read_json(Path(rd) / 'state.json').get('format') or {}
+    try:
+        w, h = int(fmt.get('width') or 0), int(fmt.get('height') or 0)
+    except (TypeError, ValueError):
+        w = h = 0
+    return (w, h) if w > 0 and h > 0 else FILM_SIZES[0]
+
+
+def stills_size(rd):
+    """The size this run's stills are made at: the film's size with each edge rounded up to the picture maker's 16
+    pixels (1920x1088 for a 1920x1080 film; 2560x1440 as it stands)."""
+    w, h = film_size(rd)
+    return -(-w // 16) * 16, -(-h // 16) * 16
+
+
+def cmd_film_size(args):
+    """The size this run's film is made at, and with --size the choice among FILM_SIZES. It is chosen before the first
+    picture: a run that already has stills, drawings or clips made them for its present size, so it is refused and
+    says what it found. A clone keeps its source's size and can choose again while it has no picture."""
+    rd, st = run_folder(args)
+    have = film_size(rd)
+    want = have
+    if getattr(args, 'size', ''):
+        try:
+            want = tuple(int(x) for x in str(args.size).lower().split('x'))
+        except ValueError:
+            want = ()
+        if want not in FILM_SIZES:
+            error('A film is made at one of: ' + ', '.join(f'{w}x{h}' for w, h in FILM_SIZES), str(args.size))
+    if want != have:
+        made = sorted(str(p.relative_to(rd)).replace(chr(92), '/') for kind in ('stills', 'clips', 'drawings')
+                      for p in rd.glob(f'60-visuals/video-*/{kind}/*') if p.is_file())
+        if made:
+            error(f'This run already has pictures made for {have[0]}x{have[1]}, and a film keeps one size: keep it, or '
+                  'start a clone and choose there before its first picture.', {'found': len(made), 'first': made[:5]})
+        st['format'] = {'platform': 'YouTube long-form', 'aspect': '16:9', 'fps': 30, **(st.get('format') or {}),
+                        'width': want[0], 'height': want[1]}
+        write_json(rd / 'state.json', st)
+    sw, sh = stills_size(rd)
+    vs = video_settings()
+    usual, short = take_size(want[0], 10 ** 6, vs), take_size(want[0], 1, vs)
+    emit({'ok': True, 'film': f'{want[0]}x{want[1]}', 'changed': want != have, 'stills': f'{sw}x{sh}',
+          'canvas': f'{want[0]}x{want[1]}', 'takes_made_at': '%dx%d' % usual,
+          **({'short_takes_made_at': '%dx%d' % short} if short != usual else {}),
+          'sizes': [f'{w}x{h}' for w, h in FILM_SIZES],
+          'note': 'The stills, the drawings, the CapCut canvas (capcut-prep --canvas) and the export follow this size. A take '
+                  'is made at a size this PC carries (the larger one where megapixels x frames fit: shot-check says which) '
+                  'and its clip is brought to its still\'s size.'})
+
+
 def quick_fingerprint(path):
     h = hashlib.sha256()
     size = path.stat().st_size
@@ -321,7 +381,7 @@ def cmd_init(args):
           'niche_discovery': NICHE_DISCOVERY,
           'notes': 'Static only. Agents invent new subjects within the chosen niche; references teach form, not copied content.'}
     write_json(rd / 'state.json', st)
-    (rd / 'todo.md').write_text('# Static Studio run\n\n- [ ] Inventory and prepare references (av-profile: watch them as films)\n- [ ] Split the analysis by reading work (analysis-plan); analyse every reference (card, notes, content review)\n- [ ] Discover the niches (niche-evidence, niche-map.json, niche-synthesis.md, niche-check); the user picks; niche-lock\n- [ ] Lock comparable long-form length (a cohort of the locked niche, or own minutes)\n- [ ] Research the story; creative direction: approaches, treatments, blind read, direction-lock (before the script)\n- [ ] Beat directions and script; cold read with every finding answered; plan-check\n- [ ] Record complete narration (calibration part first: pace and delivery per beat)\n- [ ] Design and assemble image-led edit (shot-check, retime-shots)\n- [ ] Export; final watch review answered; release-check\n', encoding='utf-8')
+    (rd / 'todo.md').write_text('# Static Studio run\n\n- [ ] Inventory and prepare references (av-profile: watch them as films)\n- [ ] Split the analysis by reading work (analysis-plan); analyse every reference (card, notes, content review)\n- [ ] Discover the niches (niche-evidence, niche-map.json, niche-synthesis.md, niche-check); the user picks; niche-lock\n- [ ] Lock comparable long-form length (a cohort of the locked niche, or own minutes)\n- [ ] Research the story; creative direction: approaches, treatments, blind read, direction-lock (before the script)\n- [ ] Beat directions and script; cold read with every finding answered; plan-check\n- [ ] Record complete narration (calibration part first: pace and delivery per beat)\n- [ ] Design and assemble the edit: stills, drawings, shots that move (shot-check, retime-shots)\n- [ ] Export; final watch review answered; release-check\n', encoding='utf-8')
     emit({'ok': True, 'run': str(rd), 'next': 'scan --run "' + str(rd) + '"'})
 
 
@@ -5866,23 +5926,40 @@ def _norm(text):
 # LTX 2.5 on this PC makes the take (video_worker.py); the clip the edit places is one file for the whole shot
 # (60-visuals/video-NN/clips/<shot>.mp4) and the take is kept beside it (clips/raw/). A shot without "medium" is a still,
 # so a shot plan with no clip shot is checked and built exactly as before. Which shots move is the director's decision
-# scene by scene: nothing here counts clips, sets a share or limits them. One thing is asked of a film (planning rules 7,
-# opening_motion below): its first 10 to 15 seconds are shots that move, said as a place to look at the shot plan and
-# checked at release; only the owner's own words set it aside for a film.
+# scene by scene, the opening included: nothing here counts clips, sets a share, limits them or asks for one anywhere.
+# Every composition is open (the owner, 2026-12-08): a film may be all takes, all stills, or any mix with drawings.
 CLIP_MODES = ('i2v', 'flf')          # from the still alone; or from the still to another shot's still (first and last frame)
 CLIP_SOUNDS = ('drop', 'keep')       # the sound LTX makes with the picture: left out, or kept as a file for the sound plan
 CLIP_FILLS = ('hold', 'slow')        # a take shorter than its shot: its last frame held, or slowed to fill it (video_worker)
 CLIP_PURPOSES = ('shots', 'motion_pilot')
 FILM_FPS = 30
 CLIP_FPS = (30, 15)                  # the film's own rate, or half of it with every frame shown twice ("on twos": exact)
-# What the video maker is on this PC (config.json "video" overrides any of these; measured 2026-11-29, manual 04):
+# What the video maker is on this PC (config.json "video" overrides any of these; measured 2026-11-29, manual 04; the
+# larger take size for a film wider than 1920, measured 2026-12-08):
 VIDEO_DEFAULTS = {'engine': 'ltx-2.5-22b-distilled-int8', 'width': 1472, 'height': 832,
+                  'large_width': 2048, 'large_height': 1152,
                   'max_megapixel_frames': 200.0, 'start_s': 60.0, 's_per_megapixel_frame': 1.15,
                   's_per_megapixel_frame_flf': 1.5}
 
 
 def video_settings():
     return {**VIDEO_DEFAULTS, **{k: v for k, v in (studio_config().get('video') or {}).items() if v is not None}}
+
+
+def take_size(film_width, frames, vs=None):
+    """(width, height) one take is made at. This PC's take size (config.json "video": width x height); for a film wider
+    than 1920 the larger measured one (large_width x large_height) when megapixels x frames stay inside what this PC
+    carries (max_megapixel_frames), so its clip is enlarged less on the way to its still's size. A fact of the PC, not
+    a choice among shots: a longer take of the same film is made at the usual size."""
+    vs = vs or video_settings()
+    w, h = int(vs['width']), int(vs['height'])
+    try:
+        lw, lh = int(vs.get('large_width') or 0), int(vs.get('large_height') or 0)
+    except (TypeError, ValueError):
+        lw = lh = 0
+    if int(film_width or 0) > 1920 and lw > w and lh > h and lw * lh / 1e6 * frames <= float(vs['max_megapixel_frames']):
+        return lw, lh
+    return w, h
 
 
 def is_clip(shot):
@@ -5948,9 +6025,10 @@ def clip_path(rd, video, shot_id):
     return rd / '60-visuals' / f'video-{int(video):02d}' / 'clips' / f'{shot_id}.mp4'
 
 
-def clip_plan_facts(shots, themes):
+def clip_plan_facts(shots, themes, film=None):
     """The clip shots of a shot plan: (issues, warnings, content flags, facts). Asked only of shots that say "medium";
-    facts is None when no shot is a clip."""
+    facts is None when no shot is a clip. film: the film's (width, height), for the size its takes are made at
+    (take_size); the usual take size when not given."""
     issues, warnings, flags, rows = [], [], [], []
     ids = {str(s.get('id')) for s in shots if isinstance(s, dict)}
     clip_ids = {str(s.get('id')) for s in shots if is_clip(s)}
@@ -6020,13 +6098,14 @@ def clip_plan_facts(shots, themes):
         asks = None
         if secs > 0 and fps in CLIP_FPS:
             frames = take_frames(secs, fps)
-            asks = round(int(vs['width']) * int(vs['height']) / 1e6 * frames, 1)
+            tw, th = take_size((film or (0, 0))[0], frames, vs)
+            asks = round(tw * th / 1e6 * frames, 1)
             if asks > float(vs['max_megapixel_frames']):
                 # a process fact, not a taste: the worker refuses such a take before it starts (this PC's RAM, measured)
                 issues.append(f'shot_{sid}_take_asks_more_than_this_pc_carries:{asks:g}_of_{float(vs["max_megapixel_frames"]):g}_'
                               'megapixel_frames:a_shorter_take,_or_fps_15_(each_frame_shown_twice)')
             rows.append({'shot': str(sid), 'mode': mode, 'seconds': round((frames - 1) / fps, 2), 'fps': fps,
-                         'megapixel_frames': asks,
+                         'size': f'{tw}x{th}', 'megapixel_frames': asks,
                          'gpu_s': round(float(vs['start_s']) + asks * float(
                              vs['s_per_megapixel_frame_flf' if mode == 'flf' else 's_per_megapixel_frame']))})
         if str(s.get('diagram_or_overlay')).lower() not in ('', 'false', 'none', '0'):
@@ -7323,10 +7402,9 @@ PLANNING_RULES_V6 = re.compile(
     r'|subject_natural_size_'
     r'|opening_contest_'
     r'|craft_choice_)')
-# The moving opening (PLANNING_RULES 7, the owner's rule of 2026-11-30): the film opens on shots that move, its first 10
-# to 15 seconds (04). The shot plan says how long the opening moves as a fact and a place to look; the release waits
-# for it, or for the owner's own words that this film opens on a still. A process fact, never a judgement of the
-# opening: what moves and why is the director's. Older directions see it as an advisory.
+# PLANNING_RULES 7 was the moving opening (the owner's rule of 2026-11-30: every film opened on 10 to 15 seconds of shots
+# that move). The owner withdrew it on 2026-12-08: how a film opens is the director's decision like any other scene, and
+# nothing raises this issue any more. The number keeps its place, so every direction locked since keeps its own.
 PLANNING_RULES_V7 = re.compile(r'(opening_does_not_move)')
 # Who wants it (PLANNING_RULES 8, the owner's brief of 2026-12-05): a subject is chosen as a video, on both sides of the
 # question. Each finalist carries its appetite reading (where the director looked, the real evidence found, the
@@ -7397,7 +7475,7 @@ def migrated_rule(issue, migration, chosen_treatment=None, chosen_candidate=None
     # who wants it (8) reaches an older direction whose subject was chosen again after it existed
     if PLANNING_RULES_V8.match(s):
         return int((migration or {}).get('to') or 0) >= 8 and bool(new_subject or sec(prefix=('subject.selection',)))
-    # the moving opening (7) reaches an older direction whose shot plan was made again after it existed
+    # the moving opening (7, withdrawn on 2026-12-08: nothing raises it now; kept for an issue an old record still holds)
     if PLANNING_RULES_V7.match(s):
         return int((migration or {}).get('to') or 0) >= 7 and remade('shot-plan')
     # the pacing rules (4) reach an older direction whose decision was revised after they existed
@@ -8286,12 +8364,13 @@ def shot_draws(s):
 # still and a take. What only a drawing does exactly (an arrow, a labelled bar, a time line, a brand's lettering) is
 # never asked of the image model; a drawing the plan gives a shot is made; a scene may be only drawn, on the film's
 # paper (`ground`), with no generated picture under it. A real brand, product, logo, map, interface, document or
-# historical object is looked at and written down (30-research/video-NN/real-things.json) and shown from a checked
-# reference drawing, in the film's own plain lettering, or not at all: never from the model's invention, and no
-# authentic file is placed in a film. Nothing here counts drawings or asks for one: the checks list a promise not
+# historical object is looked at and written down (30-research/video-NN/real-things.json) and shown the way the director
+# judges gets it right (the owner, 2026-12-08): from precise words each picture of which is set beside the real thing,
+# from a checked reference drawing, in the film's own plain lettering, or not at all: never from the model's invention,
+# and no authentic file is placed in a film. Nothing here counts drawings or asks for one: the checks list a promise not
 # kept and a tool asked for what it cannot do.
 GROUND_ENGINE = 'draw_tool ground'
-REAL_SHOWN_AS = ('reference_drawing', 'plain_lettering', 'described_only', 'not_shown')
+REAL_SHOWN_AS = ('precise_prompt', 'reference_drawing', 'plain_lettering', 'described_only', 'not_shown')
 _RULED_OUT = re.compile(r"\b(no|not|without|never|free of|free from|avoid|avoiding|omit|lacking|none of|nor|neither|"
                         r"instead of|rather than|in place of)\b[^.;:!?]{0,48}$", re.I)
 # what the image model is asked to paint that a drawing does exactly (a painted map or diagram as a ground is fine)
@@ -8427,7 +8506,7 @@ def real_things_facts(rd, video, shots):
     for rid, t in things.items():
         # a thing the record says the film shows, which no shot says it shows: its pictures are then made from a loose
         # description and never set beside the real one (asked once the shots are planned, not of the research alone)
-        if planned and t.get('shown_as') in ('reference_drawing', 'plain_lettering') and rid not in showing:
+        if planned and t.get('shown_as') in ('precise_prompt', 'reference_drawing', 'plain_lettering') and rid not in showing:
             iss.append(f'real_thing_{rid}_has_no_shot_that_shows_it:name_it_in_the_shots_that_show_it(shows_real),'
                        'or_record_it_as_described_only_or_not_shown')
     facts = {'on_record': len(things), 'none_because': doc.get('none_because') if not things else None,
@@ -8745,7 +8824,6 @@ def picture_plan_facts(rd, video):
     stretch = ({'shots': best['shots'], 'seconds': round(best['seconds'], 1), 'from_s': round(best['from_s'], 1)}
                if best else None)
     return {'basis': basis, 'shots': len(rows), 'stills': len(use), 'seconds': round(total, 1),
-            **({'opening': opening_motion(rows)} if planning_rules_of(rd, n) >= 7 else {}),
             'longest_on_one_picture': stretch,
             'seen_again': {'shots': len(again), 'share_of_shots': round(len(again) / len(rows), 2),
                            'share_of_time': round(sum(r[2] for r in again) / total, 2),
@@ -8759,69 +8837,6 @@ def picture_plan_facts(rd, video):
             'measures': {'pictures_per_min': (len(rows) - 1) / (total / 60),
                          'picture_stands_s': statistics.median(lengths), 'longest_picture_s': lengths[-1],
                          'seen_again_share': len(again) / len(rows)}}
-
-
-OPENING_MOVES_S = 10.0        # the film opens on shots that move for its first 10 to 15 seconds (04; the owner, 2026-11-30)
-OPENING_REST_S = 1.0          # a take that comes to rest up to a second before its shot ends still counts as moving
-
-
-def opening_motion(rows):
-    """How long the film moves from its first frame. rows: [(shot, start_s, seconds)] in order (picture_plan_facts).
-    Counted from the first shot on, while each shot is one that moves (04) and starts moving at once: a clip shot counts
-    for its own seconds when its take runs that long, and for its take's seconds when the take is shorter by more than
-    a second (the last frame is then held, and the count ends there). The first held still, or a lead hold, ends it.
-    Facts for the plan: what moves in the opening, and why, is the director's."""
-    moving, through, ends = 0.0, [], None
-    for s, _, d in rows:
-        m = motion_of(s)
-        if not is_clip(s):
-            ends = f'{s.get("id")} is a still'
-            break
-        try:
-            lead = float(m.get('lead_hold_s') or 0)
-        except (TypeError, ValueError):
-            lead = 0.0
-        if lead > 0.5:
-            ends = f'{s.get("id")} stands for {lead:g} s before it moves'
-            break
-        take = motion_seconds(m)
-        through.append(str(s.get('id')))
-        if str(m.get('fill') or 'hold') == 'slow':
-            take = max(take, d)   # a take slowed to fill its shot moves for the whole shot (CLIP_FILLS)
-        if take + OPENING_REST_S < d:
-            moving += take
-            ends = f'{s.get("id")} holds its last frame for {d - take:.1f} s after its take'
-            break
-        moving += d
-    return {'moving_s': round(moving, 1), 'shots': through, 'ends': ends, 'asked_s': [OPENING_MOVES_S, 15.0]}
-
-
-def opening_still_approved(rd, video):
-    """The owner's own words that this film opens on a still (craft-choices.json: measure "opening_motion" with its
-    `why` and `user_words`), or None. The moving opening is the owner's rule, so only their words set it aside."""
-    for c in read_json(craft_choices_path(rd, video)).get('choices') or []:
-        if (isinstance(c, dict) and str(c.get('measure')) == 'opening_motion' and n_words(c.get('why')) >= MIN_CRAFT_WORDS
-                and n_words(c.get('user_words')) >= 3):
-            return str(c.get('user_words')).strip()
-    return None
-
-
-def opening_motion_issue(rd, video, pf):
-    """(issue, said): what stands between this picture plan and a film that opens moving, for a direction held to the
-    rule (planning rules 7). None, None when the opening moves for ten seconds or more, when the owner set the rule
-    aside for this film, or when there is no plan in time yet."""
-    om = (pf or {}).get('opening')
-    if not om or om['moving_s'] >= OPENING_MOVES_S:
-        return None, None
-    said = (f'the opening: the film moves for its first {om["moving_s"]:g} s'
-            + (f' ({", ".join(om["shots"])})' if om['shots'] else '') + (f'; then {om["ends"]}' if om['ends'] else '')
-            + '. Every film opens on 10 to 15 s of shots that move (04, "The film opens moving"): several shots of the '
-              'opening scene, each no longer than its take, starting to move at once')
-    words = opening_still_approved(rd, video)
-    if words:
-        return None, said + f'. Set aside for this film by the owner: "{words}"'
-    return (f'opening_does_not_move:{om["moving_s"]:g}_s_of_the_first_{OPENING_MOVES_S:g}:plan_the_opening_as_shots_that_move'
-            '_(04),_or_the_owners_own_words_in_craft-choices.json_(measure_opening_motion,_why,_user_words)'), said
 
 
 def picture_plan_words(pf):
@@ -9073,7 +9088,7 @@ def shot_facts(rd, video, keep=''):
         cursor = b or cursor
     if any(isinstance(s, dict) and s.get('medium') not in (None, '') for s in shots):
         # the shots that say how they are shown: a clip shot's motion (the others are stills, as every shot was)
-        c_iss, c_warn, c_flags, c_facts = clip_plan_facts(shots, themes)
+        c_iss, c_warn, c_flags, c_facts = clip_plan_facts(shots, themes, film_size(rd))
         out['issues'] += c_iss
         out['warnings'] += c_warn
         out['content_flags'] += c_flags
@@ -9145,9 +9160,6 @@ def shot_facts(rd, video, keep=''):
     out['pictures'] = {k: v for k, v in pf.items() if k != 'measures'} or None
     if pf:
         out['warnings'] += picture_plan_words(pf)
-        o_said = opening_motion_issue(rd, n, pf)[1]      # said here while a shot is still cheap to change; release waits for it
-        if o_said:
-            out['warnings'].append(o_said)
         beside = models_beside_facts(rd, n)
         out['beside_the_models'] = {'models': beside['models'], 'notes': beside['notes'],
                                     'rows': [r for r in beside['rows'] if r['measure'] in PICTURE_MEASURES]}
@@ -13251,6 +13263,10 @@ def timeline_facts(rd, video):
     issues += planned_drawing_issues(rd, n)         # a drawing the plan gives a shot is in the film
     if track.get('canvas') not in ('1920x1080', '2560x1440', '3840x2160'):
         issues.append('canvas_not_youtube_16_9')
+    elif str(track.get('canvas')) != '%dx%d' % film_size(rd):
+        # a process fact: a project on another canvas than the film's exports a master of the wrong size (release-check)
+        issues.append('canvas_%s_is_not_this_films_%dx%d:capcut-prep_--canvas_%dx%d_on_a_fresh_project_(film-size)'
+                      % ((track.get('canvas'),) + film_size(rd) * 2))
     warnings += drawing_readability(track.get('overlays') or [],
                                     str(read_json(rd / 'state.json').get('captions') or 'on') != 'off')
     older_plan_advisory(rd, n, issues, warnings)
@@ -13495,7 +13511,7 @@ def cmd_captions_preview(args):
     plan = read_json(captions_plan_path(rd, n), required=True)
     if plan.get('captions') != 'on':
         error('Captions are off for this run: there is nothing to preview.')
-    w, h = (int(x) for x in args.canvas.lower().split('x'))
+    w, h = (int(x) for x in args.canvas.lower().split('x')) if args.canvas else film_size(rd)
     files = cap.preview(plan, Path(args.out), w, h, background=args.background, start_s=args.start, frames=args.frames)
     emit({'ok': True, 'files': files, 'note': 'PIL drawing of the layout, font, colours and timing; the outline thickness '
                                               'is approximate. CapCut draws the real captions.'})
@@ -18106,7 +18122,7 @@ SCRIPT_BRIEF = _brief_text('reader-script-brief.md')
 TREATMENT_BRIEF = _brief_text('reader-treatment-brief.md')
 
 # With no length fixed yet (the story sets it), the reader is told so and asked about each treatment's own size.
-TREATMENT_LENGTH_OPEN = ('Narrated over illustrated stills. Its length is not fixed yet: each treatment says below how '
+TREATMENT_LENGTH_OPEN = ('Narrated, with pictures made for it. Its length is not fixed yet: each treatment says below how '
                          'long it would run, and one that gives you the same in fewer minutes is not the lesser one.')
 TREATMENT_SIZE_QUESTION = ('\n6. Each one\'s own length: does it feel earned by what it would give you, or where would '
                            'you want it shorter or longer? Write this in "length_feels".')
@@ -18245,7 +18261,7 @@ def cmd_review_packet(args):
         open_length = minutes is None
         text = _fill(TREATMENT_BRIEF, K=len(trs), PREMISE=premise or '(see the samples)',
                      LENGTH=TREATMENT_LENGTH_OPEN if open_length else
-                     f'About {minutes} minutes, narrated over illustrated stills.',
+                     f'About {minutes} minutes, narrated, with pictures made for it.',
                      FOR_LONG='for as long as it runs' if open_length else f'for {minutes} minutes',
                      SIZE_Q=TREATMENT_SIZE_QUESTION if open_length else '',
                      SIZE_JSON=TREATMENT_SIZE_JSON if open_length else '',
@@ -19718,7 +19734,7 @@ def cmd_ground_stills(args):
                 and hit[1].get('file_sha256') == file_sha256(out) and media_current(lock, 'stills', hit[1].get('production_rev')):
             kept.append(sid)
             continue
-        cmd = [sys.executable, '-X', 'utf8', str(tool), 'ground', '--out', str(out), '--size', str(args.size)]
+        cmd = [sys.executable, '-X', 'utf8', str(tool), 'ground', '--out', str(out), '--size', str(getattr(args, 'size', '') or '%dx%d' % stills_size(rd))]
         for key in ('color', 'paper', 'vignette', 'seed'):
             if g.get(key) is not None:
                 cmd += [f'--{key}', str(g[key])]
@@ -19769,9 +19785,11 @@ def cmd_real_things(args):
          'reference_drawing': t.get('reference_drawing'), 'compared': t.get('compared'),
          'shots': facts['shown_in'].get(rid) or []} for rid, t in things.items()],
           'issues': iss, 'warnings': warn,
-          'rule': 'A real thing is shown from what was looked at: an accurate reference drawing (a real vector '
+          'rule': 'A real thing is shown from what was looked at, the way that gets it right: precise words for the '
+                  'image model (each picture set beside the real thing), an accurate reference drawing (a real vector '
                   'drawing, compared with the real thing), the film\'s own plain lettering, or not at all. Never the '
-                  'image model\'s invention, never a near-miss logo, and no authentic file is placed in a film.'},
+                  'image model\'s invention, never a near-miss logo, never a generic stand-in for a thing a scene is '
+                  'about, and no authentic file is placed in a film.'},
          0 if not iss else 2)
 
 
@@ -20190,12 +20208,6 @@ def cmd_release_check(args):
     craft_said = []
     older_plan_advisory(rd, n, craft, craft_said)
     issues += [f'craft:{x}' for x in craft]
-    # The film opens moving (04; the owner's rule of 2026-11-30): its first 10 to 15 s are shots that move, read from
-    # the picture plan on the film's real clock (timeline-check holds the project to that plan), or the owner's own
-    # words that this one opens on a still. An older direction sees it as an advisory.
-    opening = [x for x in [opening_motion_issue(rd, n, picture_plan_facts(rd, n))[0]] if x]
-    older_plan_advisory(rd, n, opening, craft_said)
-    issues += opening
     # A film that shows a maker's product or mark says in its description that it is not theirs (04).
     endorse = [x for x in [endorsement_note_issue(rd, n)] if x]
     older_plan_advisory(rd, n, endorse, craft_said)
@@ -21443,6 +21455,10 @@ def main():
     p.add_argument('--run', required=True); p.add_argument('--engine', required=True, choices=IMAGE_ENGINES)
     p.add_argument('--why', default='', help='The user\'s words choosing it')
     p.set_defaults(func=cmd_image_engine)
+    p = sub.add_parser('film-size', help='The size this film is made at (1920x1080 or 2560x1440); --size chooses it, '
+                                         'before the run\'s first picture')
+    p.add_argument('--run', required=True); p.add_argument('--size', default='', help='1920x1080 or 2560x1440')
+    p.set_defaults(func=cmd_film_size)
     p = sub.add_parser('style-lock', help='The look every still carries: style words, palette, references (versioned)')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--style-prompt', required=True, help='The words every still prompt carries after its frame prompt')
@@ -21583,7 +21599,7 @@ def main():
     p = sub.add_parser('ground-stills', help='Make the paper of every drawn scene (a shot with `ground`) as its still')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--shots', default='', help='Only these shots (S012,S013); default: every drawn scene')
-    p.add_argument('--size', default='1920x1088', help='The size of the film\'s stills')
+    p.add_argument('--size', default='', help='The size of the film\'s stills (default: this run\'s own, film-size)')
     p.add_argument('--again', action='store_true', help='Make a paper again even when it is current')
     p.set_defaults(func=cmd_ground_stills)
     p = sub.add_parser('real-things', help='The real things a video shows, what each still needs, and --compared to '
@@ -21725,7 +21741,7 @@ def main():
     p.add_argument('--draft', required=True); p.set_defaults(func=cmd_captions_check)
     p = sub.add_parser('captions-preview', help='A few PNG frames of the planned captions (PIL, not CapCut\'s renderer)')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
-    p.add_argument('--out', required=True); p.add_argument('--canvas', default='1920x1080')
+    p.add_argument('--out', required=True); p.add_argument('--canvas', default='', help='default: the film\'s own size')
     p.add_argument('--background', default=''); p.add_argument('--start', type=float, default=None)
     p.add_argument('--frames', type=int, default=8); p.set_defaults(func=cmd_captions_preview)
     p = sub.add_parser('bed-levels', help='the level that puts each music bed or sound a chosen number of LU under the '

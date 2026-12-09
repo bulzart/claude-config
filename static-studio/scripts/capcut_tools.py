@@ -2030,8 +2030,8 @@ def _capcut_build_draft_facts(d: Path) -> tuple:
     cc = content.get("canvas_config") or {}
     facts["canvas"] = f"{cc.get('width')}x{cc.get('height')}"
     if facts["canvas"] not in YOUTUBE_CANVASES:
-        problems.append(f"the canvas is {facts['canvas']}: run capcut-prep --canvas 1920x1080 on the fresh clone (a YouTube 16:9 "
-                        "canvas: " + ", ".join(YOUTUBE_CANVASES) + ")")
+        problems.append(f"the canvas is {facts['canvas']}: run capcut-prep --canvas with the film's own size (static_core.py "
+                        "film-size says it) on the fresh clone (a YouTube 16:9 canvas: " + ", ".join(YOUTUBE_CANVASES) + ")")
     return problems, facts
 
 
@@ -2133,7 +2133,8 @@ def cmd_capcut_build(a):
     if a.dry_run:
         out({"ok": True, "dry_run": True, "build_plan": str(plan_path), "sounds_file": str(sounds_file), "draft": plan["draft"],
              "planned": counts, "warnings": warnings[:30], "warnings_count": len(warnings),
-             "next": ([] if d else ["capcut-name, the clone (capcut_clone_draft, empty) and capcut-prep --canvas 1920x1080"])
+             "next": ([] if d else ["capcut-name, the clone (capcut_clone_draft, empty) and capcut-prep --canvas %dx%d"
+                                    % _static_core().film_size(rd)])
              + [f'python "$HOME/.claude/static-studio/scripts/capcut_tools.py" capcut-build --run "{rd}" --video {n} --draft '
                 + (f'"{d}"' if d else '"<project>"')]})
     tmpl = facts["template_draft"]

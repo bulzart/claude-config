@@ -297,6 +297,30 @@ class DrawnPlanTests(_Fixtures):
         self.assertIn('real_thing_R01_needs_a_new_comparison:its_reference_drawing_changed_since_the_last_one',
                       self.check(2)['issues'])
 
+    def test_a_real_thing_painted_from_precise_words_asks_for_no_drawing_and_is_still_named_by_its_shots(self):
+        # The owner, 2026-12-08: how a real thing is shown is the director's judgement, thing by thing. Precise words
+        # are one way: no reference drawing is asked for, and its pictures are still named (so each is set beside it).
+        self.write_plan()
+        self.shots_for_plan()
+        vis = self.run / '60-visuals/video-01'
+        rt = self.run / '30-research/video-01/real-things.json'
+        self.assertIn('precise_prompt', self.load_core().REAL_SHOWN_AS)
+        save(rt, {'things': [{'id': 'R01', 'name': 'Halden field stove', 'kind': 'product',
+                              'recognised_by': 'a squat brass tank on three folding legs with a round burner ring on top',
+                              'sources': ['https://example.org/the-makers-own-page'], 'shown_as': 'precise_prompt',
+                              'prompt_words': 'a squat brass tank on three folding legs, a round burner ring on top, '
+                                              'a small filler cap on its shoulder'}]})
+        iss = self.check(2)['issues']
+        self.assertEqual([x for x in iss if x.startswith('real_thing_')],
+                         ['real_thing_R01_has_no_shot_that_shows_it:name_it_in_the_shots_that_show_it(shows_real),'
+                          'or_record_it_as_described_only_or_not_shown'])
+        plan = self.plan()
+        plan['shots'][1]['shows_real'] = ['R01']
+        save(vis / 'shot-plan.json', plan)
+        res = self.check()
+        self.assertTrue(res['ready'], res['issues'])
+        self.assertEqual(res['real_things']['shown_in'], {'R01': ['S2']})
+
     def test_a_picture_of_a_real_thing_is_looked_at_beside_the_real_thing(self):
         vd, d, core, shots, stills = self.moving_shot_run()
         vis = self.run / '60-visuals/video-01'

@@ -1598,6 +1598,12 @@ class StaticStudioTests(unittest.TestCase):
         core.record_media(mg['run'],1,'music',[{'out':mjob['tracks'][0]['out'],**mg['records'][0]}])
         res,found=trace()
         self.assertEqual(found,[])
+        # The project's canvas is the film's own size (film-size): another YouTube canvas would export the wrong master.
+        save(tdir/'timeline.json',{**timeline,'canvas':'2560x1440'})
+        self.assertIn('canvas_2560x1440_is_not_this_films_1920x1080:capcut-prep_--canvas_1920x1080_on_a_fresh_project_(film-size)',
+                      trace()[0]['issues'])
+        save(tdir/'timeline.json',timeline)
+        self.assertFalse([x for x in trace()[0]['issues'] if x.startswith('canvas_')])
         # Pictures swapped in CapCut, a clip relabelled to another beat, a bed moved outside its beats.
         a,b=timeline['visual_segments'][0]['asset_path'],timeline['visual_segments'][1]['asset_path']
         timeline['visual_segments'][0]['asset_path'],timeline['visual_segments'][1]['asset_path']=b,a
@@ -1752,39 +1758,74 @@ class StaticStudioTests(unittest.TestCase):
         raw1.write_bytes(raw1.read_bytes()+b'x')                                       # S1's take is made again
         self.assertTrue([x for x in core.clips_facts(self.run,1)['issues'] if x.startswith(mark)])
 
-    def test_the_film_opens_moving(self):
-        # The owner's rule (2026-11-30): the first 10 to 15 s are shots that move. A fact and a place to look at the shot
-        # plan, a gate at release, the owner's own words to set it aside, and nothing at all for an older direction.
+    def test_how_a_film_opens_and_what_it_is_made_of_is_the_directors(self):
+        # Every composition is open (the owner, 2026-12-08; the moving opening of 2026-11-30 is withdrawn): a film may
+        # open on a held still, be all takes, all stills or any mix. Nothing is asked and no figure about it is shown.
         vd,d,core,shots,stills=self.moving_shot_run()
-        clip=lambda i,secs,**m: ({'id':f'S{i}','medium':'clip','motion':{'prompt':self.MOTION,'seconds':secs,**m}})
-        om=core.opening_motion([(clip(1,5),0,4.6),(clip(2,5),4.6,5.4),(clip(3,5),10.0,7.5),({'id':'S4'},17.5,6.0)])
-        self.assertEqual((om['moving_s'],om['shots']),(15.0,['S1','S2','S3']))          # S3's take ends 2.5 s before its shot
-        self.assertIn('S3 holds its last frame',om['ends'])
-        self.assertEqual(core.opening_motion([({'id':'S1'},0,6.0),(clip(2,5),6.0,5.0)])['moving_s'],0)   # opens on a still
-        self.assertEqual(core.opening_motion([(clip(1,5,lead_hold_s=2),0,6.0)])['moving_s'],0)           # stands first
-        self.assertEqual(core.opening_motion([(clip(1,5),0,5.8),({'id':'S2'},5.8,4.0)])['moving_s'],5.8) # at rest: counts whole
         sf=core.shot_facts(self.run,1)                                                    # the fixture opens on a still
-        self.assertEqual((sf['pictures']['opening']['moving_s'],sf['pictures']['opening']['ends']),(0,'S1 is a still'))
-        self.assertTrue(any(w.startswith('the opening: the film moves for its first 0 s') for w in sf['warnings']))
-        self.assertFalse([x for x in sf['issues'] if x.startswith('opening_')])           # never a fault of the shot plan
-        issue,said=core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))
-        self.assertTrue(issue.startswith('opening_does_not_move:0_s_of_the_first_10:'))
-        why='this film opens on one held photograph of the letter and the owner asked for it to stay still'
-        save(vd/'craft-choices.json',{'choices':[{'measure':'opening_motion','why':why}]})   # a director's reason alone
-        self.assertTrue(core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))[0])
-        save(vd/'craft-choices.json',{'choices':[{'measure':'opening_motion','why':why,'user_words':'keep this opening still'}]})
-        issue,said=core.opening_motion_issue(self.run,1,core.picture_plan_facts(self.run,1))
-        self.assertIsNone(issue); self.assertIn('Set aside for this film by the owner: "keep this opening still"',said)
-        (vd/'craft-choices.json').unlink()
+        self.assertNotIn('opening',sf['pictures'])
+        self.assertFalse([w for w in sf['warnings'] if 'the opening' in w or 'opens on' in w])
+        self.assertFalse([x for x in sf['issues'] if 'opening' in x])
+        for name in ('opening_motion','opening_motion_issue','opening_still_approved','OPENING_MOVES_S'):
+            self.assertFalse(hasattr(core,name),name)                                      # the rule is gone, not asleep
         lock=json.loads((vd/'direction-lock.json').read_text(encoding='utf-8'))
-        self.assertEqual(lock['planning_rules'],10)
-        save(vd/'direction-lock.json',{**lock,'planning_rules':6})                         # approved before the rule
-        self.assertNotIn('opening',core.picture_plan_facts(self.run,1))
-        self.assertFalse([w for w in core.shot_facts(self.run,1)['warnings'] if 'the opening' in w])
-        # the final read of a cut with shots that move is asked about the opening itself: does it show what the first
-        # words are about, happening (the question is asked; the answer is the reader's)
-        self.assertIn('move from its first frame',core.FINAL_MOTION)
+        self.assertEqual(lock['planning_rules'],10)                                        # 7 keeps its place: the numbers stand
+        # a note left in craft-choices.json from the old rule is read by nobody and breaks nothing
+        save(vd/'craft-choices.json',{'choices':[{'measure':'opening_motion','user_words':'keep this opening still',
+             'why':'this film opens on one held photograph of the letter and the owner asked for it to stay still'}]})
+        again=core.shot_facts(self.run,1)
+        self.assertEqual(again['issues'],sf['issues'])
+        self.assertFalse([w for w in again['warnings'] if 'opening' in w])
+        (vd/'craft-choices.json').unlink()
+        # all takes, or none: the plan of the shots that move has nothing to say about how many there are
+        s1_moves={**shots[0],'medium':'clip','motion':{'prompt':self.MOTION,'seconds':4}}
+        s2_holds={k:v for k,v in shots[1].items() if k not in ('medium','motion')}
+        all_takes=core.clip_plan_facts([s1_moves,shots[1]],[])
+        self.assertEqual((all_takes[0],all_takes[1]),([],[]))
+        self.assertEqual(all_takes[3]['shots'],['S1','S2'])
+        self.assertEqual(core.clip_plan_facts([shots[0],s2_holds],[]),([],[],[],None))
+        # the final read asks about an opening that moves only where the opening does move
+        self.assertNotIn('meant to move',core.FINAL_MOTION)
         self.assertIn('what those words are about',core.FINAL_MOTION)
+        # the size a take is made at follows the film's: the usual one, and the larger for a 2560 film's short takes
+        on_twos={**shots[1],'motion':{**shots[1]['motion'],'seconds':5,'fps':15}}
+        size=lambda shot,film=None: core.clip_plan_facts([shots[0],shot],[],film)[3]['takes'][0]['size']
+        vs=core.video_settings(); usual=f"{vs['width']}x{vs['height']}"; large=f"{vs['large_width']}x{vs['large_height']}"
+        self.assertEqual((size(shots[1]),size(on_twos),size(on_twos,(1920,1080))),(usual,usual,usual))
+        self.assertEqual((size(shots[1],(2560,1440)),size(on_twos,(2560,1440))),(usual,large))   # 4 s at 30 does not fit the larger
+
+    def test_a_film_is_made_at_one_of_two_sizes_chosen_before_its_first_picture(self):
+        # The owner, 2026-12-08: a film may be made at 2560x1440. The run's own size is state.json "format"; the stills,
+        # the kit's canvas and a take's size follow it, and a run made before keeps 1920x1080 exactly as it was.
+        core=self.load_core()
+        self.assertEqual((core.film_size(self.run),core.stills_size(self.run)),((1920,1080),(1920,1088)))
+        got=cli('film-size','--run',self.run)
+        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('1920x1080','1920x1088','1920x1080',False))
+        self.assertNotIn('short_takes_made_at',got)
+        self.assertIn('one of: 1920x1080, 2560x1440',cli('film-size','--run',self.run,'--size','3840x2160',expected=2)['error'])
+        got=cli('film-size','--run',self.run,'--size','2560x1440')
+        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('2560x1440','2560x1440','2560x1440',True))
+        vs=core.video_settings()
+        usual=(int(vs['width']),int(vs['height'])); large=(int(vs['large_width']),int(vs['large_height']))
+        self.assertEqual((got['takes_made_at'],got['short_takes_made_at']),('%dx%d'%usual,'%dx%d'%large))
+        fmt=json.loads((self.run/'state.json').read_text(encoding='utf-8'))['format']
+        self.assertEqual((fmt['width'],fmt['height'],fmt['fps'],fmt['aspect']),(2560,1440,30,'16:9'))
+        self.assertEqual((core.film_size(self.run),core.stills_size(self.run)),((2560,1440),(2560,1440)))
+        # the kit's canvas (the drawings' and the CapCut project's) and the stills it asks for follow the film
+        if str(ROOT/'scripts') not in sys.path: sys.path.insert(0,str(ROOT/'scripts'))
+        import director_kit as dk
+        self.assertEqual((dk.Kit(self.run,1).canvas,dk._stills_size(self.run)),((2560,1440),(2560,1440)))
+        self.assertEqual(dk.Kit(self.run,1,canvas=(1280,720)).canvas,(1280,720))               # a canvas given is kept
+        # a take: the usual size, or the larger one for this film's short takes, inside what this PC carries
+        fits=int(float(vs['max_megapixel_frames'])/(large[0]*large[1]/1e6))
+        self.assertEqual((core.take_size(2560,fits,vs),core.take_size(2560,fits+1,vs)),(large,usual))
+        self.assertEqual(core.take_size(1920,9,vs),usual)                                      # a 1920 film's takes are as before
+        self.assertEqual(core.take_size(2560,9,{**vs,'large_width':None,'large_height':None}),usual)
+        # once the run has a picture the film keeps its size
+        still=self.run/'60-visuals/video-01/stills/S1.png'; still.parent.mkdir(parents=True,exist_ok=True); still.write_bytes(b'x')
+        kept=cli('film-size','--run',self.run,'--size','1920x1080',expected=2)
+        self.assertIn('already has pictures made for 2560x1440',kept['error'])
+        self.assertEqual(core.film_size(self.run),(2560,1440))
 
     def test_a_clip_shot_is_planned_and_gated_like_a_still(self):
         vd,d,core,shots,stills=self.moving_shot_run()

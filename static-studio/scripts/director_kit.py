@@ -60,6 +60,22 @@ IMAGE_ROOT = os.environ.get("AWL_IMAGE_ROOT") or r"C:\Users\Bulzart\Documents\AI
 VIDEO_PYTHON = os.environ.get("AWL_VIDEO_PYTHON") or r"C:\Users\Bulzart\Documents\AI\tools\ltx_python.cmd"
 
 
+def _film_size(run):
+    """(width, height) of the run's film, as static_core.film_size reads it (1920x1080 for a run that names none)."""
+    fmt = read_json(Path(run) / "state.json", {}).get("format") or {}
+    try:
+        w, h = int(fmt.get("width") or 0), int(fmt.get("height") or 0)
+    except (TypeError, ValueError):
+        w = h = 0
+    return (w, h) if w > 0 and h > 0 else (1920, 1080)
+
+
+def _stills_size(run):
+    """The size the run's stills are made at: the film's size, each edge rounded up to the picture maker's 16 pixels."""
+    w, h = _film_size(run)
+    return -(-w // 16) * 16, -(-h // 16) * 16
+
+
 class KitError(ValueError):
     """Something the plan files do not hold (a phrase that is not in its line, a shot that is not in the edit)."""
 
@@ -89,10 +105,12 @@ def norm(word):
 class Kit:
     """One video of one run: its timed words, its shots on the edit's clock, its stills."""
 
-    def __init__(self, run, video=1, canvas=(1920, 1080), fps=30):
+    def __init__(self, run, video=1, canvas=None, fps=30):
         # absolute: the jobs written from it are opened by workers that run in another folder (a run named as
         # "runs/..." gave a take job whose stills the worker's gate could not match, and it was refused, 2026-11-30)
-        self.run, self.video, self.canvas, self.fps = Path(run).absolute(), int(video), tuple(canvas), fps
+        self.run, self.video, self.fps = Path(run).absolute(), int(video), fps
+        # the canvas is the film's own size (state.json "format"; `static_core.py film-size`): 1920x1080 or 2560x1440
+        self.canvas = tuple(canvas) if canvas else _film_size(self.run)
         v = f"video-{self.video:02d}"
         self.plans, self.audio = self.run / "40-plans" / v, self.run / "50-audio" / v
         self.vis, self.edit = self.run / "60-visuals" / v, self.run / "70-edit" / v
@@ -792,10 +810,13 @@ class Stills:
     def overrides(self):
         return read_json(self.jobs / "overrides.json", {})
 
-    def write_jobs(self, seed0=4100, seed_step=7, steps=16, width=1920, height=1088, alpha=16,
+    def write_jobs(self, seed0=4100, seed_step=7, steps=16, width=None, height=None, alpha=16,
                    direct=("section", "map", "diagram", "chart"), out_dir=None):
         """direct: compositions drawn straight from their prompt ("upsample": false). The caption writer adds
-        colours, people and objects to a diagram; places and scenes gain from it. A shot may say `upsample` itself."""
+        colours, people and objects to a diagram; places and scenes gain from it. A shot may say `upsample` itself.
+        The stills are made at the film's own size (1920x1088 for a 1920x1080 film, 2560x1440 for a 2560x1440 one)."""
+        if not (width and height):
+            width, height = _stills_size(self.kit.run)
         style = read_json(self.kit.vis / "style-lock.json")["style_prompt"]
         jobs = Path(out_dir or self.jobs)
         for d in (jobs, self.stills, self.prev):
@@ -1007,9 +1028,11 @@ class Clips:
         for n, s in enumerate(self.shots()):
             sid, m = s["id"], s["motion"]
             mode = str(m.get("mode") or "i2v")
+            # the size this PC carries for this take's length (the larger one for a 2560 film's short takes: take_size)
+            tw, th = sc.take_size(self.kit.canvas[0], sc.take_frames(float(m["seconds"]), int(m.get("fps") or 30)), vs)
             item = {"shot_id": sid, "mode": mode, "image": str(self.kit.still_path(sid)), "prompt": self.prompt(s, style),
-                    "seconds": float(m["seconds"]), "fps": int(m.get("fps") or 30), "width": int(vs["width"]),
-                    "height": int(vs["height"]), "seed": seed0 + n * seed_step}
+                    "seconds": float(m["seconds"]), "fps": int(m.get("fps") or 30), "width": tw,
+                    "height": th, "seed": seed0 + n * seed_step}
             if mode == "flf":
                 item["end_image"] = str(self.kit.still_path(sc.end_still_id(s)))
             if sc.motion_start_from(s):     # a take that continues another starts on its last frame (cut out when it is run)
@@ -1233,9 +1256,10 @@ class Clips:
         pdir = self.kit.vis / "pilots"
         pdir.mkdir(parents=True, exist_ok=True)
         mode = "flf" if end_image else "i2v"
+        tw, th = sc.take_size(self.kit.canvas[0], sc.take_frames(float(seconds), int(fps)), vs)
         item = {"shot_id": name, "mode": mode, "image": str(image), "seconds": float(seconds), "fps": int(fps), "seed": int(seed),
                 "prompt": " ".join((CLIP_BOTH if end_image else CLIP_START, prompt.strip())),
-                "width": int(vs["width"]), "height": int(vs["height"]), "raw_out": str(pdir / f"{name}.mp4")}
+                "width": tw, "height": th, "raw_out": str(pdir / f"{name}.mp4")}
         if end_image:
             item["end_image"] = str(end_image)
         job = write_json(pdir / f"{name}.json", {"op": "generate", "run": str(self.kit.run), "video": self.kit.video,
@@ -2504,7 +2528,7 @@ def thumbnail(kit, image, words=None, name="thumbnail", words_at=None, words_siz
                     f"--thumbnail"}
 
 
-def look_trials(kit, items_file, say=print, python_cmd=None, root=None, width=1920, height=1088):
+def look_trials(kit, items_file, say=print, python_cmd=None, root=None, width=None, height=None):
     """Candidate looks tried on real pictures before the look is locked (manual 04). The file holds
     {"items": [{id, prompt, look?, upsample?, seed?, refs?}]}: one picture each, in the director's own words (a place, a
     diagram drawn straight from its prompt with "upsample": false, a hand). Each is made by the image worker (purpose
@@ -2513,6 +2537,8 @@ def look_trials(kit, items_file, say=print, python_cmd=None, root=None, width=19
     drawn again. The director then gets them all on one sheet, a row for each `look` the items name, so the same
     subject is seen across the looks at a glance. Which look serves the film is the director's call."""
     doc = read_json(items_file)
+    if not (width and height):
+        width, height = _stills_size(kit.run)
     home = kit.vis / "look-trials"
     python_cmd, root = python_cmd or IMAGE_PYTHON, root or IMAGE_ROOT
     items = [x for x in doc.get("items") or [] if isinstance(x, dict) and str(x.get("id") or "").strip()]
