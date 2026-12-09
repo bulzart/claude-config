@@ -14,11 +14,11 @@
     "context7@anthropic-plugin-directory": [
       {
         "scope": "user",
-        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\context7\\97d48671a0c2-abb48b51",
-        "version": "97d48671a0c2-abb48b51",
+        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\context7\\4f1a475e47fb-abb48b51",
+        "version": "4f1a475e47fb-abb48b51",
         "installedAt": "2026-11-05T08:27:49.707Z",
-        "lastUpdated": "2026-12-09T09:15:08.603Z",
-        "gitCommitSha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a",
+        "lastUpdated": "2026-12-09T20:17:01.341Z",
+        "gitCommitSha": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2",
         "directoryRepositoryKey": "github.com/anthropics/claude-plugins-official#external_plugins/context7"
       }
     ],
