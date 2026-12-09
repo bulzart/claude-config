@@ -1,0 +1,5 @@
+- [/create-video audit, implementation and creative pass, 26-27 Nov 2026](create-video-audit-implementation.md) — trackers, reports, evidence, tags, and the decisions still waiting for the owner
+- [Analyse about 15 references, not the whole folder](reference-analysis-working-set.md) — the owner's instruction of 27 Nov 2026 for /create-video; choose the set before prepare
+- [Keep token use lean; stop where the owner says](lean-token-use.md) — twice on 27 Nov 2026 they cut work to save tokens; the full run is held before the narrator until they say go
+- [Improvements live in the installed system](improvements-live-in-the-installed-system.md) — the owner's rule of 28 Nov 2026: working scripts in RUN\workbench on the kit, lessons in the manuals, verify before saying it is in sync
+- [The ComfyUI repo is klein-comfyui](klein-comfyui-repo.md) — bulzart/klein-comfyui mirrors the picture worker; check it when the worker, its launcher or the memory guard changes

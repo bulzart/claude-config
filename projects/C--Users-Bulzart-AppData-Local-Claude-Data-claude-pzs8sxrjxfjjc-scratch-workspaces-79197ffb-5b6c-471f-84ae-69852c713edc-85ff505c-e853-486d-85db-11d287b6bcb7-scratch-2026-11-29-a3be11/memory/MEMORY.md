@@ -1,0 +1,2 @@
+- [Local model build choice](local-model-build-choice.md) — on the 3060 12 GB pick the official natively loaded file, not the lightest and not a GGUF; ask before downloading
+- [Local AI setup](local-ai-setup.md) — hardware, ComfyUI portable location, memory guard rule, LTX 2.5 test worker location, hf CLI logged in

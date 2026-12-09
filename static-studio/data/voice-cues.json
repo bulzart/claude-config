@@ -1373,6 +1373,127 @@
           "date": "2026-12-07"
         }
       ]
+    },
+    "iP95p4xoKVk53GoZ742B|eleven_v4|0.5|0.75": {
+      "voice_id": "iP95p4xoKVk53GoZ742B",
+      "model_id": "eleven_v4",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75
+      },
+      "name": "Chris",
+      "cues": {
+        "[quietly]": {
+          "observations": [
+            {
+              "date": "2026-12-07",
+              "run": "20261207-095240-n5-clone",
+              "video": 1,
+              "line": "L004",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -1.8 (asked low)",
+              "take": "5c082b5799b8db58bc66:2942475",
+              "source": "narration-measure"
+            },
+            {
+              "date": "2026-12-07",
+              "run": "20261207-095240-n5-clone",
+              "video": 1,
+              "line": "L045",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -4.75 (asked low)",
+              "take": "fe5ba538c0f9fcba983c:2320552",
+              "source": "narration-measure"
+            }
+          ]
+        },
+        "[softly]": {
+          "observations": [
+            {
+              "date": "2026-12-07",
+              "run": "20261207-095240-n5-clone",
+              "video": 1,
+              "line": "L089",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -2.65 (asked low)",
+              "take": "139f8ffc1b5f67e5a373:5025166",
+              "source": "narration-measure"
+            }
+          ]
+        }
+      },
+      "rhythm": {
+        "20261207-095240-n5-clone": {
+          "by_mark": {
+            "line_break": {
+              "n": 108,
+              "median_s": 0.55,
+              "p10_s": 0.42,
+              "p90_s": 0.67,
+              "max_s": 1.03
+            },
+            "no_mark": {
+              "n": 1945,
+              "median_s": 0.0,
+              "p10_s": 0.0,
+              "p90_s": 0.0,
+              "max_s": 0.5
+            },
+            "full_stop": {
+              "n": 126,
+              "median_s": 0.42,
+              "p10_s": 0.0,
+              "p90_s": 0.52,
+              "max_s": 0.78
+            },
+            "ellipsis": {
+              "n": 4,
+              "median_s": 0.38,
+              "p10_s": 0.0,
+              "p90_s": 0.56,
+              "max_s": 0.56
+            },
+            "comma": {
+              "n": 150,
+              "median_s": 0.24,
+              "p10_s": 0.0,
+              "p90_s": 0.36,
+              "max_s": 1.0
+            },
+            "colon": {
+              "n": 17,
+              "median_s": 0.32,
+              "p10_s": 0.04,
+              "p90_s": 0.48,
+              "max_s": 0.48
+            },
+            "question": {
+              "n": 1,
+              "median_s": 0.48,
+              "p10_s": 0.48,
+              "p90_s": 0.48,
+              "max_s": 0.48
+            }
+          },
+          "lines_used": 109,
+          "words": 2365,
+          "longest_unprompted_s": 1.03,
+          "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
+          "date": "2026-12-07"
+        }
+      },
+      "pace": {
+        "20261207-095240-n5-clone": {
+          "wpm": 200,
+          "overall_wpm": 178.0,
+          "words": 2366,
+          "duration_s": 802.16,
+          "date": "2026-12-07"
+        }
+      }
     }
   },
   "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
