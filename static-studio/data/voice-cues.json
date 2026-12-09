@@ -2000,6 +2000,43 @@
               "result": "not_measured",
               "take": "2d88f6e466b48a3125c1:2430475",
               "source": "narration-measure"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L078",
+              "where": "inside its line",
+              "result": "as_asked",
+              "moved": "pitch_range_st -1 (asked low)",
+              "take": "348d592813906aca9bb0:2028398",
+              "source": "narration-measure"
+            }
+          ]
+        },
+        "[quietly]": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L100",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -4.7 (asked low)",
+              "take": "6c274f1f145409beb74f:1489649",
+              "source": "narration-measure"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L119",
+              "where": "the start of its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -7.3 (asked low)",
+              "take": "7cef28333caf8a6571ca:2061835",
+              "source": "narration-measure"
             }
           ]
         }
@@ -2008,36 +2045,57 @@
         "20261209-140217-youtube": {
           "by_mark": {
             "line_break": {
-              "n": 21,
-              "median_s": 0.6,
-              "p10_s": 0.5,
-              "p90_s": 0.85,
+              "n": 130,
+              "median_s": 0.57,
+              "p10_s": 0.47,
+              "p90_s": 0.73,
               "max_s": 0.97
             },
             "comma": {
-              "n": 30,
-              "median_s": 0.2,
+              "n": 173,
+              "median_s": 0.22,
               "p10_s": 0.0,
-              "p90_s": 0.34,
-              "max_s": 0.5
+              "p90_s": 0.38,
+              "max_s": 0.58
             },
             "full_stop": {
-              "n": 27,
-              "median_s": 0.44,
-              "p10_s": 0.22,
-              "p90_s": 0.62,
+              "n": 139,
+              "median_s": 0.46,
+              "p10_s": 0.18,
+              "p90_s": 0.64,
               "max_s": 0.86
             },
             "no_mark": {
-              "n": 335,
+              "n": 1884,
               "median_s": 0.0,
               "p10_s": 0.0,
               "p90_s": 0.0,
-              "max_s": 0.0
+              "max_s": 0.46
+            },
+            "colon": {
+              "n": 6,
+              "median_s": 0.35,
+              "p10_s": 0.28,
+              "p90_s": 0.54,
+              "max_s": 0.56
+            },
+            "ellipsis": {
+              "n": 5,
+              "median_s": 0.5,
+              "p10_s": 0.0,
+              "p90_s": 0.62,
+              "max_s": 0.62
+            },
+            "question": {
+              "n": 3,
+              "median_s": 0.62,
+              "p10_s": 0.3,
+              "p90_s": 0.74,
+              "max_s": 0.74
             }
           },
-          "lines_used": 22,
-          "words": 422,
+          "lines_used": 131,
+          "words": 2382,
           "longest_unprompted_s": 0.97,
           "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
           "date": "2026-12-09"
@@ -2045,10 +2103,10 @@
       },
       "pace": {
         "20261209-140217-youtube": {
-          "wpm": 181,
-          "overall_wpm": 167.9,
-          "words": 423,
-          "duration_s": 151.84,
+          "wpm": 185,
+          "overall_wpm": 169.9,
+          "words": 2391,
+          "duration_s": 846.88,
           "date": "2026-12-09"
         }
       }
