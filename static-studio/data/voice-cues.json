@@ -1714,6 +1714,20 @@
               }
             }
           ]
+        },
+        "[deadpan]": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L013",
+              "where": "inside its line",
+              "result": "not_measured",
+              "take": "fa00e64a1f0e119563ad:3751644",
+              "source": "narration-measure"
+            }
+          ]
         }
       },
       "listening": [
@@ -1914,6 +1928,55 @@
               "source": "narration-trial"
             }
           ]
+        }
+      },
+      "name": "Eric",
+      "rhythm": {
+        "20261209-140217-youtube": {
+          "by_mark": {
+            "line_break": {
+              "n": 35,
+              "median_s": 0.52,
+              "p10_s": 0.45,
+              "p90_s": 0.68,
+              "max_s": 0.8
+            },
+            "comma": {
+              "n": 50,
+              "median_s": 0.21,
+              "p10_s": 0.0,
+              "p90_s": 0.34,
+              "max_s": 0.46
+            },
+            "full_stop": {
+              "n": 41,
+              "median_s": 0.42,
+              "p10_s": 0.22,
+              "p90_s": 0.64,
+              "max_s": 0.8
+            },
+            "no_mark": {
+              "n": 512,
+              "median_s": 0.0,
+              "p10_s": 0.0,
+              "p90_s": 0.0,
+              "max_s": 0.18
+            }
+          },
+          "lines_used": 36,
+          "words": 657,
+          "longest_unprompted_s": 0.8,
+          "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
+          "date": "2026-12-09"
+        }
+      },
+      "pace": {
+        "20261209-140217-youtube": {
+          "wpm": 176,
+          "overall_wpm": 168.9,
+          "words": 656,
+          "duration_s": 234.4,
+          "date": "2026-12-09"
         }
       }
     }
