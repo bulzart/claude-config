@@ -60,6 +60,11 @@ class StaticStudioTests(unittest.TestCase):
                             '-i',f'color=c={"red" if idx==0 else "blue" if idx==1 else "green"}:s=64x36:r=5',
                             '-t','2.6','-pix_fmt','yuv420p',str(p)],check=True)
         self.run = Path(cli('init','--references',refs,'--workspace',self.home/'runs','--slug','test')['run'])
+        # The stills, timelines and exports these tests draw are 1920x1080, so their run is made at that size (a film's
+        # size is its run's own: film-size). What a new run and a clone start at has its own test.
+        st = json.loads((self.run/'state.json').read_text(encoding='utf-8'))
+        st['format'].update(width=1920, height=1080)
+        save(self.run/'state.json', st)
         self.assertTrue(cli('scan','--run',self.run)['ok'])
         invp = self.run/'00-inventory/references.json'
         inv = json.loads(invp.read_text())
@@ -1794,38 +1799,49 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual((size(shots[1]),size(on_twos),size(on_twos,(1920,1080))),(usual,usual,usual))
         self.assertEqual((size(shots[1],(2560,1440)),size(on_twos,(2560,1440))),(usual,large))   # 4 s at 30 does not fit the larger
 
-    def test_a_film_is_made_at_one_of_two_sizes_chosen_before_its_first_picture(self):
-        # The owner, 2026-12-08: a film may be made at 2560x1440. The run's own size is state.json "format"; the stills,
-        # the kit's canvas and a take's size follow it, and a run made before keeps 1920x1080 exactly as it was.
+    def test_a_new_film_is_made_at_2560x1440_and_its_size_is_set_before_its_first_picture(self):
+        # The owner, 2026-12-09: 2560x1440 is the default for everything. A run as init makes it and a clone are that size;
+        # 1920x1080 is chosen with film-size (the user's word). The stills, the kit's canvas and a take's size follow the
+        # run's own size, and a run made before keeps the 1920x1080 it recorded (this class's own run stands for one).
         core=self.load_core()
-        self.assertEqual((core.film_size(self.run),core.stills_size(self.run)),((1920,1080),(1920,1088)))
-        got=cli('film-size','--run',self.run)
-        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('1920x1080','1920x1088','1920x1080',False))
-        self.assertNotIn('short_takes_made_at',got)
-        self.assertIn('one of: 1920x1080, 2560x1440',cli('film-size','--run',self.run,'--size','3840x2160',expected=2)['error'])
-        got=cli('film-size','--run',self.run,'--size','2560x1440')
-        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('2560x1440','2560x1440','2560x1440',True))
+        self.assertEqual(core.FILM_SIZE_NEW,(2560,1440))
+        fresh=Path(cli('init','--references',self.home/'references','--workspace',self.home/'fresh','--slug','fresh')['run'])
+        self.assertEqual((core.film_size(fresh),core.stills_size(fresh)),((2560,1440),(2560,1440)))
         vs=core.video_settings()
         usual=(int(vs['width']),int(vs['height'])); large=(int(vs['large_width']),int(vs['large_height']))
+        got=cli('film-size','--run',fresh)
+        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('2560x1440','2560x1440','2560x1440',False))
         self.assertEqual((got['takes_made_at'],got['short_takes_made_at']),('%dx%d'%usual,'%dx%d'%large))
-        fmt=json.loads((self.run/'state.json').read_text(encoding='utf-8'))['format']
-        self.assertEqual((fmt['width'],fmt['height'],fmt['fps'],fmt['aspect']),(2560,1440,30,'16:9'))
-        self.assertEqual((core.film_size(self.run),core.stills_size(self.run)),((2560,1440),(2560,1440)))
-        # the kit's canvas (the drawings' and the CapCut project's) and the stills it asks for follow the film
+        self.assertIn('one of: 1920x1080, 2560x1440',cli('film-size','--run',fresh,'--size','3840x2160',expected=2)['error'])
+        # a run made before the choice existed, and a clone of it: the old one stays, the clone is a new film
+        self.assertEqual((core.film_size(self.run),core.stills_size(self.run)),((1920,1080),(1920,1088)))
+        old=cli('film-size','--run',self.run)
+        self.assertEqual((old['film'],old['stills'],old['takes_made_at']),('1920x1080','1920x1088','%dx%d'%usual))
+        self.assertNotIn('short_takes_made_at',old)
+        clone=Path(cli('clone','--from-run',self.run,'--workspace',self.home/'clones','--slug','again')['run'])
+        self.assertEqual((core.film_size(clone),core.film_size(self.run)),((2560,1440),(1920,1080)))
+        # the user's word: 1920x1080, and back again while the run has no picture
+        got=cli('film-size','--run',fresh,'--size','1920x1080')
+        self.assertEqual((got['film'],got['stills'],got['canvas'],got['changed']),('1920x1080','1920x1088','1920x1080',True))
+        fmt=json.loads((fresh/'state.json').read_text(encoding='utf-8'))['format']
+        self.assertEqual((fmt['width'],fmt['height'],fmt['fps'],fmt['aspect']),(1920,1080,30,'16:9'))
         if str(ROOT/'scripts') not in sys.path: sys.path.insert(0,str(ROOT/'scripts'))
         import director_kit as dk
-        self.assertEqual((dk.Kit(self.run,1).canvas,dk._stills_size(self.run)),((2560,1440),(2560,1440)))
-        self.assertEqual(dk.Kit(self.run,1,canvas=(1280,720)).canvas,(1280,720))               # a canvas given is kept
+        self.assertEqual((dk.Kit(fresh,1).canvas,dk._stills_size(fresh)),((1920,1080),(1920,1088)))
+        self.assertTrue(cli('film-size','--run',fresh,'--size','2560x1440')['changed'])
+        # the kit's canvas (the drawings' and the CapCut project's) and the stills it asks for follow the film
+        self.assertEqual((dk.Kit(fresh,1).canvas,dk._stills_size(fresh)),((2560,1440),(2560,1440)))
+        self.assertEqual(dk.Kit(fresh,1,canvas=(1280,720)).canvas,(1280,720))                  # a canvas given is kept
         # a take: the usual size, or the larger one for this film's short takes, inside what this PC carries
         fits=int(float(vs['max_megapixel_frames'])/(large[0]*large[1]/1e6))
         self.assertEqual((core.take_size(2560,fits,vs),core.take_size(2560,fits+1,vs)),(large,usual))
         self.assertEqual(core.take_size(1920,9,vs),usual)                                      # a 1920 film's takes are as before
         self.assertEqual(core.take_size(2560,9,{**vs,'large_width':None,'large_height':None}),usual)
         # once the run has a picture the film keeps its size
-        still=self.run/'60-visuals/video-01/stills/S1.png'; still.parent.mkdir(parents=True,exist_ok=True); still.write_bytes(b'x')
-        kept=cli('film-size','--run',self.run,'--size','1920x1080',expected=2)
+        still=fresh/'60-visuals/video-01/stills/S1.png'; still.parent.mkdir(parents=True,exist_ok=True); still.write_bytes(b'x')
+        kept=cli('film-size','--run',fresh,'--size','1920x1080',expected=2)
         self.assertIn('already has pictures made for 2560x1440',kept['error'])
-        self.assertEqual(core.film_size(self.run),(2560,1440))
+        self.assertEqual(core.film_size(fresh),(2560,1440))
 
     def test_a_clip_shot_is_planned_and_gated_like_a_still(self):
         vd,d,core,shots,stills=self.moving_shot_run()

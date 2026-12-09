@@ -124,8 +124,8 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" holds --run "RUN" --
 # Each one decided: the WHOLE silence after the line (the voice's own gap included), or --no-hold, and why.
 python "$HOME/.claude/static-studio/scripts/static_core.py" hold-decide --run "RUN" --video 1 --line L042 \
   --stage narration --total 1.4 --reason "the map finishes drawing the route; longer and the next line waits"
-# The size this film is made at (04, "The film's size"): 1920x1080, or 2560x1440 chosen before the run's first picture.
-python "$HOME/.claude/static-studio/scripts/static_core.py" film-size --run "RUN" [--size 2560x1440]
+# The size this film is made at (04, "The film's size"): 2560x1440, or 1920x1080 when the user asks, before the run's first picture.
+python "$HOME/.claude/static-studio/scripts/static_core.py" film-size --run "RUN" [--size 1920x1080]
 # The look every still carries, after direction-lock and the style bible (example words, not a default; a change: --why):
 python "$HOME/.claude/static-studio/scripts/static_core.py" style-lock --run "RUN" --video 1 \
   --style-prompt "gouache illustration, warm muted palette" --departs-when "photorealistic, flat vector, neon" \
@@ -809,7 +809,7 @@ references'. All of it is measurement; none of it is a verdict.
 
 ```json
 {
-  "canvas": "1920x1080",
+  "canvas": "2560x1440",
   "fps": 30,
   "project_file": "C:/path/to/the/real/capcut/project",
   "capcut_draft": "C:/path/to/the/real/capcut/project",

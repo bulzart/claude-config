@@ -263,7 +263,7 @@ On this PC the project is written with `STUDIO/scripts/capcut_tools.py` next to 
 
 The project then places `narration_for_edit.file` at 0 s, at speed 1, untrimmed, and each still at its shot's times; a shot that moves is placed as its clip, which is cut for the shot's length after this retime (`director_kit.py clips ... cut`, no GPU: 04). Shots the retiming made very short or very long are listed in the edit plan's `notes`, for the director to split, merge or keep.
 
-Write `70-edit/video-NN/timeline.json` **derived from the actual CapCut timeline**, not a fictional plan, with `canvas` (the film's size, e.g. `1920x1080`), `capcut_draft` (the project folder: the narration is then read from the project itself), `visual_segments` in chronological order, each `{ "start_s": ..., "end_s": ..., "shot_id": "S001", "asset_path": "...", "beat_id": "B01", "purpose": "..." }` (`asset_path` is the picture file CapCut really shows), an `audio_tracks` array (the narration as `{"kind": "narration", "file": ..., "start_s": 0, "end_s": ..., "source_start_s": 0, "source_end_s": ..., "speed": 1}`, and every other sound with its `kind`, `file`, `start_s`, `end_s` and the `beats` it serves), transitions, labels, note on project path and export status. No section should vanish because only enough pictures/audio were rendered for the opening. The actual last narrated beat and the final held frame must reach the locked story destination. Run:
+Write `70-edit/video-NN/timeline.json` **derived from the actual CapCut timeline**, not a fictional plan, with `canvas` (the film's size, e.g. `2560x1440`), `capcut_draft` (the project folder: the narration is then read from the project itself), `visual_segments` in chronological order, each `{ "start_s": ..., "end_s": ..., "shot_id": "S001", "asset_path": "...", "beat_id": "B01", "purpose": "..." }` (`asset_path` is the picture file CapCut really shows), an `audio_tracks` array (the narration as `{"kind": "narration", "file": ..., "start_s": 0, "end_s": ..., "source_start_s": 0, "source_end_s": ..., "speed": 1}`, and every other sound with its `kind`, `file`, `start_s`, `end_s` and the `beats` it serves), transitions, labels, note on project path and export status. No section should vanish because only enough pictures/audio were rendered for the opening. The actual last narrated beat and the final held frame must reach the locked story destination. Run:
 
 ```bash
 python "$HOME/.claude/static-studio/scripts/static_core.py" timeline-check --run "RUN" --video 1
@@ -273,7 +273,7 @@ It checks contiguous visual range, beat links, story purposes, 16:9 canvas and s
 
 ## Export is a separate deliverable, with separate proof
 
-Default YouTube landscape 1920×1080 (2560×1440 for a film made at that size: 04, "The film's size"), 16:9, 30 fps unless the project actually requires a deliberate alternative. For an accessible `output.mp4`:
+Default YouTube landscape 2560×1440 (1920×1080 for a film the user asked for at that size: 04, "The film's size"), 16:9, 30 fps unless the project actually requires a deliberate alternative. For an accessible `output.mp4`:
 
 ```bash
 python "$HOME/.claude/static-studio/scripts/static_core.py" export-check \

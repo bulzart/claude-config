@@ -183,12 +183,14 @@ def run_folder(args):
     return rd, st
 
 
-# The sizes a film is made at (the owner, 2026-12-08: up to 1440p). A run's own is state.json "format", 1920x1080 until
-# `film-size --size` changes it, which it does before the run's first picture only. Everything made for the film
-# follows it: the stills, the drawings' canvas, the CapCut canvas and the export the release is checked against. A take
-# is made at a size this PC carries (take_size: config.json "video") and its clip is brought to its still's size
-# (video_worker).
+# The sizes a film is made at. A new run and a clone are made at 2560x1440 (the owner, 2026-12-09: the default for
+# everything; 2026-12-08: up to 1440p). A run's own is state.json "format"; `film-size --size` changes it, before the
+# run's first picture only (1920x1080 on the user's word). A run made before 2026-12-09 keeps the 1920x1080 it recorded.
+# Everything made for the film follows its size: the stills, the drawings' canvas, the CapCut canvas and the export
+# the release is checked against. A take is made at a size this PC carries (take_size: config.json "video") and its
+# clip is brought to its still's size (video_worker).
 FILM_SIZES = ((1920, 1080), (2560, 1440))
+FILM_SIZE_NEW = (2560, 1440)
 
 
 def film_size(rd):
@@ -211,7 +213,7 @@ def stills_size(rd):
 def cmd_film_size(args):
     """The size this run's film is made at, and with --size the choice among FILM_SIZES. It is chosen before the first
     picture: a run that already has stills, drawings or clips made them for its present size, so it is refused and
-    says what it found. A clone keeps its source's size and can choose again while it has no picture."""
+    says what it found. A new run and a clone start at FILM_SIZE_NEW and can choose again while they have no picture."""
     rd, st = run_folder(args)
     have = film_size(rd)
     want = have
@@ -376,7 +378,8 @@ def cmd_init(args):
         (rd / d).mkdir(parents=True, exist_ok=True)
     st = {'schema': SCHEMA, 'run_id': rd.name, 'created_at': now(), 'source_references': str(ref),
           'stage': 'intake', 'selected_niche': None, 'video_count': 0,
-          'format': {'platform': 'YouTube long-form', 'aspect': '16:9', 'width': 1920, 'height': 1080, 'fps': 30},
+          'format': {'platform': 'YouTube long-form', 'aspect': '16:9', 'width': FILM_SIZE_NEW[0],
+                     'height': FILM_SIZE_NEW[1], 'fps': 30},
           'analysis_fps': args.fps, 'analysis_sampler': ANALYSIS_SAMPLER, 'min_longform_s': args.min_longform,
           'niche_discovery': NICHE_DISCOVERY,
           'notes': 'Static only. Agents invent new subjects within the chosen niche; references teach form, not copied content.'}
@@ -410,6 +413,9 @@ def cmd_clone(args):
     st.update({'selected_niche': None, 'video_count': 0, 'stage': 'reference_analysis_complete',
                'niche_discovery': NICHE_DISCOVERY,
                'run_id': rd.name, 'created_at': now(), 'cloned_from': str(src),
+               # a clone is a new film: it is made at the size new films are, whatever its source's was (film-size)
+               'format': {'platform': 'YouTube long-form', 'aspect': '16:9', 'fps': 30, **(previous.get('format') or {}),
+                          'width': FILM_SIZE_NEW[0], 'height': FILM_SIZE_NEW[1]},
                # frames are not cloned: the clone's references are prepared again, at the current analysis rate
                'analysis_fps': ANALYSIS_FPS, 'analysis_sampler': ANALYSIS_SAMPLER})
     write_json(rd/'state.json', st)
@@ -21455,7 +21461,7 @@ def main():
     p.add_argument('--run', required=True); p.add_argument('--engine', required=True, choices=IMAGE_ENGINES)
     p.add_argument('--why', default='', help='The user\'s words choosing it')
     p.set_defaults(func=cmd_image_engine)
-    p = sub.add_parser('film-size', help='The size this film is made at (1920x1080 or 2560x1440); --size chooses it, '
+    p = sub.add_parser('film-size', help='The size this film is made at (2560x1440; 1920x1080 when the user asks for it); --size chooses it, '
                                          'before the run\'s first picture')
     p.add_argument('--run', required=True); p.add_argument('--size', default='', help='1920x1080 or 2560x1440')
     p.set_defaults(func=cmd_film_size)

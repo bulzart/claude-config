@@ -147,5 +147,5 @@
 - [YouTube-first](create-video-youtube-first.md) — user 2026-12-08: not films or documentaries; research is the foundation, not the script
 - [plain text over Python](create-video-plain-text-over-python.md) — user 2026-12-08: reasoning and hand-offs in md/json; Python for technical work only
 - [every composition open](create-video-every-composition-open.md) — user 2026-12-08: all takes, all stills or any mix, opening too; no quota; drawings untouched
-- [film size up to 1440p](create-video-film-size-1440p.md) — user 2026-12-08: film-size 2560x1440; stills native, takes 2048x1152 or 1472x832 enlarged
+- [film size: 1440p default](create-video-film-size-1440p.md) — user 2026-12-09: every new run/clone 2560x1440, 1080p only on the user's word; takes enlarged
 - [real things judged](create-video-real-things-judged.md) — user 2026-12-08: way chosen by judgement, no generic stand-in; photo question open

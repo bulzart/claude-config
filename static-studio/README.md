@@ -102,13 +102,15 @@ transcribes the reference videos. Medium is the owner's rule for all audio; the 
 
 ## What was measured on the PC it was built on (RTX 3060 12 GB, 16 GB RAM, Windows 11)
 
-- A film is made at 1920x1080 or at 2560x1440 (`static_core.py film-size`), one size for the whole film.
-- A still (1920x1088, 16 steps): about a minute; at 2560x1440 about 1.8 times that, with no more memory. One still per
-  worker run.
+- A film is made at 2560x1440 (every new run and clone), or at 1920x1080 when the user asks (`static_core.py
+  film-size`): one size for the whole film.
+- A still (2560x1440, 16 steps): about a minute and three quarters (about a minute at 1920x1088, with the same
+  memory). One still per worker run.
 - A take: made at 1472x832 and enlarged to its still's size. One take may ask at most 200 megapixel-frames: 5 seconds
   at 30 frames a second, or 8 to 10 seconds at 15 with every frame shown twice. About four and a half minutes for five
   seconds; GPU peak about 11.6 GB. One take per worker run. In a 2560x1440 film a take short enough to fit that limit
-  is made at 2048x1152 instead (up to 5.4 seconds with every frame shown twice), about half as long again to make.
+  is made at 2048x1152 instead (up to 5.4 seconds with every frame shown twice), about half as long again to make;
+  no take is made at 2560x1440 itself on this PC.
   These figures are in `config.json` (`video`) and are this PC's: a PC with more memory should measure its own before
   raising them.
 - One GPU job at a time (a lease file says who holds the card): a take never runs beside a still, music or Whisper,
