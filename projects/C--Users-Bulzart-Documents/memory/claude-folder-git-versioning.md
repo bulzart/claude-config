@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: eeae7805-53c0-4ecd-8da6-f148caa3f308
-  modified: 2026-11-14T03:48:54.476Z
+  modified: 2026-12-09T18:24:55.405Z
 ---
 
 Since 2026-10-05, `C:\Users\Bulzart\.claude` is a local git repo (branch main; since 2026-10-15 it has a GitHub remote, `origin` = bulzart/claude-config, pushed manually with `git -C ~/.claude push`: the auto-commit hook only commits) so the user can revert commands, skills, pipelines, hooks, memory and settings to any earlier point.
@@ -25,6 +25,11 @@ Since 2026-10-05, `C:\Users\Bulzart\.claude` is a local git repo (branch main; s
 Index line before the 2026-11-15 compaction of MEMORY.md (kept here so nothing is lost): local repo + auto-commit hooks; allow-list .gitignore; add new user folders to it; never leave backup copies in tracked folders; origin bulzart/claude-config private again (checked 2026-11-14), push branch pc on the user's say
 
 Index line before the 2026-11-20 compaction of MEMORY.md (kept here so nothing is lost): local repo + auto-commit hooks, allow-list .gitignore (add new folders); origin bulzart/claude-config private, push branch pc only on the user's say
+
+**2026-12-09 (user: "push anything thats in our local directories"):** when the user asks to push, commit and push
+everything the allow-list tracks, not only this session's files. That includes other sessions' settings, plugin
+versions, data such as voice-cues.json, and untracked memory folders. Only secrets stay out, so scan first. The repo
+now has `core.longpaths true` (repo-level), because scratch-workspace memory paths are too long for Windows otherwise.
 
 **2026-11-21 (user: keep unrelated runtime logs and secrets out of checkpoints):**
 - `.gitignore` now ends with a block that ignores `*.log`, any `logs/` folder, `.env`, `*.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx` and `*credentials*.json` inside every allowed folder. The auto-commit hook follows it.
