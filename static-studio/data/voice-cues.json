@@ -2037,6 +2037,50 @@
               "moved": "speech_level_db -7.3 (asked low)",
               "take": "7cef28333caf8a6571ca:2061835",
               "source": "narration-measure"
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L131",
+              "where": "inside its line",
+              "result": "as_asked",
+              "moved": "speech_level_db -1 (asked low)",
+              "take": "86e2e3b63f4e12d6ea7c:1082557",
+              "source": "narration-measure"
+            }
+          ]
+        },
+        "[pause]": {
+          "observations": [
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "where": "inside its line",
+              "result": "preferred_with",
+              "take": "ending:Q3",
+              "source": "a person listening (a blind pair: the same line with the cue and without it)",
+              "heard": {
+                "who": "the owner",
+                "verdict": "better_with",
+                "words": "keep A",
+                "date": "2026-12-09",
+                "trial": "ending",
+                "question": "Q3",
+                "the_take_with_the_cue": "A"
+              }
+            },
+            {
+              "date": "2026-12-09",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L131",
+              "where": "inside its line",
+              "result": "performed",
+              "moved": "pause 0.62 s",
+              "take": "86e2e3b63f4e12d6ea7c:1082557",
+              "source": "narration-measure"
             }
           ]
         }
@@ -2047,26 +2091,26 @@
             "line_break": {
               "n": 130,
               "median_s": 0.56,
-              "p10_s": 0.45,
+              "p10_s": 0.47,
               "p90_s": 0.73,
               "max_s": 0.97
             },
             "comma": {
-              "n": 173,
+              "n": 172,
               "median_s": 0.22,
               "p10_s": 0.0,
               "p90_s": 0.38,
               "max_s": 0.58
             },
             "full_stop": {
-              "n": 140,
+              "n": 138,
               "median_s": 0.44,
               "p10_s": 0.18,
               "p90_s": 0.64,
               "max_s": 0.86
             },
             "no_mark": {
-              "n": 1884,
+              "n": 1868,
               "median_s": 0.0,
               "p10_s": 0.0,
               "p90_s": 0.0,
@@ -2094,8 +2138,8 @@
               "max_s": 0.74
             }
           },
-          "lines_used": 131,
-          "words": 2382,
+          "lines_used": 130,
+          "words": 2362,
           "longest_unprompted_s": 0.97,
           "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
           "date": "2026-12-09"
@@ -2103,10 +2147,10 @@
       },
       "pace": {
         "20261209-140217-youtube": {
-          "wpm": 185,
-          "overall_wpm": 170.2,
+          "wpm": 184,
+          "overall_wpm": 169.7,
           "words": 2391,
-          "duration_s": 845.44,
+          "duration_s": 847.84,
           "date": "2026-12-09"
         }
       }
