@@ -1114,6 +1114,114 @@ class ThePaperCut(KitCase):
             dk.paper_cut(self.kit)
 
 
+class TheListeningRelay(ThePaperCut):
+    """director_kit.paper_relay (the owner, 2026-12-10): each stretch heard once by a fresh listener who has only the
+    memory the one before handed on; the keeper retells the whole from the last memory; every mark is answered by a
+    revision and heard again until a relay comes back clean."""
+
+    def answer(self, key, stop, ans, mem):
+        p = next(x for x in key['packets'] if x['stop'] == stop)
+        put(Path(p['answer']), {'stop': stop, **ans})
+        put(Path(p['memory']), {'after_stop': stop, **mem})
+
+    def test_each_stretch_is_heard_with_only_the_memory_handed_on_and_every_mark_is_answered_until_clean(self):
+        (self.run / 'owner-words.md').write_text('# The owner\n- "make the script easy to follow"\n', encoding='utf-8')
+        self.assertFalse(dk.relay_state(self.run, 1)['clean'])          # nothing heard yet
+        doc = dk.paper_relay(self.kit, 'relay-1', out_dir=Path(self.tmp) / 'r1')
+        self.assertEqual((doc['stops'], doc['from_stop'], len(doc['listeners'])), (2, 1, 2))
+        self.assertIn('forecast', doc['clock'])                           # nothing recorded: a forecast clock
+        one, two = (Path(p).read_text(encoding='utf-8') for p in doc['listeners'])
+        self.assertIn('you remember nothing of it yet', one)
+        self.assertIn(str(Path(self.tmp) / 'r1' / 'stop-01' / 'memory.json'), two)   # handed only the memory before it
+        for p in doc['listeners'] + [doc['keeper']]:
+            text = Path(p).read_text(encoding='utf-8')
+            self.assertNotIn('{{', text)
+            self.assertNotIn(str(self.run), text)                         # nothing points into the run
+        heard = (Path(self.tmp) / 'r1' / 'stop-01' / 'heard.md').read_text(encoding='utf-8')
+        self.assertNotIn('L001', heard)                                   # no ids, no plan
+        self.assertNotIn('how cold is it', heard)
+        self.assertIn('Stretch 1 of 2', heard)
+        self.assertIn('The street that reads the cold', heard)
+        self.assertIn('the voice stops for about 2 s', heard)
+        self.assertNotIn('The street that reads', (Path(self.tmp) / 'r1' / 'stop-02' / 'heard.md').read_text(encoding='utf-8'))
+        self.assertIn(str(Path(self.tmp) / 'r1' / 'stop-02' / 'memory.json'), Path(doc['keeper']).read_text(encoding='utf-8'))
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 1, {'lost': [{'words': 'The ground is minus four', 'what': 'minus four what', 'why': 'no unit'}],
+                             'relook': [{'words': 'The ground', 'leans_on': 'the street', 'in_memory': 'no'},
+                                        {'words': 'The ground', 'leans_on': 'the cold', 'in_memory': 'yes'}],
+                             'stay': 'yes'}, {'story_so_far': 'a cold street', 'question_I_carry': 'how cold?'})
+        self.answer(key, 2, {'stay': 'no', 'stay_why': 'a list of numbers'}, {'story_so_far': 'a dial read a number'})
+        put(Path(key['keeper']['answer']), {'retelling': 'a street and a dial', 'unclear': ['who reads the dial'],
+                                            'would_skip': 'none', 'title_delivered': 'partly', 'title_why': 'no reading'})
+        got = dk.paper_relay_collect(self.kit, 'relay-1')
+        res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([(m['id'], m['kind'], m['lines']) for m in res['marks']],
+                         [('R01.1', 'lost', ['L001']), ('R01.2', 'relook', ['L001']), ('R02.1', 'would_leave', ['L002']),
+                          ('K.1', 'unclear', []), ('K.2', 'title', [])])
+        self.assertEqual((got['marks'], got['clean']), (5, False))
+        md = Path(got['relay']).read_text(encoding='utf-8')
+        self.assertLess(md.index('The whole, from memory'), md.index('Stop by stop'))
+        self.assertIn('stop 1 · B01: the number', md)                     # the key moments beside the retelling
+        ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
+        self.assertIn('make the script easy to follow', ans['read_first']['owner_words'])
+        self.assertEqual(set(ans['answers']), {'R01.1', 'R01.2', 'R02.1', 'K.1', 'K.2'})
+        self.assertEqual(ans['key_moments'], {'B01': {'planned': 'the number', 'in_retelling': '', 'note': ''}})
+        self.assertFalse(dk.relay_state(self.run, 1)['clean'])
+        with self.assertRaises(dk.KitError) as e:                         # hearing it again changes nothing
+            dk.paper_relay(self.kit, 'relay-again', out_dir=Path(self.tmp) / 'r0')
+        self.assertIn('in place of a repair', str(e.exception))
+        # stop 2 is revised; stop 1's marks still stand, so the relay cannot start after them
+        script = json.loads((self.run / '40-plans/video-01/script.json').read_text(encoding='utf-8'))
+        script['lines'][1]['text'] = 'The dial read nineteen below that day.'
+        put(self.run / '40-plans/video-01/script.json', script)
+        with self.assertRaises(dk.KitError) as e:
+            dk.paper_relay(self.kit, 'relay-2', out_dir=Path(self.tmp) / 'r2')
+        self.assertIn('[1]', str(e.exception))
+        ans['answers']['R01.1'].update(action='owner_decision', owner_said='the owner: keep minus four as it is')
+        ans['answers']['R01.2'].update(action='owner_decision', owner_said='the owner: the street needs no name')
+        put(Path(got['answers']), ans)
+        doc = dk.paper_relay(self.kit, 'relay-2', out_dir=Path(self.tmp) / 'r2')
+        self.assertEqual((doc['from_stop'], doc['memory_from'], len(doc['listeners'])), (2, 'relay-1', 1))
+        self.assertEqual(json.loads((Path(self.tmp) / 'r2' / 'stop-01' / 'memory.json').read_text(encoding='utf-8'))
+                         ['story_so_far'], 'a cold street')               # the memory before it is relay-1's
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-2/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 2, {'stay': 'yes'}, {'story_so_far': 'a dial read nineteen below'})
+        put(Path(key['keeper']['answer']), {'retelling': 'the number of the cold', 'unclear': [], 'half_told': [],
+                                            'would_skip': 'none', 'title_delivered': 'yes'})
+        got = dk.paper_relay_collect(self.kit, 'relay-2')
+        self.assertEqual((got['marks'], got['clean']), (0, True))
+        state = dk.relay_state(self.run, 1)                               # the director still says the moment is retold
+        self.assertEqual((state['clean'], state['latest']), (False, 'relay-2'))
+        ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
+        ans['key_moments']['B01']['in_retelling'] = 'yes'
+        put(Path(got['answers']), ans)
+        self.assertEqual(dk.relay_state(self.run, 1), {'clean': True, 'latest': 'relay-2', 'why': []})
+        script['lines'][0]['text'] = 'The ground is four below.'
+        put(self.run / '40-plans/video-01/script.json', script)
+        self.assertIn('stops 1 changed', dk.relay_state(self.run, 1)['why'][0])
+
+    def test_a_spot_marked_again_counts_its_strikes(self):
+        doc = dk.paper_relay(self.kit, 'relay-1', out_dir=Path(self.tmp) / 'r1')
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 1, {'stay': 'yes'}, {'story_so_far': 'a cold street'})
+        self.answer(key, 2, {'lost': [{'words': 'It read', 'what': 'what read', 'why': 'no subject'}]}, {'story_so_far': 'x'})
+        put(Path(key['keeper']['answer']), {'retelling': 'x', 'title_delivered': 'yes'})
+        dk.paper_relay_collect(self.kit, 'relay-1')
+        script = json.loads((self.run / '40-plans/video-01/script.json').read_text(encoding='utf-8'))
+        script['lines'][1]['text'] = 'It read nineteen of them that day.'
+        put(self.run / '40-plans/video-01/script.json', script)
+        doc = dk.paper_relay(self.kit, 'relay-2', out_dir=Path(self.tmp) / 'r2')
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-2/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 2, {'lost': [{'words': 'It read', 'what': 'still: what read', 'why': 'no subject'}]}, {'story_so_far': 'x'})
+        put(Path(key['keeper']['answer']), {'retelling': 'x', 'title_delivered': 'yes'})
+        got = dk.paper_relay_collect(self.kit, 'relay-2')
+        res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-2/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([(m['id'], m['strike'], m['also_in']) for m in res['marks']], [('R02.1', 2, ['relay-1'])])
+        ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
+        self.assertEqual(ans['answers']['R02.1']['earlier'][0]['read'], 'relay relay-1')   # what was said there before
+        self.assertNotIn('to_owner', ans['answers']['R02.1'])            # the third strike goes to the owner
+
+
 class TheFilmsLedger(KitCase):
     def test_a_films_row_is_drafted_from_its_run_and_added_once_its_director_filled_it(self):
         row = dk.ledger_row(self.kit)
@@ -1227,11 +1335,7 @@ class WritingByTheWords(KitCase):
         self.assertTrue(b'\r\n' in raw and b'\r\r' not in raw)            # a file of the run keeps its own line endings
         self.assertEqual({c['id']: c['line_refs'] for c in json.loads(raw)['claims']},
                          {'C01': ['L001'], 'C02': ['L002', 'L003'], 'C03': []})
-        # words that are in no line any more stop the write, and nothing is written
         before = (self.run / '40-plans/video-01/script.json').read_bytes()
-        with self.assertRaises(dk.KitError) as e:
-            dk.write_script(self.run, 1, [('B01', ['A new first line.'])], claim_lines={'C01': ['never thaws']})
-        self.assertIn('C01', str(e.exception))
         with self.assertRaises(dk.KitError):                              # a cue scope for a line the script does not hold
             dk.write_script(self.run, 1, self.BEATS, cue_scope={'A line that was cut.': 'x'})
         self.assertEqual((self.run / '40-plans/video-01/script.json').read_bytes(), before)
@@ -1243,6 +1347,12 @@ class WritingByTheWords(KitCase):
         self.assertIn('recorded', str(e.exception))
         self.assertEqual((self.run / '40-plans/video-01/script.json').read_bytes(), before)
         self.assertTrue(dk.write_script(self.run, 1, [('B01', ['A new first line.'])], recorded_ok=True)['changed'])
+        # claim ties are the research's notes, never a check (the owner, 2026-12-10): words in no line and an unknown
+        # claim are reported back, and the script is written all the same
+        r = dk.write_script(self.run, 1, [('B01', ['Another first line.'])], claim_lines={'C01': ['never thaws'], 'C09': ['x']},
+                            recorded_ok=True)
+        self.assertEqual((r['changed'], r['claims_untied']), (True, ['C09: not in claims.json', 'C01: "never thaws"']))
+        self.assertEqual(self.read('workbench/script/lines.json'), {'L001': 'Another first line.'})
 
     def test_the_scene_plan_and_the_notes_follow_the_script(self):
         self.start()
@@ -1503,8 +1613,8 @@ class WritingByTheWords(KitCase):
                          {'answered': 1, 'dropped': ['L003'], 'left': ['L004']})
         got = self.read('40-plans/video-01/claim-wording.json')['answers']
         self.assertEqual((sorted(got), got['L001']['how'], got['L001']['words']), (['L001', 'L004'], 'hedged', 'never'))
-        with self.assertRaises(dk.KitError):                              # a hedge the line does not say
-            dk.fill_wording(self.run, 1, [('never thaws', {'how': 'hedged', 'words': 'probably'})])
+        # no hedge is required or checked any more (the owner, 2026-12-10): older runs' answers are only kept on their lines
+        self.assertEqual(dk.fill_wording(self.run, 1, [('never thaws', {'how': 'hedged', 'words': 'probably'})])['answered'], 1)
 
     def test_the_builder_templates_are_copied_once_and_run_from_the_run(self):
         self.start()

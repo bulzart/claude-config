@@ -1369,12 +1369,13 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIn('blueprint_missing_ending_payoff_or_reward_shape',cli('plan-check','--run',self.run,'--video',1,expected=2)['issues'])
         blue['reward_shape']='each step leaves the viewer able to do one more thing, in order'; save(vd/'blueprint.json',blue)
         self.assertTrue(cli('plan-check','--run',self.run,'--video',1)['ready'])
-        # the lock refuses a chosen subject resting on sources the ledger does not hold
+        # no source is checked since the owner's decision of 2026-12-10: material found anywhere locks like any other
         d=json.loads((vd/'direction.json').read_text())
         d['subject']['candidates'][0]['strongest_material'][0]['sources']=['S9']
         save(vd/'direction.json',d)
-        res=cli('direction-lock','--run',self.run,'--video',1,'--revise','a sensational source',expected=2)
-        self.assertIn('cites_sources_not_in_the_ledger:S9',json.dumps(res))
+        res=cli('direction-lock','--run',self.run,'--video',1,'--revise','material found in a popular account')
+        self.assertTrue(res['ok'])
+        self.assertNotIn('ledger',json.dumps(res))
 
     def test_a_changed_value_reaches_only_the_beats_that_carry_it(self):
         vd=self.write_plan()
@@ -1475,24 +1476,24 @@ class StaticStudioTests(unittest.TestCase):
         iss=cli('plan-check','--run',self.run,'--video',1,expected=None)['issues']
         self.assertTrue(any(x.startswith('beat_B03_changed_since_its_lines_were_checked') for x in iss),iss)
 
-    def test_a_corrected_source_is_rechecked_not_rebuilt(self):
+    def test_research_notes_that_change_after_the_lock_ask_for_nothing(self):
+        # the owner, 2026-12-10: no source or claim is tracked after the lock; the old flag still runs and does nothing
         vd=self.write_plan()
         src=self.run/'30-research/video-01/sources.md'
         src.write_text(src.read_text(encoding='utf-8').replace('A primary record of the order',
-                                                               'A primary record of the order (catalogue number corrected)'),encoding='utf-8')
-        pc=cli('plan-check','--run',self.run,'--video',1)
-        note=[w for w in pc['warnings'] if w.startswith('research changed since the direction was locked')]
-        self.assertTrue(note and 'C01' in note[0] and 'L041' in note[0] and 'R1' in note[0],note)
-        self.assertEqual(pc['creative']['production_rev'],1)                  # nothing rebuilt for a correction
-        res=cli('direction-lock','--run',self.run,'--video',1,'--research-rechecked','S1 catalogue number fixed; C01 and L041 still say the same')
-        self.assertEqual(res['research_rechecked']['claims_to_recheck'],['C01'])
-        pc=cli('plan-check','--run',self.run,'--video',1)
-        self.assertFalse([w for w in pc['warnings'] if w.startswith('research changed')])
-        # a claim found weaker after the lock: the value resting on it can no longer be said as established
+                                                               'A popular account of the order'),encoding='utf-8')
         cp=self.run/'30-research/video-01/claims.json'
-        cl=json.loads(cp.read_text()); cl['claims'][0]['confidence']='disputed'; save(cp,cl)
-        pc=cli('plan-check','--run',self.run,'--video',1,expected=2)
-        self.assertTrue(any('said_as_established_but_claim_C01_is_disputed' in x for x in pc['issues']))
+        cl=json.loads(cp.read_text()); cl['claims'][0]['confidence']='legend'; save(cp,cl)
+        pc=cli('plan-check','--run',self.run,'--video',1)
+        self.assertFalse([w for w in pc['warnings'] if 'research changed' in w])
+        self.assertFalse([x for x in pc['issues'] if 'claim' in x or 'established' in x])
+        self.assertEqual(pc['creative']['production_rev'],1)
+        self.assertNotIn('claim_wording',pc['creative'])
+        self.assertNotIn('numbers_without_claim',pc)
+        res=cli('direction-lock','--run',self.run,'--video',1,'--research-rechecked','an older command still runs')
+        self.assertTrue(res['ok'] and res['unchanged'])
+        self.assertNotIn('research_rechecked',res)
+        self.assertNotIn('research',json.loads((vd/'direction-lock.json').read_text()))
 
     def test_a_changed_beat_names_only_its_own_shots(self):
         vd=self.write_plan()
@@ -3086,22 +3087,17 @@ class StaticStudioTests(unittest.TestCase):
         rows.pop(40); renumber(); spans((1,11),(12,21),(22,31),(32,40),(41,52))
         self.assertTrue(any('L040(removed_beside:L041(key_moment:B05))' in x for x in issues()[0]),issues()[0])
 
-    def test_uncertain_research_reaches_the_picture_and_the_music_its_direction(self):
+    def test_a_picture_is_never_asked_to_show_doubt_and_the_music_its_direction(self):
         core=self.load_core()
-        d=self.direction_doc()
-        d['subject']['value_to_carry'].append({'id':'R2','what':'the route may have crossed the north ford',
-                                               'why_it_matters':'it would explain the lost day','certainty':'speculative',
-                                               'framed_as':'one reading of the dispatch, not a record'})
-        beats=[{'id':'B01','carries':['R2']},{'id':'B02','carries':['R1']}]
-        shots=[{'id':'S1','beat_id':'B01'},{'id':'S2','beat_id':'B02'},{'id':'S3','beat_id':'B01','reuses':'S1'}]
-        self.assertEqual(core.uncertain_shot_issues(d,beats,shots),['shot_S1_of_beat_B01_needs_uncertainty_shown:R2_speculative'])
-        shots[0]['uncertainty_shown']='the route is drawn dashed over the map as a reading, never a record'
-        self.assertEqual(core.uncertain_shot_issues(d,beats,shots),[])
-        beats[1].update(key_moment='the reveal',significance={'certainty':'contested'})
-        self.assertEqual(core.uncertain_shot_issues(d,beats,shots),['shot_S2_of_beat_B02_needs_uncertainty_shown:significance_contested'])
+        # the owner, 2026-12-10: how surely a picture shows what the research leaves open is the niche's way, never a
+        # check: no shot is asked for uncertainty_shown, and an older plan's advisory list no longer names it
+        self.assertFalse(hasattr(core,'uncertain_shot_issues'))
+        self.assertIsNone(core.NEW_PLANNING_RULES.search('shot_S1_of_beat_B01_needs_uncertainty_shown:R2_speculative'))
         # a music track says how it serves its beats; the direction it answered goes on record
         self.write_plan()
         self.shots_for_plan()
+        self.assertFalse([x for x in cli('shot-check','--run',self.run,'--video',1,expected=None)['issues']
+                          if 'uncertainty' in x])
         job={'op':'generate','run':str(self.run),'video':1,'tracks':[{'video':1,'beats':['B05'],'caption':'a low warm pulse','duration':20,
                                                                       'out':str(self.home/'bed.wav')}]}
         jp=self.home/'mjob.json'; save(jp,job)
@@ -3322,10 +3318,10 @@ class StaticStudioTests(unittest.TestCase):
         self.assertIn('music',lk['planning_migration']['artifacts'])              # ...migrated where the revision reaches
         self.assertIn('treatment.sound',lk['planning_migration']['sections'])
         self.assertNotIn('shot-plan',lk['planning_migration']['artifacts'])
-        iss=['track_1_needs_serves:y','shot_S1_of_beat_B01_needs_uncertainty_shown:z','blueprint_missing_audience_knows:w']
+        iss=['track_1_needs_serves:y','shot_S1_asks_the_image_model_to_draw:z','blueprint_missing_audience_knows:w']
         warn=[]
-        self.assertEqual(core.older_plan_advisory(self.run,1,iss,warn),
-                         ['shot_S1_of_beat_B01_needs_uncertainty_shown:z','blueprint_missing_audience_knows:w'])
+        self.assertEqual(sorted(core.older_plan_advisory(self.run,1,iss,warn)),
+                         ['blueprint_missing_audience_knows:w','shot_S1_asks_the_image_model_to_draw:z'])
         self.assertEqual(iss,['track_1_needs_serves:y'])                         # new music must say what it serves
         # a rule about one treatment, candidate or value applies when that one was revised, never because another was
         iss=[f'treatment_{ch}_does_not_say_how_it_delivers_the_payoff','treatment_ZZ9_does_not_say_how_it_delivers_the_payoff',
@@ -6572,13 +6568,12 @@ class SignificanceTests(unittest.TestCase):
                  'significance': {'matters_because': 'the absurd rule from the start finally bites its own maker',
                                   'reward': 'a laugh', 'self_contained': 'the setup sits in the same beat'}}]
         self.assertEqual(c.beat_significance_issues(joke, lines), [])
-        # Case E: a contested consequence names the line that keeps it honest.
+        # Case E (turned around, the owner, 2026-12-10): a contested consequence told plainly asks for no hedge, and a
+        # certainty of any word, or a hedge line that is not in the script, is not checked
         beats[1]['significance']['certainty'] = 'contested'
-        self.assertTrue(any('hedge' in x for x in c.beat_significance_issues(beats, lines)))
-        beats[1]['significance']['hedge'] = 'L010'
         self.assertEqual(c.beat_significance_issues(beats, lines), [])
-        beats[1]['significance']['hedge'] = 'L099'
-        self.assertTrue(any('hedge' in x for x in c.beat_significance_issues(beats, lines)))
+        beats[1]['significance'].update(certainty='a legend told as fact', hedge='L099')
+        self.assertEqual(c.beat_significance_issues(beats, lines), [])
         self.assertEqual(c.beat_significance_issues([{'id': 'B03', 'line_start': 1, 'line_end': 2}], lines), [])
 
     def test_following_meaning_and_payoff_fail_separately(self):
@@ -6697,16 +6692,16 @@ class SignificanceTests(unittest.TestCase):
         # Case B still holds: a clear, landed development asks for nothing.
         self.assertEqual(on(self.dev()), [])
 
-    def test_a_hedge_comes_at_or_after_the_claim_it_qualifies(self):
+    def test_where_a_hedge_sits_is_never_checked(self):
+        # the owner, 2026-12-10: whether and where a moment is qualified is the niche's way of telling, never a check
         c, lines = self.core, self.lines()
         sig = {'matters_because': 'the plan may have changed what the other side did next', 'reward': 'an honest answer',
                'self_contained': 'everything it needs is said inside the moment', 'certainty': 'contested'}
         beats = [{'id': 'B01', 'line_start': 1, 'line_end': 6},
                  {'id': 'B02', 'line_start': 7, 'line_end': 12, 'key_moment': 'the turning point',
                   'significance': dict(sig, hedge='L002')}]
-        self.assertIn('beat_B02_hedge_comes_before_the_moment_it_qualifies:significance.hedge',
-                      c.beat_significance_issues(beats, lines))
-        beats[1]['significance']['hedge'] = 'L011'
+        self.assertEqual(c.beat_significance_issues(beats, lines), [])
+        beats[1]['significance'].pop('hedge')
         self.assertEqual(c.beat_significance_issues(beats, lines), [])
 
     def test_key_moments_are_weighed_as_sealed_with_the_packet(self):
@@ -6874,11 +6869,12 @@ class StillTouchupTests(unittest.TestCase):
 
 
 class TopicDiscoveryTests(unittest.TestCase):
-    """Topic discovery (2026-11-24, part 2): the subject is researched, compared and chosen within the user's scope; its
-    evidence rests on claims whose sources were read; whether its material carries the locked length is the director's
-    verdict with its reasons (never a percentage); the researched value reaches the beats in the order it needs, the
-    script as surely as it is known, and the pictures. Each scenario is a different niche or scope; nothing asks for a
-    conflict, a climax or a turning point."""
+    """Topic discovery (2026-11-24, part 2): the subject is researched, compared and chosen within the user's scope;
+    whether its material carries the locked length is the director's verdict with its reasons (never a percentage); the
+    researched value reaches the beats in the order it needs, the script and the pictures. Each scenario is a different
+    niche or scope; nothing asks for a conflict, a climax or a turning point. Since the owner's decision of 2026-12-10
+    no source, confidence, hedge or attribution is asked for: the niche's creative profile decides how a film tells
+    what it knows (the ledger and claims below stay as data an older run may hold)."""
 
     LEDGER = ('### S1. A primary record\n- Access: read in full\n'
               '### S2. A field study\n- Access: read: abstract and results\n'

@@ -154,7 +154,7 @@ what was read makes the case, the subject stands on it, with what remains unknow
 not, set the subject aside (with what was tried, so a later run can take the look) and choose another. Never guess
 what the unread page would have said, and never fill the gap with a simulated reader.
 
-**The standing of a finalist's appetite** is said in one word, as a claim's confidence is
+**The standing of a finalist's appetite** is said in one word
 (`candidates[].appetite.standing`):
 
 - `direct`: this subject, or this promise, was offered and chosen: real videos, read, standing well above their own
@@ -235,10 +235,7 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
 - **Search wide before you commit.** The first searches survey the scope for candidates, not the one you already
   have in mind: a subject you remember is a lead like any other, and research that starts from it mostly confirms it.
   Keep the trail in `30-research/video-NN/research-notes.md` (what you searched first, what each search gave, what you
-  dropped and why). Before comparing, read at least the source behind each finalist's strongest material: an
-  alternative that loses only because it was never read was never compared. The checks name one ruled out on search
-  summaries alone, and refuse an open scope where every alternative was. Comparable depth matters more than many
-  candidates.
+  dropped and why). Comparable depth matters more than many candidates.
 - **Leads from both sides.** One mind searching from memory returns what it already half knew, and a search that
   starts only from the research returns what is interesting to research. Widen the search by where leads come
   from, not by how many there are. From the side of the viewer: what this audience has chosen and never been
@@ -251,49 +248,27 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   an exact topic. Each brief's `{{APPETITE}}` slot takes the appetite notes (or says plainly that they are not
   written yet), and its `{{EXPERIENCE}}` slot the first section of the niche's creative profile, word for word
   (what a video of this niche gives its viewer, and how long these run; never a request for a composite, never
-  minutes to fill); its `{{PROFILE}}` slot the profile's path, of which a scout reads only "Keep in mind". Every lead comes back as what the viewer would get ("Where the pull lies"), with a source read,
+  minutes to fill); its `{{PROFILE}}` slot the profile's path, of which a scout reads only "Keep in mind" and "How this niche tells what it knows". Every lead comes back as what the viewer would get ("Where the pull lies"), with where its material is found,
   who would want it and what shows that, and an honest word on whether the platform was really reached. Scouts that
   agree are one mind agreeing with itself: a lead is confirmed by evidence, never by a count of scouts.
 - **Research the material, not titles.** For each promising candidate (an event, a mechanism, a phenomenon, a problem
   and its solution, a method, a question, a relationship, a transformation, a concept), find what genuinely makes it worth a
   viewer's time: `what_happens` (what is discovered, explained, shown, experienced or done), `why_it_matters` (within this
-  subject and experience), `reward`, and its `strongest_material`, each item with an `id` (M1, M2...) and how sure the
-  film may be of it (`certainty`):
-  - established: a fact, resting on `claims` (claims.json) whose sources were read;
-  - reasoned: a consequence that follows from established items (`from`) by reasoning you state (`reasoning`);
-  - contested: credible sources disagree, or the evidence leaves it open; said with its `hedge`;
-  - speculative: a possibility beyond the evidence, said as one (`framed_as`);
-  - assumed: an explicit premise of a hypothetical, said as an assumption (`framed_as`);
-  - invented: only where the subject is not factual (a comedy's premise, a fiction).
-
-  Inside a broad subject look for the strongest angle, not the most famous event or a whole chronology; read a timeline
-  for turning points and dependencies when the subject has one.
-- **A recorded source is not evidence; the reading of it is.** Weigh each source before anything rests on it and write
-  what you found in its ledger entry: who made it and with what expertise; primary (the record, the study, the data),
-  secondary (an account of them) or popular (press, encyclopedias, videos); its date, and whether newer work replaced
-  it; whether it really says what you need (the claim itself, not a nearby one; the abstract's own hedges kept);
-  whether independent sources agree or disagree; and how much of it you read (`- Access:` read, indirect or snippet). A
-  search summary is a lead, never a source. Each consequential claim gets its confidence in claims.json: confirmed (a
-  primary record, or two or more independent credible sources, read), likely (one credible source: said with whose
-  finding it is, "one study found", and corroborated before a key moment rests on it alone; plan-check names such a
-  moment), disputed (credible sources disagree), legend (popular, unverified). Extraordinary claims need strong support: what the choice of subject
-  rests on (`selection.decisive_material`), when it is said as established, must be confirmed. Don't dismiss the
-  surprising either: a strange fact with strong evidence is exactly what this stage is looking for.
-  - Science: keep the mechanism accurate and the uncertainty where the evidence leaves it (a result in cultured cells is
-    not a result in people; a preprint is not a consensus; "may" in an abstract stays "may").
-  - A how-to, or any advice the viewer may act on (their body, their kitchen, a repair, their money): the instruction
-    is itself a claim, `reasoned` from what was tested. Write who was tested, the dose and for how long, and how far
-    the film's version is from that (other people, a smaller dose, fewer weeks); the film says that distance in a line.
-    A group's average is never promised to one viewer. Where a mistake could hurt them, the instruction goes in
-    claims.json as a dangerous instruction with its caution (who should leave it alone, and the plain sign to stop);
-    that caution is a value to carry, and it is said before the viewer is asked to act, never as a closing disclaimer.
-  - An analogy or a comparison the film leans on is checked like a claim: know where it stops being true, and say so
-    if the viewer might lean on that part.
-  - History: established facts, contested interpretations and counterfactuals stay apart; a famous quote or story with
-    no contemporary source is legend until shown otherwise.
-  - A "what if": the premise is assumed, what follows from known science is reasoned, what nobody can know is
-    speculative; a possibility is never presented as a guaranteed consequence.
-  - Fiction and comedy: invented material is fine, and is never dressed as fact.
+  subject and experience), `reward`, and its `strongest_material`, each item with an `id` (M1, M2...) and what it is
+  (`what`). Inside a broad subject look for the strongest angle, not the most famous event or a whole chronology; read
+  a timeline for turning points and dependencies when the subject has one. The surprising is exactly what this stage
+  is looking for.
+- **How a film tells what it knows is the niche's own** (the owner, 2026-12-10). Research hunts for material wherever
+  this niche's videos find theirs: popular histories, articles, legends, other accounts, books, anything. How sure the
+  film sounds, whether it names its sources, whether a legend or a popular account is told as the story, and how it
+  uses numbers and quotes, follow the niche's creative profile ("How this niche tells what it knows", below), as the
+  niche's best videos do. No rule and no check asks for a source, a confidence, a hedge or an attribution. Two cares
+  stay whatever the niche does:
+  - A how-to, or any advice the viewer may act on (their body, their kitchen, a repair, their money): where a
+    mistake could hurt them, the step keeps its caution (who should leave it alone, and the plain sign to stop). That
+    caution is a value to carry, and it is said before the viewer is asked to act, never as a closing disclaimer.
+  - A living person is never said or shown doing something damaging that was not reported. A historical figure is
+    free.
 - **Magnitude is not sensationalism.** Magnitude is the strength of the value this content gives, never drama for
   its own sake. Death, war, huge numbers or a shocking claim are not value by themselves; an ingenious mechanism or a
   useful solution can be the bigger reward. A candidate whose exciting version needs exaggeration is not the one. A
@@ -366,8 +341,8 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
     `thumbnail_idea` (the one picture, in words) and `viewer_expects` (what a person who clicks on those two expects
     to get). Write it looking at the real results page it would appear on, and turn the subject once or twice first
     ("Turning the idea"), so that each finalist is compared at its best and not as a topic heading. A turn that
-    needs material nobody has read yet is a lead to research before it is a finalist: read its source, then weigh
-    it. For advice, the
+    needs material nobody has looked at yet is a lead to research before it is a finalist: find the material, then
+    weigh it. For advice, the
     promise is what the viewer will do and understand, never a result in their own body, home or wallet. A title
     that sets two true things side by side so that one seems to cause the other promises that cause: what the
     material does not say, the title may not imply. A subject
@@ -455,7 +430,7 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   the swap test: if it would still be true with another candidate's name in it ("it changes how the viewer sees X"), it
   explains nothing. Signs of a shallow choice, to catch in yourself:
   the first plausible search result; fame doing the work; a reference's title repeated without further research; a
-  sensational claim preferred over better-supported material; conflict or a climax assumed where the subject offers
+  sensational claim preferred over stronger material; conflict or a climax assumed where the subject offers
   understanding; material that can't fill the length; an empty field read as an opening; a simulated reader's click,
   or scouts agreeing, read as demand; a big channel's raw count read as appetite for its subject; your own interest
   standing in for the viewer's; something new preferred to something wanted done better; a label ("untested", "a
@@ -469,18 +444,15 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   picture promise, the package changes or the premise does; a film is never bent to keep a title. And a package is
   one promise: a title that reads as one event over several, or a picture that joins moments that never shared a
   frame, promises a video that does not exist.
-- **Carry the value forward.** `value_to_carry`: the findings the film must deliver (`what`, `why_it_matters`,
-  `certainty`; `rests_on`: the material ids it stands on, never said more surely than they allow; `needs_first`: the
-  values the viewer must hold before it). Each is carried by a beat (`carries` in the beat map), after what it needs
+- **Carry the value forward.** `value_to_carry`: the findings the film must deliver (`what`, `why_it_matters`;
+  `rests_on`: the material ids it comes from; `needs_first`: the values the viewer must hold before it). Each is carried by a beat (`carries` in the beat map), after what it needs
   first. The value the payoff delivers is marked `"payoff": true` and rests on the payoff's own material; it is
   never dropped, and where the payoff `builds_to` one moment or comes in `several` it reaches a key-moment beat, while
   a `progressive` one is carried by more than one beat. Where the video turns or pays off, that beat is a key moment, and its shots say how the picture carries it
   (`carries_significance`); where value builds step by step (a tutorial, a tour of a mechanism, a run of jokes), no key
   moment is needed and none is invented: the blueprint says how the value builds (`reward_shape`). The script says each
-  factual value in the beat that carries it (one of its claims tied to a line there) and as surely as it is known (a
-  contested, speculative or assumed value names the line that says so: the beat's `hedges`), and the pictures are given
-  what each beat carries and how sure it is (the media gate), so a possibility is never drawn as a documented fact. One
-  the film no longer needs (never the payoff's) goes in `dropped` with the reason. Research identifies the opportunity; the director decides
+  value in the beat that carries it, and the pictures are given what each beat carries (the media gate); how surely it
+  is said is the niche's way of telling (its creative profile). One the film no longer needs (never the payoff's) goes in `dropped` with the reason. Research identifies the opportunity; the director decides
   how to realise it, and may leave out what weakens the experience, never silently.
 - **Is this still the video?** (the owner, 2026-12-08) A subject, a promise and a way of telling it are working
   guesses, never commitments to make work. When the research is in (the hunters' `promise_check` and `better_film`)
@@ -494,17 +466,15 @@ be shown) and the appetite (who wants it, and how we know). Not polish, fame or 
   is a question asked at the right moment, never a loop.
 - **When it changes.** Another subject is another film: everything follows. A new angle on the chosen subject (its own
   description) is another story: the beat map, script and shot plan follow, and the media follow them where they
-  changed. A researched value that changes reaches only the beats that carry it, their lines and their shots. A
-  corrected source or claim is re-checked where it is used (plan-check names the claims, lines and values), then
-  recorded with `direction-lock --research-rechecked`, never rebuilt. The other candidates, the reasons and the research
-  notes feed nothing.
+  changed. A researched value that changes reaches only the beats that carry it, their lines and their shots. The
+  other candidates, the reasons and the research notes feed nothing.
 
-`direction-lock`, `plan-check`, `shot-check` and the media gate check that this reasoning exists, is specific, rests on
-read sources, keeps the scope and reaches the beat map, the script and the pictures. On the appetite side they check
-that the look was taken and said honestly, that a standing claims no more than its rows carry, and that the choice
-rests on something that was read (planning rules 8: a direction locked before them hears them as advice, 10 §3).
-Whether the subject is worth a viewer's time, whether the audience case convinces, and whether a source deserves
-trust, is the director's judgement, not theirs: a record that passes the checks is not thereby a good choice.
+`direction-lock`, `plan-check`, `shot-check` and the media gate check that this reasoning exists, is specific, keeps
+the scope and reaches the beat map, the script and the pictures. On the appetite side they check that the look was
+taken and said honestly, that a standing claims no more than its rows carry, and that the choice rests on something
+that was read (planning rules 8: a direction locked before them hears them as advice, 10 §3). Whether the subject is
+worth a viewer's time, and whether the audience case convinces, is the director's judgement, not theirs: a record that
+passes the checks is not thereby a good choice.
 
 ## Opening the subject up (research that finds what fascinates)
 
@@ -537,9 +507,8 @@ for it. Ways of getting there, to be used as the subject invites:
 - **Ask what the viewers of the nearest videos were left wanting.** Their comments (`audience-notes.md`) name the
   question nobody answered, the part that went too fast, the claim they did not believe, the thing they wished had
   been shown. Each is a hunt, and a film that answers them gives its viewer what the others did not.
-- **Dig where you were surprised.** Your own surprise while reading is the best instrument available. Follow it to
-  the source. A surprise that survives the primary source is a find; one that dissolves there was a rumour, and that
-  is worth knowing too (the film can say "the story everyone tells is not in the record").
+- **Dig where you were surprised.** Your own surprise while reading is the best instrument available. Follow it as
+  far as it goes: where it leads, and the other accounts of the same story, are often the find.
 - **Take the best finds two levels down.** At the level of the summary a find is a statement ("street pigeons
   descend from kept birds"). One level down is the study: who, when, how many, by what method. Two levels down is the
   scene: the person, the day, the object, what it looked like, what they expected, the sentence they wrote. A find
@@ -554,18 +523,18 @@ for it. Ways of getting there, to be used as the subject invites:
   happened to, and the people who found it out, are found only when they are looked for, and they are what a viewer
   remembers. A source that gives a list (incidents, buildings, cases) is asked for its names and addresses in the
   first pass. A subject with no people in it is carried another way: do not invent a witness.
-- **Read what the film stands on yourself.** The sources behind the moments the film turns on and ends on are read
-  in full by the director before the script is written, not through a summary: what a reader will later miss is
-  usually already in the primary paper.
+- **Read what the film stands on yourself.** The material behind the moments the film turns on and ends on is read by
+  the director before the script is written, not through a summary: what a reader will later miss is usually already
+  there.
 - **Separate searchers find different gold** (`templates/research-hunter-brief.md`, one hunt written for each; as
   many as the subject needs; its `{{APPETITE}}` slot takes the chosen subject's appetite reading and audience case,
   so that the hunt serves the viewer the film was chosen for; its `{{PROFILE}}` slot the niche profile's path, read
-  for its "Accuracy traps" and "Keep in mind"). What two of them return independently matters; what one of them alone found is often
+  for its "How this niche tells what it knows", "Accuracy traps" and "Keep in mind"). What two of them return independently matters; what one of them alone found is often
   the best thing in the film. Each also returns its `promise_check` and `better_film`: they are the first to see
   whether the record carries the promised video, and what it would have to join, stretch or invent to keep it.
 
-The story bank (`30-research/video-NN/story-bank.md`) holds the result: each find with its source, how sure it is,
-what it does to the viewer, how it could be shown, and how far down it has been taken.
+The story bank (`30-research/video-NN/story-bank.md`) holds the result: each find with where it was found, what it
+does to the viewer, how it could be shown, and how far down it has been taken.
 
 ## Turning the idea (what kind of film this subject becomes)
 
@@ -633,7 +602,7 @@ Write `40-plans/video-NN/blueprint.json` and a compelling 1–2-page `outline.md
 
 Treat the title/thumbnail as the **opening contract** (the working promise written with the subject: `selection.promise`). The experience starts in the first sentence (00 §2): something worth hearing or seeing at once, never a warm-up or an introduction of the channel. That first reward is not the same as the whole offer being clear: how soon the viewer knows what the film will give them is for this subject and its references to say (`plan-check` shows when the cold reader knew what the film offers beside the hooks of the references this direction cites; a later opening is a place to look, never a fault by itself). The intro can begin with an outcome, an intimate detail, a specific problem, a source discovery or a visually legible contradiction. Avoid a single mandatory “what if I told you ...” gimmick.
 
-**A film that mixes grounds is told as one thing** (the owner, 2026-12-07; a film set an imagined night on a road beside two real incidents and one test on one car, and its readers kept losing which was which, however carefully each sentence was hedged). An imagined scenario the viewer lives through, real events and measured findings can share a film, and often make the best ones. What the viewer needs is to know what the film *is* and what they are promised: a scenario they live through (the real cases are what it draws on), an investigation of something that happened (the scenario is an illustration), or real cases set side by side. Decide that early and build the film as that one thing; a disclaimer at the top does not do the work of structure. At each change of ground the viewer learns which they are on from a line the story would say anyway ("that is the made-up part; this next bit happened, in Virginia, in 2022"), in the narrator's own voice, never as a legal caveat and never on every scene: only where it matters to what the viewer takes away. Truth holds at the level of the telling, not only the sentence: a source that supports a line does not make the scene's implication true, a single case or a single test is told as one and not as the rule, and advice the film gives says plainly how far its evidence reaches. Where the boundary matters the beat map may mark each beat's ground (`reality`, `switch_line`; 07), and `plan-check` then lists a change no line announces; an ordinary film marks nothing.
+**A film that mixes grounds is told as one thing** (the owner, 2026-12-07; a film set an imagined night on a road beside two real incidents and one test on one car, and its readers kept losing which was which, however carefully each sentence was hedged). An imagined scenario the viewer lives through, real events and measured findings can share a film, and often make the best ones. What the viewer needs is to know what the film *is* and what they are promised: a scenario they live through (the real cases are what it draws on), an investigation of something that happened (the scenario is an illustration), or real cases set side by side. Decide that early and build the film as that one thing; a disclaimer at the top does not do the work of structure. At each change of ground the viewer learns which they are on from a line the story would say anyway ("that is the made-up part; this next bit happened, in Virginia, in 2022"), in the narrator's own voice, never as a legal caveat and never on every scene: only where it matters to what the viewer takes away. Where the boundary matters the beat map may mark each beat's ground (`reality`, `switch_line`; 07), and `plan-check` then lists a change no line announces; an ordinary film marks nothing.
 
 **Several cases in one video are one video, or they are not in it** (the owner, 2026-12-08). Ask of them what a viewer would feel: do they develop one question; does each build on the one before; do they reach a payoff together; or does the second feel like another video starting once the first has ended? A recurring figure, one voice, a motif or a matching look hold a picture together; they do not make two stories one. No number of cases is right or wrong: one story told whole, several that climb, a scenario that draws on many are all open. When they will not join, tell the strongest whole, or choose the subject that carries the video alone.
 
@@ -660,7 +629,8 @@ Each profile should capture, with reference IDs and timestamps:
 - **The shape of a video here** (from the cards' `structure_map`, `opening_anatomy` and `ending_anatomy`): where the minutes go, when the first reward lands and the viewer is oriented, how long the context is held back, how the best ones end and how long after their last payoff. Give the members' own figures side by side, and where they disagree say so: it is the range a new video works within, never a template.
 - **Technique catalogue**, grouped by the cards' device categories (`opening`, `carrying`, `explanation`, `emotion`, `humour`, `picture`, `sound`, `pacing`, `ending`, `promise`; from `transferable_devices`, `plants_and_payoffs`, `writing_craft`, `explanation_craft`, `visual_inventory`): each technique in one or two lines with the references and times it is seen at, what it does for this viewer, and how a new video could use it differently. Merge a technique seen in several members into one entry with all its sources; leave out what only one video does unless it is the best thing in it. A category the niche never uses says so.
 - **The bar to beat** (from `bar_to_beat`, `creative_strengths` and `weaknesses_or_tradeoffs`): the best thing each strong member does, which a new video must match or better, and the stretches where these videos lose the viewer, with what a better video would do there.
-- **Accuracy traps** (from `research_and_accuracy`): the kinds of error these videos make (a figure on screen that disagrees with the voice, a misnamed person, a picture from the wrong place or period, an unsupported study claim), so that a new video's research and pictures watch for them.
+- **How this niche tells what it knows** (the owner, 2026-12-10; from the cards' `research_and_accuracy` and the transcripts, written when the profile is made, a short part): how sure these videos sound; whether they name their sources, and how (a book, a historian, "one study", nobody); whether legends and popular accounts are told as the story, told as legends, or left out; how they use numbers and quotes; where their material seems to come from. Give the members' habits side by side, with references and times, and say where they differ. This part, and nothing else, decides how a new film of this niche tells what it knows: research hunts for material wherever these videos find theirs (popular histories, articles, legends, other accounts, books, anything), and the director, the writers and the script doctors tell it the way the niche's best videos do. No other rule or check asks for a source, a confidence, a hedge or an attribution.
+- **Accuracy traps** (from `research_and_accuracy`): the kinds of error these videos make on screen (a figure on screen that disagrees with the voice, a name on screen spelled wrong, a picture from the wrong place or period), so that a new video's pictures and on-screen words watch for them.
 - **Keep in mind** (last, at most ten lines): what a scout, a treatment writer or the director must not forget when making a new video for this audience, each line pointing to the section above that holds its evidence.
 
 **How long, and how it is read.** The profile is the one niche-wide digest the planning agents read instead of the cards, so it holds what they need to decide and nothing they would only skim: usually 2,500 to 4,500 words, under the headings above, in that order. Its first section stays one short paragraph, because it is handed word for word to every scout and treatment writer. Every claim points to its evidence by reference and time (`V023 12:54`) instead of copying the card, so an agent that needs more opens the card at that place. Nothing is repeated between sections, between profiles or from the niche synthesis: the synthesis compares the niches with each other, while the profile looks inside one.
@@ -688,7 +658,7 @@ The strategy then becomes the **audiovisual treatments** (as many as genuinely d
 
 ## Research that supports creativity without turning into a hard documentary
 
-For factual work, obtain primary and credible secondary sources independent of reference videos. `30-research/video-NN/sources.md` has one `### S1.` entry per source with URL/title, author/issuer, publication or revision date, primary or secondary, `- Access:` (read, indirect or snippet: how much of it was actually read), precise claims supported, counterevidence and verification status. `claims.json` lists consequential dates, numbers, quotes, geographic claims, causal assertions, dangerous instructions and contested conclusions with source IDs, confidence (confirmed, likely, disputed or legend: "Finding the subject") and the script lines that say them (`line_refs`). Cite internally in planning; final narration can flow naturally without reading footnotes aloud. `plan-check` lists `numbers_without_claim`: lines that state a date, count or distance and are tied to no claim. Each consequential one gets a claim, verified, before the part that holds it is recorded, because a wrong number found later costs a re-record. A trivial one (a count of sides, the narrator's premise) needs none. If evidence is disputed, narrate the dispute honestly, with distinct perspectives when relevant. For nonfactual/fictional stories, label the genre and keep scene logic consistent; do not falsely imply documentation. What the research looks for beyond what is true (the people, the method, the scene two levels down) is in "Opening the subject up" above.
+Research looks for material wherever this niche's videos find theirs (popular histories, articles, legends, other accounts, books, anything), and the film tells it the way the niche's creative profile says these videos do ("How this niche tells what it knows"; the owner, 2026-12-10). `30-research/video-NN/` keeps the research notes and the story bank, and where it helps the director, where things were found (`sources.md`) and the facts the script uses with the lines that say them (`claims.json`, `line_refs`): working notes, read by no check. The narration flows naturally and names a source only where the niche does. For a fiction or a comedy, keep the scene logic consistent. What the research looks for (the people, the method, the scene two levels down) is in "Opening the subject up" above.
 
 **Voice and humanism:** Narration is written for *listening*, not silently reading. Use varied sentence length and light, well-placed conversational language. A single vivid detail can do the work of several abstract paragraphs. Use “we” sparingly and “you” only when it genuinely engages the viewer (in a how-to that is most lines). Personal warmth may be inquisitive, dry, playful or reflective; never one relentless hyped-up sales pitch. Let characters have constraints and decisions, not just pronouncements. Pause to let a consequence land. Nothing about “being engaging” requires fabricated conflict, machine-gun cliffhangers or editing every 1.5 seconds.
 

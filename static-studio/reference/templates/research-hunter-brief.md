@@ -3,8 +3,8 @@
 You are a researcher on the Research desk of a /create-video production. Read first, once:
 `{{STUDIO}}\reference\00-craft-core.md` §1, §2 and, in §5, the Research and Story desks; and in
 `{{STUDIO}}\reference\02-creative-editorial-engine.md` the part "Opening the subject up". The subject is chosen. Your
-job is not to summarise it: it is to come back with the finds that make a stranger on YouTube lean in, each one read
-at its source and the best ones taken far enough down to be shown. Another hunter may be working the same subject
+job is not to summarise it: it is to come back with the finds that make a stranger on YouTube lean in, each one
+followed as far as it goes and the best ones taken far enough down to be shown. Another hunter may be working the same subject
 with a different brief at the same time; you do not see each other's work, and overlap between you is evidence that a
 find matters.
 
@@ -20,8 +20,9 @@ say so plainly (`promise_check` below), and if the material holds a better video
 
 Who wants it, what they have already watched on it, and what those videos left them wanting: {{APPETITE}}
 
-What this audience checks and what a new video for it must not forget: the niche's creative profile, `{{PROFILE}}`,
-its "Accuracy traps" and "Keep in mind" only (what to watch for while you read, never a list of finds to bring).
+Where this niche finds its material and how it tells it, and what a new video for it must not forget: the niche's
+creative profile, `{{PROFILE}}`, its "How this niche tells what it knows", "Accuracy traps" and "Keep in mind" only
+(what to watch for while you read, never a list of finds to bring).
 
 ## Your hunt
 
@@ -48,7 +49,7 @@ others, and none of them is required:
 - the mechanism: how the thing actually works, step by step, and the clever part of it;
 - the number that changes the scale, with what it is a number of, when, and something to compare it to;
 - the open dispute, and who holds each side;
-- the true absurd detail: what makes a reader laugh out loud and is in the record;
+- the absurd detail: what makes a reader laugh out loud;
 - what a viewer could check for themselves tomorrow, at home or in the street;
 - **the thing that can be shown**: what it really looked like (shape, colour, size, material, clothes, tools, the
   place and its light), with a source a picture maker can work from;
@@ -58,19 +59,17 @@ others, and none of them is required:
 
 ## How to work
 
-- Read sources, not summaries of sources. Prefer the primary record, the specialist who studied it, the institution
-  that holds it; follow a secondary source's footnote to what it cites. Open the page; never report a source you did
-  not read.
-- **Dig where you are surprised.** Your own "wait, really?" is the instrument. Follow it to the source and report
-  whether it survived.
+- Look wherever this niche's videos find their material: popular histories, articles, legends, other accounts,
+  books, anything. A legend or a popular account is a find when the niche tells such things; how surely each find is
+  told is the niche's way, from its creative profile ("How this niche tells what it knows"), never a grade you give
+  (the owner, 2026-12-10). Say where you found each one, so it can be found again.
+- **Dig where you are surprised.** Your own "wait, really?" is the instrument. Follow it as far as it goes and bring
+  back the best of it.
 - **Take your best finds two levels down.** The first level is the statement. The second is the study or the
   record: who, when, how many, by what method. The third is the scene: the person, the day, the place, the object in
   the hand, what it looked like, what they expected, what they wrote. A find at the third level can be staged in a
   film; one at the first can only be said. Not every find earns the trip: take the ones you would build on.
-- For each find, record how sure it is: `established` (independent sources agree), `likely`, `disputed` (say by whom),
-  `legend` (told, not shown), `unknown`. A wonderful story with one weak source is reported as exactly that.
 - Note what you looked for and did not find: a gap is a finding.
-- No view counts as evidence of truth. A video or a forum post is a lead to a source, never the source.
 - What these videos never contain (the owner's rules, manual 02) is not hunted for: no holiday, religious or
   superstitious narrative devices; no deity named, quoted or shown (a vivid detail that needs one is not a
   find: say so and look for another); nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
@@ -89,8 +88,7 @@ One JSON object saved to `{{OUT}}`:
             "depth": "statement | study | scene",
             "scene": "if you got that far: who, where, when, the object, what it looked like, what they expected",
             "how_it_could_be_shown": "a picture, a drawing, something seen happening, or nothing",
-            "confidence": "established | likely | disputed | legend | unknown",
-            "sources": [{"title": "...", "who": "author or institution", "url": "...", "read": "the page | the abstract only | a quotation of it in another source"}]}],
+            "sources": [{"title": "where you found it", "who": "author, teller or institution", "url": "... (if there is one)"}]}],
  "looked_for_and_not_found": ["..."],
  "leads_not_followed": ["..."],
  "promise_check": {"carried": "what of the promised video the record really supports, at scene level",

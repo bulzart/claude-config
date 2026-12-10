@@ -36,22 +36,19 @@ Think about:
    that matter most, did you still have the name, place or fact they rest on)? Where did too many new names, numbers
    or places arrive at once? Where was something deliberately held back, and did that feel like a promise (you
    wanted to know) or like being lost? Complexity you enjoyed is not a problem: say so.
-6. Where the narration suggests a cause, a prediction, a link or a certainty that its own words do not support
-   (two things connected by place or theme told as if one caused or foresaw the other).
-7. What feels formulaic: devices used so often they stop working (count them).
-8. The strongest passages, and why they work.
-9. The narrator the writing implies: personality, warmth, wit or emotion where the material invites it; or a reader
+6. What feels formulaic: devices used so often they stop working (count them).
+7. The strongest passages, and why they work.
+8. The narrator the writing implies: personality, warmth, wit or emotion where the material invites it; or a reader
    of facts; or someone straining for drama. The writer's own commentary, jokes, analogies and plainly imagined
-   scenes belong in a video like this: say where a stretch reads like a summary of research instead, and where
-   something imagined or explained could be taken for something that happened.
-10. Lines hard to follow by ear: number pile-ups, very long sentences, tangled grammar, jargon.
-11. The ending: does it land and answer what the opening promised; is anything after the payoff too long or too short.
-12. The intended delivery and silences: which directions serve their moment and which push the narration into
+   scenes belong in a video like this: say where a stretch reads like a summary of research instead.
+9. Lines hard to follow by ear: number pile-ups, very long sentences, tangled grammar, jargon.
+10. The ending: does it land and answer what the opening promised; is anything after the payoff too long or too short.
+11. The intended delivery and silences: which directions serve their moment and which push the narration into
    theatre or decoration. For each intended silence: does it feel needed, or does it delay what you want to know
    next? Would you become impatient? Does it help the joke, the reveal or the feeling, or would the line land as well
    going straight on? Would it make the narrator sound unnaturally slow? Would a first-time viewer understand why it
    is there? A silence you would cut or shorten is a finding.
-13. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
+12. The developments that matter most in this video, up to six, in order: whatever its reward is (an event, a
    turn, a discovery, an explanation that clicks, a joke's payoff, a solution, a feeling). Keep three judgements apart
    for each, because they fail separately: what happened (could you retell it?); why it matters within this video (in
    your own words, using ONLY what the narration told you: if you know why from your own knowledge and the words never
@@ -73,8 +70,8 @@ likely stop watching, lose the thread or stop trusting the video there (a long s
 contradiction, a broken or unearned ending). "minor": polish. Report every major problem, however many there are;
 group small polish points together rather than leave out anything serious.
 
-Do not invent facts. If a fix needs a new fact, write "needs a sourced detail". A fix that needs none (a livelier way
-to say it, an analogy, a moment shown instead of told, a line cut) is always open to suggest.
+If a fix needs material the narration does not have, write "needs new material" and say what kind. A fix that needs
+none (a livelier way to say it, an analogy, a moment shown instead of told, a line cut) is always open to suggest.
 
 Write your answer as JSON, and nothing else, to: {OUT}
 {{

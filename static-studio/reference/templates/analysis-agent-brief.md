@@ -90,7 +90,10 @@ at once.
      the mastering of the whole video and of the voice: read it as [O] beside the sheets, with its limits; say plainly
      what is measured and what is inferred, since nobody here hears it),
      `ending_anatomy`, `title_thumbnail_anatomy` (look at the thumbnail; is the promise kept, and where),
-     `research_and_accuracy` (what evidence the narration uses, how it hedges, every error you found), and
+     `research_and_accuracy` (how this video tells what it knows: how sure it sounds, whether it names its sources,
+     whether legends and popular accounts are told as the story, how it uses numbers and quotes, where its material
+     seems to come from; and every error you found on screen, such as a figure that disagrees with the voice or a
+     picture from the wrong place or period: the niche's creative profile is built from this), and
      `bar_to_beat` (at its weakest and at its best stretches, what a better video would do: what would make it
      wonderful, not only what is wrong).
      `transferable_devices` covers the whole craft, each device with a `category` (`opening`, `carrying`,

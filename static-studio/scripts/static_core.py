@@ -3797,38 +3797,16 @@ def _jaccard(a, b):
 # the user's own topic) were researched, what each could give this audience and on what evidence, whether its material
 # can carry the locked length as a progression (the director's verdict and its reasons, never a share of minutes),
 # which was chosen over which and why, and the researched value the film must carry (02 "Finding the subject"). The
-# code checks that this reasoning exists, is specific to each candidate, rests on the claims and sources it names
-# (claims.json, the sources ledger and what the ledger says was actually read), keeps the user's scope, and reaches
-# the beat map, the script and the pictures. Whether a subject is worth a viewer's time, and whether a source deserves
-# trust, stays the director's judgement: never a score, and never decided by looking at a URL.
+# code checks that this reasoning exists, is specific to each candidate, keeps the user's scope, and reaches the beat
+# map, the script and the pictures. Whether a subject is worth a viewer's time stays the director's judgement: never a
+# score. How a film tells what it knows (how sure it sounds, whether it names sources, whether a legend is told as the
+# story) is the niche's own, from its creative profile ("How this niche tells what it knows", 02): no check asks for
+# a source, a confidence, a hedge or an attribution (the owner, 2026-12-10).
 SUBJECT_SCOPES = ('niche', 'subject', 'topic', 'story')
-# How sure the film may be of a researched item. established: a fact, on claims whose sources were read; reasoned: a
-# consequence derived from established items by stated reasoning; contested: credible sources disagree or the evidence
-# leaves it open (said with its hedge); speculative: a possibility beyond the evidence (said as one); assumed: an
-# explicit premise of a hypothetical (said as an assumption); invented: only where the subject is not factual.
-CERTAINTIES = ('established', 'reasoned', 'contested', 'speculative', 'assumed', 'invented')
-CERTAINTY_STRENGTH = {'established': 4, 'reasoned': 3, 'contested': 2, 'speculative': 1, 'assumed': 1, 'invented': 0}
-HEDGED_CERTAINTIES = ('contested', 'speculative', 'assumed')
-SIGNIFICANCE_CERTAINTIES = ('established', 'reasoned', 'contested', 'speculative', 'invented')
-# claims.json confidence (02): confirmed = a primary record, or two or more independent credible sources, read;
-# likely = one credible source; disputed = credible sources disagree; legend = popular, unverified.
-CLAIM_CONFIDENCE = ('confirmed', 'likely', 'disputed', 'legend')
 SUBJECT_TEXT_KEYS = ('subject', 'value_form', 'what_happens', 'why_it_matters', 'reward')
 CHOSEN_CORE_KEYS = ('subject', 'angle', 'value_form', 'factual', 'what_happens', 'why_it_matters', 'reward')
 RUNTIME_VERDICTS = ('sustains', 'short', 'uncertain')
 VALUE_KEY = 'subject.value_to_carry.'
-
-
-def source_ids(text):
-    return set(re.findall(r'\bS\d+\b', str(text or '')))
-
-
-def sources_path(rd, video):
-    return rd / '30-research' / f'video-{int(video):02d}' / 'sources.md'
-
-
-def claims_path(rd, video):
-    return rd / '30-research' / f'video-{int(video):02d}' / 'claims.json'
 
 
 def _ids(xs):
@@ -3840,37 +3818,6 @@ def _ids(xs):
 def is_key_moment(b):
     km = (b or {}).get('key_moment')
     return km is not None and km is not False and bool(str(km).strip())
-
-
-def ledger_entries(text):
-    """The sources ledger (30-research/video-NN/sources.md) entry by entry: '### S1. title' starts one, and its
-    '- Access:' line says how much of the source was actually read (read: the text itself, or the part that matters;
-    indirect: only through another source; snippet: only a search summary). {id: {'access', 'sha256'}}. What the ledger
-    says about a source's standing stays the researcher's judgement; this only reads what it records."""
-    found, cur = {}, None
-    for line in str(text or '').splitlines():
-        m = re.match(r'\s*#{2,4}\s*\**\s*(S\d+)\b', line)
-        if m:
-            cur = m.group(1)
-            found[cur] = {'access': 'unknown', 'lines': [line]}
-            continue
-        if cur is None:
-            continue
-        found[cur]['lines'].append(line)
-        a = re.match(r'\s*[-*]?\s*\**access\**\s*:\s*\**\s*(.*)', line, re.I)
-        if a:
-            v = a.group(1).strip().lower()
-            found[cur]['access'] = ('snippet' if v.startswith(('snippet', 'search')) else
-                                    'indirect' if v.startswith('indirect') else
-                                    'read' if v.startswith('read') else 'unknown')
-    return {k: {'access': v['access'],
-                'sha256': hashlib.sha256(' '.join(' '.join(v['lines']).split()).encode('utf-8')).hexdigest()}
-            for k, v in found.items()}
-
-
-def claims_index(claims):
-    return {str(c.get('id')).strip(): c for c in (claims or {}).get('claims') or []
-            if isinstance(c, dict) and str(c.get('id') or '').strip()}
 
 
 def sample_of(samples, m):
@@ -3888,17 +3835,6 @@ def sample_label(samples, m):
         if isinstance(samples.get(k), dict):
             return k.replace('_', ' ')
     return m.replace('_', ' ')
-
-
-def candidate_read_sources(c, cidx, ledger):
-    """The sources behind a candidate's strongest material that the ledger says were read."""
-    srcs = set()
-    for m in (c or {}).get('strongest_material') or []:
-        if isinstance(m, dict):
-            srcs |= set(_ids(m.get('sources')))
-            for x in _ids(m.get('claims')):
-                srcs |= set(_ids((cidx.get(x) or {}).get('sources')))
-    return sorted(x for x in srcs if (ledger.get(x) or {}).get('access') == 'read')
 
 
 def coverage_issues(cov):
@@ -4213,55 +4149,11 @@ def appetite_facts(subj, figures=None, members=()):
     return out
 
 
-def key_moment_evidence_signals(direction, beats, claims):
-    """A key moment is where the viewer's trust is made or lost. One that carries a value said as established (or as a
-    consequence reasoned from it) on claims that each rest on a single source ('likely', none confirmed) is named, so
-    the film corroborates it or says whose finding it is ('in one experiment', 'one team found'). A signal, not a
-    gate: a single good source can carry a moment, said as what it is."""
-    subj = (direction or {}).get('subject')
-    if not isinstance(subj, dict):
-        return []
-    sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
-    ch = next((c for c in subj.get('candidates') or [] if isinstance(c, dict)
-               and str(c.get('id')) == str(sel.get('candidate'))), {})
-    mats = {str(m.get('id')).strip(): m for m in ch.get('strongest_material') or [] if isinstance(m, dict)}
-    vals = {str(v.get('id')): v for v in subj.get('value_to_carry') or [] if isinstance(v, dict)}
-    cidx = claims_index(claims)
-
-    def claims_of(mid, depth=0):
-        m = mats.get(mid) or {}
-        out = set(_ids(m.get('claims')))
-        if depth < 3:
-            for f in _ids(m.get('from')):
-                out |= claims_of(f, depth + 1)
-        return out
+def material_issues(prefix, items, strict=False):
+    """Each researched item says what it is (`what`), with an id on the chosen subject's material (strict). Where it
+    came from, how sure it is and how the film says it are the director's and the niche's: no source, confidence,
+    hedge or framing is asked for (the owner, 2026-12-10; the creative profile's "How this niche tells what it knows")."""
     out = []
-    for b in beats or []:
-        if not is_key_moment(b):
-            continue
-        for r in (str(x).strip() for x in b.get('carries') or []):
-            v = vals.get(r)
-            if not v or str(v.get('certainty') or '').lower() not in ('established', 'reasoned'):
-                continue
-            cs = sorted(c for mid in _ids(v.get('rests_on')) for c in claims_of(mid) if c in cidx)
-            confs = {str(cidx[c].get('confidence') or '').lower() for c in cs}
-            if cs and 'confirmed' not in confs and confs <= {'likely'}:
-                out.append(f'key moment {b.get("id")} carries {r} on single-source claims only ({",".join(cs)}): '
-                           'corroborate them, or let the script say whose finding it is')
-    return out
-
-
-def material_issues(prefix, items, known, factual, claims=None, ledger=None, strict=False):
-    """Each researched item says what it is and how sure the film may be of it (CERTAINTIES), tied to what supports it.
-    established: claims in claims.json (strict, the chosen subject's material; recorded sources are enough for a
-    candidate only considered), never a disputed or legend claim, and each claim with at least one source the ledger
-    says was read; contested: how the film keeps it honest (hedge), and its claims when strict; reasoned: the
-    established items of the same candidate it follows from, and how (from, reasoning); speculative or assumed: how the
-    film frames it (framed_as); invented: only where the subject is not factual. A recorded link is not evidence: the
-    reading of the source is."""
-    out = []
-    claims, ledger = claims or {}, ledger or {}
-    by_id = {str(m.get('id')).strip(): m for m in items if str(m.get('id') or '').strip()}
     for i, m in enumerate(items, 1):
         ident = str(m.get('id') or '').strip()
         tag = f'{prefix}_{ident or i}'
@@ -4269,54 +4161,6 @@ def material_issues(prefix, items, known, factual, claims=None, ledger=None, str
             out.append(f'{tag}_needs_an_id:id')
         if n_words(m.get('what')) < 3:
             out.append(f'{tag}_missing_what')
-        cert = str(m.get('certainty') or '').strip().lower()
-        if cert not in CERTAINTIES:
-            out.append(f'{tag}_certainty_must_be:' + '/'.join(CERTAINTIES))
-            continue
-        srcs, cids = set(_ids(m.get('sources'))), _ids(m.get('claims'))
-        if srcs and not known:
-            out.append(f'{tag}_cites_sources_but_the_ledger_is_empty:30-research/video-NN/sources.md')
-        elif srcs - known:
-            out.append(f'{tag}_cites_sources_not_in_the_ledger:' + ','.join(sorted(srcs - known)))
-        if [c for c in cids if c not in claims]:
-            out.append(f'{tag}_cites_claims_not_in_claims_json:' + ','.join(c for c in cids if c not in claims))
-        if cert == 'established':
-            if strict and not cids:
-                out.append(f'{tag}_established_needs_its_claims:claims')
-            elif not cids and not srcs:
-                out.append(f'{tag}_established_needs_a_source')
-            for c in cids:
-                cl = claims.get(c)
-                if not cl:
-                    continue
-                conf = str(cl.get('confidence') or '').strip().lower()
-                if conf in ('disputed', 'legend'):
-                    out.append(f'{tag}_said_as_established_but_claim_{c}_is_{conf}:say_it_as_contested_or_leave_it_out')
-                elif conf not in CLAIM_CONFIDENCE:
-                    out.append(f'{tag}_claim_{c}_confidence_must_be:' + '/'.join(CLAIM_CONFIDENCE))
-                csrc = set(_ids(cl.get('sources')))
-                if csrc - known:
-                    out.append(f'{tag}_claim_{c}_cites_sources_not_in_the_ledger:' + ','.join(sorted(csrc - known)))
-                if not any((ledger.get(s) or {}).get('access') == 'read' for s in csrc):
-                    out.append(f'{tag}_claim_{c}_rests_on_no_source_that_was_read:read_one_and_record_its_Access')
-        elif cert == 'contested':
-            if n_words(m.get('hedge')) < 4:
-                out.append(f'{tag}_contested_needs_how_it_is_kept_honest:hedge')
-            if strict and not cids:
-                out.append(f'{tag}_contested_needs_its_claims:claims')
-        elif cert == 'reasoned':
-            frm = _ids(m.get('from'))
-            if n_words(m.get('reasoning')) < 4:
-                out.append(f'{tag}_reasoned_needs_its_reasoning:reasoning')
-            if not frm:
-                out.append(f'{tag}_reasoned_needs_what_it_follows_from:from')
-            elif [f for f in frm if str((by_id.get(f) or {}).get('certainty') or '').lower() != 'established']:
-                out.append(f'{tag}_reasoned_from_items_not_established_here:' + ','.join(
-                    f for f in frm if str((by_id.get(f) or {}).get('certainty') or '').lower() != 'established'))
-        elif cert in ('speculative', 'assumed') and n_words(m.get('framed_as')) < 4:
-            out.append(f'{tag}_{cert}_needs_how_it_is_framed:framed_as')
-        elif cert == 'invented' and factual is not False:
-            out.append(f'{tag}_invented_material_only_in_a_subject_that_is_not_factual')
     return out
 
 
@@ -4396,9 +4240,9 @@ def runtime_issues(cid, c):
 
 
 def value_issues(vals, chosen):
-    """value_to_carry: what the film must deliver, each with why it matters, how sure the film may be of it and, in a
-    factual subject, the chosen subject's material it rests on (never said more surely than that material allows); what
-    the viewer must hold first (needs_first) names other values."""
+    """value_to_carry: what the film must deliver, each with why it matters and, in a factual subject, the chosen
+    subject's material it comes from; what the viewer must hold first (needs_first) names other values. How surely a
+    value is said is the niche's way of telling (its creative profile), never a check (the owner, 2026-12-10)."""
     iss = []
     ch = chosen or {}
     factual = ch.get('factual')
@@ -4414,26 +4258,12 @@ def value_issues(vals, chosen):
             iss.append(f'{tag}_missing_what')
         if n_words(v.get('why_it_matters')) < 4:
             iss.append(f'{tag}_missing_why_it_matters')
-        cert = str(v.get('certainty') or '').strip().lower()
-        if cert not in CERTAINTIES:
-            iss.append(f'{tag}_certainty_must_be:' + '/'.join(CERTAINTIES))
-            continue
-        if cert == 'contested' and n_words(v.get('hedge')) < 4:
-            iss.append(f'{tag}_contested_needs_how_it_is_kept_honest:hedge')
-        if cert in ('speculative', 'assumed') and n_words(v.get('framed_as')) < 4:
-            iss.append(f'{tag}_{cert}_needs_how_it_is_framed:framed_as')
-        if cert == 'invented' and factual is not False:
-            iss.append(f'{tag}_invented_value_only_in_a_subject_that_is_not_factual')
         ro = _ids(v.get('rests_on'))
         if factual is not False:
             if not ro:
                 iss.append(f'{tag}_needs_the_material_it_rests_on:rests_on')
             if [x for x in ro if x not in mats]:
                 iss.append(f'{tag}_rests_on_material_the_chosen_subject_lacks:' + ','.join(x for x in ro if x not in mats))
-            weaker = [x for x in ro if x in mats and CERTAINTY_STRENGTH.get(
-                str(mats[x].get('certainty') or '').strip().lower(), 0) < CERTAINTY_STRENGTH[cert]]
-            if weaker:
-                iss.append(f'{tag}_said_as_{cert}_but_rests_on_weaker_material:' + ','.join(weaker))
         for u in _ids(v.get('needs_first')):
             if u == rid or u not in vids:
                 iss.append(f'{tag}_needs_first_names_no_other_value:{u}')
@@ -4524,13 +4354,12 @@ def niche_family_refs(rd, lock):
 def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=None, claims=None, figures=None):
     """(issues, warnings) for direction.json -> subject. Presence, specificity, links and scope only: the chosen
     candidate's research must hold; the others were considered, so their gaps are warnings. `figures`: the
-    references' public figures ({ref: row}, public_figures()); None where the caller has no run to read them from."""
+    references' public figures ({ref: row}, public_figures()); None where the caller has no run to read them from.
+    `sources_text` and `claims` are still accepted from older callers and read for nothing: no source or claim is
+    checked since the owner's decision of 2026-12-10."""
     iss, warn = [], []
     if not isinstance(subj, dict):
         return ['direction_needs_subject_research:subject'], warn
-    ledger = ledger_entries(sources_text)
-    known = set(ledger) or source_ids(sources_text)
-    cidx = claims_index(claims)
     sc = subj.get('scope') if isinstance(subj.get('scope'), dict) else {}
     kind = str(sc.get('kind') or '').strip().lower()
     if kind not in SUBJECT_SCOPES:
@@ -4574,21 +4403,10 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
             iss.append(f'subject_from_references_{i}_needs_its_interpretation_apart')
     cands = [c for c in subj.get('candidates') or [] if isinstance(c, dict)]
     ids = [str(c.get('id') or '').strip() for c in cands]
+    # How many subjects were weighed, and why each of the others lost, is the director's reasoning (02, "How many"):
+    # no count, no why-not for each alternative and, since 2026-12-10, no question of what each was read from.
     if not cands or len(set(ids)) != len(ids) or '' in ids:
         iss.append('subject_needs_researched_candidates_with_distinct_ids')
-    elif kind in ('niche', 'subject', 'topic'):
-        # How many subjects were weighed, and why each of the others lost, is the director's reasoning (02, "How
-        # many"; the command's order of the creative work): until 2026-12-08 a count, a why-not for each alternative
-        # and a test that no two reasons matched were refused here, and a director could satisfy every one of them
-        # with a subject joined from two. What stays is a fact said where it is true: an alternative ruled out on
-        # search summaries alone was never compared (the five exercises of 2026-11-24 read 3-5 sources for the subject
-        # they had in mind and 0-1 for the others, which then lost for being unread).
-        sel_ = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
-        chosen_id = str(sel_.get('candidate') or '').strip()
-        for c in cands:
-            if str(c.get('id')) != chosen_id and not candidate_read_sources(c, claims_index(claims), ledger):
-                warn.append(f'subject_alternative_{c.get("id")}_ruled_out_on_search_summaries_alone:read_its_strongest_'
-                            'source_or_say_plainly_the_comparison_was_uneven')
     sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
     chosen = str(sel.get('candidate') or '').strip()
     if chosen not in ids:
@@ -4599,20 +4417,14 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
     mats_ch = {str(m.get('id')).strip(): m for m in (ch or {}).get('strongest_material') or []
                if isinstance(m, dict) and str(m.get('id') or '').strip()}
     if ch is not None:
-        # the choice rests on evidence it names: what in the chosen subject's research makes it the one
+        # the choice names what in the chosen subject's material makes it the one (how sure that material is, is
+        # never asked: the owner, 2026-12-10)
         dm = _ids(sel.get('decisive_material'))
         if not dm:
             iss.append('subject_selection_needs_decisive_material:the_chosen_subjects_material_the_choice_rests_on')
         for x in dm:
-            m = mats_ch.get(x)
-            if m is None:
+            if x not in mats_ch:
                 iss.append(f'subject_selection_decisive_material_not_in_the_chosen_subject:{x}')
-            elif str(m.get('certainty') or '').strip().lower() == 'established':
-                weak = [c for c in _ids(m.get('claims'))
-                        if str((cidx.get(c) or {}).get('confidence') or '').strip().lower() != 'confirmed']
-                if weak:
-                    iss.append(f'subject_choice_rests_on_{x}_whose_claims_are_not_confirmed:' + ','.join(weak) +
-                               ':corroborate_them_or_rest_the_choice_on_stronger_material')
     if kind in ('topic', 'story') and sel.get('keeps_user_scope') is not True:
         # an exact topic or story is developed, never replaced (the user's direction)
         iss.append(f'subject_exact_{kind}_must_be_kept:selection.keeps_user_scope')
@@ -4653,8 +4465,7 @@ def subject_issues(subj, sources_text='', locked_s=None, refs=(), locked_niche=N
         mids = [str(m.get('id') or '').strip() for m in mats if str(m.get('id') or '').strip()]
         if len(set(mids)) != len(mids):
             mine.append(f'subject_candidate_{cid}_material_ids_must_be_distinct')
-        mine += material_issues(f'subject_candidate_{cid}_material', mats, known, c.get('factual'), claims=cidx,
-                                ledger=ledger, strict=strict)
+        mine += material_issues(f'subject_candidate_{cid}_material', mats, strict=strict)
         r_iss, r_sig = runtime_issues(cid, c)
         mine += r_iss
         warn += r_sig
@@ -4704,10 +4515,9 @@ def card_moment_issues(card, ident):
 
 def subject_handoff_issues(direction, beats):
     """The researched value reaches the film: each value_to_carry item is carried by a beat (`carries`) or dropped with
-    a reason, and not before what it needs first (needs_first); a key moment that carries one keeps its certainty (a
-    contested value stays contested, a speculative or assumed one is said as speculative). Key moments are the
-    director's call where the video turns or pays off; a video whose value builds up step by step needs none, and no
-    milestone is invented to have one (2026-11-24)."""
+    a reason, and not before what it needs first (needs_first). Key moments are the director's call where the video
+    turns or pays off; a video whose value builds up step by step needs none, and no milestone is invented to have one
+    (2026-11-24). How surely a beat says its value is the niche's way of telling, never checked (2026-12-10)."""
     subj = (direction or {}).get('subject')
     if not isinstance(subj, dict):
         return []
@@ -4725,15 +4535,6 @@ def subject_handoff_issues(direction, beats):
     for rid, v in vals.items():
         if rid not in carried and rid not in dropped:
             iss.append(f'researched_value_{rid}_reaches_no_beat:carry_it_or_drop_it_with_the_reason_in_subject.dropped')
-        cert = str(v.get('certainty') or '').strip().lower()
-        for b in carried.get(rid, []):
-            if not is_key_moment(b):
-                continue
-            said = str((b.get('significance') or {}).get('certainty') or 'established').strip().lower()
-            if cert == 'contested' and said != 'contested':
-                iss.append(f'beat_{b.get("id")}_carries_contested_{rid}_but_states_it_as_{said}')
-            elif cert in ('speculative', 'assumed') and said != 'speculative':
-                iss.append(f'beat_{b.get("id")}_carries_{cert}_{rid}_but_states_it_as_{said}')
         for u in _ids(v.get('needs_first')):
             if u not in vals or rid not in first:
                 continue
@@ -4762,95 +4563,6 @@ def subject_handoff_issues(direction, beats):
                 iss.append(f'progressive_payoff_value_{rid}_is_carried_by_one_beat:a_progressive_reward_is_delivered_'
                            'along_the_way_or_its_shape_is_another')
     return iss
-
-
-def value_script_issues(direction, beats, lines, claims):
-    """The researched value is said, and said as surely as it is known: a factual value carried by a beat has one of
-    its claims tied (claims.json line_refs) to a line of that beat; a contested, speculative or assumed value carried
-    by an ordinary beat names the line that keeps it honest (beat `hedges`: {value: line}), at the beat or after it
-    (a key moment keeps its own: significance.hedge)."""
-    subj = (direction or {}).get('subject')
-    if not isinstance(subj, dict) or not lines:
-        return []
-    sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
-    ch = next((c for c in subj.get('candidates') or [] if isinstance(c, dict)
-               and str(c.get('id')) == str(sel.get('candidate'))), {})
-    mats = {str(m.get('id')).strip(): m for m in ch.get('strongest_material') or [] if isinstance(m, dict)}
-    vals = {str(v.get('id')): v for v in subj.get('value_to_carry') or [] if isinstance(v, dict)}
-    cidx = claims_index(claims)
-    order = [str((l or {}).get('id') or f'L{i + 1:03d}') for i, l in enumerate(lines)]
-    pos = {lid: i + 1 for i, lid in enumerate(order)}
-
-    def beat_lines(b):
-        try:
-            return order[int(b['line_start']) - 1:int(b['line_end'])]
-        except (KeyError, TypeError, ValueError):
-            return []
-
-    def claims_of(mid, depth=0):
-        m = mats.get(mid) or {}
-        out = set(_ids(m.get('claims')))
-        if depth < 3:
-            for f in _ids(m.get('from')):
-                out |= claims_of(f, depth + 1)
-        return out
-    by_val, iss = {}, []
-    for b in beats or []:
-        for r in b.get('carries') or []:
-            by_val.setdefault(str(r).strip(), []).append(b)
-    for rid, bs in by_val.items():
-        v = vals.get(rid)
-        if not v:
-            continue
-        cert = str(v.get('certainty') or '').strip().lower()
-        if ch.get('factual') is not False:
-            cs = {c for mid in _ids(v.get('rests_on')) for c in claims_of(mid) if c in cidx}
-            if cs:
-                said = {str(x) for c in cs for x in cidx[c].get('line_refs') or []}
-                if not said & {l for b in bs for l in beat_lines(b)}:
-                    iss.append(f'researched_value_{rid}_carried_by_{"_".join(str(b.get("id")) for b in bs)}_but_no_line_'
-                               'there_is_tied_to_its_claims:' + ','.join(sorted(cs)))
-        if cert in HEDGED_CERTAINTIES:
-            for b in bs:
-                if is_key_moment(b):
-                    continue
-                h = str((b.get('hedges') or {}).get(rid) or '') if isinstance(b.get('hedges'), dict) else ''
-                if h not in pos:
-                    iss.append(f'beat_{b.get("id")}_carries_{cert}_{rid}_without_the_line_that_says_so:hedges.{rid}')
-                else:
-                    try:
-                        if pos[h] < int(b.get('line_start')):
-                            iss.append(f'beat_{b.get("id")}_hedge_for_{rid}_comes_before_the_beat')
-                    except (TypeError, ValueError):
-                        pass
-    return iss
-
-
-# An assumed value is a thought experiment's premise: pictured as the premise, framed by the whole film (the real
-# exercises' premise beats would otherwise need a note on every shot); contested and speculative research is not
-UNSURE_CERTAINTIES = ('contested', 'speculative')
-
-
-def uncertain_shot_issues(direction, beats, shots):
-    """A picture never states as fact what the research leaves open: each shot of a beat that carries a contested,
-    speculative value, or is a key moment stated as contested or speculative, says how its picture keeps
-    that so (uncertainty_shown: a reconstruction shown as one, a question left visibly open, a picture that asserts
-    nothing about it). Fiction and invented premises are not uncertain."""
-    subj = (direction or {}).get('subject')
-    vals = ({str(v.get('id')): v for v in subj.get('value_to_carry') or [] if isinstance(v, dict)}
-            if isinstance(subj, dict) else {})
-    unsure = {}
-    for b in beats or []:
-        why = [f'{r}_{str(vals[r].get("certainty")).lower()}' for r in (str(x) for x in b.get('carries') or [])
-               if r in vals and str(vals[r].get('certainty') or '').strip().lower() in UNSURE_CERTAINTIES]
-        sig = str((b.get('significance') or {}).get('certainty') or '').strip().lower() if is_key_moment(b) else ''
-        if sig in ('contested', 'speculative'):
-            why.append(f'significance_{sig}')
-        if why:
-            unsure[str(b.get('id'))] = why
-    return [f'shot_{s.get("id")}_of_beat_{s.get("beat_id")}_needs_uncertainty_shown:' + ','.join(unsure[str(s.get('beat_id'))])
-            for s in shots or [] if str(s.get('beat_id')) in unsure and not s.get('reuses')
-            and n_words(s.get('uncertainty_shown')) < 4]
 
 
 def key_moment_shot_issues(direction, beats, shots):
@@ -4942,12 +4654,9 @@ def direction_facts(rd, video):
     lock_now = read_json(vd / 'direction-lock.json')
     ll = read_json(vd / 'length-lock.json')
     if 'subject' in d or not lock_now:
-        src_p = sources_path(rd, video)
-        s_iss, s_warn = subject_issues(d.get('subject'), src_p.read_text(encoding='utf-8', errors='replace')
-                                       if src_p.is_file() else '',
-                                       None if ll.get('mode') == 'story' else ll.get('target_length_s'), refs,
-                                       locked_niche_names(rd, ll) or None,
-                                       read_json(claims_path(rd, video)), public_figures(rd))
+        s_iss, s_warn = subject_issues(d.get('subject'), locked_s=None if ll.get('mode') == 'story'
+                                       else ll.get('target_length_s'), refs=refs,
+                                       locked_niche=locked_niche_names(rd, ll) or None, figures=public_figures(rd))
         iss += s_iss
         warn += s_warn
         # Who this audience is, from what it has really chosen (planning rules 8): the public standing of the locked
@@ -5208,8 +4917,8 @@ FIELD_EFFECTS = {
     # another story: the plan files follow it, and the media follow the plan (a still its shot's changed prompt, a
     # recorded part its changed lines). A researched value that changes reaches only the beats that carry it, their
     # lines and their shots (VALUE_KEY, scoped by direction-lock: value_change_scope). The research behind the choice,
-    # the other candidates and the reasons feed nothing; a corrected source or claim is re-checked where it is used
-    # (research_changes), never rebuilt.
+    # the other candidates and the reasons feed nothing; a source or a claim that changes later is the director's to
+    # weigh, never tracked (the owner, 2026-12-10).
     'subject.selection.candidate': ALL_ARTIFACTS,
     'subject.chosen': ('beat-map', 'script', 'shot-plan'),
     'subject.value_to_carry': ('beat-map', 'script', 'shot-plan'),   # a lock from before values were hashed one by one
@@ -5502,57 +5211,6 @@ def value_change_scope(rd, video, vids):
     return out
 
 
-def research_hashes(rd, video):
-    """The research as the direction was locked on it: each ledger entry and each claim (its links to script lines
-    left out: writing them is not a change of research)."""
-    sp = sources_path(rd, video)
-    led = ledger_entries(sp.read_text(encoding='utf-8', errors='replace') if sp.is_file() else '')
-    cl = claims_index(read_json(claims_path(rd, video)))
-    return {'sources': {k: v['sha256'] for k, v in led.items()},
-            'claims': {k: canonical_sha({x: y for x, y in c.items() if x != 'line_refs'}) for k, c in cl.items()}}
-
-
-def research_changes(rd, video, lock):
-    """Sources and claims that changed or went away since the direction was locked (or last re-checked), and what
-    rests on them: the claims citing a changed source, the script lines those claims are tied to, the chosen subject's
-    material and the values that rest on them. A correction is re-checked where it is used, never rebuilt: only a value
-    that itself changes needs a direction revision. {} when nothing changed, None for a lock made before this record."""
-    was = (lock or {}).get('research')
-    if not isinstance(was, dict):
-        return None
-    cur = research_hashes(rd, video)
-    ch_s = sorted(k for k, v in (was.get('sources') or {}).items() if cur['sources'].get(k) != v)
-    ch_c = sorted(k for k, v in (was.get('claims') or {}).items() if cur['claims'].get(k) != v)
-    if not ch_s and not ch_c:
-        return {}
-    cl = claims_index(read_json(claims_path(rd, video)))
-    recheck = sorted(set(ch_c) | {cid for cid, c in cl.items() if set(_ids(c.get('sources'))) & set(ch_s)})
-    lines = sorted({str(r) for cid in recheck for r in (cl.get(cid) or {}).get('line_refs') or []})
-    subj = read_json(video_dir(rd, video) / 'direction.json').get('subject')
-    mats, vals = [], []
-    if isinstance(subj, dict):
-        sel = subj.get('selection') if isinstance(subj.get('selection'), dict) else {}
-        ch = next((c for c in subj.get('candidates') or [] if isinstance(c, dict)
-                   and str(c.get('id')) == str(sel.get('candidate'))), {})
-        mats = [str(m.get('id')) for m in ch.get('strongest_material') or [] if isinstance(m, dict)
-                and (set(_ids(m.get('claims'))) & set(recheck) or set(_ids(m.get('sources'))) & set(ch_s))]
-        vals = [str(v.get('id')) for v in subj.get('value_to_carry') or [] if isinstance(v, dict)
-                and set(_ids(v.get('rests_on'))) & set(mats)]
-    return {'sources': ch_s, 'claims': ch_c, 'claims_to_recheck': recheck, 'lines': lines, 'material': mats,
-            'values': vals}
-
-
-def research_note(rc):
-    parts = [f'sources {",".join(rc["sources"])}' if rc.get('sources') else '',
-             f'claims {",".join(rc["claims"])}' if rc.get('claims') else '']
-    reach = [f'claims to re-check {",".join(rc["claims_to_recheck"])}' if rc.get('claims_to_recheck') else '',
-             f'their lines {",".join(rc["lines"])}' if rc.get('lines') else '',
-             f'material {",".join(rc["material"])} and values {",".join(rc["values"]) or "none"}' if rc.get('material') else '']
-    return ('research changed since the direction was locked (' + '; '.join(p for p in parts if p) + '): re-check ' +
-            ('; '.join(r for r in reach if r) or 'where they are used') + '. Nothing is rebuilt for a correction; a '
-            'value that changes is a direction revision. Then: direction-lock --research-rechecked "what you checked"')
-
-
 def narration_outdated_parts(lock, manifest):
     """Recorded parts made before the latest direction change that touched the narrator (a part recorded before
     parts carried their revision counts as made before any), unless the narration was reapproved for it."""
@@ -5705,10 +5363,9 @@ def beat_significance_issues(beats, lines):
     `significance` = {"matters_because": why it matters here, in the viewer's terms (what is at risk or gained, what
     question it answers, what setup it pays, what the viewer can now do or see), "reward": what the viewer gets at that
     moment}, and what the viewer must already know for it to land: its `depends_on` (given earlier, or withheld on
-    purpose) or `significance.self_contained` (why it needs nothing earlier). A consequence the evidence leaves open
-    stays open: "certainty": "contested" names the line that keeps it honest ("hedge"). Following what happens is not
+    purpose) or `significance.self_contained` (why it needs nothing earlier). How surely the moment is said is the
+    niche's way of telling (its creative profile), never checked (the owner, 2026-12-10). Following what happens is not
     feeling why it matters (10 §4); significance is whatever this video's viewer came for, never manufactured stakes."""
-    ids = {str((l or {}).get('id') or f'L{i + 1:03d}') for i, l in enumerate(lines)}
     issues = []
     for b in beats:
         km = b.get('key_moment')
@@ -5723,19 +5380,6 @@ def beat_significance_issues(beats, lines):
             issues.append(f'beat_{bid}_key_moment_needs_its_reward:significance.reward')
         if not (b.get('depends_on') or []) and n_words(sg.get('self_contained')) < 4:
             issues.append(f'beat_{bid}_key_moment_needs_what_the_viewer_must_know_first:depends_on_or_self_contained')
-        cert = str(sg.get('certainty') or 'established').strip().lower()
-        if cert not in SIGNIFICANCE_CERTAINTIES:
-            issues.append(f'beat_{bid}_significance_certainty_must_be:' + '/'.join(SIGNIFICANCE_CERTAINTIES))
-        elif cert in ('contested', 'speculative') and str(sg.get('hedge') or '') not in ids:
-            issues.append(f'beat_{bid}_{cert}_significance_needs_the_line_that_hedges_it:significance.hedge')
-        elif cert in ('contested', 'speculative'):
-            # the hedge qualifies the claim where the viewer meets it: at the moment or after it, never before it
-            pos = {str((l or {}).get('id') or f'L{i + 1:03d}'): i + 1 for i, l in enumerate(lines)}
-            try:
-                if pos[str(sg.get('hedge'))] < int(b.get('line_start')):
-                    issues.append(f'beat_{bid}_hedge_comes_before_the_moment_it_qualifies:significance.hedge')
-            except (TypeError, ValueError, KeyError):
-                pass
     return issues
 
 
@@ -5892,15 +5536,20 @@ def comprehension_unclassified(signals, section_text, line_beat):
     return [x for x in facts if x not in done and x not in apart], sorted(apart)
 
 
-def comprehension_signals(lines, beats=None, pace_wpm=150, language='en', window_s=30.0, dense_at=4, return_after_s=180.0):
+def comprehension_signals(lines, beats=None, pace_wpm=150, language='en', window_s=30.0, dense_at=4, return_after_s=180.0,
+                          starts=None):
     """Facts for the agent, never a gate (manual 03). Names the viewer is asked to hold (heard more than once in the
     film) arriving several at a time within about window_s of planned narration, and a name coming back after a long
     absence when it was heard only once or twice before. Whether the viewer can hold them, needs a reminder, a picture
     or another order, or whether the density is the point, is the agent's call. Languages that capitalise every noun,
-    or have no capitals, are left alone."""
+    or have no capitals, are left alone.
+    starts: the lines' measured start times (the film's clock), when the narration is recorded ({line id: start_s}).
+    A line it holds is placed there; a line it does not hold is placed by the running forecast (its words at pace_wpm
+    and 0.6 s a line), counted on from the line before it. Without it every line is on the running forecast."""
     if str(language or 'en').lower()[:2] not in CAPITALISED_LANGUAGES or not lines:
         return []
     pace = float(pace_wpm or 150)
+    starts = starts if isinstance(starts, dict) else {}
     named = script_names(lines, language)
     total = {}
     for _, names in named:
@@ -5908,6 +5557,11 @@ def comprehension_signals(lines, beats=None, pace_wpm=150, language='en', window
             total[nm.lower()] = total.get(nm.lower(), 0) + 1
     t, first, last, count, news, returns = 0.0, set(), {}, {}, [], []
     for row, (lid, names) in zip(lines, named):
+        if starts.get(lid) is not None:
+            try:
+                t = float(starts[lid])
+            except (TypeError, ValueError):
+                pass
         for nm in names:
             key = nm.lower()
             if key not in first:
@@ -6639,8 +6293,8 @@ def media_gate(job, kind, engine=None):
                              'carries_significance': s.get('carries_significance')})
             carried = [vals[r] for r in (str(x).strip() for x in b.get('carries') or []) if r in vals]
             if carried:
-                # the research this beat delivers, as surely as it is known: a speculative or contested value is not
-                # pictured as a documented fact, an assumption not as an observation
+                # the research this beat delivers, with whatever the plan says of it (a certainty or a framing, where
+                # an older plan wrote one: data for the picture, never a requirement since 2026-12-10)
                 item['carries_values'] = [{'id': v.get('id'), 'what': v.get('what'),
                                            'why_it_matters': v.get('why_it_matters'), 'certainty': v.get('certainty'),
                                            **({'framing': v.get('hedge') or v.get('framed_as')}
@@ -7400,7 +7054,6 @@ NEW_PLANNING_RULES = re.compile(
     r'|(progressive_)?payoff_value_\w+?_(is_dropped|reaches_no_key_moment|is_carried_by_one_beat)'
     r'|treatment_\w+?_does_not_say_how_it_delivers_the_payoff'
     r'|decision_missing_carries_payoff'
-    r'|shot_\w+?_of_beat_\w+?_needs_uncertainty_shown'
     r'|track_\d+_needs_serves'
     r'|style_lock_missing'
     r'|pace_signals_not_examined'
@@ -7424,15 +7077,14 @@ PLANNING_RULES_V4 = re.compile(r'(decision_missing_pacing|decision_pacing_)')
 # The outward look and the accountable wording (PLANNING_RULES 5, 2026-11-26, after the audit of a finished film): the
 # chosen subject says what already exists on it and what this film adds, and carries the promise it will be clicked
 # for (a working title and a thumbnail idea); a script that grew well past its first complete draft says what the
-# added lines carry; a key moment's line that rests on a claim the research did not confirm says how its words carry
-# that. Presence and accountable answers only. Older directions see them as advisories.
+# added lines carry. (The wording asked of key lines on unconfirmed claims went with the owner's decision of
+# 2026-12-10.) Presence and accountable answers only. Older directions see them as advisories.
 PLANNING_RULES_V5 = re.compile(
     r'(subject_selection_needs_coverage'
     r'|subject_selection_coverage_'
     r'|subject_selection_needs_its_promise'
     r'|subject_selection_promise_'
-    r'|script_grew_\d+pct_since_its_first_complete_draft'
-    r'|key_lines_on_unconfirmed_claims_need_their_wording_answered)')
+    r'|script_grew_\d+pct_since_its_first_complete_draft)')
 # The creative pass (PLANNING_RULES 6, 2026-11-26): the chosen subject states its own size and a length the user
 # asked for is weighed against it; the opening is chosen among several by fresh readers; where the picture plan or the
 # mix departs from the measured habits of the film's models, the departure has its reason. Accountable answers only:
@@ -9245,7 +8897,6 @@ def shot_facts(rd, video, keep=''):
             run = [s.get('id')] if fam else []
         prev = fam
     out['issues'] += key_moment_shot_issues(read_json(video_dir(rd, n) / 'direction.json'), beat_rows, shots)
-    out['issues'] += uncertain_shot_issues(read_json(video_dir(rd, n) / 'direction.json'), beat_rows, shots)
     # A beat changed since the shot plan last passed this check: its shots were planned for the beat as it was. The
     # ones left exactly as they were are named (update them, or shot-check --keep "why they still fit"); the shots of
     # the other beats and their stills are untouched (2026-11-24: precise, never wholesale).
@@ -10091,125 +9742,13 @@ def cmd_run_sheet(args):
                      'a dense one can be exactly right. What you change, you change for the viewer, not for the sheet.'})
 
 
-def claim_wording_path(vd):
-    return vd / 'claim-wording.json'
-
-
-CLAIM_WORDING_HOW = ('"how" is "hedged" (with "words": the words of the line that carry the doubt or say whose finding '
-                     'it is, quoted exactly; "in_line" when they sit in an earlier line of the same beat) or "plain" '
-                     '(with "why": what the line states is the part the research confirms, or why it is safe to say '
-                     'without a qualifier). A claim that gets a stronger source needs no answer: raise its confidence.')
-
-
 def _same_words(s):
     return re.sub(r'\s+', ' ', strip_tags(str(s or ''))).strip().lower()
 
 
-def key_line_claims(rd, video):
-    """The script lines that carry a key moment, the payoff or the ending and are tied (claims.json line_refs) to a
-    claim the research did not confirm: {line: {text, beat, carries, claims: [{id, confidence, note}], earlier}}.
-    'earlier' lists the lines of the same beat up to and including it, where a hedge for it may sit."""
-    vd = video_dir(rd, video)
-    lines = read_json(vd / 'script.json').get('lines') or []
-    ids = [str((l or {}).get('id') or f'L{i + 1:03d}') for i, l in enumerate(lines)]
-    text = {i: str((l or {}).get('text') or '') for i, l in zip(ids, lines)}
-    beats = [b for b in read_json(vd / 'beat-map.json').get('beats') or [] if isinstance(b, dict)]
-    span = {}
-    for b in beats:
-        try:
-            mine = ids[int(b['line_start']) - 1:int(b['line_end'])]
-        except (KeyError, TypeError, ValueError):
-            continue
-        for k, x in enumerate(mine):
-            span[x] = (str(b.get('id')), mine[:k + 1])
-    last = str(beats[-1].get('id')) if beats else None
-    cidx = claims_index(read_json(claims_path(rd, video)))
-    out = {}
-    for lid, tags in script_dependencies(vd).items():
-        if lid not in span:
-            continue
-        carries = [t for t in tags if t.startswith(('key_moment:', 'payoff:'))]
-        if span[lid][0] == last:
-            carries.append('ending')
-        weak = [{'id': c, 'confidence': str(cidx[c].get('confidence') or '').strip().lower(),
-                 'note': str(cidx[c].get('note') or '')[:240]}
-                for c in (t.split(':', 1)[1] for t in tags if t.startswith('claim:'))
-                if c in cidx and str(cidx[c].get('confidence') or '').strip().lower() != 'confirmed']
-        if carries and weak:
-            out[lid] = {'text': text[lid], 'beat': span[lid][0], 'carries': carries, 'claims': weak,
-                        'earlier': span[lid][1]}
-    return out, text
-
-
-def claim_wording_problem(lid, item, ans, text):
-    """Why a key line's answer on its unconfirmed claims is not yet one, or None."""
-    a = ans if isinstance(ans, dict) else {}
-    how = str(a.get('how') or '').strip().lower()
-    if not how:
-        return 'not answered'
-    if _same_words(a.get('text')) != _same_words(item['text']):
-        return 'the line was reworded since this answer: answer for the words it has now'
-    had = {(str(c.get('id')), str(c.get('confidence') or '').lower()) for c in a.get('claims') or [] if isinstance(c, dict)}
-    if {(c['id'], c['confidence']) for c in item['claims']} - had:
-        return 'a claim tied to this line changed since this answer'
-    if how == 'hedged':
-        where = str(a.get('in_line') or lid).strip()
-        if where not in item['earlier']:
-            return f'"in_line" must be this line or an earlier line of its beat ({item["earlier"][0]}-{lid})'
-        words = _same_words(a.get('words'))
-        if not words or words not in _same_words(text.get(where)):
-            return f'the words quoted are not in {where} as it is written'
-        return None
-    if how == 'plain':
-        return None if n_words(a.get('why')) >= MIN_NOTE_WORDS else '"plain" needs why it is safe to say without a qualifier'
-    return '"how" must be hedged or plain'
-
-
-def claim_wording_facts(rd, video):
-    """Key lines resting on claims the research did not confirm, and which of them still wait for the director's
-    answer (claim-wording.json). The code never judges the wording: it shows the line beside what the research held,
-    and checks that an answer exists for the words as they are (a quoted hedge is really in the line)."""
-    items, text = key_line_claims(rd, video)
-    ans = read_json(claim_wording_path(video_dir(rd, video))).get('answers') or {}
-    why = {}
-    for lid, it in items.items():
-        p = claim_wording_problem(lid, it, ans.get(lid), text)
-        if p:
-            why[lid] = p
-    return {'lines': len(items), 'open': sorted(why), 'why': why,
-            'file': str(claim_wording_path(video_dir(rd, video))) if items else None}
-
-
-def merge_claim_wording(rd, video):
-    """plan-check's side of claim-wording.json: an entry for every key line that needs an answer, with the line as it
-    is written and the claims it rests on; an answered entry whose line or claims changed is kept under 'superseded'
-    and asked again. Answers are never written here. True when the file changed."""
-    vd = video_dir(rd, video)
-    items, _ = key_line_claims(rd, video)
-    p = claim_wording_path(vd)
-    doc = read_json(p)
-    if not items and not doc:
-        return False
-    ans = doc.get('answers') if isinstance(doc.get('answers'), dict) else {}
-    changed = False
-    for lid, it in items.items():
-        cur = ans.get(lid) if isinstance(ans.get(lid), dict) else None
-        fresh = {'text': it['text'], 'beat': it['beat'], 'carries': it['carries'], 'claims': it['claims'],
-                 'how': '', 'words': '', 'in_line': '', 'why': ''}
-        if cur is None:
-            ans[lid], changed = fresh, True
-            continue
-        had = {(str(c.get('id')), str(c.get('confidence') or '').lower()) for c in cur.get('claims') or []
-               if isinstance(c, dict)}
-        if _same_words(cur.get('text')) != _same_words(it['text']) or \
-                {(c['id'], c['confidence']) for c in it['claims']} - had:
-            if str(cur.get('how') or '').strip():
-                doc.setdefault('superseded', []).append({'line': lid, 'at': now(), **cur})
-            ans[lid], changed = fresh, True
-    if changed:
-        write_json(p, {'how': CLAIM_WORDING_HOW, **{k: v for k, v in doc.items() if k not in ('how', 'answers')},
-                       'answers': ans})
-    return changed
+# (The claim wording asked of key lines on unconfirmed claims, claim-wording.json, went with the owner's decision of
+# 2026-12-10: how surely a line sounds is the niche's way of telling, from its creative profile. An older run's file
+# is left where it is and read by nothing here.)
 
 
 # ---------------------------------------------------------------- places to look before anything is paid for
@@ -10373,14 +9912,12 @@ def plan_facts(rd, video):
     # run of jokes) says how instead, in reward_shape (2026-11-24: no conventional ending forced on every format)
     if not str(blue.get('ending_payoff', '')).strip() and n_words(blue.get('reward_shape')) < MIN_FIELD_WORDS:
         issues.append('blueprint_missing_ending_payoff_or_reward_shape')
-    if blue.get('factuality') == 'factual' and not blue.get('research_sources'):
-        issues.append('factual_video_requires_independent_research_sources')
+    # (No list of research sources is asked of a factual video since the owner's decision of 2026-12-10: research
+    # looks wherever the niche's videos find their material.)
     if str(script.get('language') or '').lower() != str(lock.get('language') or '').lower():
         issues.append('script_language_differs_from_length_lock')
     issues += beat_map_facts(rd, video, lines, lock['target_length_s'])
     issues += subject_handoff_issues(read_json(vd / 'direction.json'), (beats or {}).get('beats') or [])
-    issues += value_script_issues(read_json(vd / 'direction.json'), (beats or {}).get('beats') or [], lines,
-                                  read_json(claims_path(rd, video)))
     # Spoken words only: inline [audio tags] are sent to ElevenLabs but never spoken (count_words strips them).
     words = sum(count_words(x.get('text', '')) for x in lines)
     tags, tag_issues = script_tags(lines)
@@ -10419,11 +9956,6 @@ def plan_facts(rd, video):
     gate, dlock, dfacts = direction_gate(rd, video)
     issues += gate
     warnings += dfacts['warnings']
-    rc = research_changes(rd, video, dlock)
-    if rc:
-        warnings.append(research_note(rc))
-    warnings += key_moment_evidence_signals(read_json(vd / 'direction.json'), (beats or {}).get('beats') or [],
-                                            read_json(claims_path(rd, video)))
     if dlock.get('late_reason'):
         warnings.append('creative direction was locked after the script existed: ' + str(dlock['late_reason']))
     # Made for an earlier direction (or before there was one): updated for real, or explicitly reapproved.
@@ -10553,10 +10085,6 @@ def plan_facts(rd, video):
     script_size, grew = script_size_facts(vd, words)
     if grew:
         issues.append(grew)
-    cw = claim_wording_facts(rd, video) if lines else {'lines': 0, 'open': [], 'why': {}, 'file': None}
-    if cw['open']:
-        issues.append('key_lines_on_unconfirmed_claims_need_their_wording_answered:' + ','.join(cw['open'])
-                      + ':claim-wording.json')
     opening, opening_said = opening_facts(rd, video, lines, pace)
     if opening_said:
         warnings.append(opening_said)
@@ -10602,8 +10130,11 @@ def plan_facts(rd, video):
     warnings += hold_signals(pause_plan)
     # What a first-time viewer has to hold at once, and names coming back after a long absence (03): facts to reason
     # about, never a gate and never a reason to simplify by default.
+    # Once the narration is recorded, the names are timed on the film's own clock (the measured starts), not the forecast.
+    fclock, _fbasis, fmeasured = film_clock(rd, video, lines, pace or 150) if lines else ({}, None, False)
     signals = comprehension_signals(lines, beats.get('beats') or [], pace or 150,
-                                    script.get('language') or lock.get('language') or 'en')
+                                    script.get('language') or lock.get('language') or 'en',
+                                    starts={k: v[0] for k, v in fclock.items()} if fmeasured else None)
     warnings += signals
     # Each signal is classified in context (a Comprehension section of editorial-review.md: its line id, one kind and
     # the decision): density can be the point, a mystery held on purpose, or a fix in order, context or picture.
@@ -10636,16 +10167,6 @@ def plan_facts(rd, video):
     density = {'script_words': words, 'words_per_runtime_minute': round(words / (target / 60)) if target else None,
                'references_overall_wpm': pp.get('overall_wpm'), 'references_runtime_wpm': pp.get('runtime_wpm'),
                'target_words': lock.get('target_words')}
-    # Research <-> script: a line that states a number (a date, a count, a distance) and is tied to no claim.
-    # Not blocking (a count of sides or the narrator's premise needs none); each consequential one gets a claim
-    # before its part is recorded, because a wrong number found later costs a re-record.
-    claims = read_json(rd / '30-research' / f'video-{int(video):02d}' / 'claims.json')
-    covered = {r for c in (claims.get('claims') or []) for r in (c.get('line_refs') or [])}
-    number_rx = re.compile(r"\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
-                           r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|"
-                           r"eighty|ninety|hundred|thousand|million)\b", re.I)
-    numbers_without_claim = [str(x.get('id')) for x in lines
-                             if number_rx.search(strip_tags(x.get('text') or '')) and str(x.get('id')) not in covered]
     beat_list = (beats or {}).get('beats') or []
     if (beat_list and n_words(blue.get('reward_shape')) < MIN_FIELD_WORDS
             and not any(b.get('key_moment') not in (None, False) and str(b.get('key_moment')).strip()
@@ -10721,7 +10242,7 @@ def plan_facts(rd, video):
             'pronunciation': {'file': pron['file'], 'terms': [{k: t[k] for k in ('term', 'say', 'how', 'confidence')}
                                                               | {'lines': len(pron['uses'].get(t['term']) or [])}
                                                               for t in pron['terms']]},
-            'content_flags': flags, 'numbers_without_claim': numbers_without_claim,
+            'content_flags': flags,
             'creative': {'direction_locked': bool(dlock), 'locked_late': bool(dlock.get('late_reason')),
                          'treatment': dfacts.get('chosen_treatment'), 'production_rev': dlock.get('production_rev'),
                          'outdated': outdated_artifacts(rd, video), 'script_review_rounds': script_review['rounds'],
@@ -10732,8 +10253,6 @@ def plan_facts(rd, video):
                          'opening': opening or None,
                          # the opening contest: who would keep watching which opening, and which was chosen
                          'opening_contest': contest['facts'] or None,
-                         # key lines resting on claims the research did not confirm, and which still wait for an answer
-                         'claim_wording': cw,
                          # the free early looks, the script between its reads, and where the film changes ground
                          **look_facts},
             'script_size': script_size, 'length_conflict': length_conflict, 'length': length_view,
@@ -10804,10 +10323,9 @@ def cmd_plan_check(args):
         error('--grew-for says what the lines added since the first complete draft carry (which value, development or '
               'viewer need). "To reach the length" is not an answer: that is the user\'s length decision.')
     result = plan_facts(rd, args.video)
-    # plan-check's own records, written before the verdict is read: the first complete draft's size (once), an answer
-    # to "why did it grow", and the entries of claim-wording.json the director answers
-    if any([record_script_size(rd, args.video, result.get('words'), result.get('forecast_s'), grew_for)
-            if 'words' in result else False, merge_claim_wording(rd, args.video) if 'words' in result else False]):
+    # plan-check's own records, written before the verdict is read: the first complete draft's size (once) and an
+    # answer to "why did it grow"
+    if 'words' in result and record_script_size(rd, args.video, result.get('words'), result.get('forecast_s'), grew_for):
         result = plan_facts(rd, args.video)
     bl = beat_line_issues(rd, args.video, keep)
     if bl:
@@ -18263,23 +17781,10 @@ def cmd_direction_lock(args):
     lockp = vd / 'direction-lock.json'
     prev = read_json(lockp)
     if prev and prev.get('direction_sha256') == df['direction_sha256']:
-        rc = research_changes(rd, n, prev)
-        if rc and getattr(args, 'research_rechecked', ''):
-            # a corrected source or claim, re-checked where it is used: recorded, and nothing in production follows
-            if n_words(args.research_rechecked) < MIN_NOTE_WORDS:
-                error('Say what was re-checked, where, and what it changed (a few words at least).')
-            prev['research'] = research_hashes(rd, n)
-            prev['history'] = (prev.get('history') or []) + [{'at': now(), 'research_rechecked': args.research_rechecked,
-                                                              'changed': rc}]
-            write_json(lockp, prev)
-            emit({'ok': True, 'unchanged': True, 'research_rechecked': rc, 'lock': str(lockp),
-                  'production_rev': prev.get('production_rev'),
-                  'note': 'Recorded. Nothing is rebuilt for a correction; a researched value that changes is a revision '
-                          'of direction.json (direction-lock --revise), which reaches only the beats that carry it.'})
-            return
+        # (--research-rechecked is still accepted and does nothing: no source or claim is tracked after the lock since
+        # the owner's decision of 2026-12-10.)
         emit({'ok': True, 'unchanged': True, 'lock': str(lockp), 'treatment': prev.get('treatment'),
-              'production_rev': prev.get('production_rev'),
-              **({'research_changed': rc, 'next': research_note(rc)} if rc else {})})
+              'production_rev': prev.get('production_rev')})
         return
     d = read_json(vd / 'direction.json')
     trs = {str(t.get('id')): t for t in d.get('treatments') or [] if isinstance(t, dict)}
@@ -18312,10 +17817,7 @@ def cmd_direction_lock(args):
              'script_existed': script_exists, 'sections': sections, 'reviewed_treatments': reviewed,
              # the story's size as it was first judged (the subject's own range, each treatment's total, the length
              # then on record): kept through every revision, so a later figure never rewrites the first sizing
-             'first_story_size': (prev or {}).get('first_story_size') or df.get('story_size'),
-             # the research the direction rests on, as it is now; a later correction is re-checked where it is used
-             'research': (research_hashes(rd, n) if not prev or not isinstance(prev.get('research'), dict)
-                          or getattr(args, 'research_rechecked', '') else prev['research'])}
+             'first_story_size': (prev or {}).get('first_story_size') or df.get('story_size')}
     if not prev:
         if script_exists and not args.late:
             error('A script already exists: the creative direction is decided and locked BEFORE scriptwriting. For a '
@@ -20563,10 +20065,6 @@ def cmd_release_check(args):
     elif (mrec.get('mastered') or {}).get('sha256') != sha:
         issues.append('export:this_file_is_not_the_recorded_master' +
                       (':it_is_the_unmastered_export' if (mrec.get('export') or {}).get('sha256') == sha else ''))
-    rc = research_changes(rd, n, read_json(vd / 'direction-lock.json'))
-    if rc:
-        issues.append('research:changed_since_the_direction_lock_and_not_rechecked:' +
-                      ','.join(rc.get('sources', []) + rc.get('claims', [])))
     # Where this finished file lies outside every model on a habit a viewer feels, its reason is on record
     # (craft-choices.json): asked here for what the picture plan could not show (the mix, the export as measured).
     asked_at_plan = {str(x).split(':')[0] for x in shots['issues']}
@@ -21922,8 +21420,8 @@ def main():
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)
     p.add_argument('--late', default='', help='Only for a video whose script existed first: why (recorded, shown)')
     p.add_argument('--revise', default='', help='Re-lock a changed direction: what changed and why (kept in history)')
-    p.add_argument('--research-rechecked', default='', help='A source or claim changed after the lock: what was '
-                   're-checked where it is used (recorded; nothing is rebuilt)')
+    p.add_argument('--research-rechecked', default='', help='Kept so older commands still run; it does nothing since '
+                   '2026-12-10 (no source or claim is tracked after the lock)')
     p.set_defaults(func=cmd_direction_lock)
     p = sub.add_parser('review-packet', help='The bare material for ONE fresh reviewer agent')
     p.add_argument('--run', required=True); p.add_argument('--video', type=int, required=True)

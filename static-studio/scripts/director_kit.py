@@ -27,6 +27,8 @@ its own (a different look, another way of moving, another sound), and a film tha
     python director_kit.py picture-read --run RUN --video 1 [--file FILM.mp4]
     python director_kit.py shelf --run RUN --video 1 --items SHELF.json [--name shelf]      then:  ... shelf --run RUN --video 1 --collect
     python director_kit.py paper-cut --run RUN --video 1 [--stances STANCES.json] [--name draft]      then:  ... paper-cut ... --collect
+    python director_kit.py paper-cut --run RUN --video 1 --relay --name relay-1 [--from-stop N]  then:  ... --name relay-1 --collect
+    python director_kit.py paper-cut --run RUN --video 1 --relay-state
     python director_kit.py ledger --run RUN --video 1          then, the row finished:  ... ledger --run RUN --video 1 --add ROW.json
     python director_kit.py margins --run RUN --video 1
     python director_kit.py frames --run RUN --video 1 --file FILM.mp4 --out PREFIX S001:0.5 @12.3 ...
@@ -2902,6 +2904,568 @@ def paper_cut_collect(kit, name="draft"):
                     "what they enjoyed."}
 
 
+# ------------------------------------------------------------------------------------------------ the listening relay
+# The owner, 2026-12-10, after getting lost in a finished film: "make the system smart enough to be able to judge and
+# evaluate on its own and also able relook the context of the conversation so it won't get lost, also we need to make
+# sure the script is 100% easily followable and compelling and the whole story is delivered without any missings or
+# left in half or non understandable pieces or boring pieces". Every reader before this read text at its own pace,
+# could look back and forgot nothing; a viewer hears each line once and keeps only what sticks. So each stretch is
+# heard by a fresh agent given only what the listener before it says a viewer would still hold (memory.json), and it
+# writes what it holds for the next. Where a line leans on something that memory no longer carries, the viewer is
+# lost, and the relay says where and why. The judgement is the listeners' and the director's: this code lays out the
+# stops, writes the packets and gathers the answers, every hand-off an md or json file.
+
+RELAY_ACTIONS = ("revised", "owner_decision")
+RELAY_STRIKES = 3          # a spot marked in this many relays goes to the owner, with its options (the owner's choice)
+
+
+def _paper_base(kit):
+    return kit.run / "workbench" / "paper-cut" / f"video-{kit.video:02d}"
+
+
+def _words_of(text):
+    return " ".join(re.findall(r"[a-z0-9']+", _spoken(text).lower()))
+
+
+def _relay_clock(kit, lines, pace_wpm):
+    """({line id: (start_s, span_s)}, what the times are, every line measured). A line's span runs from its first word
+    to the next line's first word, so the silence after it (a hold, the voice's own gap) is in it. A part still recorded
+    as the script now says it gives its lines the recorded narration's own times in the edit; any other line is a
+    forecast: its words at the recorded voice's pace (the script's pace before anything is recorded) and its planned
+    silence, else the voice's usual gap."""
+    lt = read_json(kit.audio / "line-times.json", {})
+    man = read_json(kit.audio / "manifest.json", {})
+    heard = set()
+    for c in man.get("chunks") or []:
+        try:
+            lo, hi = int(c["line_start"]), int(c["line_end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        text = "\n".join(str(x.get("text") or "").strip() for x in lines[lo - 1:hi])
+        if hi <= len(lines) and hashlib.sha256(text.encode("utf-8")).hexdigest() == c.get("text_sha256"):
+            heard |= {x["id"] for x in lines[lo - 1:hi]}
+    marks = {}
+    if heard and lt.get("lines"):
+        try:
+            marks = _core().edit_landmarks(kit.run, kit.video)
+        except Exception:      # the edit is not laid out yet: the parts' own times are not on the film's clock
+            marks = {}
+    heard = {i for i in heard if (marks.get(i) or {}).get("start") is not None}
+    wpm = float(lt.get("wpm") or pace_wpm) if heard else float(pace_wpm)
+    gap = float(lt.get("natural_line_gap_median_s") or 0.6) if heard else 0.0
+    out, t = {}, None
+    for k, x in enumerate(lines):
+        i = x["id"]
+        nxt = lines[k + 1]["id"] if k + 1 < len(lines) else None
+        if i in heard:
+            m = marks[i]
+            start = float(m["start"])
+            end = float(marks[nxt]["start"]) if nxt in heard else float(m.get("silence_end") or m.get("end") or start)
+            t = start if t is None else t
+            span = max(0.0, end - start)
+        else:
+            t = 0.0 if t is None else t
+            span = len(_spoken(x.get("text")).split()) * 60.0 / wpm + float(x.get("pause_total_s") or x.get("pause_after_s") or gap)
+        out[i] = (round(t, 2), round(span, 2))
+        t += span
+    n = len(heard)
+    basis = ("the recorded narration in the edit, its silences included" if n == len(lines) else
+             f"the recorded narration for {n} of {len(lines)} lines, a forecast at {wpm:g} words a minute for the rest"
+             if n else f"a forecast at the script's pace ({wpm:g} words a minute) with the planned silences")
+    return out, basis, n == len(lines)
+
+
+def _as_seen(text, cap=150):
+    """A picture as a viewer takes it in: the thing shown, without the prompt's camera words or colour codes."""
+    t = re.sub(r"\s*\(#[0-9A-Fa-f]{6}\)", "", str(text or "")).strip()
+    head, sep, rest = t.partition(":")
+    if sep and len(head) < 160 and re.match(r"(seen|a view|view|close|wide|from|looking|high|low)\b", head.strip().lower()):
+        t = rest.strip()
+    t = re.split(r"(?<=[.;])\s", t)[0].rstrip(";")
+    return t if len(t) <= cap else t[:cap].rsplit(" ", 1)[0] + "..."
+
+
+def _relay_stops(kit):
+    """The paper cut's stops (one per beat) on the relay's clock, with what is on screen shot by shot once the shots
+    are planned, and a fingerprint of everything a stop gives the viewer (its words, silences, pictures, sounds)."""
+    rows, _, wpm = _paper_rows(kit)
+    lines = [x for x in read_json(kit.plans / "script.json").get("lines") or [] if isinstance(x, dict) and x.get("id")]
+    clock, basis, measured = _relay_clock(kit, lines, wpm)
+    shots = read_json(kit.vis / "shot-plan.json", {}).get("shots") or []
+    for r in rows:
+        ids = [x["id"] for x in r["said"]]
+        r["start_s"], r["seconds"] = clock[ids[0]][0], round(sum(clock[i][1] for i in ids), 1)
+        pics = []
+        for s in shots:
+            if str(s.get("beat_id")) != r["beat"]:
+                continue
+            what = _as_seen(s.get("frame_prompt") or s.get("new_thing"))
+            over = _as_seen(s.get("diagram_or_overlay"), 120)
+            # the words a drawing writes on the screen are what a viewer reads there: a name, a tag, a number
+            ov = str(s.get("diagram_or_overlay") or "")
+            # a quotation after "on" or "until" is when a mark comes (a cue in the narration), not what it writes
+            # (a quotation opens and closes away from a word: the apostrophe of "city's" is neither)
+            said_on = list(dict.fromkeys(m.group(1) for m in re.finditer(r"(?<![A-Za-z0-9])'((?:[^']|'(?=[a-z])){1,40}?)'(?![A-Za-z0-9])", ov)
+                                         if not re.search(r"\b(on|at|until|from|with)\s*$", ov[:m.start()].lower())))
+            if said_on and over:
+                over += "; words on screen: " + ", ".join(f"'{w}'" for w in said_on[:8])
+            pics.append({"line": str(s.get("line_start") or ""), "what": what,
+                         **({"drawn": over} if over and over.lower() not in ("none", "-", "no") else {})})
+        r["pictures"] = pics
+        # the fingerprint is the film's own words and plan, never this page's rendering of them
+        raw = [[s.get(f) for f in ("line_start", "frame_prompt", "new_thing", "diagram_or_overlay")]
+               for s in shots if str(s.get("beat_id")) == r["beat"]]
+        finger = json.dumps([[x["text"], x.get("silence_s", 0)] for x in r["said"]] + [r["seen"], r["sounds"], raw],
+                            ensure_ascii=False)
+        r["sha"] = hashlib.sha256(finger.encode("utf-8")).hexdigest()[:16]
+    return rows, basis, measured
+
+
+def _mmss(s):
+    s = int(round(float(s)))
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def _heard_text(r, stops, total, title=None, picture=None):
+    """One stop as a first-time viewer gets it: no line ids, the clock at its head, the pictures where they come."""
+    wpm = r["words"] / (r["seconds"] / 60.0) if r["seconds"] else 0
+    out = [f"# Stretch {r['stop']} of {stops}  ·  starts at {_mmss(r['start_s'])} of about {max(1, round(total / 60))} "
+           f"minutes  ·  {r['seconds']:.0f} seconds, {r['words']} words (about {wpm:.0f} words a minute)", ""]
+    if title:
+        out += [f"The video is called: \"{title}\"", ""] + ([f"The small picture you clicked on: {picture}", ""] if picture else [])
+    if r["sounds"]:
+        out += [f"*Under the voice:* {r['sounds']}", ""]
+    by_line = {}
+    for p in r.get("pictures") or []:
+        by_line.setdefault(p["line"], []).append(p)
+    if not by_line:
+        out += [f"*On screen:* {r['seen'] or '(not decided yet)'}", ""]
+    for x in r["said"]:
+        for p in by_line.get(x["id"], []):
+            out.append(f"*[on screen: {p['what']}" + (f"; drawn or written on it: {p['drawn']}" if p.get("drawn") else "") + "]*")
+        out.append(x["text"])
+        if x.get("silence_s"):
+            out.append(f"*(the voice stops for about {x['silence_s']:.0f} s"
+                       + (f"; on screen: {x['silence_shows']}" if x.get("silence_shows") else "") + ")*")
+        out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def _relays(kit, collected_only=True):
+    """Every relay of this video, oldest first: [(made_at, name, key)]."""
+    base, out = _paper_base(kit), []
+    if base.is_dir():
+        for d in base.iterdir():
+            k = read_json(d / "key.json", {}) if d.is_dir() else {}
+            if k.get("kind") == "relay" and (not collected_only or (d / "result.json").is_file()):
+                out.append((str(k.get("made_at") or ""), d.name, k))
+    return sorted(out)
+
+
+def _relay_brief(part):
+    text = (STUDIO / "reference" / "templates" / "listener-brief.md").read_text(encoding="utf-8")
+    listener, keeper = text.split("<!-- keeper -->")
+    return (listener if part == "listener" else keeper).strip() + "\n"
+
+
+def paper_relay(kit, name="relay", from_stop=None, stance=None, out_dir=None):
+    """The listening relay: one packet per stop for a fresh listener, each handed only the memory the listener before
+    it wrote, and a last packet for the keeper, who retells the whole from the final memory alone. Without from_stop it
+    starts at the first stop that changed since the latest collected relay, and the memory before that stop is that
+    relay's (the stretches before it are the same); a first relay starts at stop 1."""
+    import tempfile
+    import uuid
+    rows, basis, measured = _relay_stops(kit)
+    home = _paper_base(kit) / name
+    if (home / "key.json").is_file():
+        raise KitError(f"a reading called {name} is already there: give this relay its own --name")
+    prev = next((x for x in reversed(_relays(kit)) if x[1] != name), None)
+    now = {str(r["stop"]): r["sha"] for r in rows}
+    if prev is not None:
+        pkey, phome = prev[2], _paper_base(kit) / prev[1]
+        changed = [r["stop"] for r in rows if (pkey.get("stop_sha") or {}).get(str(r["stop"])) != r["sha"]]
+        pans = read_json(phome / "relay-answers.json", {}).get("answers") or {}
+        open_marks = [m for m in read_json(phome / "result.json", {}).get("marks") or []
+                      if (pans.get(m["id"]) or {}).get("action") != "owner_decision"]
+        if not changed:
+            raise KitError(f"nothing a listener hears has changed since relay {prev[1]}"
+                           + (f": answer its {len(open_marks)} marks with a revision first (or put a spot that failed "
+                              f"{RELAY_STRIKES} times to the owner); hearing it again in place of a repair proves nothing"
+                              if open_marks else ": it is clean, and the script with it"))
+        first = changed[0]
+        from_stop = first if from_stop is None else int(from_stop)
+        if from_stop > first:
+            raise KitError(f"stop {first} changed since relay {prev[1]}: the relay starts there or earlier")
+        early = sorted({m["stop"] for m in open_marks if m.get("stop") and m["stop"] < from_stop})
+        if early:
+            raise KitError(f"stops {early} still carry marks of relay {prev[1]} with no revision: revise them (the relay "
+                           "then starts at the first changed stop) or put them to the owner")
+    else:
+        from_stop = 1 if from_stop is None else int(from_stop)
+        if from_stop != 1:
+            raise KitError("no relay has been collected yet: the first one starts at stop 1")
+    total = sum(r["seconds"] for r in rows)
+    direction = read_json(kit.plans / "direction.json", {})
+    promise = (((direction.get("subject") or {}).get("selection") or {}).get("promise") or {})
+    blueprint = read_json(kit.plans / "blueprint.json", {})
+    title = str(promise.get("working_title") or (blueprint.get("title_options") or [""])[0] or "Untitled").strip()
+    # the picture as the viewer sees it, never the notes the director kept with it (why it was chosen, what it beat)
+    picture = re.split(r"(?<=[.!?])\s+(?=[A-Z])", str(promise.get("thumbnail_idea") or "").strip())[0]
+    root = Path(out_dir) if out_dir else Path(tempfile.gettempdir()) / "static-studio-reads" / uuid.uuid4().hex[:16]
+    viewer = _core().viewer_block(kit.run)
+    stance_text = str(stance or PAPER_STANCE).strip()
+    brief = _relay_brief("listener")
+    if from_stop > 1:
+        src = _paper_base(kit) / prev[1] / f"memory-stop-{from_stop - 1:02d}.json"
+        if not src.is_file():
+            raise KitError(f"relay {prev[1]} kept no memory after stop {from_stop - 1}: start at stop 1")
+        d = root / f"stop-{from_stop - 1:02d}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "memory.json").write_text(src.read_text(encoding="utf-8"), encoding="utf-8", newline="")
+    packets = []
+    for r in rows[from_stop - 1:]:
+        k = r["stop"]
+        d = root / f"stop-{k:02d}"
+        d.mkdir(parents=True, exist_ok=True)
+        heard, answer, memory = d / "heard.md", d / "answer.json", d / "memory.json"
+        heard.write_text(_heard_text(r, len(rows), total, title if k == 1 else None, picture if k == 1 else None),
+                         encoding="utf-8", newline="")
+        mem_in = ("This is the start of the video: you remember nothing of it yet." if k == 1 else
+                  f"Read `{root / f'stop-{k - 1:02d}' / 'memory.json'}` first: it is what you still have in your head "
+                  "from the video so far. That, and nothing else, is what you know of it.")
+        packet = d / "packet.md"
+        packet.write_text(brief.replace("{{VIEWER}}", viewer).replace("{{STANCE}}", stance_text)
+                          .replace("{{STOP}}", str(k)).replace("{{STOPS}}", str(len(rows)))
+                          .replace("{{MEMORY_IN}}", mem_in).replace("{{HEARD}}", str(heard))
+                          .replace("{{OUT}}", str(answer)).replace("{{MEMORY_OUT}}", str(memory)),
+                          encoding="utf-8", newline="")
+        packets.append({"stop": k, "packet": str(packet), "answer": str(answer), "memory": str(memory)})
+    kd = root / "keeper"
+    kd.mkdir(parents=True, exist_ok=True)
+    kpacket, kanswer = kd / "packet.md", kd / "keeper.json"
+    kpacket.write_text(_relay_brief("keeper").replace("{{VIEWER}}", viewer).replace("{{STANCE}}", stance_text)
+                       .replace("{{TITLE}}", title).replace("{{MEMORY}}", packets[-1]["memory"])
+                       .replace("{{OUT}}", str(kanswer)), encoding="utf-8", newline="")
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "paper-cut.md").write_text(_paper_text(rows, title, picture, total, for_director=True), encoding="utf-8", newline="")
+    write_json(home / "key.json", {
+        "kind": "relay", "name": name, "made_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "clock": basis,
+        "measured": measured, "from_stop": from_stop, "memory_from": prev[1] if prev and from_stop > 1 else None,
+        "title": title, "stop_sha": now,
+        "stops": [{"stop": r["stop"], "beat": r["beat"], "start_s": r["start_s"], "seconds": r["seconds"],
+                   "words": r["words"], "lines": [x["id"] for x in r["said"]], "heard": r["stop"] >= from_stop,
+                   "key_moment": r["key_moment"]} for r in rows],
+        "packets": packets, "keeper": {"packet": str(kpacket), "answer": str(kanswer)}})
+    return {"ok": True, "relay": name, "stops": len(rows), "from_stop": from_stop, "clock": basis,
+            "memory_from": prev[1] if prev and from_stop > 1 else None,
+            "listeners": [p["packet"] for p in packets], "keeper": str(kpacket),
+            "spawn": "one after another, in stop order (each needs the memory the one before it writes): for each "
+                     "packet, one fresh agent of type static-cold-reader whose whole prompt is: Read only <packet> and "
+                     "follow it exactly. Check that its memory.json is written before starting the next. Last, the keeper.",
+            "then": f"director_kit.py paper-cut --run RUN --video {kit.video} --name {name} --collect"}
+
+
+def _line_of(words, ids, by_id):
+    """The stop's line a listener named by a few of its words; the whole stop when no line holds them."""
+    w = _words_of(words)
+    for probe in (w, " ".join(w.split()[:4])):
+        hit = [i for i in ids if probe and probe in _words_of(by_id.get(i, ""))]
+        if hit:
+            return hit[:1]
+    return list(ids)
+
+
+def _earlier_reads(kit, lines):
+    """{line id: [what an earlier read said there]}: every finding of the cold reads and the final watch reviews and
+    every mark of earlier relays, put on today's lines (a cold read's lines by their words, a final read's times by the
+    recorded narration's clock), with the director's answer to it. Read before answering anything (the owner,
+    2026-12-10: re-read the context before deciding)."""
+    core = _core()
+    now = {x["id"]: _words_of(x.get("text")) for x in lines}
+    out = {}
+
+    def today(old_text):
+        t = _words_of(old_text)
+        exact = [i for i, v in now.items() if v == t]
+        if exact:
+            return exact[0]
+        a = set(t.split())
+        best = max(now, key=lambda i: len(a & set(now[i].split())) / max(1, len(a | set(now[i].split()))), default=None)
+        return best if best and a and len(a & set(now[best].split())) / max(1, len(a | set(now[best].split()))) >= 0.5 else None
+
+    revs = kit.plans / "reviews"
+    clock, _, measured = _relay_clock(kit, lines, float(read_json(kit.plans / "script.json").get("pace_wpm") or 160))
+    for rp in sorted(revs.glob("*-r*.json")) if revs.is_dir() else []:
+        m = re.fullmatch(r"(script|final)-r(\d+)\.json", rp.name)
+        if not m:
+            continue
+        rec = read_json(rp, {})
+        ans = read_json(revs / f"{m.group(1)}-r{m.group(2)}-answers.json", {}).get("answers") or {}
+        snap = rec.get("subject_snapshot") if isinstance(rec.get("subject_snapshot"), dict) else {}
+        order = list(snap)
+        for f in rec.get("findings") or []:
+            ids = []
+            if m.group(1) == "script":
+                for old in core.expand_lines(core._line_specs(f.get("lines") or ""), order) or []:
+                    i = today(snap.get(old, ""))
+                    if i:
+                        ids.append(i)
+            elif measured:
+                ids += _at_lines(clock, f.get("at"))
+            a = ans.get(f.get("id")) or {}
+            entry = {"read": f"{m.group(1)} r{m.group(2)}", "id": f.get("id"), "severity": f.get("severity"),
+                     "said": str(f.get("problem") or "")[:300], "answer": a.get("action") or "",
+                     "answer_note": str(a.get("note") or "")[:200]}
+            for i in dict.fromkeys(ids):
+                out.setdefault(i, []).append(entry)
+    for _, rname, _k in _relays(kit):
+        res = read_json(_paper_base(kit) / rname / "result.json", {})
+        ans = read_json(_paper_base(kit) / rname / "relay-answers.json", {}).get("answers") or {}
+        for mk in res.get("marks") or []:
+            entry = {"read": f"relay {rname}", "id": mk["id"], "kind": mk["kind"], "said": mk["what"][:300],
+                     "answer": (ans.get(mk["id"]) or {}).get("action") or ""}
+            for i in mk.get("lines") or []:
+                out.setdefault(i, []).append(entry)
+    return out
+
+
+def _at_lines(clock, at):
+    """The lines a final read's mm:ss times fall on, by the film's clock {id: (start_s, span_s)}."""
+    ids = []
+    for a, b in re.findall(r"(\d{1,3}:\d{2})(?:\s*-\s*(\d{1,3}:\d{2}))?", str(at or "")):
+        s0 = int(a.split(":")[0]) * 60 + int(a.split(":")[1])
+        s1 = int(b.split(":")[0]) * 60 + int(b.split(":")[1]) if b else s0
+        ids += [i for i, (st, sp) in clock.items() if st <= s1 and st + sp >= s0]
+    return list(dict.fromkeys(ids))
+
+
+def earlier_for_finding(run, video, kind, rnd, finding):
+    """What other reads said on the lines a new finding names (its own read left out): written beside the finding's
+    answer so the director reads it before answering, and a finding another read also made is not disputed (answer
+    rules 7, the owner, 2026-12-10)."""
+    kit = Kit(run, video)
+    script = read_json(kit.plans / "script.json", {})
+    lines = [x for x in script.get("lines") or [] if isinstance(x, dict) and x.get("id")]
+    if not lines:
+        return []
+    core = _core()
+    if kind == "script":
+        ids = core.expand_lines(core._line_specs(finding.get("lines") or ""), [x["id"] for x in lines]) or []
+    else:
+        clock, _, measured = _relay_clock(kit, lines, float(script.get("pace_wpm") or 160))
+        ids = _at_lines(clock, finding.get("at")) if measured else []
+    hist, own, seen = _earlier_reads(kit, lines), f"{kind} r{rnd}", {}
+    for i in ids:
+        for e in hist.get(i, []):
+            if e.get("read") != own:
+                seen[json.dumps(e, sort_keys=True)] = e
+    return list(seen.values())[:12]
+
+
+def _owner_words(kit):
+    p = kit.run / "owner-words.md"
+    return (str(p), p.read_text(encoding="utf-8").strip()) if p.is_file() else (str(p), "")
+
+
+def paper_relay_collect(kit, name):
+    """The listeners' answers brought into the run: their memories and answers kept, every mark (lost, a reference
+    the memory did not hold, too much at once, a drift, a place they would leave, and from the keeper what stayed
+    unclear or half told, what they would skip and a title not kept) gathered with the line it fell on, how many relays
+    have marked that spot, and what earlier reads said there; relay.md to read, result.json, and relay-answers.json for
+    the director to answer. Gathers; decides nothing."""
+    home = _paper_base(kit) / name
+    key = read_json(home / "key.json")
+    if key.get("kind") != "relay":
+        raise KitError(f"{name} is not a relay")
+    lines = [x for x in read_json(kit.plans / "script.json").get("lines") or [] if isinstance(x, dict) and x.get("id")]
+    by_id = {x["id"]: _spoken(x.get("text")) for x in lines}
+    stops = {s["stop"]: s for s in key["stops"]}
+    missing, marks, chain = [], [], []
+    for p in key["packets"]:
+        k = p["stop"]
+        for src, dst in ((p["answer"], f"answer-stop-{k:02d}.json"), (p["memory"], f"memory-stop-{k:02d}.json")):
+            if Path(src).is_file():
+                (home / dst).write_text(Path(src).read_text(encoding="utf-8"), encoding="utf-8", newline="")
+        if not (home / f"answer-stop-{k:02d}.json").is_file() or not (home / f"memory-stop-{k:02d}.json").is_file():
+            missing.append(f"stop {k}")
+            continue
+        ans, mem = read_json(home / f"answer-stop-{k:02d}.json"), read_json(home / f"memory-stop-{k:02d}.json")
+        ids, n = stops[k]["lines"], 0
+
+        def mark(kind, what, words=""):
+            nonlocal n
+            n += 1
+            marks.append({"id": f"R{k:02d}.{n}", "stop": k, "beat": stops[k]["beat"], "kind": kind,
+                          "lines": _line_of(words, ids, by_id) if words else list(ids), "words": str(words or ""),
+                          "what": str(what or "").strip()})
+        for x in ans.get("lost") or []:
+            mark("lost", f"{x.get('what', '')}: {x.get('why', '')}", x.get("words"))
+        for x in ans.get("relook") or []:
+            if str(x.get("in_memory") or "").strip().lower() in ("no", "wrong"):
+                mark("relook", f"leans on {x.get('leans_on', '')!s}; the memory held: {x.get('what_I_had', '') or 'nothing'} "
+                               f"({x.get('in_memory')})", x.get("words"))
+        for x in ans.get("too_much") or []:
+            mark("too_much", x.get("what"), x.get("words"))
+        for x in ans.get("drift") or []:
+            mark("drift", x.get("why"), x.get("words"))
+        if str(ans.get("stay") or "").strip().lower() == "no":
+            mark("would_leave", ans.get("stay_why"))
+        chain.append({"stop": k, "answer": ans, "memory": mem})
+    keeper_p, kept = Path(key["keeper"]["answer"]), home / "keeper.json"
+    if keeper_p.is_file():
+        kept.write_text(keeper_p.read_text(encoding="utf-8"), encoding="utf-8", newline="")
+    keeper = read_json(kept, {})
+    if not keeper:
+        missing.append("keeper")
+    kmarks = [("unclear", v) for v in keeper.get("unclear") or []] + [("half_told", v) for v in keeper.get("half_told") or []]
+    if not re.match(r"\s*(none|nothing|no)\b", str(keeper.get("would_skip") or "none").lower()):
+        kmarks.append(("would_skip", keeper["would_skip"]))
+    if keeper and str(keeper.get("title_delivered") or "").strip().lower() != "yes":
+        kmarks.append(("title", f"title {keeper.get('title_delivered')}: {keeper.get('title_why', '')}"))
+    for n, (kind, what) in enumerate(kmarks, 1):
+        marks.append({"id": f"K.{n}", "stop": None, "beat": None, "kind": kind, "lines": [], "words": "", "what": str(what)})
+    # how often this spot has been marked: the same beat and a shared line in an earlier relay
+    earlier_relays = [(n_, read_json(_paper_base(kit) / n_ / "result.json", {})) for _, n_, _k in _relays(kit) if n_ != name]
+    for mk in marks:
+        hits = [n_ for n_, res in earlier_relays
+                if any(o.get("beat") == mk["beat"] and set(o.get("lines") or []) & set(mk["lines"])
+                       for o in res.get("marks") or [] if mk["beat"])]
+        mk["strike"] = 1 + len(hits)
+        mk["also_in"] = hits
+    lang = read_json(kit.plans / "script.json").get("language") or "en"
+    wpm = float(read_json(kit.plans / "script.json").get("pace_wpm") or 160)
+    clock, basis, _ = _relay_clock(kit, lines, wpm)
+    signals = _core().comprehension_signals(lines, pace_wpm=wpm, language=lang, starts={i: v[0] for i, v in clock.items()})
+    km = [{"stop": s["stop"], "beat": s["beat"], "key_moment": s["key_moment"]} for s in key["stops"] if s.get("key_moment")]
+    result = {"name": name, "clock": key.get("clock"), "from_stop": key.get("from_stop"), "memory_from": key.get("memory_from"),
+              "not_answered": missing, "marks": marks, "keeper": keeper, "key_moments": km, "signals": signals,
+              "clean": not marks and not missing,
+              "what_this_is": "agents, each given one stretch and only the memory the one before handed on: where a "
+                              "viewer's memory would not carry the film; not an audience, and nobody heard anything"}
+    write_json(home / "result.json", result)
+    # the director's answers: earlier answers kept; the owner's words and what earlier reads said put beside each mark
+    ap = home / "relay-answers.json"
+    old = read_json(ap, {})
+    earlier = _earlier_reads(kit, lines)
+    opath, otext = _owner_words(kit)
+    answers = {}
+    for mk in marks:
+        was = (old.get("answers") or {}).get(mk["id"]) or {}
+        seen = [e for i in mk["lines"] for e in earlier.get(i, []) if not str(e.get("read")).endswith(f" {name}")]
+        answers[mk["id"]] = {"kind": mk["kind"], "stop": mk["stop"], "lines": mk["lines"], "what": mk["what"],
+                             "strike": mk["strike"], **({"to_owner": True} if mk["strike"] >= RELAY_STRIKES else {}),
+                             "earlier": list({json.dumps(e, sort_keys=True): e for e in seen}.values())[:12],
+                             "action": was.get("action", ""), "cause": was.get("cause", ""), "note": was.get("note", ""),
+                             "owner_said": was.get("owner_said", "")}
+    write_json(ap, {
+        "relay": name, "read_first": {"owner_words_file": opath, "owner_words": otext,
+                                      "why": "re-read the owner's own words and what earlier reads said on these lines "
+                                             "before answering a mark (the owner, 2026-12-10)"},
+        "how": "Every mark is a fault of the film, never of the listener. Answer each: action \"revised\" with its cause "
+               "(what made the viewer lose it, in a few words) and a note of what changed (the line, the order, a name "
+               "planted again, fewer things at once, a picture or drawing that carries it, a held silence, a cut); or "
+               "\"owner_decision\" with owner_said, the owner's own words that settle it, only when the owner has decided "
+               f"(a spot marked in {RELAY_STRIKES} relays goes to the owner with its options). There is no disputing a "
+               "mark and no keeping it: a listener's memory is the evidence. Then run the relay again (it starts at the "
+               "first changed stop) until it comes back with no marks. key_moments: for each, whether the keeper's "
+               "retelling carries it (\"yes\", or \"no\" with what you revised for it).",
+        "answers": answers,
+        "key_moments": {m["beat"]: {"planned": m["key_moment"],
+                                    "in_retelling": ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("in_retelling", ""),
+                                    "note": ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("note", "")}
+                        for m in km}})
+    # relay.md: the whole first, then the marks, then the chain of memories stop by stop
+    md = [f"# The listening relay `{name}`", "",
+          "Agents, each given one stretch and only the memory the listener before handed on: where a viewer's memory "
+          "would not carry the film. Evidence for the director, never an audience.", "",
+          f"Clock: {key.get('clock')}. Heard from stop {key.get('from_stop')}"
+          + (f" (the memory before it is relay {key['memory_from']}'s)." if key.get("memory_from") else "."), ""]
+    if missing:
+        md += [f"**Not answered:** {', '.join(missing)}", ""]
+    md += ["## The whole, from memory (the keeper)", ""]
+    for f in ("retelling", "its_question", "its_answer", "unclear", "half_told", "best_moment", "would_skip",
+              "title_delivered", "title_why", "kept_you"):
+        if keeper.get(f) not in (None, "", []):
+            v = keeper[f]
+            md.append(f"- **{f}:** " + ("; ".join(map(str, v)) if isinstance(v, list) else str(v)))
+    md += ["", "## Key moments the plan holds: is each in the retelling?", ""]
+    md += [f"- stop {m['stop']} · {m['beat']}: {m['key_moment']}" for m in km] or ["- none planned"]
+    md += ["", f"## Marks to answer ({len(marks)})", ""]
+    for mk in marks:
+        where = f"stop {mk['stop']} · {mk['beat']} · {mk['lines'][0]}" + (f"-{mk['lines'][-1]}" if len(mk['lines']) > 1 else "") \
+            if mk["stop"] else "the whole"
+        md.append(f"- **{mk['id']}** · {where} · {mk['kind']}: {mk['what']}"
+                  + (f" (\"{mk['words']}\")" if mk["words"] else "")
+                  + (f"  **strike {mk['strike']}**, also marked in {', '.join(mk['also_in'])}" if mk["strike"] > 1 else ""))
+    if not marks:
+        md.append("- none")
+    md += ["", "## Stop by stop: what each listener had, and what they handed on", ""]
+    for c in chain:
+        s, a, mem = stops[c["stop"]], c["answer"], c["memory"]
+        md += [f"### Stop {s['stop']} · {_mmss(s['start_s'])} · {s['beat']} · {s['lines'][0]}-{s['lines'][-1]} · "
+               f"{s['seconds']:.0f} s, {s['words']} words", ""]
+        for f in ("wondering", "got", "stay", "stay_why"):
+            if a.get(f):
+                md.append(f"- *{f}:* {a[f]}")
+        for x in a.get("relook") or []:
+            md.append(f"- *relook* \"{x.get('words', '')}\" leans on {x.get('leans_on', '')}: {x.get('in_memory', '')}"
+                      + (f" (had: {x.get('what_I_had')})" if x.get("what_I_had") else ""))
+        th = a.get("threads") or {}
+        for f in ("opened", "answered"):
+            if th.get(f):
+                md.append(f"- *threads {f}:* " + "; ".join(map(str, th[f])))
+        md.append(f"- *handed on:* {mem.get('story_so_far', '')}")
+        for f in ("question_I_carry", "open_threads", "let_go"):
+            if mem.get(f):
+                v = mem[f]
+                md.append(f"  - *{f}:* " + ("; ".join(map(str, v)) if isinstance(v, list) else str(v)))
+        md.append("")
+    if signals:
+        md += ["## Beside it: comprehension signals on the same clock (facts, never a verdict)", ""] + [f"- {x}" for x in signals]
+    (home / "relay.md").write_text("\n".join(md).rstrip() + "\n", encoding="utf-8", newline="")
+    return {"ok": True, "relay": str(home / "relay.md"), "answers": str(ap), "marks": len(marks), "clean": result["clean"],
+            "not_answered": missing, "to_owner": [m["id"] for m in marks if m["strike"] >= RELAY_STRIKES],
+            "note": "Read the owner's words and relay.md first, the whole before the stops. Every mark is the film's to "
+                    "mend at its cause, better before shorter; answer them in relay-answers.json, change the script, "
+                    "pictures or silences, then run the relay again from the first changed stop until it is clean."}
+
+
+def relay_state(run, video=1):
+    """Whether the script as it stands has been heard clean: the latest relay heard every stop as it is now (its own
+    stops, and the ones before it as the relay it took its memory from heard them), was collected, and each of its
+    marks was put to the owner and settled by them (a revision changes a stop, which a new relay then hears).
+    {clean, latest, why}."""
+    kit = Kit(run, video)
+    allr = _relays(kit, collected_only=False)
+    if not allr:
+        return {"clean": False, "latest": None, "why": ["no listening relay has heard this script (06, the listening relay)"]}
+    _, name, key = allr[-1]
+    home = _paper_base(kit) / name
+    rows, _, _ = _relay_stops(kit)
+    why = []
+    changed = [r["stop"] for r in rows if (key.get("stop_sha") or {}).get(str(r["stop"])) != r["sha"]]
+    if changed:
+        why.append(f"stops {', '.join(map(str, changed))} changed since relay {name} heard them: run it again "
+                   f"(it starts at stop {changed[0]})")
+    res = read_json(home / "result.json", {})
+    if not res:
+        why.append(f"relay {name} is not collected yet (paper-cut --name {name} --collect)")
+    else:
+        if res.get("not_answered"):
+            why.append(f"relay {name} is missing answers from: {', '.join(res['not_answered'])}")
+        ans = read_json(home / "relay-answers.json", {})
+        for mk in res.get("marks") or []:
+            a = (ans.get("answers") or {}).get(mk["id"]) or {}
+            if a.get("action") == "owner_decision" and len(str(a.get("owner_said") or "").split()) >= 3:
+                continue
+            why.append(f"{mk['id']} ({mk['kind']}, stop {mk['stop'] or 'the whole'}) is not heard clean yet: "
+                       + ("revised, so the relay hears it again" if a.get("action") == "revised" else "answer it"))
+        for b, v in (ans.get("key_moments") or {}).items():
+            if str((v or {}).get("in_retelling") or "").strip().lower() != "yes":
+                why.append(f"key moment {b}: not yet in the keeper's retelling")
+    return {"clean": not why, "latest": name, "why": why}
+
+
 # ------------------------------------------------------------------------------------------------ the films ledger
 LEDGER = STUDIO / "data" / "films-ledger.json"
 LEDGER_YOURS = ("subject", "opening.kind", "ending.kind", "structure", "devices", "weakest_stretch.what")
@@ -3123,13 +3687,16 @@ def write_script(run, video=1, beats=(), cue_scope=None, claim_lines=None, targe
     beats = [(beat id, [a line, or (a line, hold(...) or any other fields of that line), ...]), ...] in order. Lines
     are numbered here. cue_scope = {the whole text of a line: what its delivery cue covers}. claim_lines = {claim id:
     [a few words of each line that says it]}: every claim's line_refs in claims.json are written from it (a fragment
-    may be in several lines; one that is in none is an error, and a claim it does not name gets no lines).
+    may be in several lines; a claim it does not name gets no lines). These ties are the research's own notes, never
+    a check (the owner, 2026-12-10: the niche's creative profile decides how a film tells what it knows): an unknown
+    claim or words in no line are only reported back in `claims_untied`.
 
     Also written, in the workbench: sizes.json (each beat's lines, words, held seconds and its place in the film, laid
     out to end on the locked length when there is one) and lines.json (id: text). Once the narration is recorded, a
     script that differs from the one on file is refused unless recorded_ok is given: a changed line is recorded again.
-    Returns {lines, words, holds_s, sizes, changed, forecast_s}."""
+    Returns {lines, words, holds_s, sizes, changed, forecast_s} and, when claim ties did not land, claims_untied."""
     kit, core = Kit(run, video), _core()
+    lost = []
     lock = read_json(kit.plans / "length-lock.json", {})
     target_s = lock.get("target_length_s") if target_s is None else target_s
     overall_wpm = overall_wpm or (lock.get("pace_profile") or {}).get("overall_wpm") or lock.get("pace_wpm")
@@ -3175,9 +3742,7 @@ def write_script(run, video=1, beats=(), cue_scope=None, claim_lines=None, targe
         cdoc = read_json(cp)
         claims = cdoc if isinstance(cdoc, list) else cdoc["claims"]
         unknown = sorted(set(claim_lines) - {c["id"] for c in claims})
-        if unknown:
-            raise KitError("claim_lines names claims the research does not hold: " + ", ".join(unknown))
-        lost = []
+        lost = [f"{k}: not in claims.json" for k in unknown]
         for c in claims:
             refs = []
             for frag in claim_lines.get(c["id"], []):
@@ -3186,8 +3751,6 @@ def write_script(run, video=1, beats=(), cue_scope=None, claim_lines=None, targe
                 if not hit:
                     lost.append(f'{c["id"]}: "{frag}"')
             c["line_refs"] = sorted(set(refs))
-        if lost:
-            raise KitError("these words are in no line any more (the claim's line was reworded or cut): " + "; ".join(lost))
     sp = kit.plans / "script.json"
     old = read_json(sp, {})
     changed = old.get("lines") != lines
@@ -3204,7 +3767,7 @@ def write_script(run, video=1, beats=(), cue_scope=None, claim_lines=None, targe
     write_json(wb / "sizes.json", sizes)
     write_json(wb / "lines.json", {x["id"]: x["text"] for x in lines})
     return {"lines": len(lines), "words": words, "holds_s": round(holds, 2), "sizes": sizes, "changed": changed,
-            "forecast_s": round(words / float(overall_wpm) * 60 + holds, 1)}
+            "forecast_s": round(words / float(overall_wpm) * 60 + holds, 1), **({"claims_untied": lost} if lost else {})}
 
 
 def write_scene_plan(run, video=1, beats=None, blueprint=None, target_s=None):
@@ -3262,12 +3825,12 @@ def write_notes(run, video=1, text="", parts=None, name="editorial-review.md"):
 
 
 def fill_wording(run, video=1, answers=()):
-    """The director's answers for the key lines that rest on a claim the research could not fully confirm
-    (claim-wording.json; plan-check lists the lines and writes their entries).
+    """Older runs only: the director's answers in claim-wording.json, a file no check asks for since the owner's
+    decision of 2026-12-10 (the niche's creative profile decides how sure a line sounds; nothing is hedged by rule).
 
-    answers = [(a few words of the line, {"how": "plain" | "hedged", "words": the hedge as the line says it,
-    "in_line": ..., "why": ...})]. An entry whose line is no longer the script's is dropped; a hedged answer's words
-    must be in its line. Returns {answered, dropped, left}: left are the entries no answer was given for."""
+    answers = [(a few words of the line, {"how": ..., "words": ..., "in_line": ..., "why": ...})]. An entry whose line
+    is no longer the script's is dropped. Returns {answered, dropped, left}: left are the entries no answer was given
+    for."""
     kit = Kit(run, video)
     p = kit.plans / "claim-wording.json"
     doc = read_json(p)
@@ -3283,8 +3846,6 @@ def fill_wording(run, video=1, answers=()):
             continue
         for f in ("how", "words", "in_line", "why"):
             a[f] = hit[0].get(f, "")
-        if a["how"] == "hedged" and a["words"] not in a["text"]:
-            raise KitError(f'{k} is answered as hedged with "{a["words"]}", and the line does not say that')
     _write_text_as_it_was(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     return {"answered": len(doc["answers"]) - len(left), "dropped": dropped, "left": left}
 
@@ -3563,7 +4124,7 @@ class ShotPlan:
 
 
 WORKBENCH_FILES = {"build_script.py": "script", "build_plan.py": "script", "write_notes.py": "script",
-                   "fill_wording.py": "script", "answer_read.py": "script", "build_shots.py": "shots",
+                   "answer_read.py": "script", "build_shots.py": "shots",
                    "build_picture.py": "picture", "build_sound.py": "sound"}
 
 
@@ -3666,6 +4227,12 @@ def main(argv=None):
     p.add_argument("--name", default="draft", help="this reading's folder under RUN/workbench/paper-cut/video-NN/")
     p.add_argument("--out", help="another folder for the readers' packets than a new one outside the run")
     p.add_argument("--collect", action="store_true", help="bring the readers' traces back into the run, side by side")
+    p.add_argument("--relay", action="store_true",
+                   help="the listening relay (manual 06): one fresh listener per stop, each handed only the memory the "
+                        "one before wrote, and a keeper who retells the whole from the last memory")
+    p.add_argument("--from-stop", type=int, help="with --relay: the first stop heard (default: the first stop that "
+                                                 "changed since the latest collected relay)")
+    p.add_argument("--relay-state", action="store_true", help="whether the script as it stands has been heard clean")
     p = runp("ledger", "this film's row for the films ledger, drafted from its run for its director to finish; "
                        "--add ROW.json puts the finished row in")
     p.add_argument("--add", help="the finished row (a JSON file)")
@@ -3843,6 +4410,12 @@ def main(argv=None):
             at = [float(v) for v in a.words_at.split(",")] if a.words_at else None
             return emit(thumbnail(kit, a.image, a.words, a.name, words_at=at, words_size=a.words_size))
         if a.cmd == "paper-cut":
+            if a.relay_state:
+                return emit(relay_state(kit.run, kit.video))
+            if a.collect and read_json(_paper_base(kit) / a.name / "key.json", {}).get("kind") == "relay":
+                return emit(paper_relay_collect(kit, a.name))
+            if a.relay:
+                return emit(paper_relay(kit, a.name, a.from_stop, out_dir=a.out))
             return emit(paper_cut_collect(kit, a.name) if a.collect else paper_cut(kit, a.stances, a.name, a.out))
         if a.cmd == "ledger":
             if a.add:

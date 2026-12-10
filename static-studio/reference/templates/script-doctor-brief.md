@@ -23,12 +23,12 @@ you can; the place where a concrete case should come before its rule.)
   `narration_direction`, what the voice does against the film's usual in `pace_relative`, `level_relative` and
   `energy_relative`, and `delivery_plan`, what is meant to get it there).
 - The story bank: `{{STORY_BANK}}` (every find, among them the ones this draft did not use).
-- The claims and how sure each is: `{{CLAIMS}}`.
+- What the research found: `{{CLAIMS}}`.
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
 - The treatment it is written in: `{{TREATMENT}}` (the narrator, the writing voice, the course of feeling).
 - How the best videos of this niche write: `{{PROFILE}}`, only its first section, its technique catalogue at the
-  categories your lens needs (`humour`, `explanation`, `emotion`, `ending` and the like), "The bar to beat" and
-  "Keep in mind". Evidence of what this audience enjoys, never lines to borrow.
+  categories your lens needs (`humour`, `explanation`, `emotion`, `ending` and the like), "How this niche tells what
+  it knows", "The bar to beat" and "Keep in mind". Evidence of what this audience enjoys, never lines to borrow.
 
 ## What you return
 
@@ -36,8 +36,7 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
 
 ```json
 {"lines": [{"id": "L014", "now": "the line as it stands", "better": "your line",
-            "what_it_adds": "a few words: a sharper verb, the stranger true detail, a callback to L003, a breath, a laugh, an anchor",
-            "claims": ["C12"]}],
+            "what_it_adds": "a few words: a sharper verb, the stranger true detail, a callback to L003, a breath, a laugh, an anchor"}],
  "unused_gold": [{"find": "the story bank id", "where": "after L031", "line": "how it could be said", "why": "..."}],
  "moments": [{"at": "L044-L049", "now": "told as a statement", "staged": "how it could happen to the viewer instead: the lines, in order"}],
  "new_things": [{"what": "a name, a term or a number the listener meets", "first_at": "L012", "returns_at": ["L030"],
@@ -53,7 +52,8 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
 
 ## Rules
 
-- Every fact you add is in the claims (give its id) and keeps its certainty: a disputed thing stays said as disputed.
+- Tell what you add the way this niche tells what it knows (the profile's "How this niche tells what it knows"; the
+  owner, 2026-12-10).
 - Keep the narrator's voice. Write for the mouth: say each line in your head for its breath, for the word that takes
   the weight, for anything that trips the tongue or sounds like its opposite.
 - Read each beat's delivery plan against its lines (`delivery`). The voice is synthetic and takes its performance from

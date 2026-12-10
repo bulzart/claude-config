@@ -28,9 +28,9 @@ This is a starting point, not a cage: if the material shows you a better way in 
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
 - What this niche's audience has really chosen, passed over and never been offered (the niche's appetite notes):
   `{{APPETITE}}`. It is about the niche, where the chosen candidate's `appetite` is about this subject.
-- The claims and how sure each is: `{{CLAIMS}}`. A claim marked disputed or legend is told as one.
+- What the research found: `{{CLAIMS}}`.
 - How the best videos of this niche work: `{{PROFILE}}` (evidence, not a formula). Read its first section, "The shape of
-  a video here", "The bar to beat" and "Keep in mind"; open the technique catalogue at the categories your way of
+  a video here", "How this niche tells what it knows", "The bar to beat" and "Keep in mind"; open the technique catalogue at the categories your way of
   telling leans on, and a card only at a place the profile points to.
 
 ## The form (fixed by the production, not by you)
@@ -44,7 +44,8 @@ counted up); an accurate drawn model of a real product or object that is then ta
 they move when the words need them to, and they can carry a whole passage with no generated picture under them. A shot that moves is a few seconds long (up to about ten),
 generated from one of the film's own stills: weather and atmosphere, a process unfolding, a mechanism working, hands at
 a task, a figure walking, a scene changing from one picture to another. It is invented motion, so it is never evidence
-of how a real event looked, and it shows a real, named person only doing what the record holds; what the film itself
+of how a real event looked, and it never shows a living person doing something damaging that was not reported (a
+historical figure is free); what the film itself
 tells the viewer in exact text, numbers and precise mechanics belongs in a drawing. Anything real that has to look
 right (a real person, a real brand's product, a logo, a building, a place, a map, a document, an interface, a
 historical object) is looked at first and then shown the way that gets it right: painted by its real name from the
@@ -76,11 +77,12 @@ fascinating and clear for this viewer, and nothing because a format expects it. 
 talking to someone, never a researcher presenting findings: the research stays underneath, and the words carry no
 citations, caveats or jargon the viewer does not need.
 
-**The research is what you stand on, not what you read out.** Only a checkable claim needs the record behind it.
-Explaining it, and everything of your own (a joke, an analogy, a thought experiment, a question, a tip, a callback, a
-connection the viewer will enjoy, a scene plainly imagined), is yours to write: true to the record, never dressed up
-as it. No invented events, quotations, findings or outcomes. These are things to reach for when a moment asks for
-one, never ingredients to include, and sometimes less is better. Begin from how this niche's best creators sound and
+**The research is what you stand on, not what you read out.** Explaining it, and everything of your own (a joke, an
+analogy, a thought experiment, a question, a tip, a callback, a connection the viewer will enjoy, a scene plainly
+imagined), is yours to write. These are things to reach for when a moment asks for one, never ingredients to include,
+and sometimes less is better. How surely the film tells what it knows, whether it names a source, and whether a
+legend or a popular account is told as the story, is this niche's way: the profile's "How this niche tells what it
+knows" (the owner, 2026-12-10). Begin from how this niche's best creators sound and
 move (the profile above): a slow cinematic opening, a theatrical read, long dramatic pauses or documentary exposition
 is a choice you make for a reason this subject gives, never where you start.
 
@@ -151,7 +153,7 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
 
 Would a tired person on a phone, who does not care about this subject, still be here at the two-thirds mark, and
 would they miss any minute you planned? It starts where this viewer's interest starts; every movement gives
-something, and not always the same kind of thing; it ends on what this material ends on. Nothing is invented: every
-fact is in the claims, and the fascination comes from the material, never from a trick.
+something, and not always the same kind of thing; it ends on what this material ends on. The fascination comes from
+the material, never from a trick.
 
 Your final message: the path of the file you saved and two lines on the idea. Do not write the script.
