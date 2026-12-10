@@ -1026,6 +1026,9 @@ class TheShelf(KitCase):
             dk.look_trials(self.kit, trials, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
 
 
+PROFILE = '# N1 creative profile: Cold\n\nMembers: V001, V002, V003. Measured minutes: V001 9.6, V002 13.7,\nV003 29.8.\n\n## 1. What this niche gives its viewer\n\nThe viewer comes to feel the cold from the inside (V001 00:29). [I] One number carries it.\n\n## 7. Pacing and breathing room\n\n| ref | min | wpm | cuts/min |\n|---|---|---|---|\n| V001 | 9.6 | 164 | 19.06 |\n| V002 | 13.7 | 208 | 9.79 |\n\n## 13. The bar to beat\n\n- **V001** best: 00:00-00:48, the dial.\n- Where these videos lose the viewer, and what a better video does there:\n  - The generalities and lists: V001 06:30-07:00, V002 08:44-09:51. [I] A better video names one person.\n  - Recaps that repeat the opening answer before the end (V001 08:22). [I] Drop them.\n\n## 14. Accuracy traps\n\n- none\n'
+
+
 def paper_fixture(case):
     """The draft the paper cut and the listening relay are tried on."""
     self = case
@@ -1039,6 +1042,19 @@ def paper_fixture(case):
         {'id': 'B02', 'line_start': 'L002', 'line_end': 'L002', 'visual_intent': 'A hand on a dial.'}]})
     put(self.run / '40-plans/video-01/direction.json', {'subject': {'selection': {'promise': {
         'working_title': 'The street that reads the cold', 'thumbnail_idea': 'a dial under frost'}}}})
+    # what the relay judges against (the owner, 2026-12-10): the niche's profile, the film's blueprint and length
+    put(self.run / 'state.json', {'selected_niche_id': 'N1'})
+    (self.run / '20-analysis/creative-profiles').mkdir(parents=True, exist_ok=True)
+    (self.run / '20-analysis/creative-profiles/n1-cold.md').write_text(PROFILE, encoding='utf-8')
+    put(self.run / '40-plans/video-01/blueprint.json', {
+        'audience_promise': 'the coldest street, measured', 'audience_knows': 'that winters are cold',
+        'central_question': 'How cold can a street get?', 'ending_payoff': 'the dial read nineteen below',
+        'human_lens': 'the man who reads the dial'})
+    put(self.run / '40-plans/video-01/length-lock.json', {'target_length_s': 600, 'expected_range_s': [500, 700]})
+    beats = json.loads((self.run / '40-plans/video-01/beat-map.json').read_text(encoding='utf-8'))
+    beats['beats'][0].update(narrative_job='Show the cold by one number', experience='a shiver',
+                             significance={'matters_because': 'it is the cold the film is about'})
+    put(self.run / '40-plans/video-01/beat-map.json', beats)
 
 
 class ThePaperCut(KitCase):
@@ -1108,10 +1124,10 @@ class ThePaperCut(KitCase):
         # the checked beat map counts its lines from 1 (static_core); the paper cut reads that form and line ids alike
         by_id = dk.paper_cut(self.kit)
         text_by_id = Path(by_id['paper_cut']).read_text(encoding='utf-8')
-        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [
-            {'id': 'B01', 'line_start': 1, 'line_end': 1, 'visual_intent': 'A frozen street at dawn.',
-             'sound_direction': 'wind, no music', 'key_moment': 'the number', 'viewer_question': 'how cold is it?'},
-            {'id': 'B02', 'line_start': 2, 'line_end': 2, 'visual_intent': 'A hand on a dial.'}]})
+        beats = json.loads((self.run / '40-plans/video-01/beat-map.json').read_text(encoding='utf-8'))
+        for n, b in enumerate(beats['beats'], 1):                       # the same beats, lines named by position
+            b.update(line_start=n, line_end=n)
+        put(self.run / '40-plans/video-01/beat-map.json', beats)
         by_place = dk.paper_cut(self.kit)
         self.assertEqual(Path(by_place['paper_cut']).read_text(encoding='utf-8'), text_by_id)
         self.assertEqual((by_place['stops'], by_place['about_s']), (by_id['stops'], by_id['about_s']))
@@ -1128,6 +1144,65 @@ class TheListeningRelay(KitCase):
     def setUp(self):
         super().setUp()
         paper_fixture(self)
+
+    def test_the_screen_is_told_as_a_viewer_sees_it(self):
+        self.assertEqual(dk._as_seen("the broken cross-section of B11; on 'too few' three dots"),
+                         "the broken cross-section from before")
+        self.assertEqual(dk._as_seen("the reference drawing R05-city-plan (the city plan, placed with the image element)"),
+                         "the drawing (the city plan)")
+
+    def test_every_reader_knows_what_it_judges_against_and_what_is_only_curiosity(self):
+        doc = dk.paper_relay(self.kit, 'relay-1', out_dir=Path(self.tmp) / 'r1')
+        one = Path(doc['listeners'][0]).read_text(encoding='utf-8')
+        for want in ('They run 9.6 to 29.8 minutes, most about 13.7', 'about 164 to 208 words a minute',
+                     'feel the cold from the inside', 'the generalities and lists; recaps that repeat',
+                     'planned at about 10, 8 to 12', 'information, not a limit', 'the coldest street, measured',
+                     'that winters are cold', str(Path(self.tmp) / 'r1' / 'stop-01' / 'aim.md')):
+            self.assertIn(want, one)
+        for gone in ('V001', '00:29', '[I]', 'How cold can a street get', 'Show the cold by one number',
+                     'it is the cold the film is about', 'nineteen below', '{{'):
+            self.assertNotIn(gone, one)                                  # before hearing: no plan, no ids
+        aim1 = (Path(self.tmp) / 'r1' / 'stop-01' / 'aim.md').read_text(encoding='utf-8')
+        for want in ('Its job: Show the cold by one number.', '"how cold is it?"', 'What it means you to feel: a shiver.',
+                     'The moment it builds to: the number, which matters because it is the cold the film is about.'):
+            self.assertIn(want, aim1)
+        self.assertIn('no job of its own', (Path(self.tmp) / 'r1' / 'stop-02' / 'aim.md').read_text(encoding='utf-8'))
+        keeper = Path(doc['keeper']).read_text(encoding='utf-8')
+        self.assertIn(str(Path(self.tmp) / 'r1' / 'keeper' / 'aim.md'), keeper)
+        self.assertNotIn('How cold can a street get', keeper)
+        whole = (Path(self.tmp) / 'r1' / 'keeper' / 'aim.md').read_text(encoding='utf-8')
+        for want in ('1. **The question it asks:** How cold can a street get?', '2. **Where it means to end:** the dial',
+                     '3. **The people it follows:** the man', '4. **A moment to carry out (stretch 1):** the number: it is'):
+            self.assertIn(want, whole)
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
+        self.assertEqual((key['length']['target_s'], key['length']['range_s']), (600, [500, 700]))
+        self.answer(key, 1, {'snag': [{'words': 'The ground', 'what': 'minus four what, for a second'}],
+                             'curious_about': ['which street'], 'stay': 'yes',
+                             'aim_check': {'did_its_job': 'partly', 'why': 'the number went by too fast',
+                                           'needs': ['the number held a moment']}}, {'story_so_far': 'a cold street'})
+        self.answer(key, 2, {'stay': 'yes', 'aim_check': {'did_its_job': 'yes'}}, {'story_so_far': 'a dial'})
+        put(Path(key['keeper']['answer']), {
+            'retelling': 'a cold street and a dial', 'title_delivered': 'yes', 'curious_about': ['who built the dial'],
+            'would_skip': 'the dial part', 'would_skip_needed': 'no',
+            'aim_check': [{'item': 1, 'carried': 'yes'}, {'item': 2, 'carried': 'yes'},
+                          {'item': '3', 'carried': 'partly', 'had': 'a man, no more'},
+                          {'item': 4, 'carried': 'yes', 'had': 'minus four'}]})
+        got = dk.paper_relay_collect(self.kit, 'relay-1')
+        res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([(m['id'], m['kind']) for m in res['marks']], [('R01.1', 'aim_missed'), ('K.1', 'aim_missed')])
+        self.assertIn('it needed: the number held a moment', res['marks'][0]['what'])
+        self.assertIn('The people it follows: carried partly; the memory had: a man, no more', res['marks'][1]['what'])
+        self.assertEqual((res['snags'], res['curious'], got['clean']), (1, 2, False))   # shown, never marked
+        ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
+        self.assertEqual(ans['key_moments']['B01'], {'planned': 'the number', 'in_retelling': 'yes',
+                                                     'note': "the keeper's memory had: minus four"})
+        md = Path(got['relay']).read_text(encoding='utf-8')
+        for want in ('Length: about', 'the aim was 10:00 (08:20 to 11:40). Information, not a limit',
+                     '2 marks; 1 snags and 2 things', '**would_skip_needed:** no', '**aim 3** The people it follows: partly',
+                     '*its job:* partly: the number went by too fast', '*snag* "The ground"', '*curious about:* which street'):
+            self.assertIn(want, md)
+        home = self.run / 'workbench/paper-cut/video-01/relay-1'
+        self.assertIn('Its job: Show the cold by one number', (home / 'aim.md').read_text(encoding='utf-8'))
 
     def answer(self, key, stop, ans, mem):
         p = next(x for x in key['packets'] if x['stop'] == stop)
@@ -1164,6 +1239,7 @@ class TheListeningRelay(KitCase):
                              'stay': 'yes'}, {'story_so_far': 'a cold street', 'question_I_carry': 'how cold?'})
         self.answer(key, 2, {'stay': 'no', 'stay_why': 'a list of numbers'}, {'story_so_far': 'a dial read a number'})
         put(Path(key['keeper']['answer']), {'retelling': 'a street and a dial', 'unclear': ['who reads the dial'],
+                                            'curious_about': ['what the street is called'],   # curiosity: no mark
                                             'would_skip': 'none', 'title_delivered': 'partly', 'title_why': 'no reading'})
         got = dk.paper_relay_collect(self.kit, 'relay-1')
         res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/result.json').read_text(encoding='utf-8'))
@@ -1174,6 +1250,7 @@ class TheListeningRelay(KitCase):
         md = Path(got['relay']).read_text(encoding='utf-8')
         self.assertLess(md.index('The whole, from memory'), md.index('Stop by stop'))
         self.assertIn('the dial: no (the line told it again)', md)        # shown, not marked
+        self.assertIn('**curious_about:** what the street is called', md)  # shown, not marked
         self.assertIn('stop 1 · B01: the number', md)                     # the key moments beside the retelling
         ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
         self.assertIn('make the script easy to follow', ans['read_first']['owner_words'])

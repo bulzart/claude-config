@@ -2980,6 +2980,8 @@ def _as_seen(text, cap=150):
     t = re.sub(r"\s*\(#[0-9A-Fa-f]{6}\)", "", str(text or "")).strip()
     # a drawing named by its file ("the reference drawing R05-city-plan (the city plan, placed with ...)") is what it shows
     t = re.sub(r"the reference drawing [A-Z]\d+-[\w-]+\s*\(([^,)]+)[^)]*\)", r"the drawing (\1)", t)
+    # a beat named by its id ("the cross-section of B01") is one the viewer has already seen
+    t = re.sub(r"\s+(?:of|from) B\d{2}\b", " from before", t)
     head, sep, rest = t.partition(":")
     if sep and len(head) < 160 and re.match(r"(seen|a view|view|close|wide|from|looking|high|low)\b", head.strip().lower()):
         t = rest.strip()
@@ -3071,6 +3073,138 @@ def _relay_brief(part):
     return (listener if part == "listener" else keeper).strip() + "\n"
 
 
+def _no_refs(text):
+    """A profile's prose as a reader takes it: without the reference ids, their times, and the [O]/[I] marks."""
+    t = re.sub(r"\s*\([^()]*\bV\d{3}\b[^()]*\)", "", str(text or ""))
+    t = re.sub(r"\[(?:O|I)\]\s*", "", t)
+    t = re.sub(r"\bV\d{3}(?:\s+\d{1,2}:\d{2}(?:-\d{1,2}:\d{2})?)?(?:,\s*)?", "", t)
+    return re.sub(r"\s+([,.;:])", r"\1", re.sub(r"\s+", " ", t)).strip()
+
+
+def _profile_section(text, number):
+    m = re.search(rf"^##\s+{re.escape(str(number))}\.\s[^\n]*\n(.*?)(?=^##\s|\Z)", str(text or ""), flags=re.M | re.S)
+    return m.group(1).strip() if m else ""
+
+
+def _relay_aim(kit, rows, total, title):
+    """What the relay judges against (the owner, 2026-12-10: "the relay should have context about our niche length,
+    range, preferences, audience and content and know what to ask for and what we're aiming for"), gathered from files
+    every run already has; nothing is written for it and a missing source leaves its part out.
+    kind: what a viewer knows before pressing play (this kind of video, from the niche's creative profile: its length,
+    pace, what it gives its viewer, where it loses them; this video's promise and length), for every reader's first
+    step. stops: each stretch's job from the beat map, read by its listener only after hearing it. whole: the film's
+    question, ending, people and key moments, numbered, read by the keeper only after its retelling."""
+    import statistics
+    nid = str(read_json(kit.run / "state.json", {}).get("selected_niche_id") or "").strip().lower()
+    hits = sorted((kit.run / "20-analysis" / "creative-profiles").glob(f"{nid}-*.md")) if nid else []
+    prof = hits[0].read_text(encoding="utf-8") if hits else ""
+    m = re.search(r"Measured minutes:(.*?)(?:\n\s*\n|\n#|\Z)", prof, flags=re.S)
+    mins = [float(x) for x in re.findall(r"V\d{3}\s+(\d+(?:\.\d+)?)", m.group(1))] if m else []
+    table = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in _profile_section(prof, 7).splitlines()
+             if ln.strip().startswith("|")]
+    head = [c.lower() for c in table[0]] if table else []
+    wpm = ([float(r_[head.index("wpm")]) for r_ in table[1:] if len(r_) > head.index("wpm")
+            and re.fullmatch(r"\d+(?:\.\d+)?", r_[head.index("wpm")])] if "wpm" in head else [])
+    loses, on = [], False
+    for ln in _profile_section(prof, 13).splitlines():
+        if re.search(r"lose the viewer", ln, flags=re.I):
+            on = True
+            continue
+        if on:
+            b = re.match(r"\s{2,}-\s+(.*)", ln)
+            if b:
+                what = _no_refs(re.split(r"\[(?:I|O)\]", b.group(1))[0]).split(":")[0].strip().rstrip(".")
+                if what:
+                    loses.append(what[0].lower() + what[1:])
+            elif re.match(r"-\s", ln):
+                break
+    gives = " ".join(s for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s*\([^()]*\bV\d{3}\b[^()]*\)", "",
+                                                                  _profile_section(prof, 1)))
+                     if s and not re.search(r"\bV\d{3}\b|^Members run", s))
+    gives = _no_refs(gives)
+    bp = read_json(kit.plans / "blueprint.json", {})
+    lock = read_json(kit.plans / "length-lock.json", {})
+    target, rng = lock.get("target_length_s"), lock.get("expected_range_s") or []
+
+    def mn(s):
+        return str(int(round(float(s) / 60)))
+
+    def num(x):
+        return f"{x:g}"
+    kind = ["## What you know before pressing play", ""]
+    facts = []
+    if mins:
+        facts.append(f"They run {num(min(mins))} to {num(max(mins))} minutes, most about "
+                     f"{num(statistics.median(mins))}")
+    if wpm:
+        facts.append(f"their narrators speak at about {int(min(wpm))} to {int(max(wpm))} words a minute")
+    lead = "**Videos of this kind.** " + ("; ".join(facts) + ". " if facts else "") + gives
+    if loses:
+        lead += " Where videos of this kind usually lose their viewer: " + "; ".join(loses) + "."
+    if facts or gives or loses:
+        kind += [lead.strip(), ""]
+    this = f"**This video.** \"{title}\", about {mn(total)} minutes long"
+    if target:
+        this += f" (planned at about {mn(target)}" + (f", {mn(rng[0])} to {mn(rng[1])}" if len(rng) == 2 else "") + ")"
+    this += (". Its length is information, not a limit: a video this long tells what it sets out to tell, not "
+             "everything there is.")
+    if bp.get("audience_promise"):
+        this += f" What it promises: {str(bp['audience_promise']).strip().rstrip('.')}."
+    if bp.get("audience_knows"):
+        knows = re.sub(r"^(?:the viewer |they |it )?knows\s+", "", str(bp["audience_knows"]).strip(), flags=re.I)
+        this += f" What its viewers usually know already: {knows.rstrip('.')}."
+    kind += [this, "",
+             "**What you are judging.** Whether this video does what it sets out to do for this viewer, at its length: "
+             "whether you can follow it by ear, whether it holds you, whether each stretch gives what it set up. Not "
+             "whether it tells everything: what you would only like to know more about is curiosity, and you write it "
+             "down as curiosity, never as a fault.", ""]
+    beats = {str(b.get("id")): b for b in read_json(kit.plans / "beat-map.json", {}).get("beats") or [] if isinstance(b, dict)}
+
+    def why(b):
+        sig = b.get("significance") if isinstance(b.get("significance"), dict) else {}
+        return str(sig.get("matters_because") or "").strip().rstrip(".")
+    stops, items, whole = {}, [], ["## What this video set out to do", "",
+                                   "The video's own aim, item by item. Check each against what your memory had when it "
+                                   "ended, not against this page.", ""]
+    for r in rows:
+        b = beats.get(r["beat"]) or {}
+        parts = []
+        if b.get("narrative_job"):
+            parts.append(f"Its job: {str(b['narrative_job']).strip().rstrip('.')}.")
+        if b.get("viewer_question"):
+            parts.append(f"The question it should leave you with: \"{str(b['viewer_question']).strip()}\"")
+        if b.get("experience"):
+            parts.append(f"What it means you to feel: {str(b['experience']).strip().rstrip('.')}.")
+        if b.get("key_moment"):
+            parts.append(f"The moment it builds to: {b['key_moment']}" + (f", which matters because {why(b)}" if why(b) else "") + ".")
+        stops[r["beat"]] = ("## What this stretch was there to do\n\n"
+                            + (" ".join(parts) if parts else "The plan gives this stretch no job of its own beyond "
+                               "carrying the story on to the next.") + "\n")
+
+    def add(k, label, text, **kw):
+        items.append({"n": len(items) + 1, "kind": k, "label": label, **kw})
+        whole.append(f"{len(items)}. **{label}:** {str(text).strip()}")
+    if bp.get("central_question"):
+        add("question", "The question it asks", bp["central_question"])
+    if bp.get("ending_payoff"):
+        add("ending", "Where it means to end", bp["ending_payoff"])
+    if bp.get("human_lens"):
+        add("people", "The people it follows", bp["human_lens"])
+    for r in rows:
+        b = beats.get(r["beat"]) or {}
+        if b.get("key_moment"):
+            add("key_moment", f"A moment to carry out (stretch {r['stop']})",
+                str(b["key_moment"]) + (f": {why(b)}" if why(b) else ""), beat=r["beat"], stop=r["stop"])
+    if not items:
+        whole.append("The plan names no aim beyond its title.")
+    kind_md, whole_md = "\n".join(kind).rstrip() + "\n", "\n".join(whole).rstrip() + "\n"
+    director = (kind_md + "\n## Each stretch's job (each listener read its own after hearing it)\n\n"
+                + "\n".join(f"- stop {r['stop']} · {r['beat']}: " + stops[r["beat"]].split("\n\n", 1)[1].strip() for r in rows)
+                + "\n\n" + whole_md.replace("## What this video set out to do", "## What the keeper checked, after its retelling"))
+    return {"kind": kind_md, "stops": stops, "whole": whole_md, "items": items, "for_director": director,
+            "length": {"forecast_s": round(float(total), 1), "target_s": target, "range_s": rng or None}}
+
+
 def paper_relay(kit, name="relay", from_stop=None, stance=None, out_dir=None):
     """The listening relay: one packet per stop for a fresh listener, each handed only the memory the listener before
     it wrote, and a last packet for the keeper, who retells the whole from the final memory alone. Without from_stop it
@@ -3115,6 +3249,7 @@ def paper_relay(kit, name="relay", from_stop=None, stance=None, out_dir=None):
     # the picture as the viewer sees it, never the notes the director kept with it (why it was chosen, what it beat)
     picture = re.split(r"(?<=[.!?])\s+(?=[A-Z])", str(promise.get("thumbnail_idea") or "").strip())[0]
     root = Path(out_dir) if out_dir else Path(tempfile.gettempdir()) / "static-studio-reads" / uuid.uuid4().hex[:16]
+    aim = _relay_aim(kit, rows, total, title)
     viewer = _core().viewer_block(kit.run)
     stance_text = str(stance or PAPER_STANCE).strip()
     brief = _relay_brief("listener")
@@ -3137,7 +3272,9 @@ def paper_relay(kit, name="relay", from_stop=None, stance=None, out_dir=None):
                   f"Read `{root / f'stop-{k - 1:02d}' / 'memory.json'}` first: it is what you still have in your head "
                   "from the video so far. That, and nothing else, is what you know of it.")
         packet = d / "packet.md"
+        (d / "aim.md").write_text(aim["stops"][r["beat"]], encoding="utf-8", newline="")
         packet.write_text(brief.replace("{{VIEWER}}", viewer).replace("{{STANCE}}", stance_text)
+                          .replace("{{KIND}}", aim["kind"]).replace("{{AIM}}", str(d / "aim.md"))
                           .replace("{{STOP}}", str(k)).replace("{{STOPS}}", str(len(rows)))
                           .replace("{{MEMORY_IN}}", mem_in).replace("{{HEARD}}", str(heard))
                           .replace("{{OUT}}", str(answer)).replace("{{MEMORY_OUT}}", str(memory)),
@@ -3146,15 +3283,18 @@ def paper_relay(kit, name="relay", from_stop=None, stance=None, out_dir=None):
     kd = root / "keeper"
     kd.mkdir(parents=True, exist_ok=True)
     kpacket, kanswer = kd / "packet.md", kd / "keeper.json"
+    (kd / "aim.md").write_text(aim["whole"], encoding="utf-8", newline="")
     kpacket.write_text(_relay_brief("keeper").replace("{{VIEWER}}", viewer).replace("{{STANCE}}", stance_text)
+                       .replace("{{KIND}}", aim["kind"]).replace("{{AIM}}", str(kd / "aim.md"))
                        .replace("{{TITLE}}", title).replace("{{MEMORY}}", packets[-1]["memory"])
                        .replace("{{OUT}}", str(kanswer)), encoding="utf-8", newline="")
     home.mkdir(parents=True, exist_ok=True)
     (home / "paper-cut.md").write_text(_paper_text(rows, title, picture, total, for_director=True), encoding="utf-8", newline="")
+    (home / "aim.md").write_text(aim["for_director"], encoding="utf-8", newline="")
     write_json(home / "key.json", {
         "kind": "relay", "name": name, "made_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "clock": basis,
         "measured": measured, "from_stop": from_stop, "memory_from": prev[1] if prev and from_stop > 1 else None,
-        "title": title, "stop_sha": now,
+        "title": title, "stop_sha": now, "aim_items": aim["items"], "length": aim["length"],
         "stops": [{"stop": r["stop"], "beat": r["beat"], "start_s": r["start_s"], "seconds": r["seconds"],
                    "words": r["words"], "lines": [x["id"] for x in r["said"]], "heard": r["stop"] >= from_stop,
                    "key_moment": r["key_moment"]} for r in rows],
@@ -3283,7 +3423,7 @@ def paper_relay_collect(kit, name):
     lines = [x for x in read_json(kit.plans / "script.json").get("lines") or [] if isinstance(x, dict) and x.get("id")]
     by_id = {x["id"]: _spoken(x.get("text")) for x in lines}
     stops = {s["stop"]: s for s in key["stops"]}
-    missing, marks, chain = [], [], []
+    missing, marks, chain, snags, curious = [], [], [], 0, 0
     for p in key["packets"]:
         k = p["stop"]
         for src, dst in ((p["answer"], f"answer-stop-{k:02d}.json"), (p["memory"], f"memory-stop-{k:02d}.json")):
@@ -3314,6 +3454,13 @@ def paper_relay_collect(kit, name):
             mark("drift", x.get("why"), x.get("words"))
         if str(ans.get("stay") or "").strip().lower() == "no":
             mark("would_leave", ans.get("stay_why"))
+        chk = ans.get("aim_check") if isinstance(ans.get("aim_check"), dict) else {}
+        if str(chk.get("did_its_job") or "").strip().lower() in ("partly", "no"):
+            needs = "; ".join(map(str, chk.get("needs") or []))
+            mark("aim_missed", f"did its job: {chk.get('did_its_job')}: {chk.get('why', '')}"
+                               + (f" (it needed: {needs})" if needs else ""))
+        snags += len(ans.get("snag") or [])
+        curious += len(ans.get("curious_about") or [])
         chain.append({"stop": k, "answer": ans, "memory": mem})
     keeper_p, kept = Path(key["keeper"]["answer"]), home / "keeper.json"
     if keeper_p.is_file():
@@ -3322,7 +3469,23 @@ def paper_relay_collect(kit, name):
     if not keeper:
         missing.append("keeper")
     kmarks = [("unclear", v) for v in keeper.get("unclear") or []] + [("half_told", v) for v in keeper.get("half_told") or []]
-    if not re.match(r"\s*(none|nothing|no)\b", str(keeper.get("would_skip") or "none").lower()):
+    # the keeper's check of the film's own aim, item by item, from its memory (after its blind retelling)
+    items = {int(i["n"]): i for i in key.get("aim_items") or [] if str(i.get("n", "")).isdigit()}
+    kcheck = {}
+    for x in keeper.get("aim_check") or []:
+        hit = re.search(r"\d+", str((x or {}).get("item") or "")) if isinstance(x, dict) else None
+        if hit and int(hit.group()) in items:
+            kcheck[int(hit.group())] = x
+    for n_, it in sorted(items.items()):
+        said = str((kcheck.get(n_) or {}).get("carried") or "").strip().lower()
+        if said in ("partly", "no"):
+            kmarks.append(("aim_missed", f"{it['label']}: carried {said}; the memory had: "
+                                         f"{kcheck[n_].get('had') or 'nothing'}"))
+    curious += len(keeper.get("curious_about") or [])
+    # a part the keeper would skip is a fault when the aim needs it; one it does not need is shown as a part to cut
+    # (a keeper from before the aim, 2026-12-10, has no check: every skip is a mark, as it was)
+    if not re.match(r"\s*(none|nothing|no)\b", str(keeper.get("would_skip") or "none").lower()) and (
+            "aim_check" not in keeper or str(keeper.get("would_skip_needed") or "").strip().lower().startswith("yes")):
         kmarks.append(("would_skip", keeper["would_skip"]))
     if keeper and str(keeper.get("title_delivered") or "").strip().lower() != "yes":
         kmarks.append(("title", f"title {keeper.get('title_delivered')}: {keeper.get('title_why', '')}"))
@@ -3343,6 +3506,7 @@ def paper_relay_collect(kit, name):
     km = [{"stop": s["stop"], "beat": s["beat"], "key_moment": s["key_moment"]} for s in key["stops"] if s.get("key_moment")]
     result = {"name": name, "clock": key.get("clock"), "from_stop": key.get("from_stop"), "memory_from": key.get("memory_from"),
               "not_answered": missing, "marks": marks, "keeper": keeper, "key_moments": km, "signals": signals,
+              "length": key.get("length"), "snags": snags, "curious": curious,
               "clean": not marks and not missing,
               "what_this_is": "agents, each given one stretch and only the memory the one before handed on: where a "
                               "viewer's memory would not carry the film; not an audience, and nobody heard anything"}
@@ -3352,6 +3516,7 @@ def paper_relay_collect(kit, name):
     old = read_json(ap, {})
     earlier = _earlier_reads(kit, lines)
     opath, otext = _owner_words(kit)
+    kept_km = {it["beat"]: kcheck.get(n_) or {} for n_, it in items.items() if it.get("beat")}
     answers = {}
     for mk in marks:
         was = (old.get("answers") or {}).get(mk["id"]) or {}
@@ -3371,12 +3536,20 @@ def paper_relay_collect(kit, name):
                "\"owner_decision\" with owner_said, the owner's own words that settle it, only when the owner has decided "
                f"(a spot marked in {RELAY_STRIKES} relays goes to the owner with its options). There is no disputing a "
                "mark and no keeping it: a listener's memory is the evidence. Then run the relay again (it starts at the "
-               "first changed stop) until it comes back with no marks. key_moments: for each, whether the keeper's "
-               "retelling carries it (\"yes\", or \"no\" with what you revised for it).",
+               "first changed stop) until it comes back with no marks. Read aim.md first: what the readers judged "
+               "against (the niche, the promise, each stretch's job, the film's aim). aim_missed: a stretch that did "
+               "not do its job, or an item of the film's aim the keeper did not carry out; snags and curiosity are not "
+               "marks. The length is information, not a limit (the owner, 2026-12-10). key_moments: the keeper's own "
+               "check of each, from its memory; a keeper with no check leaves them to you (\"yes\", or \"no\" with "
+               "what you revised for it).",
         "answers": answers,
         "key_moments": {m["beat"]: {"planned": m["key_moment"],
-                                    "in_retelling": ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("in_retelling", ""),
-                                    "note": ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("note", "")}
+                                    "in_retelling": str(kept_km[m["beat"]].get("carried") or "").strip().lower()
+                                    if kept_km.get(m["beat"], {}).get("carried") else
+                                    ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("in_retelling", ""),
+                                    "note": (f"the keeper's memory had: {kept_km[m['beat']].get('had')}"
+                                             if kept_km.get(m["beat"], {}).get("had") else
+                                             ((old.get("key_moments") or {}).get(m["beat"]) or {}).get("note", ""))}
                         for m in km}})
     # relay.md: the whole first, then the marks, then the chain of memories stop by stop
     md = [f"# The listening relay `{name}`", "",
@@ -3384,14 +3557,29 @@ def paper_relay_collect(kit, name):
           "would not carry the film. Evidence for the director, never an audience.", "",
           f"Clock: {key.get('clock')}. Heard from stop {key.get('from_stop')}"
           + (f" (the memory before it is relay {key['memory_from']}'s)." if key.get("memory_from") else "."), ""]
+    ln = key.get("length") or {}
+    if ln.get("forecast_s"):
+        rng = ln.get("range_s") or []
+        md += [f"Length: about {_mmss(ln['forecast_s'])} as heard"
+               + (f"; the aim was {_mmss(ln['target_s'])}" if ln.get("target_s") else "")
+               + (f" ({_mmss(rng[0])} to {_mmss(rng[1])})" if len(rng) == 2 else "")
+               + ". Information, not a limit (the owner, 2026-12-10).", ""]
+    if (home / "aim.md").is_file():
+        md += ["What the readers judged against: `aim.md` beside this file (the niche, the promise, each stretch's job, "
+               "the film's aim).", ""]
+    md += [f"{len(marks)} marks; {snags} snags and {curious} things a reader was only curious about (below, not marks).", ""]
     if missing:
         md += [f"**Not answered:** {', '.join(missing)}", ""]
     md += ["## The whole, from memory (the keeper)", ""]
-    for f in ("retelling", "its_question", "its_answer", "unclear", "half_told", "best_moment", "would_skip",
-              "title_delivered", "title_why", "kept_you"):
+    for f in ("retelling", "its_question", "its_answer", "unclear", "half_told", "curious_about", "best_moment",
+              "would_skip", "would_skip_needed", "title_delivered", "title_why", "kept_you"):
         if keeper.get(f) not in (None, "", []):
             v = keeper[f]
             md.append(f"- **{f}:** " + ("; ".join(map(str, v)) if isinstance(v, list) else str(v)))
+    for n_, it in sorted(items.items()):
+        c = kcheck.get(n_) or {}
+        md.append(f"- **aim {n_}** {it['label']}: {c.get('carried') or 'not checked'}"
+                  + (f" (had: {c.get('had')})" if c.get("had") else ""))
     md += ["", "## Key moments the plan holds: is each in the retelling?", ""]
     md += [f"- stop {m['stop']} · {m['beat']}: {m['key_moment']}" for m in km] or ["- none planned"]
     md += ["", f"## Marks to answer ({len(marks)})", ""]
@@ -3411,6 +3599,14 @@ def paper_relay_collect(kit, name):
         for f in ("wondering", "got", "stay", "stay_why"):
             if a.get(f):
                 md.append(f"- *{f}:* {a[f]}")
+        chk = a.get("aim_check") if isinstance(a.get("aim_check"), dict) else {}
+        if chk:
+            md.append(f"- *its job:* {chk.get('did_its_job', '')}: {chk.get('why', '')}"
+                      + (f" · question left: {chk['question_left']}" if chk.get("question_left") else ""))
+        for x in a.get("snag") or []:
+            md.append(f"- *snag* \"{x.get('words', '')}\": {x.get('what', '')}" if isinstance(x, dict) else f"- *snag* {x}")
+        if a.get("curious_about"):
+            md.append("- *curious about:* " + "; ".join(map(str, a["curious_about"])))
         for x in a.get("relook") or []:
             md.append(f"- *relook* \"{x.get('words', '')}\" leans on {x.get('leans_on', '')}: {x.get('in_memory', '')}"
                       + (f" (had: {x.get('what_I_had')})" if x.get("what_I_had") else "")
