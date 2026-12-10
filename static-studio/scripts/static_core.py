@@ -6965,7 +6965,7 @@ def expand_lines(spec, order):
     return out
 
 
-ANSWER_RULES = 6       # 2 (2026-11-24): a revised significance finding names its cause; 3 (2026-11-24, storytelling
+ANSWER_RULES = 7       # 2 (2026-11-24): a revised significance finding names its cause; 3 (2026-11-24, storytelling
                        # brief): a major finding of a later round says whether it recurs and, if so, its root cause;
                        # 4 (2026-11-26): a recurring major that is disputed carries the decision that closes it;
                        # 5 (2026-11-30, the owner: the workflow owns the quality and fixes without asking): a kept
@@ -6974,6 +6974,9 @@ ANSWER_RULES = 6       # 2 (2026-11-24): a revised significance finding names it
                        # verified against the actual exported file): a revised finding of a final read names where the
                        # film changed for it (where), so cut-diff shows the change is in the file; rounds recorded
                        # before keep their rules
+                       # 7 (2026-12-10, the owner: "relook the context ... so it won't get lost"): a finding on
+                       # lines another read also found trouble on (earlier, written beside its answer) is not
+                       # disputed, and a major one may be kept only as the owner's decision
 # Why a finding is left as it is. An important problem is revised whatever its severity label and however many cuts
 # the film has had; what is left is left for one of these reasons, said in the note. marginal: the problem is real,
 # but what a viewer would gain is small beside what another cut risks (2026-12-01, the owner: know when to stop).
@@ -7270,14 +7273,54 @@ def older_plan_advisory(rd, video, issues, warnings):
 
 
 
+def _director_kit():
+    """director_kit, beside this file (the relay and the earlier reads live there), however this file was loaded."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import director_kit
+    return director_kit
+
+
+def owner_words_first(rd):
+    """{'read_first': ...}: the owner's own words in this run (RUN/owner-words.md), put at the head of every answers
+    file, to be read again before any finding is answered, closed or set aside (the owner, 2026-12-10)."""
+    p = Path(rd) / 'owner-words.md'
+    return {'read_first': {'owner_words_file': str(p), 'owner_words': p.read_text(encoding='utf-8').strip(),
+                           'why': 'read the owner\'s own words, and what earlier reads said beside each finding '
+                                  '(earlier), before answering anything'}} if p.is_file() else {}
+
+
+def earlier_reads_of(rd, video, kind, rnd):
+    """finding -> what other reads (cold reads, final reads, listening relays) said on the same lines, from
+    director_kit; nothing when it cannot be read (a finding with no lines, a run with no script)."""
+    try:
+        director_kit = _director_kit()
+    except Exception:          # the kit is beside this file; a copy of the core alone answers without the history
+        return lambda f: []
+
+    def of(f):
+        try:
+            return director_kit.earlier_for_finding(rd, video, kind, rnd, f)
+        except Exception:
+            return []
+    return of
+
+
 def answer_problem(kind, finding, ans, rules=ANSWER_RULES):
     """Why an answer to a finding is not yet an answer, or None. rules: the answer rules the round was recorded under."""
     ans = ans if isinstance(ans, dict) else {}
     act = str(ans.get('action') or '').strip().lower()
     if act not in REVIEW_ACTIONS:
         return 'no action (revised, kept or disputed)'
-    if finding.get('severity') == 'major' and act == 'kept':
+    owner_kept = int(rules or 1) >= 7 and act == 'kept' and kept_reason(ans) == 'owner_decision'
+    if finding.get('severity') == 'major' and act == 'kept' and not owner_kept:
         return 'a major finding is revised or disputed, never simply kept'
+    if int(rules or 1) >= 7 and act == 'disputed' and ans.get('earlier'):
+        return ('another read already found trouble on these lines (earlier, beside this answer: read it first): two '
+                'readers on one spot are not one reader\'s taste, and a reader\'s accurate retelling does not show a '
+                'viewer could follow it. Revise it at its cause, or, when only the owner can settle it, keep it with '
+                'kept_because owner_decision and the owner\'s own words in note')
     if act in ('kept', 'disputed') and n_words(ans.get('note')) < MIN_NOTE_WORDS:
         return 'needs a note saying why'
     if act == 'revised' and kind == 'script' and not ans.get('lines'):
@@ -12090,6 +12133,19 @@ def parts_list(raw):
 CALIBRATION_MIN_WORDS = 300
 
 
+def relay_gate(rd, video):
+    """{'refuses': bool, 'state': ...}: whether the listening relay holds a recording back. It does once the video has
+    had a relay, or its direction was locked on or after 2026-12-10; an older direction with none hears it as advice."""
+    try:
+        state = _director_kit().relay_state(rd, int(video))
+    except Exception as exc:        # no written draft yet (the kit says why): nothing to hold back on
+        return {'refuses': False, 'state': {'clean': False, 'strict': False, 'why': [f'not readable: {exc}']}}
+    locked = str(read_json(video_dir(rd, int(video)) / 'direction-lock.json').get('locked_at') or '')
+    strict = bool(state.get('latest')) or locked >= '2026-12-10'
+    return {'refuses': strict and not state.get('clean'), 'state': {**state, 'strict': strict,
+            **({} if strict else {'advisory': 'this direction was locked before the relay existed: advice only'})}}
+
+
 def cmd_tts(args):
     """Record this video's narration in parts, following its plan and its voice lock exactly: voice, model and
     settings come from the lock (a different value on the command line is refused; a change is a voice revision).
@@ -12225,12 +12281,21 @@ def cmd_tts(args):
               'cue_evidence': dict(zip(('cues', 'worth_a_look'), script_cue_evidence(
                   script_tags(lines)[0], {'voice_id': voice_id, 'model_id': model_id, 'settings': settings}))),
               'narrator_rhythm': voice_rhythm(voice_entries(voice_id, model_id, settings)[0]) or None,
-              'execute_blockers': vf['issues'], 'voice_warnings': vf['warnings'],
+              'execute_blockers': vf['issues'] + (['the listening relay has not heard this script clean']
+                                                  if relay_gate(rd, n)['refuses'] else []),
+              'listening_relay': relay_gate(rd, n)['state'], 'voice_warnings': vf['warnings'],
               'pronunciation_terms': [t['term'] for t in pron['terms']],
               'model_limit_per_request': hard_max, 'part_target_chars': target, 'parts_view': parts_view,
               'target_length_s': lock['target_length_s'], 'candidate_manifest': spec,
               'next': 'Review the parts, the voice lock and the credits. Re-run with --execute only after approving cost.'})
         return
+    relay = relay_gate(rd, n)
+    if relay['refuses'] and not str(getattr(args, 'without_relay', '') or '').strip():
+        error('The listening relay has not heard this script clean (06, "The listening relay"; the owner, 2026-12-10: '
+              '"the script is 100% easily followable ... the whole story is delivered"). Nothing is recorded that a '
+              'first-time viewer would get lost in: run director_kit.py paper-cut --relay, answer its marks with '
+              'revisions, and run it again from the first changed stop until it comes back clean. Only the owner can '
+              'waive it: --without-relay "their own words".', {'relay': relay['state']})
     if vf['issues']:
         error('This video has no usable voice lock for recording.', {
             'issues': vf['issues'], 'how': 'voice-pick --run RUN --video N --voice-id ID --settings \'{...}\' --reason '
@@ -12302,6 +12367,8 @@ def cmd_tts(args):
     budget = credit_preflight(rd, key, model_id, sum(s['characters'] for s in batch), args.credit_safety_factor,
                               args.assume_cost_ratio, args.keep_credits, 'this recording') if batch else {}
     history = list(existing.get('history') or [])
+    if str(getattr(args, 'without_relay', '') or '').strip():
+        history.append({'at': now(), 'recorded_without_a_clean_relay': str(args.without_relay).strip()})
     if start_over and existing:
         archive = narrdir.with_name(f'{narrdir.name}-archive-{stamp}')
         shutil.move(str(narrdir), str(archive))
@@ -19488,8 +19555,12 @@ def cmd_review_record(args):
     write_json(folder / f'{kind}-r{rnd}.json', rec)
     ans_path = folder / f'{kind}-r{rnd}-answers.json'
     if not ans_path.exists():
+        hist = earlier_reads_of(rd, n, kind, rnd)
+
         def blank(f):
             a = {'action': '', 'lines': [], 'note': '', 'kept_because': ''}
+            if hist(f):
+                a['earlier'] = hist(f)
             if kind == 'final':
                 a['verified'], a['where'] = '', []
             if _significance_finding(f):
@@ -19497,7 +19568,8 @@ def cmd_review_record(args):
             if f.get('needs_recurrence'):
                 a['recurrence'] = {'recurs_of': '', 'root_cause': '', 'scope': ''}
             return a
-        doc = {'answers': {str(f['id']): blank(f) for f in findings},
+        doc = {**owner_words_first(rd),
+               'answers': {str(f['id']): blank(f) for f in findings},
                'how': 'Answer as the one who owns the film: look at the thing itself first (the film, the script, '
                       'the plan) and find what causes the finding. Several findings often share one cause (a stretch '
                       'that does not pay what it seems to promise, a ground the viewer was never given): name it and '
@@ -21346,6 +21418,8 @@ def main():
     p.add_argument('--max-chars', type=int, help=f'Target part size in characters for new parts (default '
                    f'{PART_TARGET_CHARS}: a guideline; parts follow the beats)')
     p.add_argument('--execute', action='store_true')
+    p.add_argument('--without-relay', default='', help='Only on the owner\'s word: record although the listening relay '
+                   'has not heard the script clean (their own words, kept in the history)')
     p.add_argument('--rerecord-changed', action='store_true', help='Re-record only the recorded parts that no longer '
                    'match (lines, pronunciation, voice setup or direction changed; old takes move to superseded/).')
     p.add_argument('--rerecord-parts', default='', help='Re-record these finished parts after listening or a check '

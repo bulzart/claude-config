@@ -9004,5 +9004,59 @@ class PacingTests(unittest.TestCase):
             self.assertEqual(res['questions_ready'], ['Q1'])
 
 
+class ListeningRelayInTheCoreTests(unittest.TestCase):
+    """The owner, 2026-12-10: the director re-reads the owner's words and what earlier reads said before answering; a
+    finding another read also made is not disputed; nothing is recorded before the listening relay heard it clean."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('static_studio_core_relay', TOOL)
+        cls.c = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.c)
+
+    def test_a_finding_another_read_also_made_is_revised_or_put_to_the_owner(self):
+        c = self.c
+        major = {'id': 'F1', 'severity': 'major', 'lines': ['L040-L048']}
+        seen = [{'read': 'script r2', 'id': 'S3', 'severity': 'major', 'said': 'hard to follow by ear'}]
+        dispute = {'action': 'disputed', 'lines': [], 'note': 'the reader retold the stretch correctly, so it follows'}
+        self.assertIn('another read already found trouble', c.answer_problem('final', major, {**dispute, 'earlier': seen}))
+        self.assertIsNone(c.answer_problem('final', major, dispute))      # a reader alone may still be wrong
+        self.assertIsNone(c.answer_problem('final', major, {**dispute, 'earlier': seen}, rules=6))   # older rounds
+        kept = {'action': 'kept', 'kept_because': 'owner_decision', 'note': 'the owner: "leave the 1203 chain as it is"'}
+        self.assertIsNone(c.answer_problem('script', major, kept))         # the owner may keep even a major one
+        self.assertIn('never simply kept', c.answer_problem('script', major, {**kept, 'kept_because': 'marginal'}))
+        self.assertIn('never simply kept', c.answer_problem('script', major, kept, rules=6))
+        self.assertEqual(c.ANSWER_RULES, 7)
+
+    def test_the_owners_words_head_every_answers_file(self):
+        c = self.c
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(c.owner_words_first(td), {})
+            (Path(td) / 'owner-words.md').write_text('# The owner\n- "make it easy to follow"\n', encoding='utf-8')
+            got = c.owner_words_first(td)['read_first']
+            self.assertIn('make it easy to follow', got['owner_words'])
+            self.assertTrue(got['owner_words_file'].endswith('owner-words.md'))
+
+    def test_nothing_is_recorded_before_the_relay_heard_the_script_clean(self):
+        c = self.c
+        with tempfile.TemporaryDirectory() as td:
+            rd = Path(td)
+            vd = rd / '40-plans' / 'video-01'
+            save(vd / 'script.json', {'pace_wpm': 150, 'lines': [{'id': 'L001', 'text': 'The ground never thaws.'}]})
+            save(vd / 'beat-map.json', {'beats': [{'id': 'B01', 'line_start': 'L001', 'line_end': 'L001'}]})
+            save(vd / 'direction-lock.json', {'locked_at': '2026-12-09T21:04:48+00:00'})
+            old = c.relay_gate(rd, 1)                                       # an older direction with no relay: advice
+            self.assertEqual((old['refuses'], old['state']['strict']), (False, False))
+            self.assertIn('advice only', old['state']['advisory'])
+            save(vd / 'direction-lock.json', {'locked_at': '2026-12-10T08:00:00+00:00'})
+            self.assertTrue(c.relay_gate(rd, 1)['refuses'])                 # locked since: it holds the recording back
+            save(vd / 'direction-lock.json', {'locked_at': '2026-12-09T21:04:48+00:00'})
+            save(rd / 'workbench/paper-cut/video-01/relay-1/key.json', {'kind': 'relay', 'made_at': '2026-12-10T09:00:00',
+                                                                         'stop_sha': {}})
+            gate = c.relay_gate(rd, 1)                                      # once a relay was run, it holds too
+            self.assertEqual((gate['refuses'], gate['state']['latest']), (True, 'relay-1'))
+            self.assertTrue(any('changed since relay relay-1' in w for w in gate['state']['why']))
+
+
 if __name__=='__main__':
     unittest.main()

@@ -1026,22 +1026,28 @@ class TheShelf(KitCase):
             dk.look_trials(self.kit, trials, say=lambda *a, **k: None, python_cmd=str(launcher), root=self.tmp)
 
 
+def paper_fixture(case):
+    """The draft the paper cut and the listening relay are tried on."""
+    self = case
+    put(self.run / '40-plans/video-01/script.json', {'pace_wpm': 120, 'lines': [
+        {'id': 'L001', 'text': '[quietly] The ground is minus four degrees.', 'pause_total_s': 2,
+         'pause_picture': 'the street stays empty'},
+        {'id': 'L002', 'text': 'It read one hundred and nineteen of them that day.'}]})
+    put(self.run / '40-plans/video-01/beat-map.json', {'beats': [
+        {'id': 'B01', 'line_start': 'L001', 'line_end': 'L001', 'visual_intent': 'A frozen street at dawn.',
+         'sound_direction': 'wind, no music', 'key_moment': 'the number', 'viewer_question': 'how cold is it?'},
+        {'id': 'B02', 'line_start': 'L002', 'line_end': 'L002', 'visual_intent': 'A hand on a dial.'}]})
+    put(self.run / '40-plans/video-01/direction.json', {'subject': {'selection': {'promise': {
+        'working_title': 'The street that reads the cold', 'thumbnail_idea': 'a dial under frost'}}}})
+
+
 class ThePaperCut(KitCase):
     """director_kit.paper_cut: the written draft as a viewer would get it, stretch by stretch, for the director and for
     readers who trace the experience; paper_cut_collect sets their traces side by side."""
 
     def setUp(self):
         super().setUp()
-        put(self.run / '40-plans/video-01/script.json', {'pace_wpm': 120, 'lines': [
-            {'id': 'L001', 'text': '[quietly] The ground is minus four degrees.', 'pause_total_s': 2,
-             'pause_picture': 'the street stays empty'},
-            {'id': 'L002', 'text': 'It read one hundred and nineteen of them that day.'}]})
-        put(self.run / '40-plans/video-01/beat-map.json', {'beats': [
-            {'id': 'B01', 'line_start': 'L001', 'line_end': 'L001', 'visual_intent': 'A frozen street at dawn.',
-             'sound_direction': 'wind, no music', 'key_moment': 'the number', 'viewer_question': 'how cold is it?'},
-            {'id': 'B02', 'line_start': 'L002', 'line_end': 'L002', 'visual_intent': 'A hand on a dial.'}]})
-        put(self.run / '40-plans/video-01/direction.json', {'subject': {'selection': {'promise': {
-            'working_title': 'The street that reads the cold', 'thumbnail_idea': 'a dial under frost'}}}})
+        paper_fixture(self)
 
     def test_the_draft_is_laid_out_as_the_viewer_gets_it_and_the_traces_come_back_side_by_side(self):
         doc = dk.paper_cut(self.kit)                                    # the director's copy needs no reader
@@ -1114,10 +1120,14 @@ class ThePaperCut(KitCase):
             dk.paper_cut(self.kit)
 
 
-class TheListeningRelay(ThePaperCut):
+class TheListeningRelay(KitCase):
     """director_kit.paper_relay (the owner, 2026-12-10): each stretch heard once by a fresh listener who has only the
     memory the one before handed on; the keeper retells the whole from the last memory; every mark is answered by a
     revision and heard again until a relay comes back clean."""
+
+    def setUp(self):
+        super().setUp()
+        paper_fixture(self)
 
     def answer(self, key, stop, ans, mem):
         p = next(x for x in key['packets'] if x['stop'] == stop)
