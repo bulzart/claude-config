@@ -14,22 +14,22 @@
     "context7@anthropic-plugin-directory": [
       {
         "scope": "user",
-        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\context7\\4f1a475e47fb-abb48b51",
-        "version": "4f1a475e47fb-abb48b51",
+        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\context7\\4e594c24ccc4-abb48b51",
+        "version": "4e594c24ccc4-abb48b51",
         "installedAt": "2026-11-05T08:27:49.707Z",
-        "lastUpdated": "2026-12-09T20:17:01.341Z",
-        "gitCommitSha": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2",
+        "lastUpdated": "2026-12-10T08:12:11.947Z",
+        "gitCommitSha": "4e594c24ccc40b701c7e2966896132f353cb8503",
         "directoryRepositoryKey": "github.com/anthropics/claude-plugins-official#external_plugins/context7"
       }
     ],
     "github@anthropic-plugin-directory": [
       {
         "scope": "user",
-        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\github\\9fbb35e82dec-0e62e4cb",
-        "version": "9fbb35e82dec-0e62e4cb",
+        "installPath": "C:\\Users\\Bulzart\\.claude\\plugins\\cache\\anthropic-plugin-directory\\github\\4e594c24ccc4-0e62e4cb",
+        "version": "4e594c24ccc4-0e62e4cb",
         "installedAt": "2026-11-05T08:28:10.568Z",
-        "lastUpdated": "2026-12-09T21:45:19.304Z",
-        "gitCommitSha": "9fbb35e82dec6b89f2eaafa7be91e679a32169b8",
+        "lastUpdated": "2026-12-10T08:12:11.953Z",
+        "gitCommitSha": "4e594c24ccc40b701c7e2966896132f353cb8503",
         "directoryRepositoryKey": "github.com/anthropics/claude-plugins-official#external_plugins/github"
       }
     ]
