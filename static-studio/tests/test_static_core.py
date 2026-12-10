@@ -6390,6 +6390,29 @@ class ComprehensionAndPauseTests(unittest.TestCase):
         out = core.comprehension_signals(lines, [], 150, 'en')
         self.assertTrue(any('"Eliza" returns' in w for w in out), out)
 
+    def test_the_recorded_narration_times_the_names_to_hold(self):
+        # starts (2026-12-10): once the narration is recorded, each line's measured start (the film's clock) places its
+        # names; a line the starts do not hold is placed by the running forecast, counted on from the line before it
+        core = self.core()
+        lines = [{'id': 'L001', 'text': 'Anna met Boris at the gate.'},
+                 {'id': 'L002', 'text': 'Carla and Dmitri came later.'},
+                 {'id': 'L003', 'text': 'Anna paid Boris. Carla paid Dmitri.'}]
+        forecast = core.comprehension_signals(lines, [], 150, 'en')
+        self.assertTrue(any(w.startswith('L001-L002: 4 names to hold') for w in forecast), forecast)
+        self.assertEqual(core.comprehension_signals(lines, [], 150, 'en', starts=None), forecast)   # unchanged without
+        # the voice held a long silence before L002: the four names no longer arrive inside one window
+        apart = core.comprehension_signals(lines, [], 150, 'en', starts={'L001': 0.0, 'L002': 45.0, 'L003': 48.0})
+        self.assertFalse([w for w in apart if 'names to hold' in w], apart)
+        # only L002 measured: L003 is counted on from L002's measured start, L001 stays on the forecast
+        part = core.comprehension_signals(lines, [], 150, 'en', starts={'L002': 45.0})
+        self.assertFalse([w for w in part if 'names to hold' in w], part)
+        # a long recorded gap makes a name return after a long absence, which the forecast never saw
+        thin = [{'id': 'L001', 'text': 'Eliza wrote the first letter.'}, {'id': 'L002', 'text': 'Nothing came back.'},
+                {'id': 'L003', 'text': 'Then Eliza wrote again.'}]
+        self.assertFalse([w for w in core.comprehension_signals(thin, [], 150, 'en') if 'returns' in w])
+        late = core.comprehension_signals(thin, [], 150, 'en', starts={'L001': 1.0, 'L002': 3.0, 'L003': 250.0})
+        self.assertTrue(any('"Eliza" returns after about 4.1 min' in w for w in late), late)
+
     def test_a_beat_leans_only_on_what_came_before_unless_it_is_held_back_on_purpose(self):
         core = self.core()
         lines = [{'id': f'L{i:03d}', 'text': 'words'} for i in range(1, 7)]
@@ -7238,9 +7261,9 @@ class TopicDiscoveryTests(unittest.TestCase):
                  {'id': 'B03', 'key_moment': 'the turn', 'significance': dict(sig), 'carries': ['R3']}]
         iss = c.subject_handoff_issues(direction, beats)
         self.assertIn('researched_value_R2_lands_before_R1_which_it_needs_first', iss)
-        self.assertIn('beat_B03_carries_contested_R3_but_states_it_as_established', iss)
+        # a contested value said plainly at a key moment asks for nothing (the owner, 2026-12-10)
+        self.assertFalse([x for x in iss if 'contested' in x or 'states_it_as' in x], iss)
         beats[0]['carries'], beats[1]['carries'] = ['R1'], ['R2']
-        beats[2]['significance']['certainty'] = 'contested'
         self.assertEqual(c.subject_handoff_issues(direction, beats), [])
         beats[2].pop('key_moment')                       # no key moment at all: nothing is asked to be invented
         self.assertEqual(c.subject_handoff_issues(direction, beats), [])
@@ -7252,14 +7275,13 @@ class TopicDiscoveryTests(unittest.TestCase):
         self.assertTrue(any('carries_unknown_value:R9' in x for x in c.subject_handoff_issues(direction, beats)))
         self.assertEqual(c.subject_handoff_issues({}, beats), [])     # a direction made before topic discovery
 
-    def test_a_speculative_value_is_not_given_a_settled_key_moment(self):
+    def test_a_speculative_value_may_land_as_a_settled_key_moment(self):
+        # turned around (the owner, 2026-12-10): how surely a key moment says its value is the niche's way of telling
         c = self.core
         direction = {'subject': {'value_to_carry': [{'id': 'R1', 'what': 'what might follow', 'certainty': 'speculative'}]}}
         beats = [{'id': 'B01', 'key_moment': 'the last consequence', 'carries': ['R1'],
                   'significance': {'matters_because': 'it is where the thought experiment lands', 'reward': 'a vision',
                                    'self_contained': 'shown whole', 'certainty': 'established'}}]
-        self.assertIn('beat_B01_carries_speculative_R1_but_states_it_as_established', c.subject_handoff_issues(direction, beats))
-        beats[0]['significance']['certainty'] = 'speculative'
         self.assertEqual(c.subject_handoff_issues(direction, beats), [])
 
     def test_cumulative_value_needs_no_key_moment(self):
@@ -7271,37 +7293,16 @@ class TopicDiscoveryTests(unittest.TestCase):
         direction = {'subject': {'selection': {'candidate': 'T1'}, 'value_to_carry': vals,
                                  'candidates': [{'id': 'T1', 'factual': True, 'strongest_material': mats}]}}
         beats = [{'id': f'B0{i}', 'carries': [f'R{i}'], 'line_start': (i - 1) * 5 + 1, 'line_end': i * 5} for i in (1, 2, 3)]
-        lines = [{'id': f'L{i:03}', 'text': 'a line'} for i in range(1, 16)]
-        claims = {'claims': [{'id': 'C01', 'sources': ['S1'], 'confidence': 'confirmed', 'line_refs': ['L003', 'L008', 'L013']}]}
         self.assertEqual(c.subject_handoff_issues(direction, beats), [])
-        self.assertEqual(c.value_script_issues(direction, beats, lines, claims), [])
 
-    def test_the_script_says_the_research_as_surely_as_it_is_known(self):
+    def test_the_script_is_never_asked_how_surely_it_says_the_research(self):
+        # the owner, 2026-12-10: no check ties a line to a claim, asks a contested value for its hedge line, or asks a
+        # line for its wording; how surely the film tells what it knows is the niche's way (its creative profile)
         c = self.core
-        mats = [{'id': 'M1', 'what': 'the finding', 'certainty': 'established', 'claims': ['C01']},
-                {'id': 'M2', 'what': 'the open question', 'certainty': 'contested', 'claims': ['C03'], 'hedge': 'said as open'}]
-        vals = [{'id': 'R1', 'what': 'the finding', 'certainty': 'established', 'rests_on': ['M1']},
-                {'id': 'R2', 'what': 'what is still argued', 'certainty': 'contested', 'rests_on': ['M2'],
-                 'hedge': 'said as what is argued'}]
-        direction = {'subject': {'selection': {'candidate': 'T1'}, 'value_to_carry': vals,
-                                 'candidates': [{'id': 'T1', 'factual': True, 'strongest_material': mats}]}}
-        lines = [{'id': f'L{i:03}', 'text': 'a line'} for i in range(1, 11)]
-        beats = [{'id': 'B01', 'carries': ['R1'], 'line_start': 1, 'line_end': 5},
-                 {'id': 'B02', 'carries': ['R2'], 'line_start': 6, 'line_end': 10, 'hedges': {'R2': 'L008'}}]
-        claims = {'claims': [{'id': 'C01', 'sources': ['S1'], 'confidence': 'confirmed', 'line_refs': ['L003']},
-                             {'id': 'C03', 'sources': ['S2'], 'confidence': 'disputed', 'line_refs': ['L007']}]}
-        self.assertEqual(c.value_script_issues(direction, beats, lines, claims), [])
-        beats[0]['carries'], beats[1]['carries'] = [], ['R1', 'R2']    # R1 moved to a beat whose lines never say it
-        self.assertIn('researched_value_R1_carried_by_B02_but_no_line_there_is_tied_to_its_claims:C01',
-                      c.value_script_issues(direction, beats, lines, claims))
-        beats[0]['carries'], beats[1]['carries'] = ['R1'], ['R2']
-        beats[1]['hedges'] = {}
-        self.assertIn('beat_B02_carries_contested_R2_without_the_line_that_says_so:hedges.R2',
-                      c.value_script_issues(direction, beats, lines, claims))
-        beats[1]['hedges'] = {'R2': 'L002'}
-        self.assertIn('beat_B02_hedge_for_R2_comes_before_the_beat', c.value_script_issues(direction, beats, lines, claims))
-        beats[1].update(key_moment='the open question', hedges={})    # a key moment keeps its own hedge (significance)
-        self.assertEqual(c.value_script_issues(direction, beats, lines, claims), [])
+        for gone in ('value_script_issues', 'key_moment_evidence_signals', 'claim_wording_facts', 'merge_claim_wording',
+                     'uncertain_shot_issues', 'ledger_entries', 'research_changes', 'CLAIM_CONFIDENCE', 'CERTAINTIES'):
+            self.assertFalse(hasattr(c, gone), gone)
+        self.assertIsNone(c.PLANNING_RULES_V5.match('key_lines_on_unconfirmed_claims_need_their_wording_answered:L045'))
 
     def test_a_key_moment_reaches_a_picture(self):
         c = self.core
@@ -7341,44 +7342,19 @@ class TopicDiscoveryTests(unittest.TestCase):
                          ['subject.chosen.research'])
         self.assertIn('subject.selection.candidate', changed(lambda s: s['selection'].update(candidate='T2')))
 
-    def test_the_ledger_records_what_was_read(self):
-        led = self.core.ledger_entries('### S1. A study\n- Access: read in full.\n## S2. A page\n- **Access:** indirect\n'
-                                       '#### **S3**. News\n- access: snippet\n### S4. Notes\n- Status: likely\n')
-        self.assertEqual({k: v['access'] for k, v in led.items()},
-                         {'S1': 'read', 'S2': 'indirect', 'S3': 'snippet', 'S4': 'unknown'})
-
-    def test_an_alternative_ruled_out_unread_was_never_compared(self):
+    def test_an_alternative_is_never_asked_what_it_was_read_from(self):
+        # turned around (the owner, 2026-12-10): an alternative found only in a search summary is weighed like any other
         unread = self.cand('T2', 'a forgotten survey error', 'a small mistake with large effects',
                            'a mapmaker draws a valley a mile too far north', 'every later plan inherits the error',
                            'one wrong line explains a dozen failures',
                            material=[{'id': 'M1', 'what': 'the error in the survey sheet', 'certainty': 'established',
-                                      'sources': ['S4']}])                  # S4: a search summary, never read
+                                      'sources': ['S4']}])                  # S4: a search summary
         c = self.cand('T1', 'why dunes sing', 'a natural phenomenon explained', 'sand avalanches hum at one note',
                       'the note comes from the grains, not the wind', 'a sound that turns into a mechanism')
-        said = ('subject_alternative_T2_ruled_out_on_search_summaries_alone:read_its_strongest_source_or_say_'
-                'plainly_the_comparison_was_uneven')
-        iss, warn = self.check(self.subj([c, unread]))
-        self.assertFalse([x for x in iss if 'whose_source_was_read' in x])   # said as a fact, refused no longer (2026-12-08)
-        self.assertIn(said, warn)
-        iss, warn = self.check(self.subj([c, unread, self.alt('T3', 1)]))
-        self.assertFalse([x for x in iss if 'whose_source_was_read' in x])
-        self.assertIn(said, warn)
-
-    def test_a_key_moment_on_one_source_is_named(self):
-        c = self.core
-        mats = [{'id': 'M1', 'what': 'one experiment shifted the spawning', 'certainty': 'established', 'claims': ['C02']}]
-        direction = {'subject': {'selection': {'candidate': 'T1'},
-                                 'candidates': [{'id': 'T1', 'factual': True, 'strongest_material': mats}],
-                                 'value_to_carry': [{'id': 'R1', 'what': 'x', 'certainty': 'established', 'rests_on': ['M1']}]}}
-        beats = [{'id': 'B04', 'key_moment': 'the experiment', 'carries': ['R1']}]
-        sig = c.key_moment_evidence_signals(direction, beats, self.CLAIMS)
-        self.assertEqual(sig, ['key moment B04 carries R1 on single-source claims only (C02): corroborate them, or let '
-                               'the script say whose finding it is'])
-        mats[0]['claims'] = ['C01']                                               # confirmed: nothing to say
-        self.assertEqual(c.key_moment_evidence_signals(direction, beats, self.CLAIMS), [])
-        beats[0].pop('key_moment')                                                # an ordinary beat: not this signal
-        mats[0]['claims'] = ['C02']
-        self.assertEqual(c.key_moment_evidence_signals(direction, beats, self.CLAIMS), [])
+        for cands in ([c, unread], [c, unread, self.alt('T3', 1)]):
+            iss, warn = self.check(self.subj(cands))
+            self.assertEqual(iss, [])
+            self.assertFalse([w for w in warn if 'search_summaries' in w or 'source' in w], warn)
 
     def test_a_treatment_sample_needs_no_turning_point(self):
         c = self.core
@@ -7633,7 +7609,7 @@ class TopicDiscoveryTests(unittest.TestCase):
                'subject_candidates_T1_and_T2_share_the_same_why_pass:x']
         old = ['subject_selection_missing_why', 'subject_selection_coverage_missing_what_this_film_adds',
                'subject_selection_needs_its_promise:x', 'subject_candidate_T1_needs_its_payoff_assessed',
-               'subject_choice_rests_on_M1_whose_claims_are_not_confirmed:C02:x',
+               'subject_selection_decisive_material_not_in_the_chosen_subject:M9',
                'subject_candidates_T1_and_T2_share_the_same_reward:x']
         self.assertTrue(all(core.PLANNING_RULES_V8.match(x) for x in new))
         self.assertFalse([x for x in old if core.PLANNING_RULES_V8.match(x)])
@@ -7905,25 +7881,11 @@ class TopicPathTests(unittest.TestCase):
                                                 encoding='utf-8')
         h.review_script()
         pc = cli('plan-check', '--run', run, '--video', 1, expected=None)
-        # Planning rules 5 (2026-11-26): a key line resting on a claim the research did not confirm says how its words
-        # carry that. Real research has such lines, and the check finds them. The harness answers as the writer would:
-        # where the exercise's own hedge sentence is that line, its first words are quoted (they are in the line);
-        # elsewhere the placeholder line states nothing of the claim, and the answer says so.
-        cwp = vd / 'claim-wording.json'
-        if cwp.is_file():
-            asked = sorted(pc['creative']['claim_wording']['open'])
-            self.assertEqual([x for x in pc['issues'] if not x.startswith('key_lines_on_unconfirmed_claims_')], [], (name, pc['issues']))
-            cw = json.loads(cwp.read_text(encoding='utf-8'))
-            for lid in asked:
-                e = cw['answers'][lid]
-                self.assertTrue(e['claims'] and all(c['confidence'] != 'confirmed' for c in e['claims']), (name, lid, e))
-                if lid in hedge_text:
-                    e.update(how='hedged', words=' '.join(hedge_text[lid].split()[:5]))
-                else:
-                    e.update(how='plain', why='a placeholder line of the test harness: it states nothing of the claim itself')
-            save(cwp, cw)
-            rep['claim_wording'] = {lid: cw['answers'][lid]['how'] for lid in asked}
-            pc = cli('plan-check', '--run', run, '--video', 1, expected=None)
+        # The wording asked of key lines on unconfirmed claims (planning rules 5) went with the owner's decision of
+        # 2026-12-10: real research with disputed and single-source claims now passes without it.
+        self.assertFalse((vd / 'claim-wording.json').is_file(), name)
+        self.assertNotIn('claim_wording', pc['creative'])
+        self.assertFalse([x for x in pc['issues'] if 'claim' in x or 'hedge' in x or 'sources' in x], (name, pc['issues']))
         rep['plan_check_issues'] = pc['issues']
         self.assertTrue(pc['ready'], (name, pc['issues']))
         # the shot plan from the sketch: each beat's lines shared among its shots
@@ -7956,18 +7918,9 @@ class TopicPathTests(unittest.TestCase):
                     x['content_note'] = notes[x['id']]
             save(run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
             sc = cli('shot-check', '--run', run, '--video', 1, expected=None)
-        unsure = sorted({x.split('_of_beat_')[0][len('shot_'):] for x in sc['issues'] if '_needs_uncertainty_shown:' in x})
-        if unsure:
-            # the recorded exercises predate the rule (2026-11-24): the uncertainty gate fired on their contested and
-            # speculative beats (the audit's gap, seen in real plans); the sketch's own words when it has them, else a
-            # neutral statement the report marks as added here, so the rest of the path is exercised
-            rep['uncertainty_gate_fired'] = unsure
-            sk = {str(s.get('id') or ''): s for s in sketch.get('shots') or []}
-            for x in shots:
-                if x['id'] in unsure:
-                    x['uncertainty_shown'] = (sk.get(x['id']) or {}).get('uncertainty_shown') or                         'the picture shows the setting only and asserts nothing the research leaves open'
-            save(run / '60-visuals/video-01/shot-plan.json', {'video': 1, 'shots': shots})
-            sc = cli('shot-check', '--run', run, '--video', 1, expected=None)
+        # no picture is asked how it shows what the research leaves open (the owner, 2026-12-10): contested and
+        # speculative beats pass the shot check as they are
+        self.assertFalse([x for x in sc['issues'] if 'uncertainty' in x], (name, sc['issues']))
         nines = [x for x in sc['issues'] if h.load_core().PLANNING_RULES_V9.match(x)]
         if nines:
             # the recorded exercises predate planning rules 9 (2026-12-06). As recorded, every one of them asks the image
@@ -8025,9 +7978,10 @@ class TopicPathTests(unittest.TestCase):
             b = by_beat[item['beat_id']]
             self.assertEqual([v['id'] for v in item.get('carries_values') or []], b['carries'])
             for v in item.get('carries_values') or []:
-                self.assertEqual(v['certainty'], vals[v['id']]['certainty'])
-                if str(v['certainty']).lower() in ('contested', 'speculative', 'assumed'):
-                    self.assertTrue(v.get('framing'), (name, v))      # how sure it is reaches the picture
+                # whatever the plan wrote of a value's certainty and framing reaches the picture as data, never a rule
+                self.assertEqual(v['certainty'], vals[v['id']].get('certainty'))
+                own = vals[v['id']].get('hedge') or vals[v['id']].get('framed_as')
+                self.assertEqual(v.get('framing'), own or None, (name, v))
             if b.get('key_moment'):
                 self.assertTrue(item.get('matters_because'), (name, item))      # what the moment means, on every shot
         keys = [b['id'] for b in beats if b.get('key_moment')]
@@ -8079,7 +8033,8 @@ class TopicPathTests(unittest.TestCase):
 
     def test_history_after_the_fixes(self):
         # the same history brief, run again once the manual asked for a wide survey first, read finalists, an ending
-        # from the subject's own material and single-source key moments attributed or corroborated
+        # from the subject's own material and single-source key moments attributed or corroborated (rules dropped on
+        # 2026-12-10; the recorded exercise stays as data and still runs the whole path)
         self.run_path('history-r2')
 
 
