@@ -449,7 +449,7 @@ question carried a long way, the beats with most for the ear, where the picture 
 pictures already seen, key moments with no sound of their own. None is a verdict: a long quiet stretch can be the best
 of the film. Read the page as a viewer who owes the film nothing, and ask of each place whether they would miss it.
 
-**Boredom at its source.** When a passage loses attention, name why before changing anything: the viewer does not yet The listening relay (06) finds these passages by ear before anything is paid for: where a listener's attention went, what came too much at once, where it would have left, each with the listener's own reason.
+**Boredom at its source.** When a passage loses attention, name why before changing anything: the viewer does not yet
 care about it; it arrives before its relevance is established; the same idea comes again without developing; background
 interrupts the experience the viewer came for; the strongest material is postponed; the treatment has become
 predictable; facts arrive unrelated to the questions the viewer is carrying; it develops no understanding, feeling,
@@ -457,6 +457,7 @@ humour or anticipation; the subject is organised around its weaker material; or 
 Then correct that cause: reorder, reframe, bring a discovery forward, replace weak exposition with stronger researched
 material, connect it to what the viewer wants to know, merge the repetitions, cut what does not serve, explain it with a
 better picture, or revise the treatment. More cuts, motion, music, speed or effects never substitute for content.
+Find these passages at the desk first, reading the paper cut as it is heard (§5, "Heard once"); the listening relay (06) then confirms by ear before anything is paid for: where a listener's attention went, what came too much at once, where it would have left, each with the listener's own reason.
 
 **Better before shorter.** A weak passage is first a question about what the viewer should get there: why this
 matters to them, and what would make it land (a more revealing example, a person in a concrete situation, a
