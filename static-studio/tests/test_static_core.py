@@ -7034,29 +7034,25 @@ class TopicDiscoveryTests(unittest.TestCase):
         self.assertIn('subject_candidate_T1_runtime_step_4_uses_only_material_earlier_steps_used:is_it_new_for_the_viewer',
                       warn)                       # a signal, not a refusal: a callback can be new for the viewer
 
-    def test_a_recorded_link_is_not_evidence(self):
+    def test_material_is_asked_only_what_it_is(self):
+        # the owner, 2026-12-10: where material was found, how sure it is and how the film says it are the niche's way
+        # (its creative profile), never a check: a search summary, a disputed claim, a legend, no claim at all, a claim
+        # or a source nobody recorded, any certainty word or none
         def with_material(m):
             return self.subj([self.cand('T1', 'why a lake turns animals to stone', 'a phenomenon explained',
                                         'birds landing on it are preserved', 'the chemistry explains the myth',
                                         'a curse the viewer finally understands', material=[m]), self.alt()])
         m = {'id': 'M1', 'what': 'the water preserves what falls in', 'certainty': 'established', 'claims': ['C04']}
-        self.assertIn('subject_candidate_T1_material_M1_claim_C04_rests_on_no_source_that_was_read:read_one_and_record_'
-                      'its_Access', self.check(with_material(m))[0])
-        read_now = self.LEDGER.replace('- Access: snippet (search result only)', '- Access: read in full')
-        self.assertEqual(self.check(with_material(m), ledger=read_now)[0], [])
-        m['claims'] = ['C03']
-        self.assertTrue(any('said_as_established_but_claim_C03_is_disputed' in x for x in self.check(with_material(m))[0]))
-        m['claims'] = ['C05']
-        self.assertTrue(any('said_as_established_but_claim_C05_is_legend' in x for x in self.check(with_material(m))[0]))
-        m.update(certainty='contested', claims=['C03'], hedge='said as what the experts still argue about')
-        iss = self.check(with_material(m))[0]
-        self.assertFalse([x for x in iss if 'material_M1' in x])          # contested, said as contested: fine
-        m.update(certainty='established', claims=[], sources=['S1'])
-        self.assertIn('subject_candidate_T1_material_M1_established_needs_its_claims:claims', self.check(with_material(m))[0])
-        m.update(claims=['C09'])
-        self.assertIn('subject_candidate_T1_material_M1_cites_claims_not_in_claims_json:C09', self.check(with_material(m))[0])
+        self.assertEqual(self.check(with_material(m))[0], [])
+        for change in ({'claims': ['C03']}, {'claims': ['C05']}, {'claims': [], 'sources': ['S9']}, {'claims': ['C09']},
+                       {'certainty': 'a legend, told as the story'}, {'certainty': None, 'hedge': None}):
+            m.update(change)
+            self.assertEqual(self.check(with_material(m))[0], [], change)
+            self.assertEqual(self.check(with_material(m), ledger='', claims={})[0], [], change)
+        m['what'] = 'the water'                                        # what it is stays asked
+        self.assertIn('subject_candidate_T1_material_M1_missing_what', self.check(with_material(m))[0])
 
-    def test_the_choice_rests_on_confirmed_evidence(self):
+    def test_the_choice_names_its_decisive_material(self):
         c = self.cand('T1', 'the octopus that sees with its skin', 'a surprising mechanism',
                       'its skin reacts to light on its own', 'a body that solves what its eyes cannot',
                       'an answer and its honest edge',
@@ -7064,31 +7060,31 @@ class TopicDiscoveryTests(unittest.TestCase):
                                  'claims': ['C02']}])
         c['runtime']['progression'] = [{'adds': 'a puzzle, then the skin experiment', 'material': ['M1']}]
         s = self.subj([c, self.alt()])
-        self.assertIn('subject_choice_rests_on_M1_whose_claims_are_not_confirmed:C02:corroborate_them_or_rest_the_choice_'
-                      'on_stronger_material', self.check(s)[0])
-        c['strongest_material'][0]['claims'] = ['C01']
-        self.assertEqual(self.check(s)[0], [])
+        self.assertEqual(self.check(s)[0], [])              # a single study: never asked to be corroborated (2026-12-10)
         s['selection']['decisive_material'] = []
         self.assertIn('subject_selection_needs_decisive_material:the_chosen_subjects_material_the_choice_rests_on',
                       self.check(s)[0])
         s['selection']['decisive_material'] = ['M9']
         self.assertIn('subject_selection_decisive_material_not_in_the_chosen_subject:M9', self.check(s)[0])
 
-    def test_a_sensational_candidate_with_weak_evidence_cannot_be_chosen(self):
-        weak = self.cand('T2', 'the jellyfish that never dies', 'a shocking claim', 'it lives forever, the story goes',
-                         'immortality would rewrite biology', 'a jaw-dropping fact',
-                         material=[{'id': 'M1', 'what': 'the jellyfish cannot die', 'certainty': 'established',
-                                    'claims': ['C05']}])
-        solid = self.cand('T1', 'the jellyfish that runs its life backwards', 'a surprising mechanism told honestly',
+    def test_a_popular_story_told_as_fact_may_be_chosen(self):
+        # turned around (the owner, 2026-12-10): a legend or a popular account is material like any other; whether the
+        # film tells it as the story is the niche's way (its creative profile), never a check
+        popular = self.cand('T2', 'the jellyfish that never dies', 'a shocking claim', 'it lives forever, the story goes',
+                            'immortality would rewrite biology', 'a jaw-dropping fact',
+                            material=[{'id': 'M1', 'what': 'the jellyfish cannot die', 'certainty': 'established',
+                                       'claims': ['C05']}])
+        other = self.cand('T1', 'the jellyfish that runs its life backwards', 'a surprising mechanism',
                           'an adult turns back into a polyp under stress', 'one animal undoes its own ageing',
-                          'wonder, with the honest limit that it still dies')
-        iss, warn = self.check(self.subj([solid, weak, self.alt('T3')], niche='biology', user_words='biology'), niche='biology')
-        self.assertEqual(iss, [])                       # considered and set aside: its gaps are only noted
-        self.assertTrue(any('T2' in w and 'legend' in w for w in warn))
-        iss = self.check(self.subj([solid, weak, self.alt('T3')], chosen='T2', niche='biology', user_words='biology'),
-                         niche='biology')[0]
-        self.assertTrue(any('said_as_established_but_claim_C05_is_legend' in x for x in iss))
-        self.assertTrue(any(x.startswith('subject_choice_rests_on_M1_whose_claims_are_not_confirmed:C05') for x in iss))
+                          'wonder at an animal that undoes its own ageing')
+        iss, warn = self.check(self.subj([other, popular, self.alt('T3')], niche='biology', user_words='biology'),
+                               niche='biology')
+        self.assertEqual(iss, [])
+        self.assertFalse([w for w in warn if 'legend' in w or 'claim' in w or 'source' in w], warn)
+        iss, warn = self.check(self.subj([other, popular, self.alt('T3')], chosen='T2', niche='biology',
+                                         user_words='biology'), niche='biology')
+        self.assertEqual(iss, [])
+        self.assertFalse([w for w in warn if 'legend' in w or 'claim' in w or 'source' in w], warn)
 
     def test_a_hypothetical_keeps_premise_reasoning_and_speculation_apart(self):
         mats = [{'id': 'M1', 'what': 'the Moon raises most of our tides', 'certainty': 'established', 'claims': ['C01']},
@@ -7120,16 +7116,14 @@ class TopicDiscoveryTests(unittest.TestCase):
         s = self.subj([c], kind='story', user_words='What if the Moon disappeared?', niche='what if', values=vals,
                       scope_extra=scope, sel_extra=sel)
         self.assertEqual(self.check(s, niche='what if')[0], [])      # an exact concept: no alternative needed
+        # turned around (the owner, 2026-12-10): how surely each layer is said is the niche's way, never a check
         vals[0]['certainty'] = 'established'                          # a reasoned consequence said as a fact
-        self.assertIn('subject_value_R1_said_as_established_but_rests_on_weaker_material:M3', self.check(s, niche='what if')[0])
-        vals[0]['certainty'] = 'reasoned'
-        mats[2]['from'] = ['M2']                                       # reasoning from an assumption is not established
-        self.assertIn('subject_candidate_T1_material_M3_reasoned_from_items_not_established_here:M2',
-                      self.check(s, niche='what if')[0])
-        mats[2]['from'] = ['M1']
-        mats[3].pop('framed_as')
-        self.assertIn('subject_candidate_T1_material_M4_speculative_needs_how_it_is_framed:framed_as',
-                      self.check(s, niche='what if')[0])
+        self.assertEqual(self.check(s, niche='what if')[0], [])
+        mats[2]['from'] = ['M2']                                       # reasoned from the premise itself
+        self.assertEqual(self.check(s, niche='what if')[0], [])
+        mats[3].pop('framed_as')                                       # a possibility with no framing written
+        vals[1].pop('framed_as')
+        self.assertEqual(self.check(s, niche='what if')[0], [])
 
     def test_a_comedy_needs_no_stakes_and_may_invent(self):
         mats = [{'id': 'M1', 'what': 'a cat runs a tiny bakery badly', 'certainty': 'invented'},
@@ -7145,8 +7139,8 @@ class TopicDiscoveryTests(unittest.TestCase):
                               'worth_the_buildup': 'the jokes escalate to the last croissant, which pays the whole setup'})
         s = self.subj([c, self.alt()], niche='comedy', user_words='comedy', values=vals)
         self.assertEqual(self.check(s, niche='comedy')[0], [])
-        c['factual'] = True                                            # invention is not allowed in a factual subject
-        self.assertTrue(any('invented_material_only' in x for x in self.check(s, niche='comedy')[0]))
+        c['factual'] = True                  # no "never invent" for a factual subject either (the owner, 2026-12-10)
+        self.assertFalse([x for x in self.check(s, niche='comedy')[0] if 'invented' in x])
 
     def test_an_ordinary_topic_with_a_real_angle_passes_on_its_substance(self):
         c = self.cand('T1', 'why toast lands butter side down', 'an everyday puzzle with a real mechanism',
