@@ -2011,6 +2011,16 @@
               "moved": "pitch_range_st -1 (asked low)",
               "take": "348d592813906aca9bb0:2028398",
               "source": "narration-measure"
+            },
+            {
+              "date": "2026-12-10",
+              "run": "20261209-140217-youtube",
+              "video": 1,
+              "line": "L013",
+              "where": "inside its line",
+              "result": "not_measured",
+              "take": "a4acfb717d9b466db91a:2407487",
+              "source": "narration-measure"
             }
           ]
         },
@@ -2091,26 +2101,26 @@
             "line_break": {
               "n": 130,
               "median_s": 0.56,
-              "p10_s": 0.47,
-              "p90_s": 0.73,
-              "max_s": 0.97
+              "p10_s": 0.46,
+              "p90_s": 0.7,
+              "max_s": 0.82
             },
             "comma": {
-              "n": 172,
+              "n": 173,
               "median_s": 0.22,
               "p10_s": 0.0,
-              "p90_s": 0.38,
+              "p90_s": 0.36,
               "max_s": 0.58
             },
             "full_stop": {
               "n": 138,
-              "median_s": 0.44,
+              "median_s": 0.46,
               "p10_s": 0.18,
               "p90_s": 0.64,
-              "max_s": 0.86
+              "max_s": 0.88
             },
             "no_mark": {
-              "n": 1868,
+              "n": 1860,
               "median_s": 0.0,
               "p10_s": 0.0,
               "p90_s": 0.0,
@@ -2139,23 +2149,23 @@
             }
           },
           "lines_used": 130,
-          "words": 2362,
-          "longest_unprompted_s": 0.97,
+          "words": 2359,
+          "longest_unprompted_s": 0.88,
           "reading": "seconds of silence after a word ending on each mark; line_break is the gap between two script lines. Whisper word ends can sit a few hundredths late: read the medians, not single values",
-          "date": "2026-12-09"
+          "date": "2026-12-10"
         }
       },
       "pace": {
         "20261209-140217-youtube": {
-          "wpm": 184,
-          "overall_wpm": 169.7,
-          "words": 2391,
-          "duration_s": 847.84,
-          "date": "2026-12-09"
+          "wpm": 185,
+          "overall_wpm": 169.8,
+          "words": 2388,
+          "duration_s": 846.4,
+          "date": "2026-12-10"
         }
       }
     }
   },
   "title": "What each narrator really does with a cue, a pause and punctuation (measured and heard)",
-  "updated": "2026-12-09"
+  "updated": "2026-12-10"
 }

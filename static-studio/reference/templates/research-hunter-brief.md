@@ -72,7 +72,8 @@ others, and none of them is required:
 - Note what you looked for and did not find: a gap is a finding.
 - No view counts as evidence of truth. A video or a forum post is a lead to a source, never the source.
 - What these videos never contain (the owner's rules, manual 02) is not hunted for: no holiday, religious or
-  superstitious narrative devices; nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
+  superstitious narrative devices; no deity named, quoted or shown (a vivid detail that needs one is not a
+  find: say so and look for another); nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
   A hard fact may be reported plainly.
 - Quote at most a short phrase from any source, and only when the wording itself is the find; otherwise put it in your
   own words.

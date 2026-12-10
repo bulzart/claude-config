@@ -108,7 +108,7 @@ at once.
 6. Write the content review draft `RUN/20-analysis/content/V###-draft.json` (07's schema) and save it with
    `content-review --ref V### --file "RUN/20-analysis/content/V###-draft.json"`; fix and run again until it saves.
    Take out as little as keeps our videos within 02 and no less; safety (`kind: safety`) and the user's creative
-   exclusions (`religion_superstition`, `holiday`) are kept apart; a religious fact said plainly is not a device; a
+   exclusions (`religion_superstition`, `holiday`) are kept apart; a religious fact said plainly is not a device, but a deity named or shown is never borrowed (02, "No deities, ever"); a
    child in an ordinary scene is not a segment; low severity is never excluded; every action has `why`.
 7. Tick the reference in your to-do file.
 

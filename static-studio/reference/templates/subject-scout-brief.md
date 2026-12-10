@@ -85,7 +85,7 @@ A lead is ready when you can tell it to a friend in one breath and they ask a qu
   that is too small alone is worth knowing about; a joined one offered as whole is how a video ends up being two.
 - Say what would go wrong: where it is thin, where the evidence is weaker than the story, where it needs something
   these videos never contain. The owner's rules (manual 02): no holiday, religious or superstitious narrative
-  devices; nothing indecent, gory or distressing; every person shown is an adult; no graphic telling of a sensitive
+  devices; no deity named, quoted or shown, not even inside a quotation or an inscription; nothing indecent, gory or distressing; every person shown is an adult; no graphic telling of a sensitive
   subject. A lead that needs any of these to work is not a lead.
 - Put everything in your own words. Quote at most a short phrase, and only when the wording itself is the find.
 

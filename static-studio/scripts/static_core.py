@@ -2896,11 +2896,18 @@ def hold_signals(plan):
 
 # Words that may break 02's content rules. A hit is not a verdict (a word can be plain, unavoidable fact): it
 # must be answered, line by line, under a "Content flags" heading in editorial-review.md (rewritten, or why kept).
+# deity (the owner, 2026-12-10, 02 "No deities, ever"): a god or goddess named, quoted or shown is rewritten, a
+# quotation or an inscription included ("goddess" slipped past a whole-word "god" in the Byzantium film's
+# gate inscription); kept only when the word is not a deity ("the divine right of kings" said as a term).
 CONTENT_FLAGS = [
     ('holiday_religion_superstition', re.compile(
         r"\b(christmas|xmas|thanksgiving|easter|hanukkah|ramadan|diwali|halloween|new year's|holiday|holidays|feast|"
-        r"church|chapel|chaplain|pray|prayed|praying|prayer|prayers|god|gods|heaven|miracle|miraculous|blessed|"
+        r"church|chapel|chaplain|pray|prayed|praying|prayer|prayers|heaven|miracle|miraculous|blessed|"
         r"blessing|omen|omens|luck|lucky|luckily|curse|cursed|ghost|ghosts|haunted|astrology|superstition)\b", re.I)),
+    ('deity', re.compile(
+        r"\b(god|gods|goddess|goddesses|godlike|deity|deities|divine|demigod|demigods|zeus|athena|athene|pallas|"
+        r"poseidon|hera|aphrodite|artemis|ares|hades|hephaestus|dionysus|odin|osiris|anubis|horus|allah|jehovah|"
+        r"yahweh|vishnu|shiva|brahma|krishna)\b", re.I)),
     ('indecency', re.compile(
         r"\b(nude|nudes|nudity|naked|topless|undressed|unclothed|lingerie|underwear|bikini|bare-breasted)\b", re.I)),
     ('injury_gore_distress', re.compile(
@@ -18414,7 +18421,9 @@ def cmd_media_check(args):
 
 
 HOUSE_RULES = ('House rules the video must keep (never suggest breaking them; flag any line or picture that comes '
-               'close): no holiday, religious or superstitious scene used as a story device; nothing gory (no blood, '
+               'close): no holiday, religious or superstitious scene used as a story device; no deity (a god or goddess '
+               'of any religion or myth) named, quoted or shown, not even in a quotation or an inscription; nothing '
+               'gory (no blood, '
                'wounds, bodies or injuries shown, or described in their physical detail; saying plainly that people '
                'were hurt or died is fine); no extreme distress; no swearing; nothing indecent; every person an adult.')
 

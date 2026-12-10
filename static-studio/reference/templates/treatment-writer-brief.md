@@ -90,7 +90,7 @@ figure or a matching look holds the picture together; it does not make two stori
 the strongest one whole and say what you left out.
 
 What these videos never contain (the owner's rules, manual 02): no holiday, religious or superstitious narrative
-devices; nothing indecent, gory or distressing (nobody shown dead or injured, no nudity, no children or anyone who
+devices; no deity named, quoted or shown, not even inside a quotation or an inscription; nothing indecent, gory or distressing (nobody shown dead or injured, no nudity, no children or anyone who
 looks like one in the pictures); a sensitive subject is told without graphic detail.
 
 ## What you return

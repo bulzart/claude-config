@@ -66,6 +66,6 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
 - Where you add, say what could go: the script does not grow by more than about a tenth.
 - Do not touch a line you cannot beat. A few changes that matter are worth more than many that do not.
 - What these videos never contain (the owner's rules, manual 02) stays out: no holiday, religious or superstitious
-  narrative devices; nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
+  narrative devices; no deity named, quoted or shown, not even inside a quotation or an inscription; nothing indecent, gory or distressing; no graphic telling of a sensitive subject.
 
 Your final message: the path of the file you saved and the three changes you would fight for.

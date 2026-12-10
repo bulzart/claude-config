@@ -551,6 +551,14 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual([f['line'] for f in flags],['L011'])
         self.assertIn('content_flag_unreviewed:L011:holiday_religion_superstition',fi)
         self.assertFalse(core.content_flags(rows,'## Content flags\n- L011: rewritten.\n')[1])
+        # No deities, ever (the owner, 2026-12-10): 'goddess' is a deity word of its own (a whole-word 'god' missed it);
+        # a planet or a month named after a god is not one
+        rows=[{'id':'L012','text':'Even the goddess Pallas, it says, could hardly have built it.'},
+              {'id':'L013','text':'Venus rose over the walls in March.'}]
+        flags,fi=core.content_flags(rows,'')
+        self.assertEqual([(f['line'],f['kind'],f['terms']) for f in flags],[('L012','deity',['goddess','pallas'])])
+        self.assertIn('content_flag_unreviewed:L012:deity',fi)
+        self.assertIn('no deity',core.HOUSE_RULES)
 
     def test_parts_keep_boundaries_and_alignment(self):
         core=self.load_core()
