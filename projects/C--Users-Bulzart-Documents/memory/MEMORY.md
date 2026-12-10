@@ -1,12 +1,12 @@
-- [Avast HTTPS scanning breaks TLS](avast-https-scanning-breaks-tls.md) — uv needs UV_SYSTEM_CERTS=1, Python truststore; keep hf_xet on; winget --source winget; breaks chunked replies and local HTTP
-- [Local AI installs + memory guard](local-ai-installs.md) — ACE-Step 1.5 + FLUX 3 Klein int8 in Documents\AI, always under tools\memguard.py; page file 12-16 GB; Smart App Control OFF
+- [Avast HTTPS scanning breaks TLS](avast-https-scanning-breaks-tls.md) — UV_SYSTEM_CERTS=1, Python truststore, hf_xet on; winget --source winget; breaks local HTTP
+- [Local AI installs + memory guard](local-ai-installs.md) — ACE-Step 1.5 + FLUX 3 Klein int8 in Documents\AI, under tools\memguard.py; page file 12-16 GB
 - [This PC's pipeline tooling](pc-pipeline-tooling.md) — Python312, whisper medium (av<19), real claude.exe first on PATH, ffmpeg full, capcut-cli 0.25, CapCut 9.8 (no Pro)
 - [CapCut text preset locked](capcut-text-preset-locked.md) — /analyze-then-pick always uses the user's preset (03_Oct_2026_v09), text centred; never replace unasked
-- [~/.claude git versioning](claude-folder-git-versioning.md) — local repo + auto-commit hooks, allow-list .gitignore; origin bulzart/claude-config (PUBLIC), push pc only on the user's say
+- [~/.claude git versioning](claude-folder-git-versioning.md) — local repo + auto-commit hooks; origin bulzart/claude-config (PUBLIC), push only on the user's say
 - [Neurogum package forms](neurogum-package-forms.md) — closed cartons/pouch only, vary forms; Peppermint + Spearmint only; sizes from product_properties.txt
 - [Celsius: no Orange flavour, black can top](celsius-no-orange-flavor.md) — rotate Cherry Cola, Peach Vibe, Watermelon (no Orange); can lid/rim BLACK, never silver
 - [ATP anomaly catalog](atp-anomaly-catalog.md) — reference/anomaly-catalog.md: counts, openings, permanence, solidity, blend, size; additions on the user's say
-- [ATP can opening = two hands](atp-can-opening-two-hands.md) — user 2026-10-16: one hand holds the can, the other's fingertip pulls the tab in contact; not in the references yet
+- [ATP can opening = two hands](atp-can-opening-two-hands.md) — user 2026-10-16: one hand holds the can, the other's fingertip pulls the tab
 - [ATP build prompt sync](atp-build-prompt-sync.md) — Documents/prompts/analyze-then-pick.txt: update after every pipeline change (CRLF, .bak first)
 - [ATP skills architecture](atp-skills-architecture.md) — ~13 KB router + 19 atp-* skills + sectioned references; edit the owning section, docs_tool index + check
 - [ATP creative direction](atp-creative-direction.md) — reference/creative-direction.md: roles, trend read, craft sheet + copy test, scored seeds, sharpness gate
@@ -16,27 +16,27 @@
 - [No cross-pipeline mentions](no-cross-pipeline-mentions.md) — user 2026-10-18: one pipeline's docs/skills/prompts never describe or point to another (paths excepted)
 - [ATP deliverables folder](atp-deliverables-one-folder.md) — all finished videos of a run go in RUN/deliverables/ (clean + preview + README)
 - [ATP no emojis in text](atp-no-emojis-in-text.md) — strictly no emojis in any text layer or caption of a run's videos
-- [Kosovo e-commerce founder](user-kosovo-ecommerce-founder.md) — software engineer in Kosovo, Muslim; owned-inventory store, no goods via Kosovo, wants sourced official guidance
+- [Kosovo e-commerce founder](user-kosovo-ecommerce-founder.md) — software engineer in Kosovo, Muslim; owned-inventory store; wants official guidance
 - [E-commerce playbook doc](ecommerce-playbook-doc.md) — Claude Docs guide built 2026-10-10; key decisions and open questions
-- [ATG pipeline](atg-pipeline.md) — /analyze-then-generate: Edit + Analyze (Recreate, Create, Viral-Browser); generates nothing; prompt Documents/prompts/analyze-then-generate.txt
+- [ATG pipeline](atg-pipeline.md) — /analyze-then-generate: Edit + Analyze (Recreate, Create, Viral-Browser); generates nothing
 - [ATG skills architecture](atg-skills-architecture.md) — 2026-10-18: ~20 KB router + 25 atg-* skills + sectioned references; docs_tool index + check
 - [ATG QC fixes option](atg-qc-fixes-option.md) — user 2026-10-18, item 27: ask or auto picked at the start; state.json qc_fixes
-- [No hardcoded names in scripts](no-hardcoded-names-in-scripts.md) — niche/product/brand names are data the agents decide (script parameters), never lists in scripts or configs
+- [No hardcoded names in scripts](no-hardcoded-names-in-scripts.md) — niche/product/brand names are data the agents decide, never lists in scripts
 - [Scripts gather, agents decide](scripts-gather-agents-decide.md) — user 2026-10-12, every mode: scripts gather/extract/calculate, never evaluate, rank, gate or decide
 - [ATG photo links only](atg-photo-links-only.md) — Viral-Browser product photos = image URL links, never downloads; visual flags need --looked-at
 - [Higgsfield account shared](higgsfield-account-shared-balance.md) — balance drops can be other sessions: check `transactions` + ListAgents first
 - [ATP caught flags](atp-caught-flags.md) — flags in Loupe (`atp.py caught-flag add`), write-only during a run; only QC reads samples via `qc-consult`
 - [Loupe web app](loupe-web-app.md) — ~/.claude/loupe at 127.0.0.1:8787; own repo bulzart/loupe: commit AND push every change; update prompts/loupe.txt
-- [Sample hints at the first request](atp-sample-hints-delicate.md) — user 2026-10-14: `atp.py plan-hints` at X2, sparse, text-only; at most 2 applied, never as prompt text
+- [Sample hints at the first request](atp-sample-hints-delicate.md) — user 2026-10-14: `atp.py plan-hints` at X2, sparse; at most 2 applied
 - [Reasoning over rule lists](atp-reasoning-over-rule-lists.md) — user 2026-10-15: crafting + QC reason from the product and the scene; rules = triggered conditions
 - [ATP no tool caption removal](atp-no-tool-caption-removal.md) — Analyze Mode never removes captions/names with tools; clean-plate lines + character-swap script
-- [ATP product colours + previews](atp-product-colours-and-preview.md) — user 2026-10-14: faded Neurogum pack is wrong; previews 720x1280; person swap needs the full-look photo
+- [ATP product colours + previews](atp-product-colours-and-preview.md) — user 2026-10-14: faded pack is wrong; previews 720x1280; full-look photo for swaps
 - [ATP audio-ingest question](atp-audio-ingest-question.md) — 2026-10-20: atp-start asks once (Whisper | frames only); state.json audio_ingest
-- [New command /analyze-with-loupe](analyze-with-loupe-new-command.md) — user 2026-10-20: generated by the Fable-prompt agent; /analyze-then-pick and -generate stay read-only
+- [New command /analyze-with-loupe](analyze-with-loupe-new-command.md) — user 2026-10-20: the other two commands stay read-only
 - [ATP tests and inspection](atp-tests-and-inspection.md) — 2026-10-20: tests/run_all.py + scripts/check_all.py; gather-only status/doctor/lint-run/cost-report
-- [/analyze-with-loupe command](analyze-with-loupe-command.md) — built 2026-10-20 from /analyze-then-pick (awl-*): QC fixes ask|auto|off; Free + Static; push pc on the user's say
-- [Glare pipelines scoped install](glare-pipelines-scoped-install.md) — ~/glare-factory clone, rules+skills in ~/glare-work; update = git pull + glare-setup.sh, never the repo setup.sh
-- [Fix = original + new prompt](fix-regeneration-original-plus-recrafted-prompt.md) — user 2026-10-20: a regeneration sends the ORIGINAL sample + a rewritten prompt, never the flawed take
+- [/analyze-with-loupe command](analyze-with-loupe-command.md) — built 2026-10-20 from /analyze-then-pick (awl-*): QC fixes ask|auto|off; Free + Static
+- [Glare pipelines scoped install](glare-pipelines-scoped-install.md) — ~/glare-factory clone, rules+skills in ~/glare-work; update = git pull + glare-setup.sh
+- [Fix = original + new prompt](fix-regeneration-original-plus-recrafted-prompt.md) — user 2026-10-20: a regeneration sends the ORIGINAL sample + a rewritten prompt
 - [Never push to glare-factory](glare-factory-never-push.md) — user 2026-10-20: no push/PR to harperdogpound/ai-video-pipelines unless asked at that moment
 - [Run 19oct: can realism regen](atp-run-19oct-can-realism-regen.md) — cans of videos 01-04, 07, 08 regenerated photoreal; 05, 06, 09-20 still old (ask first)
 - [GitHub accounts](github-accounts.md) — new repos under bulzart; claude-config PUBLIC by the user's choice (2026-11-24); plain git push via Credential Manager
@@ -44,20 +44,20 @@
 - [Always full paths](always-full-paths.md) — user 2026-10-21: every file named to the user as a full path from the drive letter
 - [AWL original-only reference](awl-original-only-reference.md) — user 2026-10-28: no placement marker; the silent original is the only video reference
 - [References upload](show-references-before-upload.md) — SUPERSEDED 2026-10-27: never stop for reference-upload approval
-- [References built per generation](references-built-per-generation.md) — user 2026-10-22: each generation builds and uploads its own references in RUN/55-references/video-NN/aK/
+- [References built per generation](references-built-per-generation.md) — user 2026-10-22: each generation builds its own references (55-references)
 - [AWL: user folders read-only](awl-user-folders-read-only.md) — item 34: never move/delete reference or edit-source files, copy them; hooks/awl_input_guard.py
-- [Never ask mid-run, decide yourself](awl-never-ask-decide-autonomously.md) — user 2026-10-28: "you decide for every turn, dont ask me anything"; decide mid-run, report after
+- [Never ask mid-run, decide yourself](awl-never-ask-decide-autonomously.md) — user 2026-10-28: "you decide for every turn, dont ask me anything"
 - [Reload Loupe before generating](loupe-reload-before-generating.md) — user 2026-10-28: after Loupe changes restart :8787 + loupe ensure + keeper understand
 - [No QC regeneration](no-qc-regeneration-user-reviews-end.md) — user 2026-10-28: each clip once; QC-fixes `off` = the user reviews at the end
 - [AWL judge's prompt template](awl-judge-template.md) — user 2026-10-28: X1-X4, then X4b Opus judge; its final prompt goes in word for word
 - [Shell backslash + line endings](shell-backslash-and-line-endings.md) — a doubled backslash arrives as one (chr(92)); check CRLF with Python bytes; write_bytes
 - [One generation up to 15 s](one-generation-up-to-15s.md) — user 2026-11-05, strict: <= ~15.4 s is ONE generation, longer = 2+ with hand-offs
 - [AWL: one run per session](awl-one-run-per-session.md) — user 2026-11-07: more videos continue the session's run; only a clone or a new start makes a folder
-- [AWL: real things look like themselves](awl-real-things-look-like-themselves.md) — user 2026-11-07: a company shows its official logo (never drawn); known people look like them
+- [AWL: real things look like themselves](awl-real-things-look-like-themselves.md) — user 2026-11-07: official logos, known people look like them
 - [AWL: memory is a fact](awl-memory-is-a-fact.md) — user 2026-11-07/08: memory headroom never gates a job: try it, report a real guard stop
 - [length asked at the start](awl-static-length-asked-at-start.md) — user 2026-11-12: A5 asks the length (standard or own) after the niche lock; `static.length_plan`
 - [AWL: ElevenLabs never edited](awl-elevenlabs-v4-no-edit.md) — user 2026-11-09: delivered audio never edited (one gain; 1.05 speed-up only on yes); ELEVEN_API_KEY
-- [AWL Static: niche, approach, language](awl-niche-family-and-approach.md) — user 2026-11-11: niche = a field; each video its own approach and language; narration model picked
+- [AWL Static: niche, approach, language](awl-niche-family-and-approach.md) — user 2026-11-11: niche = a field; each video its own approach and language
 - [drawn annotations](awl-static-drawn-annotations.md) — user 2026-11-11/16: agents draw and animate over stills on draw tracks (T draw); in CapCut, never overdone
 - [engagement by design](awl-static-engagement-by-design.md) — user 2026-11-13: hook + hold all the way, never lie; planned at the start as suggestions
 - [never cover logos](awl-static-never-cover-logos.md) — user 2026-11-13: a drawn logo stays as drawn; only a cross-like symbol is §11's
@@ -67,12 +67,12 @@
 - [AWL judge decides before generating](awl-judge-decides-before-generation.md) — SUPERSEDED 2026-11-13 for Static: no judge agents; fresh reviewers on demand
 - [nothing indecent/gory](awl-static-no-indecent-gory-distress.md) — user 2026-11-09: no nudity, gore, injury, extreme distress (§11b); nobody as if dead
 - [AWL video 04 lessons](awl-turbo-pace-and-klein-lessons.md) — Turbo pace forecast missed; Klein upsampler invents extras; 17 free redraws with QC off
-- [AWL sound effects folder](awl-sound-effects-folder.md) — user 2026-11-12: Documents\sound_effects (99 mp3s); neutral ones fine, no meme/death sounds in serious videos
-- [Clip-farming system /create-clips](create-clips-pipeline.md) — 2026-11-12/13: recorder -> cc.py watch (sheets, Whisper, Haiku reports) -> /create-clips -> CapCut; NO_WINDOW
+- [AWL sound effects folder](awl-sound-effects-folder.md) — user 2026-11-12: Documents\sound_effects; no meme/death sounds in serious videos
+- [Clip-farming system /create-clips](create-clips-pipeline.md) — 2026-11-12/13: recorder -> cc.py watch -> /create-clips -> CapCut; NO_WINDOW
 - [ONE research agent](create-clips-one-research-agent.md) — user 2026-11-13: one brief research agent, everything bulk/parallel
 - [caption look](create-clips-caption-look.md) — user 2026-11-20: Captions On/Off, then Luckiest Guy word box or Montserrat Bold word highlight; state caption_style
 - [one CapCut composition](create-clips-capcut-composition.md) — user 2026-11-13: every build = cc.py capcut-build (one compile incl. captions); MCP fallback only
-- [ads recorded, agents judge](create-clips-ads-recorded-agents-judge.md) — user 2026-11-14: nothing skipped, ads are kind "ad" chunks; miners judge, the planner avoids them
+- [ads recorded, agents judge](create-clips-ads-recorded-agents-judge.md) — user 2026-11-14: ads are kind "ad" chunks; the planner avoids them
 - [Task lists and to-do files](task-lists-and-todo-files.md) — user 2026-11-13: every run keeps RUN/todo.md (+ each agent's), read first on resume; never a gate
 - [blur only gore/distress](create-clips-blur-only-gore-distress.md) — user 2026-11-14: blur ONLY gore, real distress, nudity; never personal data, names or face cams
 - [caption masks](create-clips-caption-masks.md) — user 2026-11-14: profanity/slurs ALWAYS one asterisk (f*ck); data/caption-masks.json + mask_terms
@@ -80,11 +80,11 @@
 - [whole watches](create-clips-long-videos-whole-watches.md) — user 2026-11-14: ~25 min-1 h per video by content, borders between acts; total never a target
 - [one project per match](create-clips-game-one-project-per-match.md) — user 2026-11-14, game mode: each game of each match = its own video and CapCut project
 - [shorts edit freedom](create-clips-shorts-edit-freedom.md) — user 2026-11-14: zoom, sfx, words per caption are the agents' call, never forced
-- [caseoh run: shorts fit, no zoom-ins](caseoh-run-shorts-fit-no-zoom.md) — user 2026-11-22: all 10 caseoh shorts fit frame, no crop, no punch-ins; not a rule for other runs
+- [caseoh run: shorts fit, no zoom-ins](caseoh-run-shorts-fit-no-zoom.md) — user 2026-11-22: that run only, no crop, no punch-ins
 - [shorts level](create-clips-shorts-level.md) — user 2026-11-14: Concentrated (1-3) or Normal (~5-10), state.shorts_level; never a quota
-- [shorts 9:16, whole picture](create-clips-shorts-always-9-16.md) — user 2026-11-14/21: a short is ALWAYS 1080x1920, whole source fitted, black above and below; captions in the band
+- [shorts 9:16, whole picture](create-clips-shorts-always-9-16.md) — user 2026-11-14/21: a short is ALWAYS 1080x1920, whole source fitted, captions in the band
 - [spoken language](create-clips-spoken-language.md) — user 2026-11-14: whisper.language auto, first sure detection locked; transcribe, never translate
-- [Fix limits, don't just report them](feedback-fix-limits-dont-just-report.md) — user 2026-11-14: a gap in my own work: evaluate on real data, fix lightly; ask only the user's choices
+- [Fix limits, don't just report them](feedback-fix-limits-dont-just-report.md) — user 2026-11-14: a gap in my own work: evaluate on real data, fix lightly
 - [/create-static command](create-static-command.md) — 2026-11-13: Static mode as its own command (~/.claude/create-static, cs-*); not yet run end to end
 - [no kids](awl-static-no-kids-or-children.md) — user 2026-11-14: every person an adult; state adult features, view the anchor
 - [Whisper strictly medium](whisper-strictly-medium.md) — user 2026-11-14: medium for ALL audio, no smaller default or fallback
@@ -92,63 +92,65 @@
 - [Static mode: no Loupe checks](static-mode-no-loupe-checks.md) — user 2026-11-14: /create-static does not use Loupe; never chase Loupe checks for it
 - [Pipeline source encryption](pipeline-source-encryption.md) — locked at rest 2026-11-15, key CC/CS_SOURCE_KEY (same key always); edit = unlock, edit, lock
 - [Other-PC hand-off](pipeline-other-pc-handoff.md) — user 2026-11-15: guide + create-clips/scripts/setup_pc.py; core.longpaths, Whisper download, awl_home needed
-- [Verify cited examples before rules](verify-cited-examples-before-rules.md) — user 2026-11-16: a cited timestamp becomes a rule only after I looked at it; write the principle
-- [All videos: word on a box](create-clips-all-videos-word-box.md) — user 2026-11-18: every box-look video strictly word-box (word_box_max_words 20000); a no-box run is all no-box
-- [Static: a watch, not a lecture](awl-static-viewers-seat-not-a-lecture.md) — user 2026-11-19: cold-reader 1-10, short tail, one person to follow; read ALL of static before editing
+- [Verify cited examples before rules](verify-cited-examples-before-rules.md) — user 2026-11-16: a cited timestamp becomes a rule only after I looked at it
+- [All videos: word on a box](create-clips-all-videos-word-box.md) — user 2026-11-18: every box-look video strictly word-box; a no-box run is all no-box
+- [Static: a watch, not a lecture](awl-static-viewers-seat-not-a-lecture.md) — user 2026-11-19: cold-reader 1-10, short tail, one person to follow
 - [/create-video command](create-video-command.md) — 2026-11-19: zip's static-only command, logic untouched; PC fixes + awl's CapCut code; CapCut GUI not verified
-- [CapCut auto-update BLOCKED](capcut-autoupdate-blocked.md) — user 2026-11-19: blocked via static-studio/maintenance/capcut_autoupdate.py; `unblock` only on the user's say
-- [WPM: measure from transcripts, never estimate](wpm-calibrate-from-transcripts.md) — compute word_count/duration per niche cluster before pace_wpm; estimates run low (143 vs 198)
-- [No cross-session messages](no-cross-session-messages.md) — user 2026-11-20: never message other Claude sessions to check their work; read state.json/outputs/CapCut, or ask the user
-- [adaptive-niche guardrail](create-video-adaptive-niche-guardrail.md) — 9-point shift never drifts; direction locked before script; code enforces process, never quality
-- [narration direction](create-video-narration-direction.md) — user 2026-11-20/22: per-video voice lock, v4 has no speed, purposeful tags, paid trials only after a yes ; settings 0.7/0.5 + ~2,300-char parts (2026-12-10)
-- [CapCut desktop automation](capcut-desktop-automation.md) — on the user's yes (cc.py desk / capcut_desk.py); shared screen: wait for idle, no shots of the user's windows
-- [One pipeline per session](one-pipeline-per-session.md) — user 2026-11-20: a brief naming another pipeline means this session's pipeline; others are read-only references
+- [CapCut auto-update BLOCKED](capcut-autoupdate-blocked.md) — user 2026-11-19: maintenance/capcut_autoupdate.py; `unblock` only on the user's say
+- [WPM: measure, never estimate](wpm-calibrate-from-transcripts.md) — word_count/duration per niche cluster before pace_wpm (143 est. vs 198)
+- [No cross-session messages](no-cross-session-messages.md) — user 2026-11-20: never message other Claude sessions; read their files, or ask the user
+- [adaptive-niche guardrail](create-video-adaptive-niche-guardrail.md) — 9-point shift never drifts; code enforces process, never quality
+- [narration direction](create-video-narration-direction.md) — user 2026-11-20/22: per-video voice lock, no v4 speed, tags with purpose; 0.7/0.5, ~2,300-char parts
+- [CapCut desktop automation](capcut-desktop-automation.md) — on the user's yes (capcut_desk.py); wait for idle, no shots of the user's windows
+- [One pipeline per session](one-pipeline-per-session.md) — user 2026-11-20: another pipeline named in a brief is a read-only reference
 - [captions](create-video-captions.md) — user 2026-11-20: Luckiest Guy box | Montserrat Bold yellow word | none, asked once; captions.py, Whisper word times
 - [narration calibration](create-video-narration-calibration.md) — 2026-11-20 trial (2,051 of 5,000 credits): v4 ~0.40 credits/char; waits for the user's ears
 - [who speaks ([sub])](create-clips-speaker-facts.md) — 2026-11-20: transcript words matching on-screen subtitles (OCR) marked [sub]; voices.json, T voices
 - [second look (recall)](create-clips-second-look.md) — 2026-11-20: cc.py recall + ONE second-look agent; tiered since 2026-11-21, in the background
 - [the face is evidence](create-clips-face-is-evidence.md) — 2026-11-20: 'no reaction' only after a face-cam strip (T sheet --crop)
-- [streamer-only lexicon fixes](create-clips-lexicon-scope.md) — 2026-11-20: scope "streamer" never changes words printed in the game's subtitle; plain pairs fix every voice
+- [streamer-only lexicon fixes](create-clips-lexicon-scope.md) — 2026-11-20: scope "streamer" never changes the game's subtitle words
 - [Whisper on the GPU](create-video-gpu-whisper.md) — user 2026-11-21: medium, cuda float16, always; CPU only with --cpu-approved; doctor --whisper
 - [2 fps analysis](create-video-analysis-2fps.md) — user 2026-11-21: 2 fps, each frame at its own timestamp; runs keep their rate; inspect-window for brief stretches
 - [content review](create-video-content-review.md) — user 2026-11-21: per-reference safety vs religion/superstition vs holiday, kept apart; selective exclusion
-- [Whisper on the GPU](create-clips-gpu-whisper.md) — user 2026-11-21: cuda float16 incl. the recorder; kept while recording, yields to GPU leases / low VRAM; `cc.py gpu`
-- [music removed on evidence only](create-clips-music-isolation.md) — long videos only: identity + claim-risk index per interval, only outcome A removes (Demucs, then SAM); never "safe"
-- [SAM Audio Base installed](sam-audio-base-install.md) — 2026-11-21: Documents\AI\sam-audio venv; streamed loader (Windows commit), shims, 10 s windows; escalation only
-- [Local neural fingerprint](local-neural-fingerprint.md) — 2026-11-21: LAION open weights + local index (music-index); names only indexed songs; under-talk limit measured
-- [CapCut export ignores clip volume](capcut-export-ignores-clip-volume.md) — measured 2026-11-22: a clip at volume 0 still sounds in the GUI export; silence the media itself
+- [Whisper on the GPU](create-clips-gpu-whisper.md) — user 2026-11-21: cuda float16 incl. the recorder; yields to GPU leases / low VRAM
+- [music removed on evidence only](create-clips-music-isolation.md) — long videos: identity + claim-risk per interval, only outcome A removes (Demucs, then SAM)
+- [SAM Audio Base installed](sam-audio-base-install.md) — 2026-11-21: Documents\AI\sam-audio venv; streamed loader, 10 s windows; escalation only
+- [Local neural fingerprint](local-neural-fingerprint.md) — 2026-11-21: LAION weights + local music-index; names only indexed songs
+- [CapCut export ignores clip volume](capcut-export-ignores-clip-volume.md) — 2026-11-22: volume 0 still sounds; silence the media itself
 - [Isolation / Non-Isolation](create-clips-music-mode.md) — user 2026-11-22: start question, state music_isolation_mode; only gates the music step; old runs = Isolation
-- [Shorts never touch music](create-clips-shorts-never-touch-music.md) — user 2026-11-21: a short's audio stays exactly as recorded; no identification, risk analysis or separation
+- [Shorts never touch music](create-clips-shorts-never-touch-music.md) — user 2026-11-21: a short's audio stays exactly as recorded
 - [no detached judges](create-clips-no-detached-judges.md) — user 2026-11-21: no blind/pairwise judges, second planners or compare-builds; context checks + validators
 - [held silences](create-video-held-silences.md) — user 2026-11-21/22: pause_total_s = whole silence, decided on the recorded voice, then with the picture
 - [stills one at a time](create-video-stills-one-at-a-time.md) — user 2026-11-22: one still per worker run, each looked at as it lands; a fault is remade, never patched
 - [MCP audio clips vanish in CapCut](capcut-mcp-audio-type.md) — 2026-11-22: MCP add_audio type "audio" -> CapCut 9.8 shows empty audio tracks; use "extract_music"
-- [blind cold reader](create-video-cold-reader-blind.md) — user 2026-11-22: blind by orchestration (review-read), script-only limits, no priming, no anchoring numbers or caps
-- [advanced drawings](create-video-advanced-drawings.md) — user 2026-11-22: story locked; drawings only, more complex; draw_tool vocabulary + still_motion, preview first
-- [never blur a still](create-video-never-blur-stills.md) — user 2026-11-23: no blur, erase or cover; prompt the thing out and remake; timeline-check refuses a changed or blurred still
+- [blind cold reader](create-video-cold-reader-blind.md) — user 2026-11-22: blind by orchestration (review-read), no priming, no anchoring
+- [advanced drawings](create-video-advanced-drawings.md) — user 2026-11-22: drawings more complex; draw_tool vocabulary + still_motion
+- [never blur a still](create-video-never-blur-stills.md) — user 2026-11-23: no blur, erase or cover; prompt the thing out and remake
 - [why it matters](create-video-significance.md) — user 2026-11-23: key moments plan significance; readers give would_be_different + learned_when; gaps = findings
-- [topic discovery](create-video-topic-discovery.md) — user 2026-11-24: subject researched in scope; no numeric thresholds; a link is not evidence
-- [FLUX Klein int8 primary](create-video-flux-klein-primary.md) — user 2026-11-24: local FLUX Klein int8 is the default image engine; OpenAI only on explicit choice; no silent fallback
+- [topic discovery](create-video-topic-discovery.md) — user 2026-11-24: subject researched in scope; no numeric thresholds
+- [FLUX Klein int8 primary](create-video-flux-klein-primary.md) — user 2026-11-24: local FLUX Klein int8 is the default; OpenAI only on explicit choice
 - [verify on real paths](create-video-verify-real-paths.md) — user 2026-11-24: done = real FLUX run, CapCut GUI open+export; ElevenLabs paid only on a yes
 - [signals, not verdicts](create-video-signals-not-verdicts.md) — user 2026-11-24: style = identity; re-reads by what a revision touches; no blanket exclusions
-- [older directions advisory](create-video-older-directions-advisory.md) — user 2026-11-24: rules added later are advisory for directions approved before; safety/money/assets strict
+- [older directions advisory](create-video-older-directions-advisory.md) — user 2026-11-24: later rules advise older directions; safety/money/assets strict
 - [next = supervised production](create-video-next-supervised-production.md) — user 2026-11-24: remediation closed; no speculative improvements
 - [check commands write](create-video-check-commands-write.md) — 2026-11-24: plan-check wrote into a finished run (undone); there, call the facts functions by import
-- [klein-comfyui repo](klein-comfyui-repo.md) — private standalone FLUX Klein worker = Static Studio worker + 4 adaptations; re-sync on the user's say; standalone image test still owed
+- [klein-comfyui repo](klein-comfyui-repo.md) — private FLUX Klein worker = Static Studio worker + 4 adaptations; re-sync on the user's say
 - [niche discovery](create-video-niche-discovery.md) — user 2026-11-24: batches by reading work only; niches from finished cards; niche-lock before length
-- [storytelling rules](create-video-storytelling.md) — user 2026-11-24: promise vs delivery; recurring majors need their root cause; never pad or silently move the length lock
+- [storytelling rules](create-video-storytelling.md) — user 2026-11-24: promise vs delivery; recurring majors need their root cause; never pad
 - [lines matched by words](create-video-line-matching.md) — user 2026-11-25: versions compared by words, not numbers; revise freely, notes by current numbers
-- [pace from matching narrators](create-video-pacing-from-narrators.md) — user 2026-11-25: decision.pacing weighs every matching reference, never one or an average; length never forced
-- [listening + calibration](create-video-listening-and-calibration.md) — user 2026-11-25: narrator locked on the user's ears; first paid recording the smallest representative one
-- [Music detection test](music-detection-feasibility-test.md) — 2026-12-04: AST tagger finds music, SAM Audio only gives bed level; report in the run's notes/; nothing built yet
+- [pace from matching narrators](create-video-pacing-from-narrators.md) — user 2026-11-25: pacing weighs every matching reference; length never forced
+- [listening + calibration](create-video-listening-and-calibration.md) — user 2026-11-25: narrator locked on the user's ears; smallest paid test first
+- [Music detection test](music-detection-feasibility-test.md) — 2026-12-04: AST finds music, SAM Audio only bed level; nothing built yet
 - [levers, not paperwork](create-video-levers-not-paperwork.md) — user 2026-12-07: change what the director does at the decision; no gates, quotas or extra reads
 - [a premise is a hypothesis](create-video-premise-is-a-hypothesis.md) — user 2026-12-08: keep, turn or drop it; never stitch or pad to save an idea
 - [niche DNA + length](create-video-niche-dna-and-length.md) — user 2026-12-08: the niche's experience before the subject; its length is the goal
 - [YouTube-first](create-video-youtube-first.md) — user 2026-12-08: not films or documentaries; research is the foundation, not the script
-- [plain text over Python](create-video-plain-text-over-python.md) — user 2026-12-08, restated 12-09: hand-offs in md/json; Python for technical work; reuse tools, no new orchestration
+- [plain text over Python](create-video-plain-text-over-python.md) — user 2026-12-08/09: hand-offs in md/json; Python for technical work; no new orchestration
 - [every composition open](create-video-every-composition-open.md) — user 2026-12-08: all takes, all stills or any mix, opening too; no quota; drawings untouched
 - [film size: 1440p default](create-video-film-size-1440p.md) — user 2026-12-09: every new run/clone 2560x1440, 1080p only on the user's word; takes enlarged
 - [real things judged](create-video-real-things-judged.md) — user 2026-12-08: way chosen by judgement, no generic stand-in; photo question open
 - [shown accurately](create-video-shown-accurately.md) — user 2026-12-09: real name + researched words first, exact lettering, beings well formed
-- [sound-profile (Demucs)](create-video-sound-profile.md) — user 2026-12-09: references' stems, music share, mastering; existing meter first; checked vs truth, stems capped at mix+3 dB; shown in bed-levels/beside-models
+- [sound-profile (Demucs)](create-video-sound-profile.md) — user 2026-12-09: references' stems, music share, mastering; checked vs truth, stems capped at mix+3 dB
 - [no deities](create-video-no-deities.md) — user 2026-12-10: no god/goddess said, quoted or shown, quotations included; churches/clerics said plainly stay
+- [listening relay](create-video-listening-relay.md) — user 2026-12-10: a fresh listener per beat with only the memory handed on; until clean
+- [the niche decides truth](create-video-niche-decides-truth.md) — user 2026-12-10: no source/hedge rule; every content rule stays

@@ -25,8 +25,9 @@ not do them: full draft before the opening contest, no shelf, no paper cut, five
 - New things are facts or warnings. No numeric creative quota, no required number of alternatives, no new blind-read
   cycle, no scoring, no extra API or fetcher, no new stage that does not change the viewing. The one refusal added:
   a drawing or moving shot quietly dropped from an approved shot plan (`instrument_change` says why).
-- Keep the read cap. Between reads: find the cause, better before shorter; after the cap the director stands behind a
-  repair with `repair_notes` instead of another reader.
+- Keep the read cap for the cold read. Between reads: find the cause, better before shorter; after the cap the director
+  stands behind a repair with `repair_notes` instead of another reader. EXCEPT followability: on 2026-12-10 the owner
+  chose "repeat until clean" for the listening relay ([[create-video-listening-relay]]), which has no cap.
 - Length: the niche's standard length is the GOAL, met by choosing a subject that carries it (the owner, 2026-12-08,
   superseding "Standard = benchmark": see [[create-video-niche-dna-and-length]]); owner's minutes = commitment;
   still never hand the Standard to a writer as a size to write to.
