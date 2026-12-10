@@ -1158,7 +1158,9 @@ class TheListeningRelay(KitCase):
         key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
         self.answer(key, 1, {'lost': [{'words': 'The ground is minus four', 'what': 'minus four what', 'why': 'no unit'}],
                              'relook': [{'words': 'The ground', 'leans_on': 'the street', 'in_memory': 'no'},
-                                        {'words': 'The ground', 'leans_on': 'the cold', 'in_memory': 'yes'}],
+                                        {'words': 'The ground', 'leans_on': 'the cold', 'in_memory': 'yes'},
+                                        {'words': 'The ground', 'leans_on': 'the dial', 'in_memory': 'no',
+                                         'told_again': 'yes'}],                  # a recap: told again, no mark
                              'stay': 'yes'}, {'story_so_far': 'a cold street', 'question_I_carry': 'how cold?'})
         self.answer(key, 2, {'stay': 'no', 'stay_why': 'a list of numbers'}, {'story_so_far': 'a dial read a number'})
         put(Path(key['keeper']['answer']), {'retelling': 'a street and a dial', 'unclear': ['who reads the dial'],
@@ -1171,6 +1173,7 @@ class TheListeningRelay(KitCase):
         self.assertEqual((got['marks'], got['clean']), (5, False))
         md = Path(got['relay']).read_text(encoding='utf-8')
         self.assertLess(md.index('The whole, from memory'), md.index('Stop by stop'))
+        self.assertIn('the dial: no (the line told it again)', md)        # shown, not marked
         self.assertIn('stop 1 · B01: the number', md)                     # the key moments beside the retelling
         ans = json.loads(Path(got['answers']).read_text(encoding='utf-8'))
         self.assertIn('make the script easy to follow', ans['read_first']['owner_words'])

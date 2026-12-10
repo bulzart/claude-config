@@ -3304,7 +3304,8 @@ def paper_relay_collect(kit, name):
         for x in ans.get("lost") or []:
             mark("lost", f"{x.get('what', '')}: {x.get('why', '')}", x.get("words"))
         for x in ans.get("relook") or []:
-            if str(x.get("in_memory") or "").strip().lower() in ("no", "wrong"):
+            if (str(x.get("in_memory") or "").strip().lower() in ("no", "wrong")
+                    and str(x.get("told_again") or "").strip().lower() != "yes"):
                 mark("relook", f"leans on {x.get('leans_on', '')!s}; the memory held: {x.get('what_I_had', '') or 'nothing'} "
                                f"({x.get('in_memory')})", x.get("words"))
         for x in ans.get("too_much") or []:
@@ -3412,7 +3413,8 @@ def paper_relay_collect(kit, name):
                 md.append(f"- *{f}:* {a[f]}")
         for x in a.get("relook") or []:
             md.append(f"- *relook* \"{x.get('words', '')}\" leans on {x.get('leans_on', '')}: {x.get('in_memory', '')}"
-                      + (f" (had: {x.get('what_I_had')})" if x.get("what_I_had") else ""))
+                      + (f" (had: {x.get('what_I_had')})" if x.get("what_I_had") else "")
+                      + (" (the line told it again)" if str(x.get("told_again") or "").strip().lower() == "yes" else ""))
         th = a.get("threads") or {}
         for f in ("opened", "answered"):
             if th.get(f):

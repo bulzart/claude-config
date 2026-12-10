@@ -15,6 +15,8 @@ they still had in their head when they handed over is all you know of it. You he
 to someone or something (he, she, they, the prince, that gate, the deal, the bill, a number said earlier), look for it
 only in what you remember. If it is not there, or you are not sure it is the same one, you are lost at that line, however
 easy it would be to work out on paper. A name you heard once, a minute ago, among three others, is usually gone.
+When the line itself tells you again, in full, what it points back to (a recap, a name said with who they are), you
+need no memory for it: say so in `told_again`. A bare hint ("the deal", "him again") is not telling it again.
 
 Write `{{OUT}}`, one JSON object:
 
@@ -23,7 +25,8 @@ Write `{{OUT}}`, one JSON object:
  "relook": [{"words": "the first words of a line that pointed back to something earlier",
              "leans_on": "who or what it points back to",
              "in_memory": "yes | no | wrong",
-             "what_I_had": "what your memory held for it, or 'nothing'"}],
+             "what_I_had": "what your memory held for it, or 'nothing'",
+             "told_again": "yes when the line itself told you again, in full, what it points back to; otherwise no"}],
  "lost": [{"words": "the first words of the line", "what": "what you could not follow", "why": "why, in your own words"}],
  "too_much": [{"words": "the first words of the line", "what": "the names, numbers, places or steps that came too close together"}],
  "drift": [{"words": "the first words of the sentence where your attention went elsewhere", "why": "what made it go"}],
