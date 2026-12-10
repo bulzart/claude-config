@@ -2276,7 +2276,8 @@ class StaticStudioTests(unittest.TestCase):
         self.assertEqual((vl['voice_id'],vl['treatment'],vl['production_rev'],vl['voice_rev']),('VOICEA','T1',1,1))
         self.assertEqual(got['settings'],{'stability':0.6,'similarity_boost':0.8})
         # The command line can't override the lock: another voice or other settings are refused, even in a dry run.
-        tts=['tts','--run',self.run,'--video',1]
+        tts=['tts','--run',self.run,'--video',1,'--without-relay',
+             'a test fixture: the listening relay has its own tests (ListeningRelayInTheCoreTests)']
         self.assertIn('voice_id_differs_from_the_episode_voice_lock',cli(*tts,'--voice-id','OTHER',expected=2)['details']['conflicts'])
         cli(*tts,'--settings','{"stability":1.0,"similarity_boost":0.8}',expected=2)
         self.assertNotEqual(subprocess.run([sys.executable,str(TOOL),*map(str,tts),'--delivery','[excited]'],
@@ -2398,7 +2399,8 @@ class StaticStudioTests(unittest.TestCase):
         # user has checked the account (--retry-unreconciled ID --reason), on the ledger.
         core=self.load_core()
         self.picked_voice()
-        tts=['tts','--run',self.run,'--video',1]
+        tts=['tts','--run',self.run,'--video',1,'--without-relay',
+             'a test fixture: the listening relay has its own tests (ListeningRelayInTheCoreTests)']
         skip=['--skip-calibration','--reason','testing what happens after a request is cut off']
         sent=[]; state={'used':0,'mode':None,'history':[],'done_unseen':[]}
         fake=self.paid_fake(core,state,sent)
@@ -2467,7 +2469,8 @@ class StaticStudioTests(unittest.TestCase):
         # recorded; asking for one part at a time does not get round it, and a skip needs its reason on record.
         core=self.load_core()
         vd=self.picked_voice()
-        tts=['tts','--run',self.run,'--video',1]
+        tts=['tts','--run',self.run,'--video',1,'--without-relay',
+             'a test fixture: the listening relay has its own tests (ListeningRelayInTheCoreTests)']
         sent=[]; state={'used':0,'mode':None,'history':[],'done_unseen':[]}
         fake=self.paid_fake(core,state,sent)
         lines=json.loads((vd/'script.json').read_text())['lines']
@@ -9056,6 +9059,11 @@ class ListeningRelayInTheCoreTests(unittest.TestCase):
             gate = c.relay_gate(rd, 1)                                      # once a relay was run, it holds too
             self.assertEqual((gate['refuses'], gate['state']['latest']), (True, 'relay-1'))
             self.assertTrue(any('changed since relay relay-1' in w for w in gate['state']['why']))
+
+    def test_the_narrators_own_i_is_no_name_to_hold(self):
+        c = self.c
+        got = c.script_names([{'id': 'L001', 'text': "And now the part I left out, as I'll tell you, about Aleaume."}])
+        self.assertEqual(got, [('L001', ['Aleaume'])])
 
 
 if __name__=='__main__':

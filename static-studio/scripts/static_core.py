@@ -5417,7 +5417,9 @@ def script_names(lines, language='en'):
             for k, (w, _) in enumerate(_tokens(sent)):
                 if k and w[:1].isupper():
                     mid.add(w)
-    skip = CALENDAR_WORDS_EN if str(language or 'en').lower().startswith('en') else set()
+    # the narrator's own "I" (and I'll, I'd, I'm, I've) is capitalised in English but is no name to hold
+    skip = (CALENDAR_WORDS_EN | {'i', "i'll", "i'd", "i'm", "i've"}
+            if str(language or 'en').lower().startswith('en') else set())
     out = []
     for row in lines:
         found = []
@@ -12133,6 +12135,11 @@ def parts_list(raw):
 CALIBRATION_MIN_WORDS = 300
 
 
+def _waived(args):
+    """The owner's own words when they chose to record without a clean relay (--without-relay), else ''."""
+    return str(getattr(args, 'without_relay', '') or '').strip()
+
+
 def relay_gate(rd, video):
     """{'refuses': bool, 'state': ...}: whether the listening relay holds a recording back. It does once the video has
     had a relay, or its direction was locked on or after 2026-12-10; an older direction with none hears it as advice."""
@@ -12282,15 +12289,17 @@ def cmd_tts(args):
                   script_tags(lines)[0], {'voice_id': voice_id, 'model_id': model_id, 'settings': settings}))),
               'narrator_rhythm': voice_rhythm(voice_entries(voice_id, model_id, settings)[0]) or None,
               'execute_blockers': vf['issues'] + (['the listening relay has not heard this script clean']
-                                                  if relay_gate(rd, n)['refuses'] else []),
-              'listening_relay': relay_gate(rd, n)['state'], 'voice_warnings': vf['warnings'],
+                                                  if relay_gate(rd, n)['refuses'] and not _waived(args) else []),
+              'listening_relay': {**relay_gate(rd, n)['state'],
+                                  **({'waived_by_the_owner': _waived(args)} if _waived(args) else {})},
+              'voice_warnings': vf['warnings'],
               'pronunciation_terms': [t['term'] for t in pron['terms']],
               'model_limit_per_request': hard_max, 'part_target_chars': target, 'parts_view': parts_view,
               'target_length_s': lock['target_length_s'], 'candidate_manifest': spec,
               'next': 'Review the parts, the voice lock and the credits. Re-run with --execute only after approving cost.'})
         return
     relay = relay_gate(rd, n)
-    if relay['refuses'] and not str(getattr(args, 'without_relay', '') or '').strip():
+    if relay['refuses'] and not _waived(args):
         error('The listening relay has not heard this script clean (06, "The listening relay"; the owner, 2026-12-10: '
               '"the script is 100% easily followable ... the whole story is delivered"). Nothing is recorded that a '
               'first-time viewer would get lost in: run director_kit.py paper-cut --relay, answer its marks with '
@@ -12367,8 +12376,8 @@ def cmd_tts(args):
     budget = credit_preflight(rd, key, model_id, sum(s['characters'] for s in batch), args.credit_safety_factor,
                               args.assume_cost_ratio, args.keep_credits, 'this recording') if batch else {}
     history = list(existing.get('history') or [])
-    if str(getattr(args, 'without_relay', '') or '').strip():
-        history.append({'at': now(), 'recorded_without_a_clean_relay': str(args.without_relay).strip()})
+    if _waived(args):
+        history.append({'at': now(), 'recorded_without_a_clean_relay': _waived(args)})
     if start_over and existing:
         archive = narrdir.with_name(f'{narrdir.name}-archive-{stamp}')
         shutil.move(str(narrdir), str(archive))
