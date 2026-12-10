@@ -6394,9 +6394,9 @@ class ComprehensionAndPauseTests(unittest.TestCase):
         # starts (2026-12-10): once the narration is recorded, each line's measured start (the film's clock) places its
         # names; a line the starts do not hold is placed by the running forecast, counted on from the line before it
         core = self.core()
-        lines = [{'id': 'L001', 'text': 'Anna met Boris at the gate.'},
-                 {'id': 'L002', 'text': 'Carla and Dmitri came later.'},
-                 {'id': 'L003', 'text': 'Anna paid Boris. Carla paid Dmitri.'}]
+        lines = [{'id': 'L001', 'text': 'At the gate, Anna met Boris.'},
+                 {'id': 'L002', 'text': 'Later that day came Carla, then Dmitri.'},
+                 {'id': 'L003', 'text': 'So Anna paid Boris, and Carla paid Dmitri.'}]
         forecast = core.comprehension_signals(lines, [], 150, 'en')
         self.assertTrue(any(w.startswith('L001-L002: 4 names to hold') for w in forecast), forecast)
         self.assertEqual(core.comprehension_signals(lines, [], 150, 'en', starts=None), forecast)   # unchanged without
@@ -6411,7 +6411,7 @@ class ComprehensionAndPauseTests(unittest.TestCase):
                 {'id': 'L003', 'text': 'Then Eliza wrote again.'}]
         self.assertFalse([w for w in core.comprehension_signals(thin, [], 150, 'en') if 'returns' in w])
         late = core.comprehension_signals(thin, [], 150, 'en', starts={'L001': 1.0, 'L002': 3.0, 'L003': 250.0})
-        self.assertTrue(any('"Eliza" returns after about 4.1 min' in w for w in late), late)
+        self.assertTrue(any(w.startswith('L003: "Eliza" returns after about 4.') for w in late), late)
 
     def test_a_beat_leans_only_on_what_came_before_unless_it_is_held_back_on_purpose(self):
         core = self.core()

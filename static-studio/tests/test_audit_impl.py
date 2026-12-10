@@ -503,8 +503,8 @@ class PlanningRules5Tests(base.StaticStudioTests):
         # an older direction hears them as advice; one whose subject was chosen again after they existed follows them
         rd = self.home / 'older'
         od = rd / '40-plans/video-01'
-        script_side = ['script_grew_17pct_since_its_first_complete_draft:say_what_the_added_lines_carry:plan-check_--grew-for',
-                       'key_lines_on_unconfirmed_claims_need_their_wording_answered:L045:claim-wording.json']
+        # (the wording asked of key lines on unconfirmed claims went with the owner's decision of 2026-12-10)
+        script_side = ['script_grew_17pct_since_its_first_complete_draft:say_what_the_added_lines_carry:plan-check_--grew-for']
         both = [self.NEED_COVERAGE, self.NEED_PROMISE] + script_side
 
         def left(lock):
@@ -512,7 +512,7 @@ class PlanningRules5Tests(base.StaticStudioTests):
             save(od / 'direction.json', {'decision': {'treatment': 'T1'}, 'subject': {'selection': {'candidate': 'T1'}}})
             issues, warnings = list(both) + ['editorial_review_missing'], []
             c.older_plan_advisory(rd, 1, issues, warnings)
-            self.assertEqual(len(issues) + len(warnings), 5)
+            self.assertEqual(len(issues) + len(warnings), 4)
             return issues
         self.assertEqual(left({'planning_rules': 4}), ['editorial_review_missing'])
         self.assertEqual(left({'planning_rules': 5}), both + ['editorial_review_missing'])
@@ -569,58 +569,30 @@ class PlanningRules5Tests(base.StaticStudioTests):
         self.assertTrue(long_['what_to_do_first'].startswith('The script runs longer than the lock. Cut what a listener '
                                                              'would drift through first'), long_)
 
-    def test_a_key_line_on_an_unconfirmed_claim_says_how_its_words_carry_it(self):
+    def test_a_key_line_on_an_unconfirmed_claim_is_never_asked_for_its_wording(self):
+        # turned around (the owner, 2026-12-10): how surely a line says what the research found is the niche's way of
+        # telling (its creative profile); no claim-wording.json is made or read, and an older run's file is left alone
         c = self.load_core()
         vd = self.write_plan()
         self.assertTrue(cli('plan-check', '--run', self.run, '--video', 1)['ready'])
-        self.assertFalse((vd / 'claim-wording.json').exists())                 # nothing to answer: no file is made
-        # the "likely" claim is tied to a line of the key moment (the last beat, L041-L052)
+        # the "likely" claim is tied to a line of the key moment (the last beat, L041-L052); then a legend
         cp = self.run / '30-research/video-01/claims.json'
         claims = json.loads(cp.read_text(encoding='utf-8'))
         claims['claims'][1]['line_refs'] = ['L045']
         save(cp, claims)
-        res = cli('plan-check', '--run', self.run, '--video', 1, expected=2)
-        need = 'key_lines_on_unconfirmed_claims_need_their_wording_answered:L045:claim-wording.json'
-        self.assertIn(need, res['issues'])
-        self.assertEqual(res['creative']['claim_wording']['why'], {'L045': 'not answered'})
-        wp = vd / 'claim-wording.json'
-        doc = json.loads(wp.read_text(encoding='utf-8'))
-        entry = doc['answers']['L045']
-        self.assertEqual((entry['beat'], entry['claims'], entry['how']),
-                         ('B05', [{'id': 'C02', 'confidence': 'likely', 'note': ''}], ''))
-        self.assertIn('key_moment:B05', entry['carries'])
-        self.assertIn('ending', entry['carries'])
-
-        def answered(**a):
-            d = json.loads(wp.read_text(encoding='utf-8'))
-            d['answers']['L045'].update({'how': '', 'words': '', 'in_line': '', 'why': ''}, **a)
-            save(wp, d)
-            return c.claim_wording_facts(self.run, 1)['why'].get('L045')
-        self.assertEqual(answered(how='plain', why='it is fine'), '"plain" needs why it is safe to say without a qualifier')
-        self.assertEqual(answered(how='softened'), '"how" must be hedged or plain')
-        # a quoted hedge has to be in the line as written: no word list decides what counts as a hedge
-        self.assertEqual(answered(how='hedged', words='the records suggest'), 'the words quoted are not in L045 as it is written')
-        self.assertIsNone(answered(how='hedged', words='careful planning and real consequences'))
-        self.assertIsNone(answered(how='hedged', words='Careful  planning', in_line='L044'))     # an earlier line of its beat
-        self.assertEqual(answered(how='hedged', words='careful planning', in_line='L010'),
-                         '"in_line" must be this line or an earlier line of its beat (L041-L045)')
-        self.assertIsNone(answered(how='plain', why='the line states only the part the survey sheet itself shows'))
-        self.assertNotIn(need, cli('plan-check', '--run', self.run, '--video', 1, expected=None)['issues'])
-        # the line is reworded: the answer was for other words, so it is kept as superseded and asked again
-        script = json.loads((vd / 'script.json').read_text(encoding='utf-8'))
-        script['lines'][44]['text'] = 'The surviving sheet suggests the valley was drawn a mile too far north of the real one.'
-        save(vd / 'script.json', script)
-        self.assertEqual(c.claim_wording_facts(self.run, 1)['why'],
-                         {'L045': 'the line was reworded since this answer: answer for the words it has now'})
-        self.assertIn(need, cli('plan-check', '--run', self.run, '--video', 1, expected=2)['issues'])
-        doc = json.loads(wp.read_text(encoding='utf-8'))
-        self.assertEqual((doc['answers']['L045']['how'], doc['superseded'][0]['line'], doc['superseded'][0]['how']),
-                         ('', 'L045', 'plain'))
-        self.assertIsNone(answered(how='hedged', words='the surviving sheet suggests'))
-        # a claim that gets its second source needs no answer at all
-        claims['claims'][1]['confidence'] = 'confirmed'
-        save(cp, claims)
-        self.assertEqual(c.claim_wording_facts(self.run, 1)['lines'], 0)
+        for conf in ('likely', 'legend', 'disputed'):
+            claims['claims'][1]['confidence'] = conf
+            save(cp, claims)
+            res = cli('plan-check', '--run', self.run, '--video', 1)
+            self.assertTrue(res['ready'], (conf, res['issues']))
+            self.assertFalse([x for x in res['issues'] + res['warnings'] if 'claim' in x], conf)
+            self.assertNotIn('claim_wording', res['creative'])
+            self.assertFalse((vd / 'claim-wording.json').exists())
+        old = {'answers': {'L045': {'how': '', 'claims': [{'id': 'C02', 'confidence': 'likely'}]}}}
+        save(vd / 'claim-wording.json', old)                                    # an older run's file
+        self.assertTrue(cli('plan-check', '--run', self.run, '--video', 1)['ready'])
+        self.assertEqual(json.loads((vd / 'claim-wording.json').read_text(encoding='utf-8')), old)
+        self.assertFalse(hasattr(c, 'claim_wording_facts'))
 
     def test_the_opening_is_shown_beside_the_references_hooks(self):
         c = self.load_core()
