@@ -2764,7 +2764,7 @@ def _paper_rows(kit):
     return rows, round(t, 1), wpm
 
 
-def _paper_text(rows, title, picture, total, for_director=False):
+def _paper_text(rows, title, picture, total, for_director=False, notes=None):
     def mmss(s):
         s = int(round(s))
         return f"{s // 60:02d}:{s % 60:02d}"
@@ -2780,6 +2780,8 @@ def _paper_text(rows, title, picture, total, for_director=False):
         out += [head, ""]
         if for_director and (r["viewer_question"] or r["experience"]):
             out += [f"_planned: the viewer is asking \"{r['viewer_question'] or '-'}\"; by its end: {r['experience'] or '-'}_", ""]
+        if for_director and (notes or {}).get(r["stop"]):
+            out += [f"_names to hold: {x}_" for x in notes[r["stop"]]] + [""]
         out += [f"**On screen:** {r['seen'] or '(not decided yet)'}", ""]
         if r["sounds"]:
             out += [f"**Under the voice:** {r['sounds']}", ""]
@@ -2810,14 +2812,36 @@ def paper_cut(kit, stances_file=None, name="draft", out_dir=None):
     home = kit.run / "workbench" / "paper-cut" / f"video-{kit.video:02d}" / name
     home.mkdir(parents=True, exist_ok=True)
     own = home / "paper-cut.md"
-    own.write_text(_paper_text(rows, title, picture, total, for_director=True), encoding="utf-8", newline="")
+    # read at the desk as the listeners will hear it (the owner, 2026-12-10: the story is made followable and compelling
+    # before it reaches the relay): the names to hold on the same forecast clock, under the stretch they fall in, and
+    # aim.md, what the listeners judge against
+    script = read_json(kit.plans / "script.json")
+    starts, where = {}, {}
+    for r in rows:
+        t = float(r["start_s"])
+        for x in r["said"]:
+            starts[x["id"]], where[x["id"]] = round(t, 1), r["stop"]
+            t += len(str(x["text"]).split()) / wpm * 60.0 + float(x.get("silence_s") or 0)
+    notes = {}
+    for s in _core().comprehension_signals([x for x in script.get("lines") or [] if isinstance(x, dict) and x.get("id")],
+                                           pace_wpm=wpm, language=script.get("language") or "en", starts=starts):
+        lid = re.match(r"[^\s:-]+", s)
+        notes.setdefault(where.get(lid.group() if lid else "", 0), []).append(s)
+    own.write_text(_paper_text(rows, title, picture, total, for_director=True, notes=notes), encoding="utf-8", newline="")
+    aim = home / "aim.md"
+    aim.write_text(_relay_aim(kit, rows, total, title)["for_director"], encoding="utf-8", newline="")
     longest = max(rows, key=lambda r: r["seconds"])
-    doc = {"ok": True, "paper_cut": str(own), "stops": len(rows), "about_s": total, "pace_wpm": wpm,
+    doc = {"ok": True, "paper_cut": str(own), "aim": str(aim), "stops": len(rows), "about_s": total, "pace_wpm": wpm,
+           "names_to_hold": sum(len(v) for v in notes.values()),
            "longest_stretch": {"stop": longest["stop"], "beat": longest["beat"], "seconds": longest["seconds"]},
            "key_moments": [{"stop": r["stop"], "at_s": r["start_s"], "what": r["key_moment"]} for r in rows if r["key_moment"]],
-           "note": "Read it yourself first, as a stranger who owes the film nothing, and stop where a reader would: what "
-                   "are you wondering here, what did this stretch give, would you miss it? Change the draft before "
-                   "anyone else reads it. A clock made from words and pace is a forecast, never a measurement."}
+           "note": "Read it yourself first, as a stranger who owes the film nothing, and as it is heard: each stretch "
+                   "once, holding only what the stretches before it leave a viewer (10 §5, \"Heard once\"), against "
+                   "aim.md, what the listeners will judge it by. Stop where a viewer would: what are you wondering "
+                   "here, what did this stretch give, would you miss it? Make the small touches there (a name told "
+                   "again with who they are, a year said, a number given something to weigh it against, a list cut "
+                   "to the one that matters, a setup planted again) before anyone else reads it. A clock made from "
+                   "words and pace is a forecast, never a measurement."}
     stances = []
     if stances_file:
         stances = [s for s in (read_json(stances_file).get("stances") or []) if isinstance(s, dict) and str(s.get("text") or "").strip()]
@@ -3198,9 +3222,9 @@ def _relay_aim(kit, rows, total, title):
     if not items:
         whole.append("The plan names no aim beyond its title.")
     kind_md, whole_md = "\n".join(kind).rstrip() + "\n", "\n".join(whole).rstrip() + "\n"
-    director = (kind_md + "\n## Each stretch's job (each listener read its own after hearing it)\n\n"
+    director = (kind_md + "\n## Each stretch's job (a listener reads its own only after hearing it)\n\n"
                 + "\n".join(f"- stop {r['stop']} · {r['beat']}: " + stops[r["beat"]].split("\n\n", 1)[1].strip() for r in rows)
-                + "\n\n" + whole_md.replace("## What this video set out to do", "## What the keeper checked, after its retelling"))
+                + "\n\n" + whole_md.replace("## What this video set out to do", "## The film's aim (the keeper checks it after its retelling)"))
     return {"kind": kind_md, "stops": stops, "whole": whole_md, "items": items, "for_director": director,
             "length": {"forecast_s": round(float(total), 1), "target_s": target, "range_s": rng or None}}
 
@@ -3481,6 +3505,8 @@ def paper_relay_collect(kit, name):
         if said in ("partly", "no"):
             kmarks.append(("aim_missed", f"{it['label']}: carried {said}; the memory had: "
                                          f"{kcheck[n_].get('had') or 'nothing'}"))
+        elif "aim_check" in keeper and said != "yes":
+            kmarks.append(("aim_missed", f"{it['label']}: not checked by the keeper, so not shown carried"))
     curious += len(keeper.get("curious_about") or [])
     # a part the keeper would skip is a fault when the aim needs it; one it does not need is shown as a part to cut
     # (a keeper from before the aim, 2026-12-10, has no check: every skip is a mark, as it was)

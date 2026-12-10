@@ -1115,6 +1115,25 @@ class ThePaperCut(KitCase):
         self.assertIn('*drift:* It read', trace)
         self.assertIn('who reads it', trace)
 
+    def test_the_desk_reads_it_as_heard_against_the_listeners_aim(self):
+        s = json.loads((self.run / '40-plans/video-01/script.json').read_text(encoding='utf-8'))
+        s['lines'][0]['text'] = 'Then Anna met Basil, Doukas and Orban at the gate.'
+        s['lines'][1]['text'] = 'So Anna, Basil, Doukas and Orban met again.'
+        put(self.run / '40-plans/video-01/script.json', s)
+        doc = dk.paper_cut(self.kit)
+        md = Path(doc['paper_cut']).read_text(encoding='utf-8')
+        self.assertEqual(doc['names_to_hold'], 1)
+        first, second = md.split('## Stop 2')
+        self.assertIn('_names to hold: L001-L001: 4 names to hold arrive', first)     # under the stretch it falls in
+        self.assertNotIn('names to hold', second)
+        self.assertEqual(Path(doc['aim']).parent, Path(doc['paper_cut']).parent)
+        aim = Path(doc['aim']).read_text(encoding='utf-8')
+        for want in ('## What you know before pressing play', 'They run 9.6 to 29.8 minutes',
+                     'a listener reads its own only after hearing it', 'Its job: Show the cold by one number',
+                     "The film's aim (the keeper checks it after its retelling)", 'How cold can a street get?'):
+            self.assertIn(want, aim)
+        self.assertIn('Heard once', doc['note'])
+
     def test_a_paper_cut_needs_a_written_draft(self):
         put(self.run / '40-plans/video-01/beat-map.json', {'beats': [{'id': 'B01', 'line_start': 'L001', 'line_end': 'L009'}]})
         with self.assertRaises(dk.KitError):
@@ -1203,6 +1222,20 @@ class TheListeningRelay(KitCase):
             self.assertIn(want, md)
         home = self.run / 'workbench/paper-cut/video-01/relay-1'
         self.assertIn('Its job: Show the cold by one number', (home / 'aim.md').read_text(encoding='utf-8'))
+
+    def test_an_aim_item_the_keeper_left_unchecked_is_not_carried(self):
+        dk.paper_relay(self.kit, 'relay-1', out_dir=Path(self.tmp) / 'r1')
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 1, {'stay': 'yes', 'aim_check': {'did_its_job': 'yes'}}, {'story_so_far': 'a cold street'})
+        self.answer(key, 2, {'stay': 'yes', 'aim_check': {'did_its_job': 'yes'}}, {'story_so_far': 'a dial'})
+        put(Path(key['keeper']['answer']), {'retelling': 'a cold street', 'title_delivered': 'yes',
+                                            'aim_check': [{'item': 1, 'carried': 'yes'}, {'item': 2, 'carried': 'yes'},
+                                                          {'item': 4, 'carried': 'yes'}]})
+        got = dk.paper_relay_collect(self.kit, 'relay-1')
+        res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([(m['id'], m['kind']) for m in res['marks']], [('K.1', 'aim_missed')])
+        self.assertIn('The people it follows: not checked', res['marks'][0]['what'])
+        self.assertFalse(got['clean'])
 
     def answer(self, key, stop, ans, mem):
         p = next(x for x in key['packets'] if x['stop'] == stop)

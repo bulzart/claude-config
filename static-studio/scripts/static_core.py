@@ -18163,9 +18163,23 @@ def cmd_review_packet(args):
         ids = list(snapshot)
         ex_k = max(0, min(len(ids) - 4, len(ids) // 3))
         ex_range = f'{ids[ex_k]}-{ids[min(len(ids) - 1, ex_k + 3)]}' if ids else 'L001-L004'
+        # What a viewer knows before pressing play, the same words the listening relay's listeners get (the owner,
+        # 2026-12-10): this kind of video (its length, pace, what it gives, where such videos lose their viewer) and
+        # this video (its title, length as information, promise, what its viewer knows). No plan, job, key moment or
+        # ending. A source that is missing leaves its part out; nothing is refused for it.
+        kind_text = ''
+        try:
+            dk = _director_kit()
+            kit = dk.Kit(rd, n)
+            prows, ptotal, _ = dk._paper_rows(kit)
+            kind_text = dk._relay_aim(kit, prows, ptotal, title)['kind'] + '\n'
+            minutes = max(1, round(ptotal / 60))     # the same length the block gives, from the script's own words
+        except Exception:
+            kind_text = ''
         text = _fill(SCRIPT_BRIEF, TITLE=title, MINUTES=minutes, OUT=out_path, EX_RANGE=ex_range,
                      EX_LINE=ids[min(len(ids) - 1, 2)] if ids else 'L003')
         text = text.replace('{VIEWER}', viewer)      # the director's words: never run through _fill
+        text = text.replace('{KIND}', kind_text)
         # The cold reader gets the title, the words and each intended silence only: no house rules or exclusion
         # records (the editorial and compliance stages check those), no picture or sound plans, no count or sum of
         # the silences and no baseline gap to measure them against (the user, 2026-11-22: no priming). Each silence
@@ -19555,6 +19569,8 @@ def cmd_review_record(args):
            'recorded_at': now(),
            **({'line_matching': LINE_MATCHING} if kind == 'script' else {}),
            **({'promise': raw.get('promise')} if kind == 'script' and brief_v >= 5 else {}),
+           # what the reader would only like to know more about: kept beside the findings, never one of them
+           **({'curious_about': raw.get('curious_about')} if kind == 'script' and raw.get('curious_about') else {}),
            **({'format_normalized': fmt_notes, 'findings_as_written': str(as_written)} if fmt_notes else {}),
            **({'recurrence_candidates': recur} if recur else {})}
     if on_req:

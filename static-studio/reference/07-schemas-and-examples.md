@@ -875,12 +875,21 @@ way in only: `{"single_opening_why": "twelve words or more"}`.
 **The listening relay** (06; `director_kit.py paper-cut --relay`). `RUN/workbench/paper-cut/video-NN/<name>/key.json` lists the packets in order (outside the run, one folder per stretch: `packet.md`, `heard.md`, and what the listener writes). A listener writes two files:
 
 ```json
-{"stop": 4, "relook": [{"line": "the emperor's foreign guard", "leans_on": "which emperor", "in_memory": "no", "what_I_thought": "none was named"}],
- "lost": [{"line": "For promises.", "why": "what was promised is never said"}],
- "too_much": [{"lines": "1071, 1078 and 1081", "why": "three years in half a minute"}],
- "drift": [], "wondering": ["who opened the gate"], "got": ["the throne is the weak spot"],
- "stay": {"answer": "yes", "why": "the guessing game works"}, "threads": {"opened": ["the bill"], "answered": [], "still_open": ["the plunder"]}}
+{"stop": 4, "relook": [{"words": "the emperor's foreign guard", "leans_on": "which emperor", "in_memory": "no",
+                        "what_I_had": "none was named", "told_again": "no"}],
+ "lost": [{"words": "For promises.", "what": "what was promised", "why": "it is never said"}],
+ "snag": [{"words": "the Horn", "what": "which horn, for a second, until the map showed the harbour"}],
+ "too_much": [{"words": "1071, 1078 and 1081", "what": "three years in half a minute"}],
+ "drift": [], "curious_about": ["what became of the guard afterwards"],
+ "wondering": "who opened the gate", "got": "the throne is the weak spot",
+ "stay": "yes", "stay_why": "the guessing game works", "threads": {"opened": ["the bill"], "answered": []},
+ "aim_check": {"did_its_job": "partly", "why": "the tower guess worked; the cost went by in one line",
+               "question_left": "which tower would I pick", "needs": ["the plunder said where it happens"]}}
 ```
+
+The listener writes `answer.json` and `memory.json` first, blind; only then does it read its stretch's `aim.md` and
+write `answer.json` again with `aim_check` added (and anything in `lost` that the job does not need moved to
+`curious_about`). Its memory is never rewritten after the aim.
 
 ```json
 {"story_so_far": "Three or four sentences, in the listener's own words.", "people": [{"who": "Alexios", "is": "the general who took the throne"}],
@@ -888,7 +897,7 @@ way in only: `{"single_opening_why": "twelve words or more"}`.
  "open_threads": ["the 1081 plunder"], "let_go": ["Basil's treasure"]}
 ```
 
-The keeper writes `keeper.json`: `retelling`, `its_question`, `its_answer`, `unclear`, `half_told`, `best_moment`, `would_skip`, `title_delivered` (yes, partly, no) with `title_why`, and `kept_you`. `--collect` writes `relay.md`, `result.json` (`marks`, each `R<stop>.<n>` or `K.<n>` with its `kind`, `lines`, the listener's words, `strikes` and `also_in`; `key_moments` with `in_retelling`) and `relay-answers.json`:
+The keeper writes `keeper.json`: `retelling`, `its_question`, `its_answer`, `unclear`, `half_told`, `curious_about`, `best_moment`, `would_skip`, `title_delivered` (yes, partly, no) with `title_why`, and `kept_you`; then, after reading the film's aim, `aim_check` (`[{"item": 1, "carried": "yes | partly | no", "had": "what its memory had"}]`, one per numbered item of its `aim.md`) and `would_skip_needed` (yes when the part it would skip is one the aim needs). `key.json` keeps the items (`aim_items`: `n`, `kind`, `label`, and for a key moment its `beat`) and the length (`forecast_s`, `target_s`, `range_s`). `--collect` writes `relay.md` (the length and the counts of marks, snags and curiosity at its head), `aim.md` beside it (the director's copy), `result.json` (`marks`, each `R<stop>.<n>` or `K.<n>` with its `kind`: `lost`, `relook`, `too_much`, `drift`, `would_leave`, `aim_missed`, `unclear`, `half_told`, `would_skip`, `title`; `lines`, the listener's words, `strikes` and `also_in`; `key_moments`; `length`; `snags` and `curious`, counted, never marks) and `relay-answers.json`:
 
 ```json
 {"relay": "relay-1", "read_first": {"owner_words_file": "RUN/owner-words.md", "owner_words": "..."},
@@ -900,7 +909,7 @@ The keeper writes `keeper.json`: `retelling`, `its_question`, `its_answer`, `unc
  "key_moments": {"B07": {"planned": "the hidden door", "in_retelling": "yes", "note": ""}}}
 ```
 
-`action` is `revised` (with its lines and its `cause`) or `owner_decision` (the owner's own words in `owner_said`, three words or more); there is no dispute. `to_owner` marks a spot marked in three relays. `in_retelling` is yes or no, for each key moment, from the keeper's retelling. `--relay-state` says whether the latest relay is clean (its stretches match the current plan, it is collected, every mark answered as the owner's decision, every key moment in the retelling), and `tts` reads the same.
+`action` is `revised` (with its lines and its `cause`) or `owner_decision` (the owner's own words in `owner_said`, three words or more); there is no dispute. `to_owner` marks a spot marked in three relays. `in_retelling` is the keeper's own check of each key moment (yes, partly, no; `note`: what its memory had); a keeper with no check leaves it to the director (yes, or no with what was revised for it). `--relay-state` says whether the latest relay is clean (its stretches match the current plan, it is collected, every mark answered as the owner's decision, every key moment in the retelling), and `tts` reads the same.
 
 `40-plans/video-NN/craft-choices.json` (the director writes it; 10 §1): `{"choices": [{"measure": "seen_again_share",
 "why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. A reason is asked

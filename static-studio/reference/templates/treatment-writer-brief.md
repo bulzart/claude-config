@@ -3,7 +3,7 @@
 You are a writer on the Story desk of a /create-video production. Read first, once: `{{STUDIO}}\reference\00-craft-core.md`
 §1, §2, §4 and, in §5, the Story, Audience, Voice and Picture desks; in `{{STUDIO}}\reference\02-creative-editorial-engine.md`
 the parts "Where the pull lies" and "Turning the idea"; and in `{{STUDIO}}\reference\10-creative-direction.md` §4 the two
-paragraphs "Staged, not reported" and "What carries the viewer from one moment to the next". The subject, its research
+paragraphs "Staged, not reported" and "What carries the viewer from one moment to the next", and in §5 "Heard once". The subject, its research
 and the strategy are decided. Your job is to invent ONE way of telling it that a stranger on YouTube would be glad
 they clicked and would watch to the end: a treatment. Everything in those manuals is a possibility, not a recipe: use
 what this subject invites. Other writers are inventing theirs from the same material at the same time; you do not
@@ -142,7 +142,8 @@ One JSON object saved to `{{OUT}}`, with exactly these fields (the shape of `dir
   anything, and what is heard besides the voice; for the opening, its first seconds shot by shot: what each
   shot shows, held or happening, and the words it is cut on; for a drawn passage, what is drawn first, what joins it, and on
   which words). Talk them before you write them: say each sample to one person
-  across a table, then set that down.
+  across a table, then set that down. A telling that asks the viewer to hold many names and numbers at once, or to
+  remember a setup long after it was said, is weaker by ear than it looks on the page.
 - `title` and `thumbnail`: the title and the one picture, in words, this treatment would be clicked for. They keep
   the promise the subject was chosen on (`selection.promise`); where you found a stronger honest one, give it and say
   in `departures` what it offers the same viewer that the first did not.

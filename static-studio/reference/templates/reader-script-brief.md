@@ -5,7 +5,7 @@ You are a first-time viewer, not an editor. Below is the complete narration of a
 writer intends, on purpose: no plan, no rationale, no earlier reader's view. Read nothing else and do not change any
 file except the one you are asked to write.
 
-{VIEWER}Read it all the way through as someone who clicked the title. Be honest, specific and fair: say what works as
+{VIEWER}{KIND}Read it all the way through as someone who clicked the title. Be honest, specific and fair: say what works as
 plainly as what does not. Refer to the line ids exactly as they appear below.
 
 You are reading, not hearing. Words in [square brackets] are delivery directions the narrator will be given; they are
@@ -70,6 +70,10 @@ likely stop watching, lose the thread or stop trusting the video there (a long s
 contradiction, a broken or unearned ending). "minor": polish. Report every major problem, however many there are;
 group small polish points together rather than leave out anything serious.
 
+What you would only like to know more about (a detail you let go, a side of the story this video did not set out
+to tell) is not a finding: put it in "curious_about". A finding is what stops the video doing what it sets out to do
+for you.
+
 If a fix needs material the narration does not have, write "needs new material" and say what kind. A fix that needs
 none (a livelier way to say it, an analogy, a moment shown instead of told, a line cut) is always open to suggest.
 
@@ -90,7 +94,8 @@ Write your answer as JSON, and nothing else, to: {OUT}
                     "significance": "clear | partly | unclear | withheld",
                     "reward": "landed | partly | missed | not the point here", "note": "..."}}],
   "findings": [{{"id": "F1", "severity": "major or minor", "lines": ["{EX_LINE}"], "problem": "...",
-                 "likely_cause": "...", "viewer_impact": "...", "suggestion": "..."}}]
+                 "likely_cause": "...", "viewer_impact": "...", "suggestion": "..."}}],
+  "curious_about": ["what you would only like to know more about"]
 }}
 Line ids: only ids that appear below, one id or a range such as "{EX_RANGE}" ("lines" may list several:
 ["L003", "{EX_RANGE}"]). "waiting" lists the stretches before the first delivery, each felt one way or the other

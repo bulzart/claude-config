@@ -15,7 +15,11 @@ someone: the stranger true detail the draft left in the story bank, the plain li
 one, the callback, the reaction a person would have, the moment that deserves to be staged and is only reported.
 **Clarity:** what a tired person on a phone would lose: every new name, term and number in the draft, each of them
 either needed, anchored to something known and used again, or gone; the one hard passage, rewritten the clearest way
-you can; the place where a concrete case should come before its rule.)
+you can; the place where a concrete case should come before its rule. And the draft as it is heard: stretch by
+stretch, every line that points back (he, the deal, that gate, a number said earlier), and whether a viewer who heard
+it once at this pace still holds what it points to there; where not, the line that tells it again, the year said, the
+number given something to weigh it against, the setup planted again (manual 10 §5, "Heard once"). These small touches
+are yours to make, so the listeners who hear it later find a story already clear.)
 
 ## What you are given
 
@@ -26,6 +30,10 @@ you can; the place where a concrete case should come before its rule.)
 - What the research found: `{{CLAIMS}}`.
 - What viewers of this kind of video ask, love and doubt: `{{AUDIENCE_NOTES}}`.
 - The treatment it is written in: `{{TREATMENT}}` (the narrator, the writing voice, the course of feeling).
+- The draft as a viewer will get it: `{{PAPER_CUT}}` (stretch by stretch on the film's clock, what is on screen, and
+  under a stretch the names that arrive close together or come back after a long gap), and what the listeners will
+  judge it by: `{{AIM}}` (this kind of video and its pace, this video's promise and length, each stretch's job, the
+  film's aim). The length is information, not a target: what you add serves the promise and the stretch's job.
 - How the best videos of this niche write: `{{PROFILE}}`, only its first section, its technique catalogue at the
   categories your lens needs (`humour`, `explanation`, `emotion`, `ending` and the like), "How this niche tells what
   it knows", "The bar to beat" and "Keep in mind". Evidence of what this audience enjoys, never lines to borrow.
@@ -40,6 +48,7 @@ One JSON object saved to `{{OUT}}` (leave out a part your lens has nothing for):
  "unused_gold": [{"find": "the story bank id", "where": "after L031", "line": "how it could be said", "why": "..."}],
  "moments": [{"at": "L044-L049", "now": "told as a statement", "staged": "how it could happen to the viewer instead: the lines, in order"}],
  "new_things": [{"what": "a name, a term or a number the listener meets", "first_at": "L012", "returns_at": ["L030"],
+                 "still_held_there": "yes | no: would a viewer who heard it once still have it where it returns",
                  "verdict": "keep | anchor | cut", "anchor": "the words that would make it land, if it needs them"}],
  "hard_passage": {"ids": ["L051", "L052", "L053"], "why_it_is_hard": "...", "clearer": ["your version, line by line"]},
  "delivery": [{"at": "L044-L046", "beat_asks": "quieter and slower, the cost landing",

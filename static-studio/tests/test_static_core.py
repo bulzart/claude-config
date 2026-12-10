@@ -991,6 +991,37 @@ class StaticStudioTests(unittest.TestCase):
         empty=core._fill(core.SCRIPT_BRIEF,TITLE='T',MINUTES=10,OUT='o',EX_RANGE='L001-L002',EX_LINE='L001')
         self.assertNotIn('The viewer you are',empty.replace('{VIEWER}',core.viewer_block(self.run)))
 
+    def test_the_cold_reader_knows_what_a_viewer_knows_before_pressing_play(self):
+        """The owner, 2026-12-10: the script's cold read judges against the same aim the listening relay does, so the
+        story is made right before it reaches the listeners: this kind of video and this video, never the plan."""
+        vd=self.write_plan(review_script=False)
+        st=json.loads((self.run/'state.json').read_text(encoding='utf-8'))
+        st['selected_niche_id']='N1'
+        save(self.run/'state.json',st)
+        prof=self.run/'20-analysis'/'creative-profiles'
+        prof.mkdir(parents=True,exist_ok=True)
+        (prof/'n1-battles.md').write_text('\n'.join([
+            '# N1','','Members: V001, V002. Measured minutes: V001 9.6, V002 13.7.','',
+            '## 1. What this niche gives its viewer','','The viewer finally sees why one order decided a battle (V001 00:10).','',
+            '## 13. The bar to beat','','- Where these videos lose the viewer, and what a better video does there:',
+            '  - The lists of units: V002 04:00-04:30. [I] Name one man.','']),encoding='utf-8')
+        packet=cli('review-packet','--run',self.run,'--video',1,'--kind','script')
+        text=Path(packet['packet']).read_text(encoding='utf-8')
+        for want in ('## What you know before pressing play','They run 9.6 to 13.7 minutes',
+                     'why one order decided a battle','the lists of units','Understood decision',
+                     'information, not a limit','"curious_about"'):
+            self.assertIn(want,text)
+        self.assertLess(text.index('## What you know before pressing play'),text.index('## The narration'))
+        for gone in ('{KIND}','V001','00:10','[I]','What happened?','## What this stretch was there to do'):
+            self.assertNotIn(gone,text)
+        save(Path(packet['findings_file']),
+             {'reviewer':'test reader','developments':self.clear_development('script'),
+              'promise':{'promised':'to see how one order decided a battle','first_delivered':'L001','waiting':[]},
+              'findings':[],'curious_about':['what the general ate']})
+        cli('review-record','--run',self.run,'--video',1,'--kind','script')
+        rec=json.loads((vd/'reviews/script-r1.json').read_text(encoding='utf-8'))
+        self.assertEqual((rec['curious_about'],rec['findings']),(['what the general ate'],[]))  # kept, never a finding
+
     def test_a_problem_two_readers_find_is_traced_to_its_cause(self):
         """Repeated structural finding (case C), a harmless format slip (case J) and a substantive re-plan (case I):
         the second reader's major problem that the first reader also found is not closed by rewording; a structural
