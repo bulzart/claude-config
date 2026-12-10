@@ -31,4 +31,11 @@ proves nothing about a viewer.
 - The relay runs before any paid recording and once on the real clock after it; after recording, held silences first,
   re-records only after the owner sees parts and credits.
 - `RUN/owner-words.md`: the owner's words in the run, read first with todo.md and before answering any finding.
+- The aim (user 2026-12-10: "the relay should have context about our niche length, range, preferences, audience and
+  content and know what to ask for and what we're aiming for"): every packet opens with this kind of video (the
+  niche profile's minutes, pace, what it gives, where it loses viewers) and this video (title, promise, length).
+  "length is not a limit": length is information, a fix may add time. Two steps: blind answer + memory first, then
+  the stretch's job / the film's aim (`aim_check`). Faults vs not: snag, curious_about and a skip the aim does not
+  need are shown, never marked. Clean = no marks and every keeper aim item carried.
+- It comes last in the writing and only confirms: see [[create-video-followable-at-the-desk]].
 - Related: [[create-video-cold-reader-blind]], [[scripts-gather-agents-decide]], [[create-video-plain-text-over-python]].
