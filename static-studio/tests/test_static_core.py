@@ -1003,13 +1003,17 @@ class StaticStudioTests(unittest.TestCase):
         (prof/'n1-battles.md').write_text('\n'.join([
             '# N1','','Members: V001, V002. Measured minutes: V001 9.6, V002 13.7.','',
             '## 1. What this niche gives its viewer','','The viewer finally sees why one order decided a battle (V001 00:10).','',
+            '## 11b. How much a video here carries','',
+            'A video of about 10 minutes here gives about 6 new things, one every 90 seconds.','',
+            '| ref | min | new things |','|---|---|---|','| V001 | 9.6 | 6 |','',
             '## 13. The bar to beat','','- Where these videos lose the viewer, and what a better video does there:',
             '  - The lists of units: V002 04:00-04:30. [I] Name one man.','']),encoding='utf-8')
         packet=cli('review-packet','--run',self.run,'--video',1,'--kind','script')
         text=Path(packet['packet']).read_text(encoding='utf-8')
         for want in ('## What you know before pressing play','They run 9.6 to 13.7 minutes',
                      'why one order decided a battle','the lists of units','Understood decision',
-                     'information, not a limit','"curious_about"'):
+                     'information, not a limit','"curious_about"',
+                     'How much they carry: a video of about 10 minutes here gives about 6 new things'):
             self.assertIn(want,text)
         self.assertLess(text.index('## What you know before pressing play'),text.index('## The narration'))
         for gone in ('{KIND}','V001','00:10','[I]','What happened?','## What this stretch was there to do'):
@@ -1021,6 +1025,45 @@ class StaticStudioTests(unittest.TestCase):
         cli('review-record','--run',self.run,'--video',1,'--kind','script')
         rec=json.loads((vd/'reviews/script-r1.json').read_text(encoding='utf-8'))
         self.assertEqual((rec['curious_about'],rec['findings']),(['what the general ate'],[]))  # kept, never a finding
+
+    def test_how_much_a_video_of_the_niche_carries_is_counted_from_its_cards(self):
+        """The owner, 2026-12-10: the system knows how much content to plan from the niche's own data, "not just
+        suppose". niche-shape counts what the analysis agents wrote in each member's card (sections, new things and
+        their spacing, setups paid, key moments, the first reward and the tail), one file per niche; a card without a
+        list leaves that measure out, and nothing is judged."""
+        cards=self.run/'20-analysis'/'cards'
+        save(cards/'V001.json',{'reference_id':'V001','niches':['military history'],'story_form':'historical narrative',
+            'structure_map':[{'start_s':0,'end_s':60},{'start_s':60,'end_s':240},{'start_s':240,'end_s':540}],
+            'viewer_experience':[{'start_s':0,'end_s':100},{'start_s':100,'end_s':400},{'start_s':400,'end_s':540}],
+            'plants_and_payoffs':[{'planted_at_s':10,'paid_at_s':400},{'planted_at_s':50,'paid_at_s':150}],
+            'moments_that_matter':[{'at':'00:05-00:20'},{'at':'01:40'},{'at':'8:00'}],
+            'opening_anatomy':{'first_reward_at_s':12},'ending_anatomy':{'last_payoff_at_s':520}})
+        save(cards/'V002.json',{'reference_id':'V002','niches':['military history'],'story_form':'historical narrative',
+            'structure_map':[{'start_s':0,'end_s':330},{'start_s':330,'end_s':660}]})
+        save(self.run/'20-analysis'/'niche-map.json',{'niches':[
+            {'id':'N1','members':[{'ref':'V001','role':'core'},{'ref':'V002','role':'core'}]},
+            {'id':'N2','members':[{'ref':'V003','role':'core'}]},
+            {'id':'N3','members':[{'ref':'V009','role':'core'}]}]})
+        out=cli('niche-shape','--run',self.run)
+        self.assertEqual((sorted(out['niches']),out['no_cards_to_count']),(['N1','N2'],['N3']))
+        doc=json.loads((self.run/'20-analysis'/'niche-shapes'/'N1.json').read_text(encoding='utf-8'))
+        one={m['ref']:m for m in doc['members']}
+        self.assertEqual(one['V001']['sections'],{'count':3,'median_s':180,'longest_s':300})
+        self.assertEqual(one['V001']['new_things'],{'count':3,'every_s':180,'longest_s':300})
+        self.assertEqual(one['V001']['setups_paid'],{'count':2,'median_distance_s':245})
+        self.assertEqual(one['V001']['key_moments'],{'count':3,'first_at_s':5,'longest_between_s':380})
+        self.assertEqual((one['V001']['first_reward_s'],one['V001']['tail_after_last_payoff_s'],one['V001']['minutes']),
+                         (12,20,9.0))
+        self.assertEqual(one['V002']['sections'],{'count':2,'median_s':330,'longest_s':330})
+        for gone in ('new_things','setups_paid','key_moments','first_reward_s'):   # no list, no measure: nothing refused
+            self.assertNotIn(gone,one['V002'])
+        self.assertEqual(doc['across']['sections.count'],{'low':2,'middle':2.5,'high':3,'members':2})
+        self.assertEqual(doc['across']['new_things.count']['members'],1)
+        self.assertEqual(doc['across']['minutes'],{'low':9.0,'middle':10.0,'high':11.0,'members':2})
+        for word in ('verdict','target','score'):
+            self.assertNotIn(word,json.dumps(doc['members'])+json.dumps(doc['across']))
+        one_niche=cli('niche-shape','--run',self.run,'--niche','N2')
+        self.assertEqual(list(one_niche['niches']),['N2'])
 
     def test_a_problem_two_readers_find_is_traced_to_its_cause(self):
         """Repeated structural finding (case C), a harmless format slip (case J) and a substantive re-plan (case I):

@@ -2827,7 +2827,10 @@ def paper_cut(kit, stances_file=None, name="draft", out_dir=None):
                                            pace_wpm=wpm, language=script.get("language") or "en", starts=starts):
         lid = re.match(r"[^\s:-]+", s)
         notes.setdefault(where.get(lid.group() if lid else "", 0), []).append(s)
-    own.write_text(_paper_text(rows, title, picture, total, for_director=True, notes=notes), encoding="utf-8", newline="")
+    text = _paper_text(rows, title, picture, total, for_director=True, notes=notes)
+    head, _, rest = text.partition("\n## Stop 1")
+    own.write_text(head.rstrip() + "\n\n" + _film_shape(kit, rows, total) + ("\n## Stop 1" + rest if rest else ""),
+                   encoding="utf-8", newline="")
     aim = home / "aim.md"
     aim.write_text(_relay_aim(kit, rows, total, title)["for_director"], encoding="utf-8", newline="")
     longest = max(rows, key=lambda r: r["seconds"])
@@ -3097,6 +3100,76 @@ def _relay_brief(part):
     return (listener if part == "listener" else keeper).strip() + "\n"
 
 
+def _profile_titled(text, title):
+    """A profile section found by its title, whatever its number."""
+    m = re.search(rf"^##\s+[^\n]*{re.escape(title)}[^\n]*\n(.*?)(?=^##\s|\Z)", str(text or ""), flags=re.M | re.S | re.I)
+    return m.group(1).strip() if m else ""
+
+
+def _niche_shape_doc(kit):
+    """The locked niche's counted shape (static_core.py niche-shape), or {}."""
+    nid = (read_json(kit.run / "20-analysis" / "niche-lock.json", {}).get("niche_id")
+           or read_json(kit.run / "state.json", {}).get("selected_niche_id") or "")
+    return read_json(kit.run / "20-analysis" / "niche-shapes" / f"{str(nid).strip()}.json", {}) if nid else {}
+
+
+def _film_shape(kit, rows, total):
+    """This draft on the niche's own measures (niche-shape.json, counted from the members' cards), on the forecast
+    clock, beside the members of a similar length and the whole niche: facts set side by side, never a target (the
+    owner, 2026-12-10: the system knows how much content to plan from the niche's own data, "not just suppose")."""
+    import statistics
+    shape = _niche_shape_doc(kit)
+    acr = shape.get("across") or {}
+    near = sorted((m for m in shape.get("members") or [] if m.get("minutes")),
+                  key=lambda m: abs(float(m["minutes"]) - total / 60))[:3]
+    secs = [float(r["seconds"]) for r in rows]
+    km = [float(r["start_s"]) for r in rows if r.get("key_moment")]
+    longest = max(rows, key=lambda r: r["seconds"]) if rows else None
+
+    def niche(path):
+        a = acr.get(path)
+        return f"{a['low']:g} · {a['middle']:g} · {a['high']:g}" if a else "-"
+
+    def similar(path):
+        vals = []
+        for m in near:
+            v = m
+            for k in path.split("."):
+                v = v.get(k) if isinstance(v, dict) else None
+            vals.append(f"{v:g}" if isinstance(v, (int, float)) else "-")
+        return " · ".join(vals) or "-"
+
+    def row(label, mine, path):
+        return f"| {label} | {mine} | {similar(path)} | {niche(path)} |"
+    out = ["## This draft beside its niche (counted; facts, never a target)", "",
+           "| measure | this draft | members of a similar length ("
+           + (" · ".join(f"{m['ref']}, {m['minutes']:g} min" for m in near) or "none") + ") | the whole niche (low · "
+           "middle · high) |", "|---|---|---|---|",
+           row("minutes", f"{total / 60:.1f}", "minutes"),
+           row("words", sum(int(r["words"]) for r in rows), "words"),
+           row("sections (its beats)", len(rows), "sections.count")]
+    if secs:
+        out += [row("a section's median seconds", f"{statistics.median(secs):.0f}", "sections.median_s"),
+                row("the longest section, seconds", f"{longest['seconds']:.0f} (stop {longest['stop']}, {longest['beat']})",
+                    "sections.longest_s")]
+    out.append(row("key moments", len(km), "key_moments.count"))
+    if km:
+        out.append(row("the first key moment, seconds in", f"{km[0]:.0f}", "key_moments.first_at_s"))
+    if len(km) > 1:
+        out.append(row("the longest stretch between key moments, seconds",
+                       f"{max(b - a for a, b in zip(km, km[1:])):.0f}", "key_moments.longest_between_s"))
+    out += [row("a new thing about every ... seconds", "(the outline's ladder says)", "new_things.every_s"),
+            row("the longest stretch without a new thing, seconds", "(the relay reports it as heard)",
+                "new_things.longest_s")]
+    if km:
+        out.append(row("seconds after the last key moment begins (the niche: after its last payoff)",
+                       f"{total - km[-1]:.0f}", "tail_after_last_payoff_s"))
+    if not acr:
+        out += ["", "The niche has not been counted in this run yet (static_core.py niche-shape): only the draft is "
+                    "shown."]
+    return "\n".join(out) + "\n"
+
+
 def _no_refs(text):
     """A profile's prose as a reader takes it: without the reference ids, their times, and the [O]/[I] marks."""
     t = re.sub(r"\s*\([^()]*\bV\d{3}\b[^()]*\)", "", str(text or ""))
@@ -3146,6 +3219,8 @@ def _relay_aim(kit, rows, total, title):
                                                                   _profile_section(prof, 1)))
                      if s and not re.search(r"\bV\d{3}\b|^Members run", s))
     gives = _no_refs(gives)
+    carries = _profile_titled(prof, "How much a video here carries")
+    carries = _no_refs(re.split(r"\n\s*\n|\n\|", carries)[0]) if carries else ""
     bp = read_json(kit.plans / "blueprint.json", {})
     lock = read_json(kit.plans / "length-lock.json", {})
     target, rng = lock.get("target_length_s"), lock.get("expected_range_s") or []
@@ -3163,9 +3238,11 @@ def _relay_aim(kit, rows, total, title):
     if wpm:
         facts.append(f"their narrators speak at about {int(min(wpm))} to {int(max(wpm))} words a minute")
     lead = "**Videos of this kind.** " + ("; ".join(facts) + ". " if facts else "") + gives
+    if carries:
+        lead += " How much they carry: " + carries[0].lower() + carries[1:].rstrip(".") + "."
     if loses:
         lead += " Where videos of this kind usually lose their viewer: " + "; ".join(loses) + "."
-    if facts or gives or loses:
+    if facts or gives or loses or carries:
         kind += [lead.strip(), ""]
     this = f"**This video.** \"{title}\", about {mn(total)} minutes long"
     if target:
@@ -3225,6 +3302,7 @@ def _relay_aim(kit, rows, total, title):
     director = (kind_md + "\n## Each stretch's job (a listener reads its own only after hearing it)\n\n"
                 + "\n".join(f"- stop {r['stop']} · {r['beat']}: " + stops[r["beat"]].split("\n\n", 1)[1].strip() for r in rows)
                 + "\n\n" + whole_md.replace("## What this video set out to do", "## The film's aim (the keeper checks it after its retelling)"))
+    director += "\n" + _film_shape(kit, rows, total)
     return {"kind": kind_md, "stops": stops, "whole": whole_md, "items": items, "for_director": director,
             "length": {"forecast_s": round(float(total), 1), "target_s": target, "range_s": rng or None}}
 
@@ -3447,7 +3525,7 @@ def paper_relay_collect(kit, name):
     lines = [x for x in read_json(kit.plans / "script.json").get("lines") or [] if isinstance(x, dict) and x.get("id")]
     by_id = {x["id"]: _spoken(x.get("text")) for x in lines}
     stops = {s["stop"]: s for s in key["stops"]}
-    missing, marks, chain, snags, curious = [], [], [], 0, 0
+    missing, marks, chain, snags, curious, heard = [], [], [], 0, 0, []
     for p in key["packets"]:
         k = p["stop"]
         for src, dst in ((p["answer"], f"answer-stop-{k:02d}.json"), (p["memory"], f"memory-stop-{k:02d}.json")):
@@ -3468,18 +3546,25 @@ def paper_relay_collect(kit, name):
         for x in ans.get("lost") or []:
             mark("lost", f"{x.get('what', '')}: {x.get('why', '')}", x.get("words"))
         for x in ans.get("relook") or []:
-            if (str(x.get("in_memory") or "").strip().lower() in ("no", "wrong")
-                    and str(x.get("told_again") or "").strip().lower() != "yes"):
+            if (re.match(r"\s*(no|wrong)\b", str(x.get("in_memory") or "").lower())
+                    and not re.match(r"\s*yes\b", str(x.get("told_again") or "").lower())):
                 mark("relook", f"leans on {x.get('leans_on', '')!s}; the memory held: {x.get('what_I_had', '') or 'nothing'} "
                                f"({x.get('in_memory')})", x.get("words"))
         for x in ans.get("too_much") or []:
             mark("too_much", x.get("what"), x.get("words"))
         for x in ans.get("drift") or []:
             mark("drift", x.get("why"), x.get("words"))
-        if str(ans.get("stay") or "").strip().lower() == "no":
+        if re.match(r"\s*no\b", str(ans.get("stay") or "").lower()):
             mark("would_leave", ans.get("stay_why"))
+        # the film as it was heard, on the niche's own measures: did this stretch give something new, did a question
+        # go out of it, would the listener leave
+        heard.append({"stop": k, "seconds": float(stops[k].get("seconds") or 0),
+                      "new": not re.match(r"\s*(nothing|none)\b", str(ans.get("got") or "nothing").lower()),
+                      "question": bool(str(mem.get("question_I_carry") or "").strip()
+                                       and not re.match(r"\s*(nothing|none)\b", str(mem.get("question_I_carry")).lower())),
+                      "leave": bool(re.match(r"\s*no\b", str(ans.get("stay") or "").lower()))})
         chk = ans.get("aim_check") if isinstance(ans.get("aim_check"), dict) else {}
-        if str(chk.get("did_its_job") or "").strip().lower() in ("partly", "no"):
+        if re.match(r"\s*(partly|no)\b", str(chk.get("did_its_job") or "").lower()):
             needs = "; ".join(map(str, chk.get("needs") or []))
             mark("aim_missed", f"did its job: {chk.get('did_its_job')}: {chk.get('why', '')}"
                                + (f" (it needed: {needs})" if needs else ""))
@@ -3501,7 +3586,7 @@ def paper_relay_collect(kit, name):
         if hit and int(hit.group()) in items:
             kcheck[int(hit.group())] = x
     for n_, it in sorted(items.items()):
-        said = str((kcheck.get(n_) or {}).get("carried") or "").strip().lower()
+        said = (re.match(r"\s*(yes|partly|no)\b", str((kcheck.get(n_) or {}).get("carried") or "").lower()) or [None, ""])[1]
         if said in ("partly", "no"):
             kmarks.append(("aim_missed", f"{it['label']}: carried {said}; the memory had: "
                                          f"{kcheck[n_].get('had') or 'nothing'}"))
@@ -3532,7 +3617,7 @@ def paper_relay_collect(kit, name):
     km = [{"stop": s["stop"], "beat": s["beat"], "key_moment": s["key_moment"]} for s in key["stops"] if s.get("key_moment")]
     result = {"name": name, "clock": key.get("clock"), "from_stop": key.get("from_stop"), "memory_from": key.get("memory_from"),
               "not_answered": missing, "marks": marks, "keeper": keeper, "key_moments": km, "signals": signals,
-              "length": key.get("length"), "snags": snags, "curious": curious,
+              "length": key.get("length"), "snags": snags, "curious": curious, "heard": heard,
               "clean": not marks and not missing,
               "what_this_is": "agents, each given one stretch and only the memory the one before handed on: where a "
                               "viewer's memory would not carry the film; not an audience, and nobody heard anything"}
@@ -3594,6 +3679,24 @@ def paper_relay_collect(kit, name):
         md += ["What the readers judged against: `aim.md` beside this file (the niche, the promise, each stretch's job, "
                "the film's aim).", ""]
     md += [f"{len(marks)} marks; {snags} snags and {curious} things a reader was only curious about (below, not marks).", ""]
+    if heard:
+        worst, cur = (0.0, []), (0.0, [])
+        for h in heard:
+            cur = (cur[0] + h["seconds"], cur[1] + [h["stop"]]) if not h["new"] else (0.0, [])
+            worst = max(worst, cur, key=lambda w: w[0])
+        acr = _niche_shape_doc(kit).get("across") or {}
+        nl = acr.get("new_things.longest_s")
+        ne = acr.get("new_things.every_s")
+        md += ["The film as it was heard (from the listeners' own answers; facts, never a target): "
+               f"{sum(h['new'] for h in heard)} of {len(heard)} stretches gave something new; the longest heard run "
+               "with nothing new: " + (f"{worst[0]:.0f} s (stops {', '.join(map(str, worst[1]))})" if worst[1] else "none")
+               + "; a question carried out of every stretch: "
+               + ("yes" if all(h["question"] for h in heard) else
+                  "not out of stops " + ", ".join(str(h["stop"]) for h in heard if not h["question"]))
+               + "; would leave at: " + (", ".join(f"stop {h['stop']}" for h in heard if h["leave"]) or "none") + "."
+               + (f" The niche's videos give a new thing about every {ne['middle']:g} s (low {ne['low']:g}, high "
+                  f"{ne['high']:g}); their longest stretch without one runs {nl['low']:g} to {nl['high']:g} s."
+                  if ne and nl else ""), ""]
     if missing:
         md += [f"**Not answered:** {', '.join(missing)}", ""]
     md += ["## The whole, from memory (the keeper)", ""]

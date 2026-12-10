@@ -30,8 +30,10 @@ This is a starting point, not a cage: if the material shows you a better way in 
   `{{APPETITE}}`. It is about the niche, where the chosen candidate's `appetite` is about this subject.
 - What the research found: `{{CLAIMS}}`.
 - How the best videos of this niche work: `{{PROFILE}}` (evidence, not a formula). Read its first section, "The shape of
-  a video here", "How this niche tells what it knows", "The bar to beat" and "Keep in mind"; open the technique catalogue at the categories your way of
-  telling leans on, and a card only at a place the profile points to.
+  a video here", "How much a video here carries", "How this niche tells what it knows", "The bar to beat" and "Keep in
+  mind"; open the technique catalogue at the categories your way of telling leans on, and a card only at a place the
+  profile points to. "How much a video here carries" is counted from these videos: how many new things they give and
+  how far apart. It tells you how much a telling of this kind holds, never a length or a count to write to.
 
 ## The form (fixed by the production, not by you)
 

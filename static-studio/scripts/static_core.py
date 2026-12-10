@@ -1550,6 +1550,142 @@ def cmd_niche_check(args):
           if not iss else 'Fix the map and check again.'}, 0 if not iss else 2)
 
 
+def _moment_at_s(v):
+    """Seconds from a number, or from 'mm:ss', 'h:mm:ss' or a range 'mm:ss-mm:ss' (its start); None otherwise."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    m = re.match(r'\s*(?:(\d+):)?(\d{1,2}):(\d{2})', str(v or ''))
+    return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else None
+
+
+def _shape_num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def niche_shape(rd, niche=None):
+    """How much a video of this niche carries, counted from what the analysis agents wrote in each member's card
+    (the owner, 2026-12-10: the system knows how much content to plan from the niche's own data, "not just suppose"):
+    its sections (structure_map), the new things it gives and how far apart (viewer_experience), the setups it pays
+    and how far from where they were planted (plants_and_payoffs), its key moments and the longest stretch between
+    them (moments_that_matter), its first reward and the tail after its last payoff; with its minutes, words and pace.
+    Counts and spacings only: no verdict and no target. A card without a list leaves that measure out."""
+    rd = Path(rd)
+    lock = read_json(rd / '20-analysis' / 'niche-lock.json')
+    nid = str(niche or lock.get('niche_id') or '').strip()
+    members = lock.get('members') if lock and str(lock.get('niche_id') or '') == nid else None
+    if members is None:
+        for n in read_json(niche_map_path(rd)).get('niches') or []:
+            if isinstance(n, dict) and str(n.get('id') or '') == nid:
+                members = n.get('members')
+    members = [m for m in members or [] if isinstance(m, dict) and m.get('ref')]
+    try:
+        vids = cards_inventory(rd)
+    except Exception:
+        vids = {}
+    rows = []
+    for m in members:
+        ref = str(m['ref'])
+        c = read_json(rd / '20-analysis' / 'cards' / f'{ref}.json')
+        if not c:
+            continue
+        end = _shape_num((vids.get(ref) or {}).get('duration_s')) or _shape_num((c.get('ending_anatomy') or {}).get('end_s'))
+        pace = ref_pace_stats(rd, ref) or {}
+        row = {'ref': ref, 'role': str(m.get('role') or 'core'),
+               'minutes': round(end / 60, 1) if end else None, 'words': pace.get('words'),
+               'wpm': pace.get('overall_wpm')}
+        secs = [(b - a) for a, b in ((_shape_num(x.get('start_s')), _shape_num(x.get('end_s'))) for x in c.get('structure_map') or []
+                                     if isinstance(x, dict)) if a is not None and b is not None and b > a]
+        if secs:
+            row['sections'] = {'count': len(secs), 'median_s': round(statistics.median(secs)),
+                               'longest_s': round(max(secs))}
+        starts = sorted(s for s in (_shape_num(x.get('start_s')) for x in c.get('viewer_experience') or [] if isinstance(x, dict))
+                        if s is not None)
+        if starts:
+            spans = [b - a for a, b in zip(starts, starts[1:] + ([end] if end else []))]
+            row['new_things'] = {'count': len(starts), **({'every_s': round(end / len(starts))} if end else {}),
+                                 **({'longest_s': round(max(spans))} if spans else {})}
+        dist = [b - a for a, b in ((_shape_num(x.get('planted_at_s')), _shape_num(x.get('paid_at_s')))
+                                   for x in c.get('plants_and_payoffs') or [] if isinstance(x, dict))
+                if a is not None and b is not None and b >= a]
+        if c.get('plants_and_payoffs'):
+            row['setups_paid'] = {'count': len(c['plants_and_payoffs']),
+                                  **({'median_distance_s': round(statistics.median(dist))} if dist else {})}
+        at = sorted(s for s in (_moment_at_s(x.get('at')) for x in c.get('moments_that_matter') or [] if isinstance(x, dict))
+                    if s is not None)
+        if at:
+            row['key_moments'] = {'count': len(at), 'first_at_s': round(at[0]),
+                                  **({'longest_between_s': round(max(b - a for a, b in zip(at, at[1:])))}
+                                     if len(at) > 1 else {})}
+        first = _shape_num((c.get('opening_anatomy') or {}).get('first_reward_at_s'))
+        last = _shape_num((c.get('ending_anatomy') or {}).get('last_payoff_at_s'))
+        if first is not None:
+            row['first_reward_s'] = round(first)
+        if last is not None and end:
+            row['tail_after_last_payoff_s'] = round(end - last)
+        rows.append(row)
+
+    def path_values(path):
+        out = []
+        for r in rows:
+            if r['role'] != 'core':
+                continue
+            v = r
+            for k in path:
+                v = v.get(k) if isinstance(v, dict) else None
+            if isinstance(v, (int, float)):
+                out.append(v)
+        return out
+    across = {}
+    for path in (('minutes',), ('words',), ('wpm',), ('sections', 'count'), ('sections', 'median_s'),
+                 ('sections', 'longest_s'), ('new_things', 'count'), ('new_things', 'every_s'),
+                 ('new_things', 'longest_s'), ('setups_paid', 'count'), ('setups_paid', 'median_distance_s'),
+                 ('key_moments', 'count'), ('key_moments', 'first_at_s'), ('key_moments', 'longest_between_s'),
+                 ('first_reward_s',), ('tail_after_last_payoff_s',)):
+        vals = path_values(path)
+        if vals:
+            across['.'.join(path)] = {'low': min(vals), 'middle': round(statistics.median(vals), 1),
+                                      'high': max(vals), 'members': len(vals)}
+    return {'niche': nid, 'made_at': now(), 'members': sorted(rows, key=lambda r: r.get('minutes') or 0),
+            'across': across,
+            'what_this_is': ('counted from the analysis cards of the niche\'s members (the low, middle and high are over '
+                             'its core members): how much a video of this kind carries and how far apart. Facts, never '
+                             'a target: the creative profile says in words what they mean for a new video ("How much a '
+                             'video here carries"), and the director sizes the film beside them.')}
+
+
+def niche_shape_path(rd, nid):
+    """Where one niche's counted shape is kept: 20-analysis/niche-shapes/<niche id>.json."""
+    return Path(rd) / '20-analysis' / 'niche-shapes' / f'{str(nid).strip()}.json'
+
+
+def cmd_niche_shape(args):
+    """Each niche of the map (or the one named) counted from its members' cards, one file per niche, so its creative
+    profile can say in words how much a video there carries (02). Gathers; decides nothing."""
+    rd, st = run_folder(args)
+    ids = [args.niche] if getattr(args, 'niche', None) else [
+        str(n.get('id')) for n in read_json(niche_map_path(rd)).get('niches') or [] if isinstance(n, dict) and n.get('id')]
+    lock_id = str(read_json(rd / '20-analysis' / 'niche-lock.json').get('niche_id') or '')
+    if not getattr(args, 'niche', None) and lock_id and lock_id not in ids:
+        ids.append(lock_id)
+    if not ids:
+        error('No niche to count: write the niche map first, or name one with --niche.')
+    written, empty = {}, []
+    for nid in ids:
+        doc = niche_shape(rd, nid)
+        if not doc['members']:
+            empty.append(nid)
+            continue
+        write_json(niche_shape_path(rd, nid), doc)
+        written[nid] = {'file': str(niche_shape_path(rd, nid)), 'members': len(doc['members']), 'across': doc['across']}
+    emit({'ok': bool(written), 'niches': written,
+          **({'no_cards_to_count': empty} if empty else {}),
+          'next': 'Write each creative profile\'s section "How much a video here carries" from its file, in words (02).'},
+         0 if written else 2)
+
+
 def cmd_niche_lock(args):
     rd, st = run_folder(args)
     m = read_json(niche_map_path(rd))
@@ -21323,6 +21459,11 @@ def main():
     p.add_argument('--run', required=True); p.set_defaults(func=cmd_niche_evidence)
     p = sub.add_parser('niche-check', help="The niche map's form and traceability, and the facts its presentation needs")
     p.add_argument('--run', required=True); p.set_defaults(func=cmd_niche_check)
+    p = sub.add_parser('niche-shape', help="How much a video of the niche carries, counted from its members' cards "
+                       "(sections, new things and their spacing, setups paid, key moments): facts, never a target")
+    p.add_argument('--run', required=True)
+    p.add_argument('--niche', help='a niche id of the map (default: the locked niche)')
+    p.set_defaults(func=cmd_niche_shape)
     p = sub.add_parser('public-figures', help="What is on record about the public standing of the locked niche's "
                        "references, with the sums done (read-only; the figures are read in the browser)")
     p.add_argument('--run', required=True)

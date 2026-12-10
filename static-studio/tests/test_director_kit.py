@@ -1029,6 +1029,17 @@ class TheShelf(KitCase):
 PROFILE = '# N1 creative profile: Cold\n\nMembers: V001, V002, V003. Measured minutes: V001 9.6, V002 13.7,\nV003 29.8.\n\n## 1. What this niche gives its viewer\n\nThe viewer comes to feel the cold from the inside (V001 00:29). [I] One number carries it.\n\n## 7. Pacing and breathing room\n\n| ref | min | wpm | cuts/min |\n|---|---|---|---|\n| V001 | 9.6 | 164 | 19.06 |\n| V002 | 13.7 | 208 | 9.79 |\n\n## 13. The bar to beat\n\n- **V001** best: 00:00-00:48, the dial.\n- Where these videos lose the viewer, and what a better video does there:\n  - The generalities and lists: V001 06:30-07:00, V002 08:44-09:51. [I] A better video names one person.\n  - Recaps that repeat the opening answer before the end (V001 08:22). [I] Drop them.\n\n## 14. Accuracy traps\n\n- none\n'
 
 
+NICHE_SHAPE = {'niche': 'N1', 'members': [
+    {'ref': 'V001', 'role': 'core', 'minutes': 9.6, 'sections': {'count': 12, 'median_s': 45, 'longest_s': 78},
+     'new_things': {'count': 12, 'every_s': 48, 'longest_s': 78}, 'key_moments': {'count': 11, 'first_at_s': 29,
+                                                                                  'longest_between_s': 110}},
+    {'ref': 'V003', 'role': 'core', 'minutes': 29.8, 'sections': {'count': 15, 'median_s': 112, 'longest_s': 222}}],
+    'across': {'minutes': {'low': 9.6, 'middle': 19.7, 'high': 29.8, 'members': 2},
+               'sections.count': {'low': 12, 'middle': 13.5, 'high': 15, 'members': 2},
+               'new_things.every_s': {'low': 48, 'middle': 48, 'high': 48, 'members': 1},
+               'new_things.longest_s': {'low': 78, 'middle': 78, 'high': 78, 'members': 1}}}
+
+
 def paper_fixture(case):
     """The draft the paper cut and the listening relay are tried on."""
     self = case
@@ -1134,6 +1145,24 @@ class ThePaperCut(KitCase):
             self.assertIn(want, aim)
         self.assertIn('Heard once', doc['note'])
 
+    def test_the_draft_is_set_beside_what_the_niches_videos_carry(self):
+        """The owner, 2026-12-10: how much the film carries is judged on the niche's own counted measures, "not just
+        suppose": the director's copy and aim.md open with the draft beside the members of a similar length and the
+        whole niche, as facts; without the niche counted, only the draft is shown."""
+        put(self.run / '20-analysis/niche-lock.json', {'niche_id': 'N1'})
+        put(self.run / '20-analysis/niche-shapes/N1.json', NICHE_SHAPE)
+        doc = dk.paper_cut(self.kit)
+        own = Path(doc['paper_cut']).read_text(encoding='utf-8')
+        self.assertLess(own.index('## This draft beside its niche'), own.index('## Stop 1'))
+        for want in ('members of a similar length (V001, 9.6 min · V003, 29.8 min)', '| sections (its beats) | 2 | 12 · 15 | 12 · 13.5 · 15 |',
+                     '| key moments | 1 | 11 · - |', '| the longest stretch without a new thing, seconds | (the relay reports it as heard) | 78 · - | 78 · 78 · 78 |'):
+            self.assertIn(want, own)
+        self.assertNotIn('target', own.split('## Stop 1')[0].replace('never a target', ''))
+        self.assertIn('## This draft beside its niche', Path(doc['aim']).read_text(encoding='utf-8'))
+        (self.run / '20-analysis/niche-shapes/N1.json').unlink()
+        own = Path(dk.paper_cut(self.kit)['paper_cut']).read_text(encoding='utf-8')
+        self.assertIn('The niche has not been counted in this run yet', own)
+
     def test_a_paper_cut_needs_a_written_draft(self):
         put(self.run / '40-plans/video-01/beat-map.json', {'beats': [{'id': 'B01', 'line_start': 'L001', 'line_end': 'L009'}]})
         with self.assertRaises(dk.KitError):
@@ -1236,6 +1265,44 @@ class TheListeningRelay(KitCase):
         self.assertEqual([(m['id'], m['kind']) for m in res['marks']], [('K.1', 'aim_missed')])
         self.assertIn('The people it follows: not checked', res['marks'][0]['what'])
         self.assertFalse(got['clean'])
+
+    def test_the_film_as_heard_is_set_beside_what_the_niches_videos_carry(self):
+        """The owner, 2026-12-10: complete, compelling and curious judged on measured ground: from the listeners' own
+        answers, which stretches gave something new, the longest heard run with nothing new, where no question went
+        on and where a listener would leave, beside the niche's counted pace of new things. Every reader also hears
+        how much videos of this kind carry (the profile's own words), and an answer with its reason after the word is
+        read by that word."""
+        put(self.run / '20-analysis/niche-lock.json', {'niche_id': 'N1'})
+        put(self.run / '20-analysis/niche-shapes/N1.json', NICHE_SHAPE)
+        prof = self.run / '20-analysis/creative-profiles/n1-cold.md'
+        prof.write_text(PROFILE.replace('## 13. The bar to beat', '## 11b. How much a video here carries\n\n'
+                                        'A video of about 10 minutes here gives about 12 new things.\n\n'
+                                        '| ref | new things |\n|---|---|\n| V001 | 12 |\n\n## 13. The bar to beat'),
+                        encoding='utf-8')
+        doc = dk.paper_relay(self.kit, 'relay-1', out_dir=Path(self.tmp) / 'r1')
+        one = Path(doc['listeners'][0]).read_text(encoding='utf-8')
+        self.assertIn('How much they carry: a video of about 10 minutes here gives about 12 new things.', one)
+        self.assertNotIn('V001', one)
+        key = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/key.json').read_text(encoding='utf-8'))
+        self.answer(key, 1, {'got': 'a number I can feel', 'stay': 'yes',
+                             'relook': [{'words': 'The ground', 'leans_on': 'the street', 'in_memory': 'no (gone by then)',
+                                         'told_again': 'yes (the line names it)'},
+                                        {'words': 'The ground', 'leans_on': 'the cold', 'in_memory': 'no (lost it)',
+                                         'told_again': 'no'}]},
+                    {'story_so_far': 'a cold street', 'question_I_carry': 'how cold does it get?'})
+        self.answer(key, 2, {'got': 'nothing new', 'stay': 'no (a list of numbers)'},
+                    {'story_so_far': 'a dial', 'question_I_carry': 'nothing'})
+        put(Path(key['keeper']['answer']), {'retelling': 'a street and a dial', 'title_delivered': 'yes'})
+        got = dk.paper_relay_collect(self.kit, 'relay-1')
+        res = json.loads((self.run / 'workbench/paper-cut/video-01/relay-1/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([(m['id'], m['kind']) for m in res['marks']], [('R01.1', 'relook'), ('R02.1', 'would_leave')])
+        self.assertEqual([(h['stop'], h['new'], h['question'], h['leave']) for h in res['heard']],
+                         [(1, True, True, False), (2, False, False, True)])
+        md = Path(got['relay']).read_text(encoding='utf-8')
+        for want in ('1 of 2 stretches gave something new', 'the longest heard run with nothing new: 5 s (stops 2)',
+                     'not out of stops 2', 'would leave at: stop 2',
+                     "The niche's videos give a new thing about every 48 s", 'runs 78 to 78 s'):
+            self.assertIn(want, md)
 
     def answer(self, key, stop, ans, mem):
         p = next(x for x in key['packets'] if x['stop'] == stop)

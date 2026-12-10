@@ -116,7 +116,7 @@ class ReaderBriefsAreTextTests(unittest.TestCase):
     def test_a_filled_brief_leaves_no_slot_open_and_keeps_its_answer_form(self):
         c = self.core
         fills = {'SCRIPT_BRIEF': dict(TITLE='T', MINUTES=10, OUT='o.json', EX_RANGE='L001-L002', EX_LINE='L001',
-                                      VIEWER=''),
+                                      VIEWER='', KIND=''),
                  'TREATMENT_BRIEF': dict(K=2, PREMISE='P', LENGTH='About 10 minutes.', FOR_LONG='for 10 minutes',
                                          SIZE_Q='', SIZE_JSON='', HOUSE_RULES='H', OUT='o.json', VIEWER=''),
                  'FINAL_BRIEF': dict(TITLE='T', PACKAGE='- its title: "T"', HOUSE_RULES='H', OUT='o.json', VIEWER='')}
