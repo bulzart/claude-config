@@ -16,8 +16,9 @@ questions:
 - **And then?** At any second, does the viewer want the next thing: an answer, a consequence, the rest of the picture?
 - **What did this minute give?** An answer, a surprise, a laugh, an image, a feeling, something they can use. A minute
   that only prepares for a later one is a debt.
-- **Is it true?** The fascination comes from the material: the most interesting true thing, told as surely as it is
-  known. Holding it back for effect, inflating it, or faking a danger is the trick this workflow never plays.
+- **Does the material carry it?** The fascination comes from the material: the most interesting thing it holds, told
+  the way this niche tells what it knows (its creative profile, 02; the owner, 2026-12-10). Holding it back for
+  effect, inflating it, or faking a danger is the trick this workflow never plays.
 
 "Adequate" is a state to work out of, never a place to stop. When a draft is merely right, the work on it has just
 begun. Restraint is one choice among many, made for a reason, never the default that follows from doubt.
@@ -131,7 +132,7 @@ Owns the material the video is made of. A video cannot be more interesting than 
   subject up").
 - Ask the audience before you write for it: read what real viewers of this kind of video ask, love and doubt (the
   comments under comparable videos, the questions people type). Those questions are already in their heads.
-- Keep a **story bank**: each find with its source, how sure it is, why a viewer would care, how it could be shown.
+- Keep a **story bank**: each find with where it was found, why a viewer would care, how it could be shown.
   Rank it. The best finds are the spine; material that is merely true is not a reason to include it.
 - Know what already exists on the subject before choosing it, and what it leaves undone. That is a lead for the
   idea, never a duty to be different: the aim is a better video, and a familiar form done superbly is one.

@@ -66,8 +66,6 @@ python "$HOME/.claude/static-studio/scripts/static_core.py" review-packet --run 
 python "$HOME/.claude/static-studio/scripts/static_core.py" review-record --run "RUN" --video 1 --kind script
 #   -> answer every finding; a major one: revise, then a round-2 packet for a NEW agent.
 python "$HOME/.claude/static-studio/scripts/static_core.py" plan-check --run "RUN" --video 1
-#   -> it writes 40-plans/video-01/claim-wording.json when a key line rests on a claim the research did not confirm:
-#      answer each entry there (hedged with the words quoted, or plain with why), then plan-check again (03).
 #   -> a script more than 15% above its first whole draft is asked what the added lines carry (never "the length"):
 #      plan-check --run "RUN" --video 1 --grew-for "the second depot move could not be followed without them"
 # The film on one page, beat by beat, and the places to look (reads the run; later also its pictures and sound):
@@ -337,7 +335,6 @@ Minimal `40-plans/video-01/blueprint.json`:
   "ending_payoff": "The constraint found in B02 settles the choice the viewer weighed in B01: the plan was never possible, so the blame moves from the commander to the map (from this story's own material; a video whose value builds up instead gives reward_shape)",
   "visual_grammar": "Earth-tone maps, aerial diagrams, restrained artifact illustration",
   "factuality": "factual",
-  "research_sources": ["S1", "S2", "S3"],
   "central_question": "What did the participants know at the decisive moment?",
   "human_lens": "What a planner can and cannot know from one report",
   "chapter_outline": [{"id": "B01", "purpose": "orient"}, {"id": "B02", "purpose": "complicate"}]
@@ -408,10 +405,8 @@ Fields and use: 05, "Pronunciation". Only what is sent changes: the script and c
      "pace": "unhurried",
      "key_moment": "the constraint revealed",
      "carries": ["R1"],
-     "hedges": {},
      "significance": {"matters_because": "the plan everyone trusted could never have worked, so the choice the viewer weighed in B01 was made blind",
-                      "reward": "the oh of seeing the hidden constraint",
-                      "certainty": "established"},
+                      "reward": "the oh of seeing the hidden constraint"},
      "depends_on": [{"what": "the choice and what it was meant to achieve", "from": "B01"}]}
   ]
 }
@@ -444,7 +439,7 @@ carries `cue_evidence` (every cue of the script with what is known about it on t
 references_words, share_of_shortest, under, over}, estimate: {low_s, high_s, basis: measured | narrator_history |
 references | planning_pace, paces_words_a_minute_overall, says}, first_estimate_s, reading}`.
 
-**These snippets are schema examples, not executable complete 12-minute scripts**. A real plan must have sufficient original words, all lines covered by a gap-free map (to exactly the committed length when the user gave their own minutes; under an estimate the map covers every line and carries no seconds), independent sources for all consequential facts, an actual editorial review and complete audio. Copying these snippets alone should correctly fail `plan-check`.
+**These snippets are schema examples, not executable complete 12-minute scripts**. A real plan must have sufficient original words, all lines covered by a gap-free map (to exactly the committed length when the user gave their own minutes; under an estimate the map covers every line and carries no seconds), an actual editorial review and complete audio. Copying these snippets alone should correctly fail `plan-check`.
 
 **Examples from one kind of film.** Most examples in this manual follow one factual history story (a commander's supply
 decision); the topic-discovery example below is a geography phenomenon. They show each file's shape, not how another
@@ -457,7 +452,7 @@ kind of video is built. How the same fields might read elsewhere (illustrations,
   `ending_payoff` is where one cause explains both colours, and that beat is the key moment, its `depends_on` naming the
   beat that showed sunlight holding every colour.
 - A comedy (a man who cannot stop apologising): `several`, each escalation paying its own laugh; `factual: false`, its
-  material `invented`; the blueprint's `reward_shape` says how the laughs grow, and the biggest turns are key moments
+  material made up for the joke; the blueprint's `reward_shape` says how the laughs grow, and the biggest turns are key moments
   whose `significance.reward` is the laugh and whose `depends_on` names the setup it pays.
 
 ## Audio manifest (automatically produced with paid TTS)
@@ -593,10 +588,9 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
       {"id": "T1", "subject": "why one lake turns animals to stone", "value_form": "a natural phenomenon explained",
        "factual": true, "what_happens": "...", "why_it_matters": "...", "reward": "...",
        "strongest_material": [
-         {"id": "M1", "what": "the water's chemistry preserves what falls in", "certainty": "established", "claims": ["C01"]},
-         {"id": "M2", "what": "why so many birds land there", "certainty": "contested", "claims": ["C02"], "hedge": "..."},
-         {"id": "M3", "what": "a bird would keep its shape for years", "certainty": "reasoned", "from": ["M1"],
-          "reasoning": "..."}],
+         {"id": "M1", "what": "the water's chemistry preserves what falls in"},
+         {"id": "M2", "what": "why so many birds land there, as the locals tell it"},
+         {"id": "M3", "what": "a bird would keep its shape for years"}],
        "runtime": {"progression": [{"adds": "the eerie photographs, then the question they raise", "material": ["M1"]},
                                    {"adds": "...", "material": ["M2", "M3"]}],
                    "verdict": "sustains", "why": "...", "natural_minutes": [9, 12]},
@@ -618,7 +612,7 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
             "shows": "evidence of wanting is not only videos: a new idea can rest on rows like this one"}],
          "reading": "who wants this, how we know, and how far the evidence goes",
          "why_pass": "the strongest reason a viewer would scroll past it"}},
-      {"id": "T2", "subject": "...", "...": "researched more lightly: sources may stand in for claims",
+      {"id": "T2", "subject": "...", "...": "researched more lightly",
        "promise": {"working_title": "...", "thumbnail_idea": "...", "viewer_expects": "..."},
        "appetite": {"standing": "...", "...": "an alternative is weighed as a video too"}}
     ],
@@ -635,10 +629,8 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
                     "rests_on": ["Y1", "V017"],
                     "assumes": "what is not known and must be true for this film to find them",
                     "would_fail_if": "the strongest case against it, and what the film does about that"}},
-    "value_to_carry": [{"id": "R1", "what": "...", "why_it_matters": "...", "certainty": "established",
-                        "rests_on": ["M1"], "payoff": true},
-                       {"id": "R2", "what": "...", "why_it_matters": "...", "certainty": "contested", "hedge": "...",
-                        "rests_on": ["M2"], "needs_first": ["R1"]}],
+    "value_to_carry": [{"id": "R1", "what": "...", "why_it_matters": "...", "rests_on": ["M1"], "payoff": true},
+                       {"id": "R2", "what": "...", "why_it_matters": "...", "rests_on": ["M2"], "needs_first": ["R1"]}],
     "dropped": []
   },
   "evidence": {
@@ -694,19 +686,10 @@ what `plan-check` and `direction-lock` look for, not what makes it good.
 
 Figures are written as the page shows them (`"1.1M"`, or the exact count), with `published` (a date) or `age` (as shown). The sums the tools show (days, views a day, times the channel's usual) are arithmetic to read, never a score: views say what was clicked and how widely a video was shown, never what was watched or enjoyed. `20-analysis/audience/appetite-notes.md` holds what the figures show for the niche: what this audience chose, what it passed over, what it has never been offered. `20-analysis/audience/viewer-<niche id>.md` is the viewer paragraph every blind reader is given (02): about 350 words of plain text, a title line allowed; `review-packet`, `opening-packet`, `shelf`, `paper-cut` and `picture-read` put it under "The viewer you are" and report the file they used (`viewer`).
 
-`30-research/video-01/sources.md`, one entry per source (the `Access` line is what the checks read):
-
-```markdown
-### S1. <author/issuer>, <title>, <journal or publisher>, <date>
-- Primary: the study itself (peer-reviewed). URL: <url>
-- Access: read (abstract, methods and results)
-- Supports: C01, C02. Counterevidence: none on the finding; whether it matters in the living animal is open (C03).
-- Status: primary record.
-```
-
-`30-research/video-01/claims.json`: `{"claims": [{"id": "C01", "claim": "...", "sources": ["S1"], "confidence":
-"confirmed", "note": "...", "line_refs": ["L034"]}]}`; confidence is confirmed (a primary record, or two or more
-independent credible sources, read), likely (one credible source), disputed or legend. What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (10 on a new lock, 10 §3 says what each number brought in; kept through
+`30-research/video-01/` keeps the research notes and the story bank, in whatever shape helps the director (02): where
+things were found (`sources.md`) and the facts the script uses with the lines that say them (`claims.json`) are
+optional working notes, read by no check since the owner's decision of 2026-12-10. How the film tells what it knows
+comes from the niche's creative profile ("How this niche tells what it knows", 02). What the approaches, the treatments (their `carries_values`, `movements` and samples) and the `decision` must hold is in 02 and 10 §2-§3; `direction_facts` reports each treatment's `promise_timing` and the length lock's cohort as facts, never a verdict; `evidence.borrowed` is `[{ref, technique, not_taken}]`. `direction-lock.json` keeps the hash, the time, `planning_rules` (10 on a new lock, 10 §3 says what each number brought in; kept through
 `--revise`; a lock stamped lower or without a stamp was approved before rules it need not follow, and those are advisory
 for it, 10 §3), `planning_migration` on such an older lock once a substantive revision reached something (`{to, sections,
 artifacts, history}`: where the current rules now apply), the treatment, whether a script already existed (`late_reason`) and the history of `--revise`, plus what production
@@ -714,8 +697,7 @@ follows: `production_rev` (raised by a change that alters what production must d
 so a revision knows exactly what changed; the chosen subject's own description, its research, the other
 candidates and each researched value apart), `required` (per artifact, the revision that last touched it and, for a
 plan file, its content hash at that moment, or, for a change scoped to a researched value, the hash of each beat, line
-or shot it reaches: `parts`), `research` (each ledger entry and claim as the direction was locked on them, renewed by
-`--research-rechecked`), `reapproved` (per artifact: the revision, the reason and, for a file, the
+or shot it reaches: `parts`), `reapproved` (per artifact: the revision, the reason and, for a file, the
 content approved) and `reviewed_treatments` (each treatment's words as its last blind read saw them).
 
 ## Review records (`review-packet`, a fresh agent, `review-record`, the director's answers)
@@ -730,7 +712,7 @@ wrote), `<kind>-r<N>.json` (sealed: the version it read, its findings and their 
   "F2": {"action": "disputed", "note": "The repetition is the refrain the ending pays off; kept on purpose."},
   "F3": {"action": "kept", "kept_because": "subjective", "note": "A rhythm note; this line is the breath before the turn."}
  },
- "revision_notes": {"L045": "Reworded for the ear only: the same fact, the same order, the same hedge."},
+ "revision_notes": {"L045": "Reworded for the ear only: the same fact, the same order, the same meaning."},
  "repair_notes": {"L052": "Six words or more: what the viewer now gets here, as read on the paper cut."}}
 ```
 
@@ -847,7 +829,7 @@ level while it speaks. Measurement, never a verdict.
 }
 ```
 
-## Story size, claim wording and the sound review (written by `plan-check` and `sound-review`)
+## Story size and the sound review (written by `plan-check` and `sound-review`)
 
 `40-plans/video-NN/script-size.json` (plan-check writes it; never edit it): the first whole draft, once, and each
 answer to "what do the added lines carry".
@@ -857,20 +839,8 @@ answer to "what do the added lines carry".
  "growth_answers": [{"at": "...", "words": 1647, "why": "the second depot move could not be followed without them"}]}
 ```
 
-`40-plans/video-NN/claim-wording.json` (plan-check writes the entries; the director fills `how` and `words` or `why`):
-
-```json
-{"answers": {"L045": {
-   "text": "The surviving sheet suggests the valley was drawn a mile too far north.",
-   "beat": "B05", "carries": ["key_moment:B05", "ending"],
-   "claims": [{"id": "C02", "confidence": "likely", "note": "one later study only"}],
-   "how": "hedged", "words": "the surviving sheet suggests", "in_line": "", "why": ""}},
- "superseded": []}
-```
-
-`"how": "plain"` takes `"why"` (five words or more) instead of `"words"`. The quoted words must be in the line as it is
-written (or in the earlier line of the same beat named in `in_line`); a reworded line or a changed claim empties the
-entry and keeps the old answer under `superseded`.
+(`40-plans/video-NN/claim-wording.json`, the wording once asked of key lines on unconfirmed claims, went with the
+owner's decision of 2026-12-10: an older run's file is left where it is and read by nothing.)
 
 `40-plans/video-NN/opening.json` (the director writes it; 10 §4):
 

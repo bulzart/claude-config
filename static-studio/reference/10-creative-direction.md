@@ -220,8 +220,8 @@ storytelling rules of 2026-11-24: each treatment's
 movements with its promise marked, the decision's `promise_and_delivery` and `length_fit`, and a key moment's
 dependency never called a mystery unless it is withheld, 03; 4, the pacing rules of 2026-11-25: the decision's
 `pacing`; 5, the rules of 2026-11-26: the chosen subject's outward look and working promise, `selection.coverage`
-and `selection.promise`, 02; what a script that grew past its first whole draft carries, and how a key line words a
-claim the research did not confirm, 03; 6, the craft rules of the same day: the chosen subject's own size,
+and `selection.promise`, 02; what a script that grew past its first whole draft carries, 03 (the wording of key
+lines on unconfirmed claims, also brought in then, went on 2026-12-10); 6, the craft rules of the same day: the chosen subject's own size,
 `runtime.natural_minutes`, 02; the opening contest, §4; a reason where the film lies outside every one of its models,
 §1). A lock stamped 2 to 9 keeps its plan the same way: the rules added after it reach it as advisories
 except where a substantive revision reaches (one that changes what production must do, recorded in
@@ -234,8 +234,7 @@ approved before the planning rules of 2026-11-24, which it need not follow): ...
 audio-check, media-check (both workers) and release-check's final review. They are: evidence from outside the locked
 niche (`evidence.borrowed`), the comprehension classification and its grouping, the
 blueprint's `audience_knows`, the niche scope's `understood_as` and `boundary`, every payoff check (the candidate's
-`payoff`, the payoff value, each treatment's `carries_values` for it, `decision.carries_payoff`), a shot's
-`uncertainty_shown`, a music track's `serves`, a missing style lock, pace signals not examined, key moments not
+`payoff`, the payoff value, each treatment's `carries_values` for it, `decision.carries_payoff`), a music track's `serves`, a missing style lock, pace signals not examined, key moments not
 reconciled, and the fresh read after a revision where it matters. Never advisory, for any run: safety and content
 flags, an added child, money (the paid ledger, calibration), asset integrity (file fingerprints, stale renders, a
 changed bed), and the export and release checks. When such an older direction is substantively revised (the
@@ -306,8 +305,8 @@ viewer came for: a joke's lies in its setup, a tutorial step's in the problem it
 changes, a quiet scene's in what it lets the viewer feel. Never manufacture danger, conflict or a twist the material
 does not have, nor a key moment the video doesn't have (one whose value builds step by step marks none and says how it builds
 in the blueprint's `reward_shape`; such a film still gives the same care, why it matters, how it is staged, its four
-lines, to its opening and to the two or three steps the viewer most needs to get right), and never claim more than the evidence: a contested consequence stays contested (`certainty:
-"contested"` with `hedge`, the line that keeps it honest). Then plan where the viewer learns what they need: before
+lines, to its opening and to the two or three steps the viewer most needs to get right). How surely a moment says what it
+carries is the niche's way of telling (its creative profile, 02; the owner, 2026-12-10). Then plan where the viewer learns what they need: before
 the moment, enough to recognise what it means when it comes, without explaining the payoff in advance; a mystery held
 on purpose stays held. A verdict afterwards ("historians judged it decisive") confirms a meaning the viewer already felt; it cannot give the moment the weight it lacked when it happened. When a moment is understood but not felt, find the cause before the cure: context missing or
 given too late, a consequence never shown, a relation the picture never makes, too much at once, a payoff that
@@ -514,15 +513,15 @@ to entertain and explain, never a researcher presenting findings. Whatever makes
 clear is open (humour, personality, a scenario to live through, an imaginative analogy, a demonstration, play,
 tension, surprise, feeling, an odd point of view) and none of it is required: no formula, no count of hooks, twists
 or jokes, no mood forced where it does not belong. The research is the ground under the invention and stays in the
-workflow; the spoken words carry no citations, qualifications, jargon or disclaimers the viewer does not need, and
-an uncertainty or a line between real and imagined is said plainly, once, where it matters, in the story's voice.
+workflow; the spoken words carry no jargon or disclaimers the viewer does not need, and how they tell what the
+research found (how sure they sound, whether they name a source, whether a legend is told as the story) is this
+niche's way, from its creative profile (02; the owner, 2026-12-10).
 
 **The research is what the script stands on, not what it reads out** (the owner, 2026-12-08). A script is made of
-four kinds of sentence, and only the first needs a source: a claim someone could check (tied to the record, as
-always); an explanation or a reading of it; the writer's own voice (commentary, wit, an analogy, a thought
-experiment, a question, a tip, a callback, a connection the viewer will enjoy); and what is plainly imagined or
-illustrative. The last three are yours to write, true to the record and never dressed up as it: no invented events,
-quotations, findings or outcomes. A stretch that reads like a summary of research is rewritten as something that
+four kinds of sentence: what the research found; an explanation or a reading of it; the writer's own voice
+(commentary, wit, an analogy, a thought experiment, a question, a tip, a callback, a connection the viewer will
+enjoy); and what is plainly imagined or illustrative. The last three are yours to write, and the first is told the
+way this niche tells what it knows (its creative profile, 02; the owner, 2026-12-10). A stretch that reads like a summary of research is rewritten as something that
 happens, is shown or is found out. These are things to reach for when a moment asks for one, never ingredients, and
 doing less is sometimes the better call. Judging the whole is the director's job alone: when the story already has
 enough, when the writing needs more of a person in it, when an explanation should become something shown, when the
@@ -547,7 +546,7 @@ exposition is a choice made for a reason this video gives, never where it starts
   meaningful form (a number the viewer must act on, a count, a dose, a temperature, is the exception: it is said
   where they act and again at the end).
 - **Make the hard part the clearest part.** Find the passage a tired listener will lose (the mechanism, the
-  inference, the sum) and spend the most craft there: the best analogy (checked like a claim: know where it stops
+  inference, the sum) and spend the most craft there: the best analogy (know where it stops
   being true, and say so if the viewer might lean on that part), one step to a sentence, the clearest
   picture, the slowest pace. The hard part is usually also the part worth the film.
 - **Humour is found, not added.** Go through the story bank for what is true and absurd: what somebody solemnly
@@ -683,7 +682,8 @@ exposition is a choice made for a reason this video gives, never where it starts
   which way stands is your judgement, thing by thing, from the pictures. Never a near miss kept because the model
   made it, never invented product detail, never a generic stand-in for the thing a scene is about, and a thing that
   returns is the same thing in every picture. Words and numbers that carry meaning read exactly as the research has
-  them, a living being is properly formed in every style, and a real person does only what the record holds.
+  them, a living being is properly formed in every style, and a living person is never shown doing something damaging that
+  was not reported (a historical figure is free; the owner, 2026-12-10).
 - **One thing to read at a time.** Captions, drawn labels and words inside the picture compete for the same eyes. Give
   a label the time and the size to be read, keep it out of the caption band, and let a dense moment be carried by
   the picture or the words, not both at once (timeline-check lists small, short or covered words).
