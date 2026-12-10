@@ -1300,9 +1300,37 @@ class TheListeningRelay(KitCase):
                          [(1, True, True, False), (2, False, False, True)])
         md = Path(got['relay']).read_text(encoding='utf-8')
         for want in ('1 of 2 stretches gave something new', 'the longest heard run with nothing new: 5 s (stops 2)',
-                     'not out of stops 2', 'would leave at: stop 2',
+                     'a question carried out of every stretch before the last: yes', 'would leave at: stop 2',
                      "The niche's videos give a new thing about every 48 s", 'runs 78 to 78 s'):
             self.assertIn(want, md)
+
+    def test_a_stretch_whose_job_was_missed_is_struck_only_by_that_same_miss(self):
+        """A mark on a whole stretch covers all its lines: it is the same spot failing again only when that stretch was
+        marked the same way before, never because some earlier mark fell on one of its lines (relay 4, 2026-12-10)."""
+        script = self.run / '40-plans/video-01/script.json'
+
+        def relay(name, ans1, revise=None):
+            if revise:                                                    # a relay hears only a revised draft
+                s = json.loads(script.read_text(encoding='utf-8'))
+                s['lines'][0]['text'] = revise                              # the marked stretch, revised
+                put(script, s)
+            dk.paper_relay(self.kit, name, out_dir=Path(self.tmp) / name)
+            home = self.run / 'workbench/paper-cut/video-01' / name
+            key = json.loads((home / 'key.json').read_text(encoding='utf-8'))
+            self.answer(key, 1, ans1, {'story_so_far': 'a cold street', 'question_I_carry': 'how cold?'})
+            self.answer(key, 2, {'stay': 'yes'}, {'story_so_far': 'a dial'})
+            put(Path(key['keeper']['answer']), {'retelling': 'a street and a dial', 'title_delivered': 'yes'})
+            dk.paper_relay_collect(self.kit, name)
+            ans = json.loads((home / 'relay-answers.json').read_text(encoding='utf-8'))
+            return {v['kind']: v['strike'] for v in ans['answers'].values()}
+        relay('relay-1', {'stay': 'yes', 'lost': [{'words': 'The ground', 'what': 'minus four what', 'why': 'no unit'}]})
+        got = relay('relay-2', {'stay': 'yes', 'aim_check': {'did_its_job': 'partly', 'why': 'too fast'},
+                                'lost': [{'words': 'The ground', 'what': 'still minus four what', 'why': 'no unit'}]},
+                    revise='[quietly] The ground is minus four degrees, in the shade.')
+        self.assertEqual(got, {'lost': 2, 'aim_missed': 1})              # the line twice; the stretch's job missed once
+        got = relay('relay-3', {'stay': 'yes', 'aim_check': {'did_its_job': 'no', 'why': 'still too fast'}},
+                    revise='[quietly] The ground is minus four degrees Celsius.')
+        self.assertEqual(got, {'aim_missed': 2})
 
     def answer(self, key, stop, ans, mem):
         p = next(x for x in key['packets'] if x['stop'] == stop)

@@ -2944,6 +2944,7 @@ def paper_cut_collect(kit, name="draft"):
 
 RELAY_ACTIONS = ("revised", "owner_decision")
 RELAY_STRIKES = 3          # a spot marked in this many relays goes to the owner, with its options (the owner's choice)
+RELAY_STRETCH_MARKS = ("aim_missed", "would_leave")   # marks on a whole stretch, not on one line
 
 
 def _paper_base(kit):
@@ -3273,7 +3274,7 @@ def _relay_aim(kit, rows, total, title):
         if b.get("narrative_job"):
             parts.append(f"Its job: {str(b['narrative_job']).strip().rstrip('.')}.")
         if b.get("viewer_question"):
-            parts.append(f"The question it should leave you with: \"{str(b['viewer_question']).strip()}\"")
+            parts.append(f"The question a viewer carries through it: \"{str(b['viewer_question']).strip()}\"")   # 10 §4
         if b.get("experience"):
             parts.append(f"What it means you to feel: {str(b['experience']).strip().rstrip('.')}.")
         if b.get("key_moment"):
@@ -3602,12 +3603,20 @@ def paper_relay_collect(kit, name):
         kmarks.append(("title", f"title {keeper.get('title_delivered')}: {keeper.get('title_why', '')}"))
     for n, (kind, what) in enumerate(kmarks, 1):
         marks.append({"id": f"K.{n}", "stop": None, "beat": None, "kind": kind, "lines": [], "words": "", "what": str(what)})
-    # how often this spot has been marked: the same beat and a shared line in an earlier relay
+    # how often this spot has been marked: the same beat and a shared line in an earlier relay. A mark on the whole
+    # stretch (its job not done, a listener who would leave) covers every line of it, so it is the same spot only as
+    # the same kind of mark on the same stretch: otherwise any earlier mark on any of its lines would count as this
+    # failing again (relay 4, 2026-12-10: five stretch marks were sent to the owner on unrelated earlier marks)
     earlier_relays = [(n_, read_json(_paper_base(kit) / n_ / "result.json", {})) for _, n_, _k in _relays(kit) if n_ != name]
+
+    def same_spot(o, mk):
+        if not mk["beat"] or o.get("beat") != mk["beat"]:
+            return False
+        if o.get("kind") in RELAY_STRETCH_MARKS or mk["kind"] in RELAY_STRETCH_MARKS:
+            return o.get("kind") == mk["kind"]
+        return bool(set(o.get("lines") or []) & set(mk["lines"]))
     for mk in marks:
-        hits = [n_ for n_, res in earlier_relays
-                if any(o.get("beat") == mk["beat"] and set(o.get("lines") or []) & set(mk["lines"])
-                       for o in res.get("marks") or [] if mk["beat"])]
+        hits = [n_ for n_, res in earlier_relays if any(same_spot(o, mk) for o in res.get("marks") or [])]
         mk["strike"] = 1 + len(hits)
         mk["also_in"] = hits
     lang = read_json(kit.plans / "script.json").get("language") or "en"
@@ -3690,9 +3699,9 @@ def paper_relay_collect(kit, name):
         md += ["The film as it was heard (from the listeners' own answers; facts, never a target): "
                f"{sum(h['new'] for h in heard)} of {len(heard)} stretches gave something new; the longest heard run "
                "with nothing new: " + (f"{worst[0]:.0f} s (stops {', '.join(map(str, worst[1]))})" if worst[1] else "none")
-               + "; a question carried out of every stretch: "
-               + ("yes" if all(h["question"] for h in heard) else
-                  "not out of stops " + ", ".join(str(h["stop"]) for h in heard if not h["question"]))
+               + "; a question carried out of every stretch before the last: "
+               + ("yes" if all(h["question"] for h in heard[:-1]) else
+                  "not out of stop " + ", ".join(str(h["stop"]) for h in heard[:-1] if not h["question"]))
                + "; would leave at: " + (", ".join(f"stop {h['stop']}" for h in heard if h["leave"]) or "none") + "."
                + (f" The niche's videos give a new thing about every {ne['middle']:g} s (low {ne['low']:g}, high "
                   f"{ne['high']:g}); their longest stretch without one runs {nl['low']:g} to {nl['high']:g} s."
