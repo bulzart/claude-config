@@ -155,3 +155,4 @@
 - [listening relay](create-video-listening-relay.md) — user 2026-12-10: a fresh listener per beat with only the memory handed on; until clean
 - [the niche decides truth](create-video-niche-decides-truth.md) — user 2026-12-10: no source/hedge rule; every content rule stays
 - [followable at the desk](create-video-followable-at-the-desk.md) — user 2026-12-10: heard once, small touches while writing; cold read before the relay; relay last, confirms
+- [content sized from the niche](create-video-content-sized-from-niche.md) — user 2026-12-10: niche-shape counts the cards; outline, paper cut, relay set the film beside it; never a quota
