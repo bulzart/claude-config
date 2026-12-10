@@ -2978,6 +2978,8 @@ def _relay_clock(kit, lines, pace_wpm):
 def _as_seen(text, cap=150):
     """A picture as a viewer takes it in: the thing shown, without the prompt's camera words or colour codes."""
     t = re.sub(r"\s*\(#[0-9A-Fa-f]{6}\)", "", str(text or "")).strip()
+    # a drawing named by its file ("the reference drawing R05-city-plan (the city plan, placed with ...)") is what it shows
+    t = re.sub(r"the reference drawing [A-Z]\d+-[\w-]+\s*\(([^,)]+)[^)]*\)", r"the drawing (\1)", t)
     head, sep, rest = t.partition(":")
     if sep and len(head) < 160 and re.match(r"(seen|a view|view|close|wide|from|looking|high|low)\b", head.strip().lower()):
         t = rest.strip()
@@ -3006,7 +3008,8 @@ def _relay_stops(kit):
             # a quotation after "on" or "until" is when a mark comes (a cue in the narration), not what it writes
             # (a quotation opens and closes away from a word: the apostrophe of "city's" is neither)
             said_on = list(dict.fromkeys(m.group(1) for m in re.finditer(r"(?<![A-Za-z0-9])'((?:[^']|'(?=[a-z])){1,40}?)'(?![A-Za-z0-9])", ov)
-                                         if not re.search(r"\b(on|at|until|from|with)\s*$", ov[:m.start()].lower())))
+                                         if not re.search(r"\b(on|at|as|until|from|with|after|before)\s*$", ov[:m.start()].lower())
+                                         and not re.match(r"\s+(is|are)\s+(said|named|heard)", ov[m.end():])))
             if said_on and over:
                 over += "; words on screen: " + ", ".join(f"'{w}'" for w in said_on[:8])
             pics.append({"line": str(s.get("line_start") or ""), "what": what,

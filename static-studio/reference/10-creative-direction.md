@@ -449,7 +449,7 @@ question carried a long way, the beats with most for the ear, where the picture 
 pictures already seen, key moments with no sound of their own. None is a verdict: a long quiet stretch can be the best
 of the film. Read the page as a viewer who owes the film nothing, and ask of each place whether they would miss it.
 
-**Boredom at its source.** When a passage loses attention, name why before changing anything: the viewer does not yet
+**Boredom at its source.** When a passage loses attention, name why before changing anything: the viewer does not yet The listening relay (06) finds these passages by ear before anything is paid for: where a listener's attention went, what came too much at once, where it would have left, each with the listener's own reason.
 care about it; it arrives before its relevance is established; the same idea comes again without developing; background
 interrupts the experience the viewer came for; the strongest material is postponed; the treatment has become
 predictable; facts arrive unrelated to the questions the viewer is carrying; it develops no understanding, feeling,

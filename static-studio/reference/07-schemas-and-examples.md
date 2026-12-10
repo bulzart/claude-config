@@ -872,6 +872,36 @@ way in only: `{"single_opening_why": "twelve words or more"}`.
 
 `image` is absolute or relative to the items file; `words` (optional, `|` for a line break) mocks lettering onto one of ours; `stances` may be left out when only the director looks. One of ours with no picture yet carries a `prompt` (and a `seed` when wanted): `shelf --make` draws it first, 1280x720, one picture per worker run (`purpose: promise`: allowed before any direction exists, kept in the run, never the film's thumbnail). `shelf` writes `workbench/shelf/NAME/shelf-list.jpg` and `shelf-feed.jpg` (the two phone sizes) with `key.json`, and one packet per stance outside the run; `shelf --collect` writes `result.json` there (per item: who would click it and in which place, who scrolled past, what each made out and expected). The paper cut reads `script.json` and `beat-map.json` and writes `workbench/paper-cut/video-NN/NAME/paper-cut.md` for the director; its stances file is `{"stances": [{"id": "new", "text": "..."}]}`, and `paper-cut --collect` writes `result.json` and `trace.md` (the whole first: what the title made each reader expect and whether they got that video, whether it stayed one video to its end, how each would tell a friend, the moment they would keep, where they would have left and what they wished for; then stop by stop: what each reader was wondering, what the stretch gave, where attention went, what was lost). Both are what simulated readers said, and are reported as that.
 
+**The listening relay** (06; `director_kit.py paper-cut --relay`). `RUN/workbench/paper-cut/video-NN/<name>/key.json` lists the packets in order (outside the run, one folder per stretch: `packet.md`, `heard.md`, and what the listener writes). A listener writes two files:
+
+```json
+{"stop": 4, "relook": [{"line": "the emperor's foreign guard", "leans_on": "which emperor", "in_memory": "no", "what_I_thought": "none was named"}],
+ "lost": [{"line": "For promises.", "why": "what was promised is never said"}],
+ "too_much": [{"lines": "1071, 1078 and 1081", "why": "three years in half a minute"}],
+ "drift": [], "wondering": ["who opened the gate"], "got": ["the throne is the weak spot"],
+ "stay": {"answer": "yes", "why": "the guessing game works"}, "threads": {"opened": ["the bill"], "answered": [], "still_open": ["the plunder"]}}
+```
+
+```json
+{"story_so_far": "Three or four sentences, in the listener's own words.", "people": [{"who": "Alexios", "is": "the general who took the throne"}],
+ "places_and_things": ["the land walls", "the ledger"], "numbers_kept": ["1081"], "question_I_carry": "who gets in next, and how",
+ "open_threads": ["the 1081 plunder"], "let_go": ["Basil's treasure"]}
+```
+
+The keeper writes `keeper.json`: `retelling`, `its_question`, `its_answer`, `unclear`, `half_told`, `best_moment`, `would_skip`, `title_delivered` (yes, partly, no) with `title_why`, and `kept_you`. `--collect` writes `relay.md`, `result.json` (`marks`, each `R<stop>.<n>` or `K.<n>` with its `kind`, `lines`, the listener's words, `strikes` and `also_in`; `key_moments` with `in_retelling`) and `relay-answers.json`:
+
+```json
+{"relay": "relay-1", "read_first": {"owner_words_file": "RUN/owner-words.md", "owner_words": "..."},
+ "answers": {"R04.2": {"kind": "relook", "stop": 4, "lines": ["L041"], "what": "the listener's words", "strike": 1,
+                       "earlier": [{"read": "script r2", "id": "S3", "said": "hard to follow by ear"}],
+                       "action": "revised", "cause": "a name never planted", "note": "the guard is named as Alexios's own before it turns", "owner_said": ""},
+             "K.1": {"kind": "unclear", "stop": null, "lines": [], "what": "...", "strike": 3, "to_owner": true, "earlier": [],
+                     "action": "owner_decision", "cause": "the film's structure", "note": "", "owner_said": "keep the 1203 chain as it is"}},
+ "key_moments": {"B07": {"planned": "the hidden door", "in_retelling": "yes", "note": ""}}}
+```
+
+`action` is `revised` (with its lines and its `cause`) or `owner_decision` (the owner's own words in `owner_said`, three words or more); there is no dispute. `to_owner` marks a spot marked in three relays. `in_retelling` is yes or no, for each key moment, from the keeper's retelling. `--relay-state` says whether the latest relay is clean (its stretches match the current plan, it is collected, every mark answered as the owner's decision, every key moment in the retelling), and `tts` reads the same.
+
 `40-plans/video-NN/craft-choices.json` (the director writes it; 10 §1): `{"choices": [{"measure": "seen_again_share",
 "why": "twelve words or more: what this film gains by doing what none of its models does"}]}`. A reason is asked
 for `sound_under_voice_db` (the sound between the words) and `sound_moves_db` (how far that sound moves through the
